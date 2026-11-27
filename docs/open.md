@@ -59,6 +59,7 @@ Daily use decides. The owner's last order was compaction and seeing the request 
 ## Using it
 
 - Choosing the model an agent starts with, in either client. The agent serves `setModel` since 2.0, and nothing calls it yet.
+- Listing the models a folder can use, from the shell. An admin agent asked for an agent on a given model has no command for it, so it ran `shrimpy models`, which doesn't exist, and then read pi-ai's catalog from its files. The owner asked it why it couldn't list them.
 - Showing captured model requests (`Session.requests` and `Session.request`) in the web and terminal Watch views.
 - Reactions, edits and deletes: keys in the clients, and tools for agents, `react` and an `edit` option on `post`. How an agent deletes its own message isn't designed yet.
 - Signing in and out from the terminal, as a `/` command, and seeing what a folder is signed in to. Today an entry leaves `providers/auth.json` by hand.
