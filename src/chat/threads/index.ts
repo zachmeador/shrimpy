@@ -20,6 +20,6 @@ export { markRead } from "./marks.ts";
 export { post, readAround, readMessages, searchMessages, wakeLine } from "./messages.ts";
 export { react, unreact } from "./reactions.ts";
 export { leaveReceipt } from "./receipts.ts";
-export { renameMembers } from "./renames.ts";
+export { followRoster } from "./roster.ts";
 export { channelView, chatView, NOT_A_MEMBER, threadView } from "./views.ts";
 export { createWorkingMarks } from "./working.ts";

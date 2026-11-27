@@ -124,7 +124,8 @@ const remove: Command = {
   summary: "Remove an agent: take it off the roster, and move its home in your Shrimpy folder to removed/.",
   details:
     `${ADMIN} Anyone else who runs this is refused, with the names of the admins. The agent's tokens and ` +
-    "invitations stop working at once, its name is free for another agent, and its ID is never used again. When " +
+    "invitations stop working at once, its name is free for another agent, and its ID is never used again. It " +
+    "leaves every room, and its DMs stay, with what was said in them. When " +
     "its home is in your Shrimpy folder's agents/, it is moved to removed/ there, so a running shrimpy up stops " +
     "the agent. A home that lives elsewhere is kept there, and moving it out of that folder's agents/ retires it. " +
     "Nothing is deleted. An agent can't remove itself.",
