@@ -104,7 +104,7 @@ export class Prose {
   #used = new Set<string>();
   #wool: Wool | undefined;
 
-  lines(paint: Paint, text: string, width: number, mentions: readonly Mention[] = []): string[] {
+  lines(paint: Paint, text: string, width: number, mentions: readonly Mention[] = []): readonly string[] {
     if (paint.wool !== this.#wool) {
       this.#kept.clear();
       this.#wool = paint.wool;
@@ -151,12 +151,12 @@ export interface MessageOptions {
 }
 
 export interface FileDrawing {
-  picture(file: FileRow, width: number): string[] | undefined;
+  picture(file: FileRow, width: number): readonly string[] | undefined;
   open(file: FileRow): void;
 }
 
 export interface ImageDrawing {
-  lines(image: ImageShown, width: number): string[] | undefined;
+  lines(image: ImageShown, width: number): readonly string[] | undefined;
   open(image: ImageShown): void;
 }
 
@@ -178,7 +178,7 @@ function filesLines(paint: Paint, row: MessageRow, width: number, drawing: FileD
 }
 
 /** What a message says, at a width: that it was deleted, a command as it was written, an agent's Markdown, or a person's words as typed. */
-function saidLines(paint: Paint, prose: Prose, row: MessageRow, width: number): string[] {
+function saidLines(paint: Paint, prose: Prose, row: MessageRow, width: number): readonly string[] {
   if (row.deleted) return wrap(paint, row.text, width, "ink3");
   if (row.command) return wrap(paint, row.text, width, role("code"));
   if (row.agent) return prose.lines(paint, row.text, width, row.mentions);

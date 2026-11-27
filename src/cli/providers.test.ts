@@ -65,18 +65,18 @@ test("agents take what their homes don't hold from the folder's providers/, and 
 test("login signs the folder in with an API key and names a model, and an agent made after it in that folder starts", { timeout }, async (t) => {
   const folder = useShrimpyDir(t);
   const providers = join(folder, "providers");
-  const key = "gsk-made-up-for-the-test";
+  const key = "sk-ant-made-up-for-the-test";
   // The terminal's answers, in order: which provider, its key, and the model agents start with.
-  const terminal = captureIo({ answers: ["groq", key, "llama-3.3-70b-versatile"] });
+  const terminal = captureIo({ answers: ["anthropic", key, "claude-sonnet-5-5"] });
 
   const code = await runCli(["login"], terminal.io);
 
   assert.equal(code, 0, terminal.err.join("\n"));
-  assert.deepEqual(JSON.parse(readFileSync(join(providers, "auth.json"), "utf8")), { groq: { type: "api_key", key } });
+  assert.deepEqual(JSON.parse(readFileSync(join(providers, "auth.json"), "utf8")), { anthropic: { type: "api_key", key } });
   assert.equal(statSync(join(providers, "auth.json")).mode & 0o777, 0o600);
   assert.deepEqual(JSON.parse(readFileSync(join(providers, "default-model.json"), "utf8")), {
-    provider: "groq",
-    id: "llama-3.3-70b-versatile",
+    provider: "anthropic",
+    id: "claude-sonnet-5-5",
   });
   assert.deepEqual(terminal.asked.map(({ secret }) => secret), [false, true, false], "only the key is asked for unseen");
   assert.ok(!terminal.out.join("\n").includes(key), "and it is printed nowhere");

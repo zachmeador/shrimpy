@@ -44,7 +44,7 @@ function providers(t: TestContext, files: { models?: unknown; auth?: unknown; de
   return { dir, modelsFile, authFile, defaultModelFile };
 }
 
-const groq = { provider: "groq", modelId: "llama-3.3-70b-versatile" };
+const sol = { provider: "openrouter", modelId: "openai/gpt-6.2-sol" };
 
 /** The model runtime for a home, which is all most tests want of building one. */
 async function modelsOf(options: ModelRuntimeOptions): Promise<Models> {
@@ -74,13 +74,13 @@ test("a server models.json declares is reached at its URL with its placeholder k
 });
 
 test("a built-in provider uses the key in auth.json", async (t) => {
-  const files = home(t, { auth: { groq: { type: "api_key", key: "gsk-from-the-home" } } });
-  const models = await modelsOf({ ...files, named: () => groq });
+  const files = home(t, { auth: { openrouter: { type: "api_key", key: "sk-or-from-the-home" } } });
+  const models = await modelsOf({ ...files, named: () => sol });
   const requests = stubChatCompletions(t, "Hi");
 
-  await ask(models, groq.provider, groq.modelId);
+  await ask(models, sol.provider, sol.modelId);
 
-  assert.equal(requests[0]?.headers.authorization, "Bearer gsk-from-the-home");
+  assert.equal(requests[0]?.headers.authorization, "Bearer sk-or-from-the-home");
 });
 
 test("building the models reaches for no network", async (t) => {
@@ -89,9 +89,9 @@ test("building the models reaches for no network", async (t) => {
     reached.push(input instanceof Request ? input.url : String(input));
     return Promise.reject(new Error("no network in this test"));
   });
-  const files = home(t, { auth: { groq: { type: "api_key", key: "gsk-test" } }, models: { providers: { local: qwen } } });
+  const files = home(t, { auth: { openrouter: { type: "api_key", key: "sk-or-test" } }, models: { providers: { local: qwen } } });
 
-  await buildModels({ ...files, named: () => groq });
+  await buildModels({ ...files, named: () => sol });
   await buildModels({ ...files, named: () => ({ provider: "local", modelId: "qwen" }) });
 
   assert.deepEqual(reached, []);
@@ -99,13 +99,13 @@ test("building the models reaches for no network", async (t) => {
 
 test("keys in the process environment are not used", async (t) => {
   const files = home(t);
-  const before = process.env.GROQ_API_KEY;
-  process.env.GROQ_API_KEY = "gsk-from-the-environment";
+  const before = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = "sk-or-from-the-environment";
   try {
-    await assert.rejects(buildModels({ ...files, named: () => groq }), ModelSetupError);
+    await assert.rejects(buildModels({ ...files, named: () => sol }), ModelSetupError);
   } finally {
-    if (before === undefined) delete process.env.GROQ_API_KEY;
-    else process.env.GROQ_API_KEY = before;
+    if (before === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = before;
   }
 });
 
@@ -117,7 +117,7 @@ test("what the home doesn't declare or hold comes from the folder's providers, a
         both: { ...qwen, baseUrl: "http://folder.invalid/v1" },
       },
     },
-    auth: { groq: { type: "api_key", key: "gsk-from-the-folder" }, both: { type: "api_key", key: "for-the-folder's-server" } },
+    auth: { openrouter: { type: "api_key", key: "sk-or-from-the-folder" }, both: { type: "api_key", key: "for-the-folder's-server" } },
   });
   const files = home(t, {
     models: { providers: { both: { ...qwen, baseUrl: "http://home.invalid/v1", apiKey: "for-the-home's-server" } } },
@@ -127,9 +127,9 @@ test("what the home doesn't declare or hold comes from the folder's providers, a
 
   await ask(models, "shared", "qwen");
   await ask(models, "both", "qwen");
-  await ask(models, groq.provider, groq.modelId);
-  const ownKey = home(t, { auth: { groq: { type: "api_key", key: "gsk-from-the-home" } } });
-  await ask(await modelsOf({ ...ownKey, providers: folder.dir, named: () => groq }), groq.provider, groq.modelId);
+  await ask(models, sol.provider, sol.modelId);
+  const ownKey = home(t, { auth: { openrouter: { type: "api_key", key: "sk-or-from-the-home" } } });
+  await ask(await modelsOf({ ...ownKey, providers: folder.dir, named: () => sol }), sol.provider, sol.modelId);
 
   assert.deepEqual(
     requests.slice(0, 2).map((request) => request.url),
@@ -138,22 +138,22 @@ test("what the home doesn't declare or hold comes from the folder's providers, a
   // A server the home declares takes the home's key, and never the one the folder holds for a server of that name.
   assert.deepEqual(
     requests.map((request) => request.headers.authorization),
-    ["Bearer local", "Bearer for-the-home's-server", "Bearer gsk-from-the-folder", "Bearer gsk-from-the-home"],
+    ["Bearer local", "Bearer for-the-home's-server", "Bearer sk-or-from-the-folder", "Bearer sk-or-from-the-home"],
   );
 });
 
 test("a key added to the folder after the start is used by the next request, with no restart", async (t) => {
-  const folder = providers(t, { auth: { groq: { type: "api_key", key: "gsk-first" } } });
-  const models = await modelsOf({ ...home(t), providers: folder.dir, named: () => groq });
+  const folder = providers(t, { auth: { openrouter: { type: "api_key", key: "sk-or-first" } } });
+  const models = await modelsOf({ ...home(t), providers: folder.dir, named: () => sol });
   const requests = stubChatCompletions(t, "Hi");
 
-  await ask(models, groq.provider, groq.modelId);
-  writeFileSync(folder.authFile, JSON.stringify({ groq: { type: "api_key", key: "gsk-second" } }));
-  await ask(models, groq.provider, groq.modelId);
+  await ask(models, sol.provider, sol.modelId);
+  writeFileSync(folder.authFile, JSON.stringify({ openrouter: { type: "api_key", key: "sk-or-second" } }));
+  await ask(models, sol.provider, sol.modelId);
 
   assert.deepEqual(
     requests.map((request) => request.headers.authorization),
-    ["Bearer gsk-first", "Bearer gsk-second"],
+    ["Bearer sk-or-first", "Bearer sk-or-second"],
   );
 });
 
@@ -205,14 +205,14 @@ test("a model that cannot be used stops the start, saying which file to change",
       (error: Error) => error instanceof ModelSetupError && mentions.every((file) => error.message.includes(file)),
     );
 
-  await unusable("anthropic", "claude-sonnet-4-5", [files.authFile]);
+  await unusable("anthropic", "claude-sonnet-5-5", [files.authFile]);
   await unusable("keyless", "qwen", [files.modelsFile]);
   await unusable("antropic", "x", ["antropic", files.configFile]);
   await unusable("local", "qwen2", ["qwen2", files.configFile]);
 
   // With a folder's providers, the message names its files too, and the file a provider is declared in when that is the folder's.
   const folder = providers(t, { models: { providers: { shared: { ...qwen, apiKey: undefined } } } });
-  await unusable("anthropic", "claude-sonnet-4-5", [files.authFile, folder.authFile], folder.dir);
+  await unusable("anthropic", "claude-sonnet-5-5", [files.authFile, folder.authFile], folder.dir);
   await unusable("antropic", "x", [files.modelsFile, folder.modelsFile], folder.dir);
   await unusable("shared", "qwen", [folder.modelsFile], folder.dir);
   await unusable("shared", "qwen2", [folder.modelsFile], folder.dir);
@@ -220,7 +220,7 @@ test("a model that cannot be used stops the start, saying which file to change",
 
 test("a model that the folder's default names says so when it cannot be used", async (t) => {
   const files = home(t);
-  const folder = providers(t, { defaultModel: { provider: "antropic", id: "claude-sonnet-4-5" } });
+  const folder = providers(t, { defaultModel: { provider: "antropic", id: "claude-sonnet-5-5" } });
 
   await assert.rejects(
     buildModels({ ...files, providers: folder.dir }),
@@ -235,10 +235,10 @@ test("a file that does not fit stops the start, naming the file", async (t) => {
     (error: Error) => error.message.startsWith(files.modelsFile) && error.message.includes("headers"),
   );
 
-  const folder = providers(t, { auth: { groq: { type: "api_key", key: "$GROQ_API_KEY" } } });
+  const folder = providers(t, { auth: { openrouter: { type: "api_key", key: "$OPENROUTER_API_KEY" } } });
   await assert.rejects(
-    buildModels({ ...home(t), providers: folder.dir, named: () => groq }),
-    (error: Error) => error.message.startsWith(folder.authFile) && error.message.includes("groq.key"),
+    buildModels({ ...home(t), providers: folder.dir, named: () => sol }),
+    (error: Error) => error.message.startsWith(folder.authFile) && error.message.includes("openrouter.key"),
   );
 
   const broken = providers(t, { defaultModel: { provider: "local" } });
@@ -264,10 +264,10 @@ test("a reload reads the model again: what agent.json names now, or else the fol
 });
 
 test("a reload sets the servers the models.json files declare now", async (t) => {
-  const files = home(t, { models: { providers: { local: qwen, groq: { ...qwen, baseUrl: "http://proxy.invalid/v1" } } } });
+  const files = home(t, { models: { providers: { local: qwen, openrouter: { ...qwen, baseUrl: "http://proxy.invalid/v1" } } } });
   const runtime = await buildModels({ ...files, named: () => ({ provider: "local", modelId: "qwen" }) });
   const requests = stubChatCompletions(t, "Hi");
-  assert.equal(runtime.models.getModels("groq").length, 1, "the home's server replaces the built-in groq");
+  assert.equal(runtime.models.getModels("openrouter").length, 1, "the home's server replaces the built-in openrouter");
 
   const moved = { ...qwen, baseUrl: "http://moved.invalid/v1", models: [...qwen.models, other] };
   writeFileSync(files.modelsFile, JSON.stringify({ providers: { local: moved, extra: qwen } }));
@@ -279,7 +279,7 @@ test("a reload sets the servers the models.json files declare now", async (t) =>
     requests.map((request) => request.url),
     ["http://models.invalid/v1/chat/completions", "http://moved.invalid/v1/chat/completions"],
   );
-  assert.ok(runtime.models.getModel(groq.provider, groq.modelId), "the built-in groq is back, as it is at a start");
+  assert.ok(runtime.models.getModel(sol.provider, sol.modelId), "the built-in openrouter is back, as it is at a start");
 });
 
 test("a reload names a model it can't use as the start would, and keeps what it had", async (t) => {

@@ -2,6 +2,12 @@
 
 Public releases at `0.1.0` or later get a short lyrical aquatic release name/tagline.
 
+## Unreleased
+
+- 3.1 runs on Pi 1.6.1, so it doesn't link with 3.0: update the gateway's machine first, and agents on other machines that run from an install update themselves to its version.
+- An agent keeps a copy of its storage beside it when it first starts on 3.1, which going back to 3.0 needs.
+- Pi's list of models drops ones their providers shut down, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent that names one stops at its start and says which file to change.
+
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 
 - 3.0 doesn't link with 2.0: update the gateway's machine first, and agents on other machines that run from an install update themselves to its version.
