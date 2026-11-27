@@ -45,7 +45,7 @@ export function baseInstructions({ name, home }: AgentFacts): string {
     "Your shell has `shrimpy` on its path: `shrimpy status` lists running programs and who is on the roster, `shrimpy threads <name>` lists your threads with a member, and `shrimpy read <thread>` prints one.",
     "",
     "Your home",
-    `Your home is ${home}, and your tools run from there.`,
+    `Your home is ${home}, and your tools run from there: each bash call starts there, so a cd lasts one call. ~ and $HOME are the account's home, not yours.`,
     "- context/ holds short Markdown notes shown in every conversation. Move long detail to vault/ and leave a pointer.",
     "- breadcrumbs/ holds moving facts as small Markdown files.",
     "- skills/ holds skills, each a folder with a SKILL.md. Read a listed skill when the task calls for it.",
