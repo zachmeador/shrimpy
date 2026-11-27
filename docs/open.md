@@ -22,7 +22,7 @@ Daily use decides. The owner's last order was compaction and seeing the request 
 
 - The rest of the agent's operations, as members of `Agent` and `Session`, as daily use asks for them: withdraw, thinking level, defaults, context queries, completion against the agent's files, provider status and attachments.
 - Untried for real: an agent following its gateway within a major, or after a release that changes the Pi packages, the terminal's `/update`, and the page reloading itself, or offering a reload, in a browser. Following within a major needs an agent on a release that has it, so the first chance is the first 3.x release after 3.0.0.
-- For Pi's developers: will Chord raise its protocol version for every wire change, and from when? Until it does, a Pi release reaches every machine together.
+- Chord raises its protocol version for every wire change from version 2, which is on Pi's `main` since 2026-11-26 and in no release yet. Pi 1.6.1's Chord still says 1, though its wire changed after 1.5.2, so until Shrimpy runs a Chord at 2 or later, programs compare the Pi packages. After that, comparing Chord's protocol version lets programs on other Pi packages link. The same Pi release drops the variants of Chord's contracts and changes every contract's fingerprint, and Shrimpy's contracts have variants, so moving to it looks like a major.
 
 ## Identity and addressing
 
