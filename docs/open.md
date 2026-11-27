@@ -4,7 +4,6 @@ The important open questions and issues, grouped by piece, with what waits on th
 
 ## Waiting on the owner
 
-- Files copied into the owner's homes from the read-only archive kept read-only modes, in two homes, a `vault/.git` among them. Agents hit `EACCES` and worked around it with `chmod`. Making them writable is a one-time change to the owner's data, and should touch only what came from the archive, since some agents make their own files read-only on purpose.
 - How the agent's tools are named and how they feel, which the owner wanted to try once the core was there. The questions are under Early thinking in this file at `c041ebda`. `attach`, which sends files with a reply, came after them and is one to try with them.
 - A click on a file in the terminal writes it to the temporary folder and opens it with `open` or `xdg-open`, as decided. On macOS that runs a `.command` file, so a file an agent sends can run with one click. Whether a click should open only some kinds of file, or show the file in Finder instead, is the owner's call.
 
