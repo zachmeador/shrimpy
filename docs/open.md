@@ -38,6 +38,7 @@ Daily use decides. The owner's last order was compaction and seeing the request 
 ## The home
 
 - Compaction: Shrimpy's guidance for the summary itself, on dates, voice, paths and the state of work (pre-compaction recall via `history`, the post-compaction reminder, and the threshold test are in place).
+- On most models other than Claude on Anthropic's API and recent OpenAI ones, editing an agent's home files or tools makes the next request of each of its sessions miss the whole prompt cache. Pi tells each session about the change with a system message in the middle of the thread. Those models don't take one there, so Pi adds its text to the system prompt instead, and a cache only matches a request whose start hasn't changed.
 - The rule for ending a turn with `END` sends small models into long deliberation over a one-word reply.
 - The models an agent says it can use are those Pi lists as available, which checks more than the start does, so the home's own model can be missing from the list, and `setModel` can refuse a model the agent would start with.
 - A Shrimpy folder on a share that drops for a moment empties every agent's copy of the workspace context until it is back, and costs each agent a restart, since `up` takes a home whose `agent.json` it can't see for gone.
