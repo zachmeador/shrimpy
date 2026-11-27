@@ -32,7 +32,6 @@ Daily use decides. The owner's last order was compaction and seeing the request 
 - Hearing a thread while working in it: a message that wakes nobody, in a thread where the agent's session is busy, is written into that session as an entry of Shrimpy's own kind that starts no turn, up to 20,000 characters a turn, and what every agent is told gains two sentences on it. A demo decides whether it stays: three agents in a room on a LAN model, asked the same thing with nothing, with one sentence telling them to read the thread first, and with hearing.
 - Attachments fall short of both mockups, the [web client's](web-client-mockup.html) and the [terminal's](terminal-mockup.html), in two places: the agent's view doesn't show the files an agent's own reply carried, under its words, and pictures among what was said since an agent last looked are named to the model, not shown. The shell lists a message's files and fetches none. Untried: an upload carried on after a dropped link, the picker and a paste on a real phone, and a file to or from an agent apart.
 - Setting pins, from the clients and by agents. Chat keeps a channel's pins and the clients show them, but how the clients set one isn't drawn.
-- `shrimpy threads` with no argument refuses instead of listing an agent's or person's recent threads across channels.
 
 ## The home
 
