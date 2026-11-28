@@ -9,6 +9,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Pi's list of models drops ones their providers shut down, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent that names one stops at its start and says which file to change.
 - An agent removed from the roster leaves every room, and one removed before 3.1 leaves them when the chat server starts.
 - `shrimpy threads` with no name lists your 20 most recently updated threads in every DM and room.
+- `shrimpy models` lists the models an agent can use now, written as `agent init --model` takes them.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 
