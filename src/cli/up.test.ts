@@ -362,7 +362,7 @@ test("an agent that is killed is started again alone, and a chat server that end
 test("the pause before an agent that keeps ending is started again grows, then starts over", { timeout }, async (t) => {
   const model = await startModelServer(t);
   const home = await agentInFolder(t, model, "scout");
-  const pace: Pace = { lookMs: 50, pauseMs: 2_000, longestPauseMs: 60_000, stableMs: 3_000 };
+  const pace: Pace = { lookMs: 50, pauseMs: 1_000, longestPauseMs: 60_000, stableMs: 3_000 };
   const up = launchUp(t, [], { pace });
   /** Kill the agent once it has answered for `stayUp`, and say how long up took to start the next one. */
   const restartedAfter = async (stayUp: number): Promise<number> => {

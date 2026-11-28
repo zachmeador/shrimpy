@@ -46,8 +46,9 @@ export async function channelOfThread(
   untilChat: (signal: AbortSignal) => Promise<LiveChat>,
   threadId: string,
   signal: AbortSignal,
+  waitMs = LONGEST_WAIT_MS,
 ): Promise<{ channelId: string; place?: Place } | { problem: string }> {
-  const patience = AbortSignal.timeout(LONGEST_WAIT_MS);
+  const patience = AbortSignal.timeout(waitMs);
   let live: LiveChat;
   try {
     live = await untilChat(AbortSignal.any([signal, patience]));
