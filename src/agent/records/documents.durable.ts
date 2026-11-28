@@ -33,6 +33,10 @@ export type SessionRecord = {
   missed: Missed[];
   /** The position of the newest event the agent took up in the thread. */
   looked?: number;
+  /** Characters of passive mid-turn heard messages written during the current run. */
+  heard?: { run: number; chars: number };
+  /** Event sequence numbers already written as passive heard entries past `looked`, so backlog skips them. */
+  heardSeqs?: number[];
   /** Digest of each breadcrumb text shown to the session, by filename. */
   shown: Record<string, string>;
   /** Where the thread is, as chat last said. */

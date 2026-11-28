@@ -16,7 +16,7 @@ import {
 import { oneLine } from "../../lib/plain/index.ts";
 import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
-import { type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { HeardEntry, type SessionRecord, SessionsDoc } from "../records/durable.ts";
 import { formatEntryRef } from "./refs.ts";
 
 /** Maximum raw entries scanned per session search so very long histories stay bounded. */
@@ -255,7 +255,7 @@ async function collectReadable(
 }
 
 function isReadableEntry(entry: EntryRecord): boolean {
-  if (UserEntry.is(entry)) return entry.model?.[0]?.role === "user";
+  if (UserEntry.is(entry) || HeardEntry.is(entry)) return entry.model?.[0]?.role === "user";
   if (AssistantEntry.is(entry)) return entry.model?.[0]?.role === "assistant";
   if (ToolResultEntry.is(entry)) return entry.model?.[0]?.role === "toolResult";
   return CompactionEntry.is(entry) || ResetEntry.is(entry);
@@ -263,9 +263,9 @@ function isReadableEntry(entry: EntryRecord): boolean {
 
 function extractSearchable(entry: EntryRecord): { kind: string; at: number | undefined; text: string } | undefined {
   const message = entry.model?.[0];
-  if (UserEntry.is(entry) && message?.role === "user") {
+  if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
     const text = contentText(message.content).trim();
-    return text === "" ? undefined : { kind: "input", at: message.timestamp, text };
+    return text === "" ? undefined : { kind: HeardEntry.is(entry) ? "heard" : "input", at: message.timestamp, text };
   }
   if (AssistantEntry.is(entry) && message?.role === "assistant") {
     // Skip `history` tool calls so a search never matches itself or earlier history lookups.
@@ -289,8 +289,8 @@ function renderEntry(entry: EntryRecord): RenderedEntry {
   if (ResetEntry.is(entry)) {
     return { id: entry.id, at: message?.timestamp, kind: "reset", body: "--- session reset ---" };
   }
-  if (UserEntry.is(entry) && message?.role === "user") {
-    return { id: entry.id, at: message.timestamp, kind: "input", body: bound(contentText(message.content).trim()) };
+  if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
+    return { id: entry.id, at: message.timestamp, kind: HeardEntry.is(entry) ? "heard" : "input", body: bound(contentText(message.content).trim()) };
   }
   if (AssistantEntry.is(entry) && message?.role === "assistant") {
     const { text, hasReply } = assistantSearchText(message);

@@ -83,6 +83,8 @@ export type Snapshot =
       text: string;
       /** In a room, who it is for now. */
       to?: Audience;
+      /** Whether `text` is only the start of what it says, cut because the rest was longer than there was room for. */
+      clipped?: true;
     }
   | {
       kind: "reacted";
@@ -201,6 +203,9 @@ export type Place =
 
 /** A message of a thread, as the model reads one that arrives. */
 export type Said = Extract<Snapshot, { kind: "posted" }>;
+
+/** A non-waking post or edit heard in a thread while the agent is mid-turn. */
+export type HeardEvent = Extract<Snapshot, { kind: "posted" | "edited" }>;
 
 /** A wake line among what was said in a thread: what woke an agent and when. */
 export type Fired = { kind: "fired"; id: string; seq: number; wake: WakeLine };

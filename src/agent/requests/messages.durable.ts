@@ -22,7 +22,7 @@ import type {
   RequestTool,
   RequestUsage,
 } from "../../contracts/agent/index.ts";
-import type { StoredHookDelta } from "../records/durable.ts";
+import { HeardEntry, type StoredHookDelta } from "../records/durable.ts";
 
 /** Compute the minimal delta between Pi's derived context messages and the post-hook messages sent to the model. */
 export function diffHookMessages(base: readonly Message[], actual: readonly Message[]): StoredHookDelta | undefined {
@@ -292,6 +292,7 @@ export function buildRawEntriesAndOmissions(
 /** Map Pi's internal entry kinds to Shrimpy's own contract names so clients never depend on Pi's identifiers. */
 function entryKindOf(entry: EntryRecord): string {
   if (UserEntry.is(entry)) return "user";
+  if (HeardEntry.is(entry)) return "heard";
   if (AssistantEntry.is(entry)) return "assistant";
   if (SystemEntry.is(entry)) return "system";
   if (ToolResultEntry.is(entry)) return "tool_result";

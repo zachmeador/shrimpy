@@ -1,12 +1,14 @@
 import { DEFAULT_WAKE_POLICY, type WakePolicy } from "../../contracts/agent/index.ts";
-import { agentCommandIn, type Channel, type ChatEvent } from "../../contracts/chat/index.ts";
+import { agentCommandIn, type Channel, type ChatEvent, type Member } from "../../contracts/chat/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { type Backoff, backoff, pause } from "../../lib/retry/index.ts";
 import type { KeptFiles } from "../home/index.ts";
+import { attachedOf, type HeardEvent } from "../inputs/index.ts";
 import type { ChatLink, LiveChat } from "../links/index.ts";
 import type { Admissions } from "./admissions.ts";
 import { takeUpAnswer } from "./answer.ts";
+import { audienceOf } from "./audience.ts";
 import { commandFor, obey } from "./commands.ts";
 import { backlogInHome, snapshotInHome } from "./files.ts";
 import { inPlace } from "./place.ts";
@@ -156,7 +158,14 @@ export async function readFeed(options: FeedOptions): Promise<void> {
             ? await takeUpAnswer(chat, self, policy, waking.receipt, waking.reply, signal, reported)
             : waking?.taken;
         if (woken !== undefined) {
-          const context = { chat, self, looked: (threadId: string) => admissions.looked(threadId), signal, onError: reported };
+          const context = {
+            chat,
+            self,
+            looked: (threadId: string) => admissions.looked(threadId),
+            heard: (threadId: string) => admissions.heardSeqs(threadId),
+            signal,
+            onError: reported,
+          };
           // The event comes with what was said before it that the agent has not seen, and where its thread is, and in a
           // room who each message was for.
           const placed = await inPlace(context, await withUnseen(context, event, woken));
@@ -171,6 +180,19 @@ export async function readFeed(options: FeedOptions): Promise<void> {
           // The agent's place in the feed moves in the commit that takes the event up, to where the feed brought it.
           await admissions.admit(input, event.seq);
           cursor = stored = at = event.seq;
+        } else if (
+          !passed &&
+          policy !== "none" &&
+          (event.kind === "posted" || event.kind === "edited") &&
+          (await admissions.isBusy(event.message.threadId))
+        ) {
+          const snapshot = heardSnapshot(self, event, channel);
+          const withFiles = await snapshotInHome({ chat, files: options.files, signal }, snapshot);
+          if (await admissions.hear({ threadId: event.message.threadId, event: withFiles, at: event.at }, event.seq)) {
+            cursor = stored = at = event.seq;
+          } else {
+            at = event.seq;
+          }
         } else {
           at = event.seq;
         }
@@ -192,4 +214,32 @@ export async function readFeed(options: FeedOptions): Promise<void> {
       await pause(pauses.next(), stop);
     }
   }
+}
+
+/** Build the snapshot of a non-waking post or edit heard while mid-turn, with room audience when in a room. */
+function heardSnapshot(self: Member, event: Extract<ChatEvent, { kind: "posted" | "edited" }>, channel: Channel | undefined): HeardEvent {
+  const { message } = event;
+  const to = channel?.kind === "room" ? audienceOf(self, message.author, event.mentions, channel) : undefined;
+  if (event.kind === "posted") {
+    return {
+      kind: "posted",
+      id: event.id,
+      seq: event.seq,
+      author: message.author.name,
+      sentAt: message.sentAt,
+      text: event.text,
+      ...attachedOf(event.attachments),
+      ...(to === undefined ? {} : { to }),
+    };
+  }
+  return {
+    kind: "edited",
+    id: event.id,
+    seq: event.seq,
+    author: message.author.name,
+    sentAt: message.sentAt,
+    at: event.at,
+    text: event.text,
+    ...(to === undefined ? {} : { to }),
+  };
 }

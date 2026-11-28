@@ -24,6 +24,7 @@ import type {
   SessionStatus,
   WatchSummary,
 } from "../../contracts/agent/index.ts";
+import { HeardEntry } from "../records/durable.ts";
 import { assistantText, failureOf } from "../turns/durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
@@ -100,7 +101,7 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
   const blind = blindAfter(entries, takesPictures);
   for (const entry of entries) {
     const message = entry.model?.[0];
-    if (UserEntry.is(entry) && message?.role === "user") {
+    if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
       const images = imagesOf(message.content, entry.id, blind.has(entry.id));
       items.push({ type: "user", entry: entry.id, at: message.timestamp, text: wordsOf(message.content), images });
     } else if (AssistantEntry.is(entry) && message?.role === "assistant") {
@@ -231,7 +232,9 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
   return {
     activity: toActivity(live),
     busy: live.run !== undefined,
-    queued: inbox.items.map(toQueued),
+    queued: inbox.items
+      .filter((item) => !(item.mode === "write" && item.entry.kind === HeardEntry.kind))
+      .map(toQueued),
     model: agent.model ? { provider: agent.model.provider, id: agent.model.modelId } : null,
     ownModel: agent.model !== undefined && (agent.model.provider !== home.provider || agent.model.modelId !== home.modelId),
     usage,

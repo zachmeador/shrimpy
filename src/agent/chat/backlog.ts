@@ -31,16 +31,18 @@ export async function readUnseen(options: {
   before: number;
   /** Where the agent last looked, or undefined if it never has. */
   since: number | undefined;
+  /** Sequence numbers already written into the session as passive heard entries past `since`. */
+  heard?: ReadonlySet<number>;
   except: string;
   signal: AbortSignal;
 }): Promise<{ unseen: Message[]; more: boolean }> {
-  const { chat, self, threadId, before, since, except, signal } = options;
+  const { chat, self, threadId, before, since, heard, except, signal } = options;
   const isUnseen = (message: Message): boolean => since === undefined || message.seq > since;
   const page = await chat.read(threadId, before, PAGE, signal);
   const receipted = page.flatMap((message) => message.receipts.filter((receipt) => receipt.memberId === self.id).map((receipt) => [message.id, receipt.reply]));
   const named = new Set(receipted.flat());
   const seen = (message: Message): boolean => named.has(message.id) || (message.author.id === self.id && message.wake !== null);
-  const unseen = page.filter((message) => isUnseen(message) && !seen(message) && !message.deleted && message.id !== except);
+  const unseen = page.filter((message) => isUnseen(message) && !seen(message) && !heard?.has(message.seq) && !message.deleted && message.id !== except);
 
   // The page is the newest messages. Whether more of what is unseen lies beyond it takes one look at what is just before it.
   const oldest = page[0];

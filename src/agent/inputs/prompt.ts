@@ -1,7 +1,7 @@
 import { modelWords } from "../../contracts/agent/index.ts";
 import { type Message, roomLabel, type WakeLine, wakeLineWords } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
-import { listed, sizeWords } from "../../lib/text/index.ts";
+import { cutEnd, listed, sizeWords } from "../../lib/text/index.ts";
 import { howLong, localTime } from "../../lib/time/index.ts";
 import {
   type Attached,
@@ -11,6 +11,7 @@ import {
   type Breadcrumbs,
   type ChatInput,
   type Fired,
+  type HeardEvent,
   isOccurrence,
   type Missed,
   isProcess,
@@ -25,6 +26,35 @@ import {
   threadOf,
   type WatchSettled,
 } from "./input.ts";
+
+/** Maximum characters of passive heard messages written into a session during one turn. */
+export const HEARD_BUDGET = 20_000;
+
+/** Minimum text characters worth keeping when clipping a heard message to fit the turn's budget. */
+const LEAST_CLIPPED_HEARD = 200;
+
+const HEARD_HEADER = "In this thread while you were working (did not wake you):";
+
+/** Format a non-waking message heard mid-turn as the model sees it. */
+export function heardPrompt(event: HeardEvent): string {
+  return `${HEARD_HEADER}\n\n${written(event)}`;
+}
+
+/**
+ * Fit a heard message within `left` remaining characters of the turn's budget,
+ * clipping its text with a `thread read` pointer when it is too long, or
+ * returning undefined when too little room remains.
+ */
+export function fitHeard(event: HeardEvent, left: number): { text: string; clipped: boolean } | undefined {
+  const full = heardPrompt(event);
+  if (full.length <= left) return { text: full, clipped: false };
+  const marked: HeardEvent = { ...event, text: "", clipped: true };
+  const room = left - heardPrompt(marked).length;
+  if (room < LEAST_CLIPPED_HEARD) return undefined;
+  const text = cutEnd(event.text, room, { ending: "…" });
+  if (text.length === 0) return undefined;
+  return { text: heardPrompt({ ...marked, text }), clipped: true };
+}
 
 /**
  * What a tool that leaves something to come back later tells the model: that it
@@ -259,8 +289,13 @@ export function written(event: Snapshot | Fired): string {
           : "";
       return `${event.author} wrote at ${localTime(event.sentAt)}${edited}${forWhom(event.to)}:${withFiles(`${event.text}${cut}`, event.attachments ?? [])}`;
     }
-    case "edited":
-      return `${event.author} edited their message from ${localTime(event.sentAt)} at ${localTime(event.at)}. It now reads${forWhom(event.to)}:\n${event.text}`;
+    case "edited": {
+      const cut =
+        event.clipped === true
+          ? '\n(The rest of this message is cut here. To read all of it, call thread with action: "read".)'
+          : "";
+      return `${event.author} edited their message from ${localTime(event.sentAt)} at ${localTime(event.at)}. It now reads${forWhom(event.to)}:\n${event.text}${cut}`;
+    }
     case "reacted":
       return `${event.by} reacted with ${event.emoji} at ${localTime(event.at)} to your message from ${localTime(event.sentAt)}, which starts:\n${event.start}`;
     case "answered":

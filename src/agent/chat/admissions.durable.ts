@@ -5,12 +5,13 @@ import {
   type Conversation,
   type ConversationId,
   type Harness,
+  LiveDoc,
   type ModelRef,
   type Tx,
 } from "@earendil-works/pi-durable";
 import type { ModelId } from "../../contracts/agent/index.ts";
-import type { Breadcrumb } from "../inputs/index.ts";
-import { FeedDoc, learnPlace, openSession, type SessionDefaults, SessionsDoc, WatchesDoc } from "../records/durable.ts";
+import { type Breadcrumb, fitHeard, HEARD_BUDGET } from "../inputs/index.ts";
+import { FeedDoc, HeardEntry, learnPlace, openSession, type SessionDefaults, SessionsDoc, WatchesDoc } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 import { settleWatch as settleInCommit } from "../watches/durable.ts";
 import type { Admissions } from "./admissions.ts";
@@ -69,6 +70,58 @@ export function createAdmissions(
       return known?.looked;
     },
 
+    async heardSeqs(threadId) {
+      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
+      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
+      return known?.heardSeqs ?? [];
+    },
+
+    async isBusy(threadId) {
+      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
+      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
+      if (known === undefined) return false;
+      const live = await harness.snapshot(LiveDoc, known.conversationId as ConversationId, context);
+      return live?.run !== undefined && live.run.afterRun === undefined;
+    },
+
+    async hear(draft, position = draft.event.seq) {
+      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
+      const known = Object.hasOwn(sessions, draft.threadId) ? sessions[draft.threadId] : undefined;
+      if (known === undefined) return false;
+      const conversationId = known.conversationId as ConversationId;
+      const conversation = await harness.conversation(conversationId, context);
+      if (conversation === undefined) return false;
+      return harness.commit(async (tx) => {
+        const all = (await tx.doc(SessionsDoc)).sessions;
+        const session = Object.hasOwn(all, draft.threadId) ? all[draft.threadId] : undefined;
+        if (session === undefined) return false;
+        const live = await tx.doc(LiveDoc, conversationId);
+        const run = live.run;
+        if (run === undefined || run.afterRun !== undefined) return false;
+        if (draft.event.kind === "posted" && session.heardSeqs?.includes(draft.event.seq) === true) return false;
+        const runId = run.first ?? run.taskId;
+        const used = session.heard?.run === runId ? session.heard.chars : 0;
+        const prepared = fitHeard(draft.event, HEARD_BUDGET - used);
+        if (prepared === undefined) return false;
+        const entry = {
+          kind: HeardEntry.kind,
+          model: [{ role: "user" as const, content: prepared.text, timestamp: draft.at }],
+          data: {
+            eventId: draft.event.id,
+            seq: draft.event.seq,
+            ...(prepared.clipped ? { clipped: true as const } : {}),
+          },
+        };
+        await conversation.admit(tx, { type: "write", requestId: `heard:${draft.event.id}`, entry });
+        await moveCursor(tx, position);
+        session.heard = { run: runId, chars: used + prepared.text.length };
+        if (draft.event.kind === "posted") {
+          session.heardSeqs = [...(session.heardSeqs ?? []), draft.event.seq];
+        }
+        return true;
+      }, context);
+    },
+
     async stopWork(threadId) {
       const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
       const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
@@ -106,7 +159,13 @@ export function createAdmissions(
         const session = await openSession(tx, defaults, { threadId: draft.threadId, channelId: draft.channelId });
         if (draft.place !== undefined) learnPlace(session, draft.place);
         if (draft.backlog !== undefined) {
-          session.looked = Math.max(session.looked ?? 0, draft.event.seq);
+          const looked = Math.max(session.looked ?? 0, draft.event.seq);
+          session.looked = looked;
+          if (session.heardSeqs !== undefined) {
+            const remaining = session.heardSeqs.filter((seq) => seq > looked);
+            if (remaining.length === 0) delete session.heardSeqs;
+            else session.heardSeqs = remaining;
+          }
         }
         await takeUp(tx, turn, session.conversationId as ConversationId, draft, crumbs);
       }, context);

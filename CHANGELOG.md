@@ -13,6 +13,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it directly.
 - `shrimpy up` restarts the gateway or the chat server on its own if either ends unexpectedly, without stopping your agents.
 - From an agent's shell, `shrimpy agent init`, `shrimpy agent serve` and `shrimpy up` require an admin.
+- While an agent is mid-turn in a room, non-waking messages posted in that thread are passively injected at its next tool step (up to 20,000 characters per turn) without starting a new turn.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

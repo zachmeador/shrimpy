@@ -181,3 +181,147 @@ test("a turn's reply is posted when the turn ends, while the next turn of its se
     model.release();
   }
 });
+
+/**
+ * Two-step room turn like `twoSteps()`, except DM sync markers answer at once
+ * without touching the gate so tests can wait for the feed to catch up.
+ */
+function twoStepsWithSync(roomThreadId: string): { script: Script; roomAsked: string[] } {
+  const roomAsked: string[] = [];
+  const inRoom = (messages: Parameters<Script>[0]): boolean =>
+    messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(roomThreadId));
+  const script: Script = async (messages, home) => {
+    if (!inRoom(messages)) return fauxAssistantMessage("synced");
+    roomAsked.push(shownSinceLastAnswer(messages));
+    const last = messages.findLast((message) => message.role === "assistant");
+    if (last?.role === "assistant" && last.stopReason === "toolUse") return fauxAssistantMessage("Done.");
+    await untilReleased(home);
+    const call = fauxToolCall("bash", { command: "true" }, { id: `call-${String(roomAsked.length)}` });
+    return fauxAssistantMessage([call], { stopReason: "toolUse" });
+  };
+  return { script, roomAsked };
+}
+
+test("non-waking messages in a busy room reach the turn at its next step without starting another turn or repeating in backlog", { timeout }, async (t) => {
+  let active: Script = () => fauxAssistantMessage("idle");
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => active(messages, home),
+  });
+  const bob = await speakingAs(t, await rig.chat.agent("bob"));
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.me]);
+  const scripted = twoStepsWithSync(pinned.id);
+  active = scripted.script;
+  const { roomAsked } = scripted;
+
+  const first = await person.post(pinned.id, "@all check the build", "p-1");
+  await until(() => roomAsked.length === 1, "scout to start step 1 in the room");
+  const { session } = await rig.attach(pinned.id);
+
+  // Non-waking messages while scout is busy: bob mentioning nobody, and person mentioning only bob.
+  await bob.post(pinned.id, "Found it — missing import in foo.ts.", "b-1");
+  await person.post(pinned.id, "@bob thanks, please push.", "p-2");
+  // Wait for scout's feed cursor to pass both room messages via a DM sync message.
+  await rig.receiptOn(await rig.say("sync-1"));
+
+  assert.deepEqual(session.view.status.queued, [], "passive heard writes do not show as queued inputs");
+
+  releaseGate(rig.home);
+  assert.equal((await rig.receiptOn(first)).status, "answered");
+
+  assert.equal(roomAsked.length, 2, "one turn of two steps; heard messages started no second turn");
+  const step2 = roomAsked[1] ?? "";
+  assert.ok(step2.includes("did not wake you"), `step 2 marks heard messages:\n${step2}`);
+  assert.ok(step2.includes("Found it — missing import in foo.ts."), `step 2 heard bob:\n${step2}`);
+  assert.ok(step2.includes("@bob thanks, please push.") && step2.includes("for bob, not for you"), `step 2 heard person-to-bob:\n${step2}`);
+  assert.equal((await rig.replies(pinned.id)).length, 1, "only one reply posted");
+  await waitForView(session, (view) =>
+    view.items.some((item) => item.type === "user" && item.text.includes("Found it — missing import in foo.ts.")),
+  );
+  const inspected = await session.request();
+  assert.ok(inspected?.rawEntries.some((entry) => entry.kind === "heard"), "request inspector tags heard entries");
+
+  // Follow-up wake: messages already heard are not repeated in backlog.
+  const followUp = await person.post(pinned.id, `@${SCOUT} anything else?`, "p-3");
+  assert.equal((await rig.receiptOn(followUp)).status, "answered");
+  const nextTurn = roomAsked[2] ?? "";
+  assert.ok(!nextTurn.includes("Found it — missing import in foo.ts."), `heard message not repeated in backlog:\n${nextTurn}`);
+  assert.ok(!nextTurn.includes("@bob thanks, please push."), `second heard message not repeated in backlog:\n${nextTurn}`);
+  assert.deepEqual(rig.reports, []);
+});
+
+test("a non-waking message arriving while the agent is answering does not start a new turn", { timeout }, async (t) => {
+  const held: (() => void)[] = [];
+  let roomCalls = 0;
+  let released = false;
+  let roomThreadId = "";
+  const rig = await startAgentRig(t, {
+    script: async (messages) => {
+      const inRoom = roomThreadId !== "" && messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(roomThreadId));
+      if (!inRoom) return fauxAssistantMessage("synced");
+      roomCalls += 1;
+      if (!released) await new Promise<void>((resolve) => held.push(resolve));
+      return fauxAssistantMessage("Done.");
+    },
+  });
+  try {
+    const bob = await speakingAs(t, await rig.chat.agent("bob"));
+    const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.me]);
+    roomThreadId = pinned.id;
+
+    const first = await person.post(pinned.id, "@all check status", "p-1");
+    await until(() => roomCalls === 1, "scout to begin answering");
+
+    await bob.post(pinned.id, "Already handled.", "b-1");
+    await rig.receiptOn(await rig.say("sync-1"));
+
+    released = true;
+    for (const go of held) go();
+    assert.equal((await rig.receiptOn(first)).status, "answered");
+    // Wait for another DM sync so any accidental second turn would have started.
+    await rig.receiptOn(await rig.say("sync-2"));
+
+    assert.equal(roomCalls, 1, "heard message placed at final boundary started no second turn");
+    assert.equal((await rig.replies(pinned.id)).length, 1);
+    assert.deepEqual(rig.reports, []);
+  } finally {
+    released = true;
+    for (const go of held) go();
+  }
+});
+
+test("heard messages are capped at 20,000 characters per turn, and unshown messages appear in the next wake's backlog", { timeout }, async (t) => {
+  let active: Script = () => fauxAssistantMessage("idle");
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => active(messages, home),
+  });
+  const bob = await speakingAs(t, await rig.chat.agent("bob"));
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.me]);
+  const scripted = twoStepsWithSync(pinned.id);
+  active = scripted.script;
+  const { roomAsked } = scripted;
+
+  const first = await person.post(pinned.id, "@all check logs", "p-1");
+  await until(() => roomAsked.length === 1, "scout to start step 1");
+
+  await bob.post(pinned.id, `BIG ${"z".repeat(25_000)}`, "b-big");
+  await bob.post(pinned.id, "short note past the cap", "b-after");
+  await rig.receiptOn(await rig.say("sync-1"));
+
+  releaseGate(rig.home);
+  assert.equal((await rig.receiptOn(first)).status, "answered");
+
+  const step2 = roomAsked[1] ?? "";
+  assert.ok(step2.includes("BIG zzz"), "oversized message was clipped and heard");
+  assert.ok(step2.includes("cut here"), "clipped message tells the agent how to read the rest");
+  assert.ok(step2.length <= 21_000, `heard text stayed within 20k budget (got ${String(step2.length)})`);
+  assert.ok(!step2.includes("short note past the cap"), "message after cap was not heard in this turn");
+
+  // Next wake: the dropped message still appears in backlog, while the clipped heard one does not repeat.
+  const next = await person.post(pinned.id, `@${SCOUT} anything after the big dump?`, "p-2");
+  assert.equal((await rig.receiptOn(next)).status, "answered");
+
+  const nextPrompt = roomAsked[2] ?? "";
+  assert.ok(nextPrompt.includes("short note past the cap"), `dropped message arrived in backlog:\n${nextPrompt}`);
+  assert.ok(!nextPrompt.includes("BIG zzz"), "already-heard clipped message was not duplicated in backlog");
+  assert.deepEqual(rig.reports, []);
+});

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { localTime } from "../../lib/time/index.ts";
-import type { Outstanding, Snapshot } from "./input.ts";
-import { promptText } from "./prompt.ts";
+import type { HeardEvent, Outstanding, Snapshot } from "./input.ts";
+import { fitHeard, HEARD_BUDGET, promptText } from "./prompt.ts";
 
 const at = (iso: string): number => Date.parse(iso);
 
@@ -30,4 +30,26 @@ test("a message is shown with its thread and channel, after the earlier events, 
   for (const event of [...earlier, latest]) {
     assert.ok(event.kind === "posted" && prompt.includes(event.author) && prompt.includes(localTime(event.sentAt)), event.id);
   }
+});
+
+test("fitHeard fits short messages whole, clips oversized ones within budget, and drops when too little room remains", () => {
+  const short: HeardEvent = {
+    kind: "posted",
+    id: "evt_5",
+    seq: 5,
+    author: "rex",
+    sentAt: at("2026-10-03T14:10:00Z"),
+    text: "Found it.",
+    to: { you: false, others: [], everyone: false },
+  };
+  const fitted = fitHeard(short, HEARD_BUDGET);
+  assert.ok(fitted !== undefined && !fitted.clipped && fitted.text.includes("did not wake you") && fitted.text.includes("Found it."));
+
+  const huge: HeardEvent = { ...short, seq: 6, text: "a".repeat(25_000) };
+  const clipped = fitHeard(huge, HEARD_BUDGET);
+  assert.ok(clipped !== undefined && clipped.clipped, "oversized message is clipped");
+  assert.ok(clipped.text.length <= HEARD_BUDGET, `clipped length ${String(clipped.text.length)} fits in budget`);
+  assert.ok(clipped.text.includes("before: 7"), "includes thread read pointer");
+
+  assert.equal(fitHeard(huge, 150), undefined, "dropped when less than minimum clip size remains");
 });

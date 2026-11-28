@@ -12,6 +12,8 @@ export interface UnseenContext {
   self: Member;
   /** Where the agent last looked in a thread, or undefined if it never has. */
   looked(threadId: string): Promise<number | undefined>;
+  /** Event sequence numbers already written into the session as passive heard entries. */
+  heard?(threadId: string): Promise<readonly number[]>;
   signal: AbortSignal;
   /** Told when what was said in the thread could not be read, and the event goes ahead without it. */
   onError(error: Error): void;
@@ -40,12 +42,14 @@ export async function withUnseen(context: UnseenContext, event: ChatEvent, taken
 
   let backlog: Backlog;
   try {
+    const heard = new Set((await context.heard?.(threadId)) ?? []);
     const { unseen, more } = await readUnseen({
       chat,
       self,
       threadId,
       before: snapshot.seq,
       since: await context.looked(threadId),
+      ...(heard.size === 0 ? {} : { heard }),
       except: event.message.id,
       signal,
     });

@@ -27,6 +27,7 @@ export function baseInstructions({ name, home }: AgentFacts): string {
     "- In a room, everyone in it reads your reply. Write @name to ask another agent to act: another agent is woken only by a message that mentions it. Answer a person's room message that mentions nobody only if it is yours to answer; otherwise write only END.",
     "The time on the newest message is the time now. `date` in your shell is the only other clock.",
     "A message a person writes while you work reaches you at your next step, after running tools finish. Your one reply answers all of it. If you are handed a message you have already answered, write only END.",
+    "Other messages posted in the thread while you work may also appear at your next step, marked as not waking you. Use them to avoid repeating what someone else already covered, and write only END if nothing is left for you to add.",
     "",
     "Your tools",
     "- read, write, edit: inspect and edit files in your home and workspace.",

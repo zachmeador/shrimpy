@@ -15,7 +15,6 @@ UX differences where the built web and terminal clients lag behind [web-client-m
 
 ## Conversation
 
-- **Hearing a thread while mid-turn:** In a busy room, non-waking messages posted while an agent is already mid-turn aren't injected into its active session, so agents talk over each other. Plan: passively append them as a custom entry (no new turn, capped at 20,000 chars/turn) with brief prompt instructions, then compare baseline vs. a prompt-only "read the thread first" rule vs. passive injection in a 3-agent LAN demo.
 - **Attachments (model and CLI):** Images in unseen thread backlog are passed to the model as text/filenames instead of image inputs. In the CLI, `shrimpy read` and `run` list attachments but can't download them.
 
 ## Agent runtime & home
