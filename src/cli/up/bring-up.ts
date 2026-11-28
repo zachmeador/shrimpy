@@ -6,7 +6,8 @@ import type { Io } from "../io/index.ts";
 import { describeEnd } from "../programs/index.ts";
 import { startAgent } from "./agents.ts";
 import { type Follower, follow } from "./follow.ts";
-import { startGatewayAndChat } from "./here.ts";
+import { startGatewayAndChat, type StartedServer } from "./here.ts";
+import { type Keeper, keepServers } from "./keep.ts";
 import type { Started } from "./launch.ts";
 import type { Pace } from "./pace.ts";
 import type { Plan } from "./plan.ts";
@@ -34,30 +35,36 @@ export async function bringUp(io: Io, plan: Plan, pace: Pace): Promise<number> {
 }
 
 /**
- * Start what is missing, and wait until `up` is asked to stop or one of the
- * programs it must keep ends: any of them when agents were named, and the
- * gateway or the chat server when it follows the folder, where an agent that
- * ends is started again. Whatever was started is in `crew` even when this
- * throws, so the caller can stop it.
+ * Start what is missing, and wait until `up` is asked to stop or, when agents
+ * were named, one of the programs it started ends. When it follows the folder,
+ * every program it started — the gateway, the chat server and the agents — is
+ * started again on its own if it ends. Whatever was started is in `crew` even
+ * when this throws, so the caller can stop it.
  */
 async function keepUp(io: Io, plan: Plan, crew: Started[], stop: StopWatch, pace: Pace): Promise<void> {
   let folder: Follower | undefined;
+  let keeper: Keeper | undefined;
   try {
-    await startMissing(io, plan, crew, stop);
+    const servers = await startMissing(io, plan, crew, stop);
     if (stop.requests() > 0) return;
-    folder = plan.follow ? follow({ io, crew, pace, homes: allHomes }) : undefined;
-    await folder?.look();
-    if (stop.requests() > 0) return;
-    if (crew.length === 0 && folder?.waiting() !== true) {
+    if (plan.follow) {
+      keeper = servers.length > 0 ? keepServers({ io, crew, pace, servers }) : undefined;
+      folder = follow({ io, crew, pace, homes: allHomes });
+      await folder.look();
+      if (stop.requests() > 0) return;
+    }
+    if (crew.length === 0 && folder?.waiting() !== true && keeper === undefined) {
       io.out("Everything is already running.");
       return;
     }
     sayRunning(io, plan, crew, folder !== undefined);
+    if (folder !== undefined) {
+      await stop.asked;
+      return;
+    }
     const ended = await Promise.race([
       stop.asked.then(() => undefined),
-      ...crew
-        .filter((member) => folder === undefined || member.role !== "agent")
-        .map((member) => member.program.ended.then(() => member)),
+      ...crew.map((member) => member.program.ended.then(() => member)),
     ]);
     if (ended !== undefined) {
       ended.endedByItself = true;
@@ -65,7 +72,7 @@ async function keepUp(io: Io, plan: Plan, crew: Started[], stop: StopWatch, pace
       throw new Error(`${capitalize(ended.what)} stopped by itself (${how}), so the rest was stopped.`);
     }
   } finally {
-    await folder?.close();
+    await Promise.all([folder?.close(), keeper?.close()]);
   }
 }
 
@@ -86,22 +93,23 @@ function sayRunning(io: Io, plan: Plan, crew: Started[], following: boolean): vo
     else io.out("Let an agent in from another machine or user with: shrimpy invite <name>");
     io.out("See what is running with: shrimpy status");
   }
-  if (following) io.out("An agent made in your Shrimpy folder starts by itself, and one that stops is started again.");
+  if (following) io.out("An agent made in your Shrimpy folder starts by itself, and a program that stops is started again.");
 }
 
 /**
  * Start the gateway and the chat server, whichever is not already running, and
  * the agents that were named. Agents that were not named are the folder's to
- * keep running, which comes after.
+ * keep running, which comes after. Returns the local servers this started.
  */
-async function startMissing(io: Io, plan: Plan, crew: Started[], stop: StopWatch): Promise<void> {
+async function startMissing(io: Io, plan: Plan, crew: Started[], stop: StopWatch): Promise<StartedServer[]> {
+  let servers: StartedServer[] = [];
   if (plan.here === undefined) {
     io.out("Every agent here belongs to a gateway elsewhere, so no gateway or chat server is started on this machine.");
   } else {
-    await startGatewayAndChat(io, plan.here, crew, stop);
-    if (stop.requests() > 0) return;
+    servers = await startGatewayAndChat(io, plan.here, crew, stop);
+    if (stop.requests() > 0) return servers;
   }
-  if (plan.follow) return;
+  if (plan.follow) return servers;
 
   const agents = await Promise.allSettled(plan.homes.map((home) => startAgent(io, home)));
   let failed: PromiseRejectedResult | undefined;
@@ -114,4 +122,5 @@ async function startMissing(io: Io, plan: Plan, crew: Started[], stop: StopWatch
     io.out(result.value.line);
   }
   if (failed !== undefined) throw failed.reason;
+  return servers;
 }

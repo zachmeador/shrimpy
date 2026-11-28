@@ -8,7 +8,6 @@ Daily use decides. The owner's last order was compaction, under [the home](#the-
 
 ## The three programs
 
-- `shrimpy up` stops everything when the gateway or the chat server ends, though it starts an agent that ends again on its own.
 - Untried: running between two accounts of one machine, an agent on macOS joined to a gateway elsewhere, power loss, a full disk, log damage, a kill during a tool commit, and the lock an agent takes on its home on network file systems and sandbox mounts.
 
 ## The contracts

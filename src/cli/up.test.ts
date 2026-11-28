@@ -331,7 +331,20 @@ test("a home made while up runs is started, and a home taken away has its agent 
   assert.deepEqual(alive(programs), [false, false, false, false]);
 });
 
-test("an agent that is killed is started again alone, and a chat server that ends takes everything down", { timeout }, async (t) => {
+/** Wait until up runs a process for `kind` ("gateway" or "chat") other than `not`, and say which. */
+async function untilStartedKind(up: RunningUp, kind: "gateway" | "chat", not?: number): Promise<number> {
+  const found = await up.until(
+    eventually(
+      async () => (await up.programs()).find((program) => program.kind === kind && program.pid !== not)?.pid,
+      (pid) => pid !== undefined,
+      { what: `up to start ${kind}`, timeoutMs: 30_000 },
+    ),
+  );
+  assert.ok(found !== undefined);
+  return found;
+}
+
+test("an agent, chat server or gateway that is killed is started again alone", { timeout }, async (t) => {
   const model = await startModelServer(t);
   const scoutHome = await agentInFolder(t, model, "scout");
   const rexHome = await agentInFolder(t, model, "rex");
@@ -342,21 +355,47 @@ test("an agent that is killed is started again alone, and a chat server that end
   assert.ok(gateway && chat && scout && rex);
 
   process.kill(scout, "SIGKILL");
-  const again = await untilStartedAt(up, scoutHome, scout);
-
-  assert.ok(up.output().stderr.includes(String(scout)) && up.output().stderr.includes("SIGKILL"), "it says which ended, and how");
+  const scoutAgain = await untilStartedAt(up, scoutHome, scout);
+  assert.ok(up.output().stderr.includes(String(scout)) && up.output().stderr.includes("SIGKILL"), "it says which agent ended, and how");
   await up.until(untilLinked("agent", "scout"));
-  const said = await shrimpy(["run", "scout", "hi"]);
-  assert.equal(said.stdout, "Hello from the test model.\n", said.stderr);
-  assert.equal(await pidOfAgent(scoutHome), again);
-  const programs = await up.programs();
-  assert.deepEqual(programs.map((program) => program.pid).sort(), [gateway, chat, again, rex].sort(), "nothing else was started");
+  assert.equal((await shrimpy(["run", "scout", "hi"])).stdout, "Hello from the test model.\n");
+  assert.equal(await pidOfAgent(scoutHome), scoutAgain);
+  assert.deepEqual(
+    (await up.programs()).map((program) => program.pid).sort(),
+    [gateway, chat, scoutAgain, rex].sort(),
+    "nothing else was started when scout died",
+  );
   assert.equal(await pidOfAgent(rexHome), rex, "rex is the process it was");
 
   process.kill(chat, "SIGKILL");
-  const finished = await within(30_000, up.finished, "up ending");
-  assert.equal(finished.code, 1);
-  assert.deepEqual(alive(programs), [false, false, false, false]);
+  const chatAgain = await untilStartedKind(up, "chat", chat);
+  assert.ok(up.output().stderr.includes(String(chat)) && up.output().stderr.includes("SIGKILL"), "it says the chat server ended, and how");
+  await up.until(untilLinked("chat", "chat"));
+  assert.equal((await shrimpy(["run", "scout", "hi"])).stdout, "Hello from the test model.\n");
+  assert.deepEqual(
+    (await up.programs()).map((program) => program.pid).sort(),
+    [gateway, chatAgain, scoutAgain, rex].sort(),
+    "only the chat server was started again",
+  );
+
+  process.kill(gateway, "SIGKILL");
+  const gatewayAgain = await untilStartedKind(up, "gateway", gateway);
+  assert.ok(up.output().stderr.includes(String(gateway)) && up.output().stderr.includes("SIGKILL"), "it says the gateway ended, and how");
+  await up.until(untilLinked("chat", "chat"));
+  await up.until(untilLinked("agent", "scout"));
+  await up.until(untilLinked("agent", "rex"));
+  assert.equal((await shrimpy(["run", "scout", "hi"])).stdout, "Hello from the test model.\n");
+  const current = await up.programs();
+  assert.deepEqual(
+    current.map((program) => program.pid).sort(),
+    [gatewayAgain, chatAgain, scoutAgain, rex].sort(),
+    "only the gateway was started again",
+  );
+
+  up.kill("SIGTERM");
+  const stopped = await within(30_000, up.finished, "up ending");
+  assert.equal(stopped.code, 0, stopped.stderr);
+  assert.deepEqual(alive(current), [false, false, false, false]);
 });
 
 test("the pause before an agent that keeps ending is started again grows, then starts over", { timeout }, async (t) => {

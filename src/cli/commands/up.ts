@@ -15,16 +15,16 @@ export function upCommand(pace: Pace = PACE): Command {
     summary: "Start what is missing on this machine and keep it running: the gateway, the chat server and your agents.",
     details: [
       "With no agents named, it starts every agent in your Shrimpy folder and keeps the folder running, which is " +
-        "what the service that shrimpy install sets up runs. An agent made later starts by itself, and one that " +
-        "ends is started again, after a pause that grows while it keeps failing. An agent that can't start is " +
-        "said once, and tried again after the same pauses or at once when its agent.json changes. An agent whose " +
-        "home is taken away is stopped, and one the gateway removed from the roster isn't started until it is let in again.",
-      "With agents named, it starts only those, and stops everything if one of them ends.",
+        "what the service that shrimpy install sets up runs. An agent made later starts by itself, and the gateway, " +
+        "the chat server or an agent that ends is started again on its own, after a pause that grows while it keeps " +
+        "failing. An agent that can't start is said once, and tried again after the same pauses or at once when its " +
+        "agent.json changes. An agent whose home is taken away is stopped, and one the gateway removed from the " +
+        "roster isn't started until it is let in again.",
+      "With agents named, it starts only those, and stops everything if any program it started ends.",
       "Whatever already runs is used as it is and left running. Agents that joined a gateway elsewhere with " +
         "shrimpy join start with no gateway or chat server here, and you talk to them from that gateway's machine.",
       "Ctrl+C or SIGTERM stops what this started, agents first, and exits 0. A second one stops the agents " +
-        "without waiting for running turns, and a third ends everything at once. If the gateway or the chat " +
-        "server this started ends by itself, this stops the rest and exits 1, so a service starts it all again.",
+        "without waiting for running turns, and a third ends everything at once.",
       "--listen <host:port> opens the gateway, on that address, to agents and machines of yours that are apart " +
         "from it. Give it more than once for more addresses. The gateway keeps them for its next start. With an " +
         "address to listen on, given or kept, this starts the gateway and the chat server in a folder with no " +
