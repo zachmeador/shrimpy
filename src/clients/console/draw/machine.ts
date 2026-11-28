@@ -106,12 +106,16 @@ export async function readClipboard(): Promise<Clipboard> {
 
 export const nameFor = (stem: string, mediaType: string): string => `${stem}.${extensionOf(mediaType) ?? "png"}`;
 
-export async function openHere(name: string, bytes: Uint8Array): Promise<void> {
+/** Write `bytes` to a fresh temporary folder and reveal the file in Finder or the file manager without launching it. */
+export async function revealHere(name: string, bytes: Uint8Array): Promise<void> {
   const plain = basename(oneLine(name)).replace(/[\\/]/g, "_");
   const folder = await mkdtemp(join(tmpdir(), "shrimpy-"));
   const path = join(folder, plain === "" || plain === "." || plain === ".." ? "file" : plain);
   await writeFile(path, bytes);
-  const viewer = spawn(process.platform === "darwin" ? "open" : "xdg-open", [path], { detached: true, stdio: "ignore" });
+  const viewer =
+    process.platform === "darwin"
+      ? spawn("open", ["-R", path], { detached: true, stdio: "ignore" })
+      : spawn("xdg-open", [folder], { detached: true, stdio: "ignore" });
   viewer.on("error", () => undefined);
   viewer.unref();
 }

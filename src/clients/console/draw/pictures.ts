@@ -2,7 +2,7 @@ import { getCapabilities, Image, type ImageProtocol } from "@earendil-works/pi-t
 import { pictureOf } from "../../../lib/pictures/index.ts";
 import { agentNameOf, type ClientState } from "../../state/index.ts";
 import type { FileRow, ImageShown, SessionLevel } from "../../view/index.ts";
-import { nameFor, openHere } from "./machine.ts";
+import { nameFor, revealHere } from "./machine.ts";
 import type { FileDrawing, ImageDrawing } from "./steps.ts";
 
 interface Box {
@@ -92,7 +92,7 @@ export function fileDrawing(state: ClientState, pictures: Pictures): FileDrawing
     open: (file: FileRow) => {
       void state.fetchFile(file.attachment).then(async (fetched) => {
         if ("problem" in fetched) state.note({ kind: "not-fetched", name: file.attachment.name, agent: undefined, problem: fetched.problem });
-        else await openHere(file.attachment.name, fetched.value).catch(() => undefined);
+        else await revealHere(file.attachment.name, fetched.value).catch(() => undefined);
       });
     },
   };
@@ -115,7 +115,7 @@ export function imageDrawing(state: ClientState, pictures: Pictures, session: Se
       void state.sessionImage(session.agent, at.entry, at.index).then(async (got) => {
         if ("problem" in got) {
           state.note({ kind: "not-fetched", name: undefined, agent: agentNameOf(state.model(), session.agent), problem: got.problem });
-        } else await openHere(nameFor("picture", got.value.mediaType), got.value.data).catch(() => undefined);
+        } else await revealHere(nameFor("picture", got.value.mediaType), got.value.data).catch(() => undefined);
       });
     },
   };
