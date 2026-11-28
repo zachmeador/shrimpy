@@ -4,7 +4,6 @@ The important open questions and issues, grouped by piece, with what waits on th
 
 ## Waiting on the owner
 
-- Files copied into the owner's homes from the read-only archive kept read-only modes, in two homes, a `vault/.git` among them. Agents hit `EACCES` and worked around it with `chmod`. Making them writable is a one-time change to the owner's data, and should touch only what came from the archive, since some agents make their own files read-only on purpose.
 - How the agent's tools are named and how they feel, which the owner wanted to try once the core was there. The questions are under Early thinking in this file at `c041ebda`. `attach`, which sends files with a reply, came after them and is one to try with them.
 - A click on a file in the terminal writes it to the temporary folder and opens it with `open` or `xdg-open`, as decided. On macOS that runs a `.command` file, so a file an agent sends can run with one click. Whether a click should open only some kinds of file, or show the file in Finder instead, is the owner's call.
 
@@ -21,8 +20,8 @@ Daily use decides. The owner's last order was compaction and seeing the request 
 ## The contracts
 
 - The rest of the agent's operations, as members of `Agent` and `Session`, as daily use asks for them: withdraw, thinking level, defaults, context queries, completion against the agent's files, provider status and attachments.
-- Untried for real: an agent following its gateway within a major, or after a release that changes the Pi packages, the terminal's `/update`, and the page reloading itself, or offering a reload, in a browser. Following within a major needs an agent on a release that has it, so the first chance is the first 3.x release after 3.0.0.
-- For Pi's developers: will Chord raise its protocol version for every wire change, and from when? Until it does, a Pi release reaches every machine together.
+- Untried for real: an agent installing its gateway's newer release within a major, the terminal's `/update`, and the page reloading itself, or offering a reload, in a browser. A rehearsal in two containers took a 3.0.0 agent as far as the tag: a gateway on the 3.1 build turned it away for its Pi packages, and it ran `shrimpy update 3.1.0` once, which found no release. Started on 3.1 by hand, it linked, with its storage copied aside, and answered. The first real chance is the first 3.x release.
+- Chord raises its protocol version for every wire change from version 2, which is on Pi's `main` since 2026-11-26 and in no release yet. Pi 1.6.1's Chord still says 1, though its wire changed after 1.5.2, so until Shrimpy runs a Chord at 2 or later, programs compare the Pi packages. After that, comparing Chord's protocol version lets programs on other Pi packages link. The same Pi release drops the variants of Chord's contracts and changes every contract's fingerprint, and Shrimpy's contracts have variants, so moving to it looks like a major.
 
 ## Identity and addressing
 
@@ -33,7 +32,6 @@ Daily use decides. The owner's last order was compaction and seeing the request 
 - Hearing a thread while working in it: a message that wakes nobody, in a thread where the agent's session is busy, is written into that session as an entry of Shrimpy's own kind that starts no turn, up to 20,000 characters a turn, and what every agent is told gains two sentences on it. A demo decides whether it stays: three agents in a room on a LAN model, asked the same thing with nothing, with one sentence telling them to read the thread first, and with hearing.
 - Attachments fall short of both mockups, the [web client's](web-client-mockup.html) and the [terminal's](terminal-mockup.html), in two places: the agent's view doesn't show the files an agent's own reply carried, under its words, and pictures among what was said since an agent last looked are named to the model, not shown. The shell lists a message's files and fetches none. Untried: an upload carried on after a dropped link, the picker and a paste on a real phone, and a file to or from an agent apart.
 - Setting pins, from the clients and by agents. Chat keeps a channel's pins and the clients show them, but how the clients set one isn't drawn.
-- `shrimpy threads` with no argument refuses instead of listing an agent's or person's recent threads across channels.
 
 ## The home
 

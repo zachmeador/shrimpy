@@ -34,6 +34,7 @@ export interface AgentRigOptions {
   checkinMs?: number;
   /** How often the agent looks at its files, in milliseconds. A test that changes them while the agent runs makes it short. */
   lookEveryMs?: number;
+  chatWaitMs?: number;
   /** Called with the exact provider request Pi passed into `streamSimple`. */
   onRequest?: (request: ObservedProviderRequest) => void;
 }
@@ -91,6 +92,7 @@ export async function startAgentRig(t: TestContext, options: AgentRigOptions = {
       ...(options.syncWaitMs === undefined ? {} : { syncWaitMs: options.syncWaitMs }),
       ...(options.checkinMs === undefined ? {} : { checkinMs: options.checkinMs }),
       ...(options.lookEveryMs === undefined ? {} : { lookEveryMs: options.lookEveryMs }),
+      ...(options.chatWaitMs === undefined ? {} : { chatWaitMs: options.chatWaitMs }),
       join: {
         backoff: () => backoff({ firstMs: 5, maxMs: 20 }),
         ...options.join,

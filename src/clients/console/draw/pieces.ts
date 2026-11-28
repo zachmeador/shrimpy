@@ -2,6 +2,7 @@ import { Editor, getKeybindings, truncateToWidth, type TuiMouseEvent, type TuiMo
 import type { FileToSend } from "../../../contracts/chat/index.ts";
 import { pictureOf } from "../../../lib/pictures/index.ts";
 import { oneLine } from "../../../lib/plain/index.ts";
+import { modelWord } from "../../view/index.ts";
 import type { Paint } from "./paint.ts";
 import { FILE_MARK, PICTURE_MARK } from "./rows.ts";
 
@@ -68,9 +69,16 @@ export class PieceEditor extends Editor {
     const back = keys.matches(data, "tui.editor.cursorLeft") || keys.matches(data, "tui.editor.deleteCharBackward");
     const ahead = keys.matches(data, "tui.editor.cursorRight") || keys.matches(data, "tui.editor.deleteCharForward");
     const times = back ? this.#run(-1) : ahead ? this.#run(1) : 0;
+    const choosingModel = keys.matches(data, "tui.select.confirm") && this.isShowingAutocomplete() && this.#inModel();
     for (let at = 1; at < times; at += 1) super.handleInput(data);
     super.handleInput(data);
     this.#settle();
+    if (choosingModel && !this.isShowingAutocomplete()) super.handleInput(data);
+  }
+
+  #inModel(): boolean {
+    const { line, col } = this.getCursor();
+    return line === 0 && modelWord((this.getLines()[0] ?? "").slice(0, col)) !== undefined;
   }
 
   override handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {

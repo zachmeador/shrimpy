@@ -142,7 +142,7 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
     if (["Tidy the notes.", "Write the report."].some((prompt) => latest.includes(prompt))) await gate;
     return fauxAssistantMessage(`Seen: ${latest}`);
   };
-  const rig = await startAgentRig(t, { home, script, shortestEveryMs: SHORTEST });
+  const rig = await startAgentRig(t, { home, script, shortestEveryMs: SHORTEST, chatWaitMs: 2_000 });
   const connection = await rig.connect();
   await rig.receiptOn(await rig.say("hello"));
   const side = await rig.newThread("Reports");

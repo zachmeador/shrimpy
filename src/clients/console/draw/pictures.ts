@@ -35,7 +35,7 @@ export class Pictures {
     this.#ready = ready;
   }
 
-  lines(key: string, box: Box, width: number, fetch: () => Promise<PictureBytes | undefined>, mediaType?: string): string[] | undefined {
+  lines(key: string, box: Box, width: number, fetch: () => Promise<PictureBytes | undefined>, mediaType?: string): readonly string[] | undefined {
     const protocol = getCapabilities().images;
     if (protocol === null || (mediaType !== undefined && !drawable(protocol, mediaType))) return undefined;
     const kept = this.#kept.get(key);

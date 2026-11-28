@@ -59,6 +59,7 @@ export interface AgentOptions extends HostOptions {
   syncWaitMs?: number;
   /** Built-in background process hang check-in delay, in milliseconds. Default 15m; tests shorten it. */
   checkinMs?: number;
+  chatWaitMs?: number;
 }
 
 export interface RunningAgent {
@@ -122,7 +123,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
       defaults: sessions.defaults,
       read: () => readTriggers(paths, triggerCheck),
       onFilesChanged: () => reloadHome(),
-      channelOf: (threadId, signal) => channelOfThread(untilChat, threadId, signal),
+      channelOf: (threadId, signal) => channelOfThread(untilChat, threadId, signal, options.chatWaitMs),
       breadcrumbs,
       leaveBreadcrumb: (name, text) => writeBreadcrumb(paths, name, text),
       onError: report,

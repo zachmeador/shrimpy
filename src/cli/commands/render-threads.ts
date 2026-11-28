@@ -7,10 +7,12 @@ import {
   namer,
   NO_MESSAGES,
   receiptWords,
+  roomLabel,
   taggedTitle,
   type Thread,
   wakeLineWords,
 } from "../../contracts/chat/index.ts";
+import { oneLine } from "../../lib/plain/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { indent } from "./render.ts";
 import { renderTable } from "./table.ts";
@@ -25,6 +27,22 @@ export function renderThreads(threads: Thread[], channel: Channel): string[] {
     taggedTitle(thread),
   ]);
   return renderTable(["thread", "updated", "working", "name"], rows);
+}
+
+export interface Placed {
+  thread: Thread;
+  channel: Channel;
+}
+
+export function renderRecentThreads(placed: Placed[]): string[] {
+  const rows = placed.map(({ thread, channel }) => [
+    thread.id,
+    localTime(thread.updatedAt),
+    channel.kind === "room" ? roomLabel(channel.name) : oneLine(channel.name),
+    thread.working.map((mark) => namer(channel.members)(mark.memberId)).join(", "),
+    taggedTitle(thread),
+  ]);
+  return renderTable(["thread", "updated", "where", "working", "name"], rows);
 }
 
 /** What a message says as `read` prints it: its text and a line for each file that came with it, that it was deleted, or its wake line. */

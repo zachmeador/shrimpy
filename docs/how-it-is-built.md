@@ -16,7 +16,7 @@ Programs never import each other, because they run apart: an agent can be on ano
 
 ## Growing a contract within a major
 
-Programs of one major link, and an agent on another machine may run an older release of it than the gateway, so within a major a contract only grows in ways an older program still follows. `src/contracts/released.json` records what each release served, and `src/cli/contracts.test.ts` holds each of those declarations from the real programs.
+Programs of one major link when they run the same Pi packages. Chord is the one Pi package whose code talks between programs, and its wire has changed without a new protocol version, so a program turns away a peer on other Pi packages, and a release that changes them reaches every machine at once. Otherwise an agent on another machine may run an older release of the major than the gateway, so within a major a contract only grows in ways an older program still follows. `src/contracts/released.json` records what each release served, and `src/cli/contracts.test.ts` holds each of those declarations from the real programs.
 
 - **Outside Chord, add an optional field.** The hello and its answer, the requests at the page's door and the push payload are read with fields a release doesn't know ignored, so a field added within the major is optional. A hello that asks for something a program doesn't serve, such as a kind of caller added later, is refused with both versions and which side to update.
 - **A refusal's reason is any string.** `Reason` lists the ones this release writes. A reader acts on those it knows and shows the words for any other, so a new reason changes no contract.

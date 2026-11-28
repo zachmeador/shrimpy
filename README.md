@@ -130,6 +130,7 @@ The rest are mostly for agents and scripts. `shrimpy <command> --help` explains 
 | `up [<agent>...] [--data <dir>] [--listen <host:port>]...` | Start what is missing on this machine and keep it running: the gateway, the chat server and your agents. |
 | `status` | List the gateway and the programs linked to it, and the members on its roster. |
 | `login [<provider>]` | Sign your Shrimpy folder in to a model provider, for every agent started there. |
+| `models [--json] [--agent <agent>]` | List the models a running agent can use now, each written as agent init --model takes it. |
 | `run <agent> "<text>" [--thread <id>] [--no-wait]` | Say something to an agent and print its reply. |
 | `agent init <agent> [--model <provider/id>] [--name <name>]` | Create an agent home. Files that already exist are left as they are. |
 | `agent serve <agent> [--now]` | Run the agent in the foreground until it is told to stop. shrimpy up starts it for you. |
@@ -149,7 +150,7 @@ The rest are mostly for agents and scripts. `shrimpy <command> --help` explains 
 | `sessions steer <session> <text> [--request-id <id>] [--wait] [--agent <agent>]` | Give a session input; it joins work already running. |
 | `sessions stop <session> [--agent <agent>]` | Stop the work in a session, and withdraw the input it has not picked up. |
 | `wake [<room> <policy>] [--agent <agent>]` | Choose what wakes an agent in a room, or list what is set. |
-| `threads <member\|#room> [--json]` | List your threads with a person or an agent, or in a room: ID, when last updated, who is working in it, and its name. |
+| `threads [<member\|#room>] [--json]` | List your recent threads in every DM and room, or all your threads with a person or an agent, or in a room: ID, when last updated, who is working in it, and its name. |
 | `read <thread> [--json]` | Show a thread: who said what and when, oldest first, with each message's ID. |
 | `rooms` | List the rooms you are in, each with its members and when it was last updated. |
 | `rooms new <name> [<member>...]` | Make a room, with you and the members you name in it. Takes an admin. |

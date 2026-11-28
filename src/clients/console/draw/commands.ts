@@ -64,7 +64,6 @@ export function commandList(options: CommandListOptions): AutocompleteProvider {
       const offered = await options.models();
       const fitting = offered === undefined ? [] : modelsFitting(typed, offered);
       if (fitting.length === 0) return null;
-      // Enter acts on the chosen item only when the prefix starts with a slash, as the prefix of a command does.
       return { prefix: before.trimStart(), items: modelItems(fitting) };
     },
     // The editor hands back what was typed when it made the list, and keys that arrive together can change the text before the list is made again, so what is there now decides.

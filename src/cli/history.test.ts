@@ -4,7 +4,7 @@ import type { Message, Thread } from "../contracts/chat/index.ts";
 import { enterAsAgent, joinRoster, memberNamed } from "../contracts/chat/testing/index.ts";
 import { eventually } from "../lib/testing/index.ts";
 import { localTime } from "../lib/time/index.ts";
-import { type Outcome, type Posted, shrimpy, startScriptedAgent, startTalking } from "./testing/index.ts";
+import { type Outcome, type Posted, shrimpy, startAgentShell, startScriptedAgent, startTalking } from "./testing/index.ts";
 
 /*
  * These tests look back at conversations as people do: every `shrimpy` is its
@@ -47,6 +47,29 @@ test("threads lists your threads with an agent, the most recently updated first,
   const threads = JSON.parse(result.stdout) as Thread[];
   assert.deepEqual(threads.map((thread) => thread.preview), ["two", "one"], "a thread with no name shows its first message");
   assert.deepEqual(threads.map((thread) => thread.archived), [false, true]);
+});
+
+test("threads with no name lists your recent threads in every DM and room, archived ones left out, and an agent's are its own", { timeout }, async (t) => {
+  const talking = await startTalking(t);
+  const you = await talking.you();
+  await startScriptedAgent(t, { name: "scout", handle: () => answered("ok") });
+  const rex = await startAgentShell(t, "rex");
+  await you.archive(startedThread((await shrimpy(["run", "scout", "one"])).stderr), true);
+  const room = await you.createRoom("ops", [rex.member.id]);
+  const [main] = await you.threads(room.id);
+  assert.ok(main);
+  await you.post(main.id, "Is the disk full?", "you-1");
+  const two = startedThread((await shrimpy(["run", "scout", "two"])).stderr);
+
+  const result = await shrimpy(["threads", "--json"]);
+  const table = await shrimpy(["threads"]);
+  const rexes = await rex.run(["threads"]);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual((JSON.parse(result.stdout) as Thread[]).map((thread) => thread.id), [two, main.id], "the most recently updated first");
+  assert.ok(table.stdout.includes("#ops") && table.stdout.includes("scout"), table.stdout);
+  assert.equal(rexes.code, 0, rexes.stderr);
+  assert.ok(rexes.stdout.includes(main.id) && !rexes.stdout.includes(two), rexes.stdout);
 });
 
 test("threads says who is working in a thread right now, and stops saying so when they are done", { timeout }, async (t) => {

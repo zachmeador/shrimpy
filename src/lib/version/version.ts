@@ -10,9 +10,9 @@ export const SHRIMPY_RELEASE_NAME = "A Rising Tide";
  * link and refuse a difference. A test keeps them equal to package.json's.
  */
 export const PI_PACKAGES: Readonly<Record<string, string>> = {
-  "@earendil-works/chord": "1.5.2",
-  "@earendil-works/pi-ai": "1.5.2",
-  "@earendil-works/pi-durable": "1.5.2",
-  "@earendil-works/pi-schema": "1.5.2",
-  "@earendil-works/pi-tui": "1.5.2",
+  "@earendil-works/chord": "1.6.1",
+  "@earendil-works/pi-ai": "1.6.1",
+  "@earendil-works/pi-durable": "1.6.1",
+  "@earendil-works/pi-schema": "1.6.1",
+  "@earendil-works/pi-tui": "1.6.1",
 };

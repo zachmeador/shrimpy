@@ -61,7 +61,7 @@ test("a bare shrimpy with nothing set up signs in, names you and the first agent
   const account = standInSystemd(t, true);
 
   // Which provider, its key, the model agents start with, your name, and Enter for the agent's.
-  const first = captureIo({ terminal: true, answers: ["groq", "gsk-made-up-for-the-test", "llama-3.3-70b-versatile", "zach", ""] });
+  const first = captureIo({ terminal: true, answers: ["anthropic", "sk-ant-made-up-for-the-test", "claude-sonnet-5-5", "zach", ""] });
   let opened = 0;
   const openConsole = (): Promise<number> => {
     opened += 1;

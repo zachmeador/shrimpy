@@ -44,6 +44,10 @@ export interface ChannelOperations {
   createRoom(name: string, members: Member[], now: number): ChannelRecord;
   /** Put members already on record in a channel. One that is in already stays as it is. */
   addToChannel(channelId: string, members: Member[]): ChannelRecord;
+  /** The IDs of the members in at least one room. */
+  roomMembers(): string[];
+  /** Take a member out of every room it is in. Its DMs stay as they are. */
+  leaveRooms(memberId: string): void;
 }
 
 const directKey = (first: string, second: string): string => JSON.stringify([first, second].sort());
@@ -143,6 +147,26 @@ export function channelOperations(sql: Sql, report: ReportChange): ChannelOperat
       const after = stored(channelId);
       if (after.members.length !== before.members.length) report({ kind: "channel", channelId });
       return after;
+    },
+    roomMembers() {
+      const rows = sql.all(
+        `SELECT DISTINCT s.member_id FROM memberships s
+         JOIN channels c ON c.id = s.channel_id
+         WHERE c.kind = 'room'`,
+      ) as { member_id: string }[];
+      return rows.map((row) => row.member_id);
+    },
+    leaveRooms(memberId) {
+      const rooms = sql.all(
+        `SELECT s.channel_id FROM memberships s
+         JOIN channels c ON c.id = s.channel_id
+         WHERE s.member_id = ? AND c.kind = 'room'`,
+        memberId,
+      ) as { channel_id: string }[];
+      for (const { channel_id: channelId } of rooms) {
+        sql.run("DELETE FROM memberships WHERE channel_id = ? AND member_id = ?", channelId, memberId);
+        report({ kind: "channel", channelId });
+      }
     },
   };
 }

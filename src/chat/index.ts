@@ -33,7 +33,7 @@ import { takeChatLock } from "./lock.ts";
 import { createNotifier, NOTIFY_AFTER_MS } from "./notifications/index.ts";
 import { chatFacet } from "./served/index.ts";
 import { openStore } from "./store/index.ts";
-import { createWorkingMarks, renameMembers } from "./threads/index.ts";
+import { createWorkingMarks, followRoster } from "./threads/index.ts";
 
 export { ChatRunningError } from "./lock.ts";
 
@@ -100,11 +100,11 @@ export async function startChat(options: ChatOptions): Promise<RunningChat> {
     await host.load([{ name: "@shrimpy/chat", facet: chatFacet({ store, working, identity, notifier, now: () => Date.now() }) }], context);
     identity.follow(host, context);
     open.add(() => identity.close());
-    // The store keeps the names the roster has, so channels and messages name members as they are called now.
+    // The store follows the roster, so channels and messages name members as they are called now, and rooms hold only members.
     open.add(
       identity.subscribe(() => {
         const members = identity.now()?.members;
-        if (members !== undefined) renameMembers(store, members);
+        if (members !== undefined) followRoster(store, members);
       }),
     );
     const stopping = new AbortController();

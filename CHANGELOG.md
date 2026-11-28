@@ -2,6 +2,15 @@
 
 Public releases at `0.1.0` or later get a short lyrical aquatic release name/tagline.
 
+## Unreleased
+
+- 3.1 runs on Pi 1.6.1, so it doesn't link with 3.0: update the gateway's machine first, and agents on other machines that run from an install update themselves to its version.
+- An agent keeps a copy of its storage beside it when it first starts on 3.1, which going back to 3.0 needs.
+- Pi's list of models drops ones their providers shut down, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent that names one stops at its start and says which file to change.
+- An agent removed from the roster leaves every room, and one removed before 3.1 leaves them when the chat server starts.
+- `shrimpy threads` with no name lists your 20 most recently updated threads in every DM and room.
+- `shrimpy models` lists the models an agent can use now, written as `agent init --model` takes them.
+
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 
 - 3.0 doesn't link with 2.0: update the gateway's machine first, and agents on other machines that run from an install update themselves to its version.

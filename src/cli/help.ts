@@ -32,6 +32,7 @@ export function frontPage(): string {
     "",
     "Agents",
     row("  agent ...", "make one, see how it's doing"),
+    row("  models", "list the models an agent can use"),
     row("  triggers ...", "give an agent work on a schedule"),
     row("  sessions ...", "look at an agent's work, or stop it"),
     row("  wake", "choose what wakes an agent in a room"),

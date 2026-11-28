@@ -6,12 +6,12 @@ import { loadHome, readMembership } from "../contracts/agent/node.ts";
 import { writeLink } from "../contracts/gateway/index.ts";
 import { commandLines, onTheRoster, shrimpy, useShrimpyDir } from "./testing/index.ts";
 import { startTestGateway } from "../contracts/gateway/testing/index.ts";
-import { formatAddress } from "../lib/link/index.ts";
 
 /*
  * `join` with the link of an agent's invitation, as a command in a process of its own, against a gateway that listens
- * on loopback. The pairing of two folders, from the invitation to an agent that answers, is in pairing.test.ts, and
- * `join` for a machine of the person's own is in machine.test.ts.
+ * on loopback. The pairing of two folders, from the invitation to an agent that answers, is in pairing.test.ts,
+ * `join` for a machine of the person's own is in machine.test.ts, and what it does when the gateway does not answer is in
+ * commands/join.test.ts.
  */
 
 const timeout = 90_000;
@@ -88,26 +88,3 @@ test("join makes nothing of text that is not a link or a name no agent can have"
   assert.equal(existsSync(folder), false, "and the Shrimpy folder is as it was");
 });
 
-test("join gives up on a gateway that does not answer, and the same link joins once it does", { timeout }, async (t) => {
-  const { address, gateway, person, linkFor } = await gatewayThatLetsIn(t);
-  const link = await linkFor("crab");
-  // A process that is stopped takes connections and answers none of them. Killing it, as the test's end does, works all the same.
-  gateway.freeze();
-
-  const silent = await shrimpy(["join", link]);
-
-  assert.equal(silent.code, 1);
-  assert.ok(silent.stderr.includes(formatAddress(address)), silent.stderr);
-  const home = join(useShrimpyDir(t), "agents", "crab");
-  assert.ok(existsSync(join(home, "agent.json")), "the home it made is still there");
-  const waiting = readMembership(home);
-  assert.ok(waiting?.token !== undefined, "with the token the agent will join with");
-  assert.equal(waiting.memberId, undefined);
-  assert.equal(waiting.joining?.token, waiting.token);
-
-  gateway.thaw();
-  const joined = await shrimpy(["join", link]);
-  assert.equal(joined.code, 0, joined.stderr);
-  assert.equal(readMembership(home)?.token, waiting.token, "it is the same agent");
-  assert.equal((await person.members()).filter((member) => member.name === "crab").length, 1);
-});
