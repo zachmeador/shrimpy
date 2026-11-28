@@ -1,105 +1,119 @@
 # 🦐 How Shrimpy Is Built
 
-For anyone about to read the code. How to run it is in [CONTRIBUTING.md](../CONTRIBUTING.md), and the important open issues are in [the open list](open.md).
+Architecture and codebase conventions for reading or changing the code. For setup and running checks, see [CONTRIBUTING.md](../CONTRIBUTING.md); for active bugs and gaps, see [open.md](open.md).
 
 ## Three programs
 
-- **The agent** is one process for each home. It owns the home's files, its Pi storage and its private work, one session for each thread it takes part in. Only it opens the storage, behind a lock taken first, because opening is a write.
-- **The chat server** owns the shared record of what was said: channels, threads, messages, mentions, reactions, edits, receipts, read marks and who is working, in its own SQLite store.
-- **The gateway** owns who is on the network and how to reach them: the roster, invitations and the relay. It also serves the web client's page, and the workspace context, the notes every agent is shown, from `context/` in the Shrimpy folder it runs in. It never hosts agents or conversations.
+Shrimpy runs as three separate programs:
 
-The clients, in `clients/`, and the `shrimpy` command, in `cli/`, use the programs and own nothing.
+- **Agent (`src/agent/`):** One process per agent home. Owns the home's files, its Pi SQLite storage, and its private sessions (one per thread it participates in). Only the agent process opens its storage, behind a file lock taken before opening (opening SQLite writes to it).
+- **Chat server (`src/chat/`):** Owns shared conversation state in its own SQLite database — channels, threads, messages, attachments, mentions, reactions, edits, receipts, read markers, and working status.
+- **Gateway (`src/gateway/`):** Owns network identity and routing — the roster, invitations, and the Chord relay between programs. Also serves the web client bundle and hosts shared workspace context (`context/` in the Shrimpy folder) for all agents. Never hosts agents or conversations directly.
 
-## What they share
+The terminal and web clients (`src/clients/`) and the CLI (`src/cli/`) talk to these three programs and own no durable state.
 
-Programs never import each other, because they run apart: an agent can be on another machine, under another account, or on another release of the same major. They share only `src/contracts/` and `src/lib/`. The contracts are Chord objects, which a caller holds live through the gateway or on an agent's own socket, and they carry Shrimpy's own shapes and never Pi's, so a Pi upgrade changes the agent without touching a client. `lib/` holds helpers that know nothing of Shrimpy's domain.
+## Shared code and isolation
 
-## Growing a contract within a major
+Programs never import each other because they can run on different machines, under different OS users, or on different releases within the same major version. They share only `src/contracts/` and `src/lib/`:
 
-Programs of one major link when they run the same Pi packages. Chord is the one Pi package whose code talks between programs, and its wire has changed without a new protocol version, so a program turns away a peer on other Pi packages, and a release that changes them reaches every machine at once. Otherwise an agent on another machine may run an older release of the major than the gateway, so within a major a contract only grows in ways an older program still follows. `src/contracts/released.json` records what each release served, and `src/cli/contracts.test.ts` holds each of those declarations from the real programs.
+- **`src/contracts/`** defines Chord RPC contracts and message schemas using Shrimpy's own types (never Pi's), so Pi upgrades stay inside `src/agent/` without affecting clients or other programs. Callers hold live Chord objects through the gateway or directly on an agent's local socket.
+- **`src/lib/`** holds domain-agnostic utilities (locking, retries, file helpers, migrations, link/TLS plumbing).
 
-- **Outside Chord, add an optional field.** The hello and its answer, the requests at the page's door and the push payload are read with fields a release doesn't know ignored, so a field added within the major is optional. A hello that asks for something a program doesn't serve, such as a kind of caller added later, is refused with both versions and which side to update.
-- **A refusal's reason is any string.** `Reason` lists the ones this release writes. A reader acts on those it knows and shows the words for any other, so a new reason changes no contract.
-- **Open a list only where an older reader has a fallback.** A reason has its words. A member's kind has none, since a client must know what a member is to draw or address it, so a third kind is a major.
-- **Grow a Chord contract by adding a member.** Every change is a new version, made with Chord's `evolve` from the declaration the last release shipped, which stays in the contracts test. An added state member or method needs no mapping, but it costs one `accepts` entry per older version beside the provider's `serve`, and only the contracts test notices a missing one, as a timeout. A changed member needs a mapping for each older version, which the types ask for. Mappings go straight from the current version to each older one, so a member changed twice in a major combines both changes in each mapping. A shape many members share, such as the refusal, changes through one helper used in each.
-- **Params and the set of variants are fixed for the major,** since changing either starts a history that older callers can't bind.
-- **The gateway's machine updates first, and agents follow.** Chat and the page update with the gateway, so the callers of the gateway's and chat's contracts are the same age or older, and mappings cover them. `Agent` and `Session` are served by agents, which can be older than the clients that hold them, and a client at a newer version waits on an older agent with `contract_mismatch`. Agents follow their gateway at every release, so the client waits only until the agent has installed the gateway's version.
-- **A major drops the declarations of the one before,** and a contract whose shape changes in it still takes the next version, so a version names one shape.
+## Contract compatibility within a major version
 
-## Words
+Programs within one major version can link as long as they run the same Pi package versions. (Chord's wire format has changed without bumping its protocol version, so programs reject peers with mismatched Pi packages; any Pi upgrade currently updates all machines together.) Outside Pi bumps, remote agents may run an older minor/patch release than the gateway, so contracts must stay backward-compatible within a major version. `src/contracts/released.json` snapshots every shipped contract declaration, and `src/cli/contracts.test.ts` tests live servers against every released version.
 
-| Word | Means |
+- **Non-Chord wire formats (hello handshake, web endpoints, push payloads):** Ignore unknown fields, so new fields added within a major must be optional. If a hello requests an unsupported capability (such as a newly added caller kind), reject it with both versions and which side needs updating.
+- **Refusal reasons:** `Reason` is an open string type. Callers switch on known codes and fall back to displaying the refusal message for unknown ones, so adding a new reason doesn't break contracts.
+- **Closed vs. open enums:** Only open an enum where older readers have a safe fallback. Refusal reasons have human-readable fallback text; `Member.kind` doesn't (clients must know how to render and address each kind), so adding a third member kind requires a major version.
+- **Evolving Chord contracts:** Bump the contract version using Chord's `evolve` from the previous shipped declaration (kept in `contracts.test.ts`). Adding a state field or method needs no transform, only an `accepts` entry per older version next to the provider's `serve` (missing entries show up as timeouts in `contracts.test.ts`). Changing an existing member requires explicit mappings directly from the current version to each older version (if changed twice in one major, combine both changes in each mapping). Shared shapes (like refusals) should map through a shared helper.
+- **Fixed across a major:** Contract `params` and `variants` cannot change within a major — changing either breaks binding for older callers.
+- **Upgrade order:** Update the gateway's machine first (chat and the web bundle update with it), so gateway/chat callers are always the same age or older and covered by mappings. `Agent` and `Session` are served by agents, which may temporarily lag behind clients; a newer client waits on `contract_mismatch` until the agent auto-updates to match the gateway.
+- **Major releases:** Drop previous major declarations, and keep incrementing contract versions for any changed shape so each version number uniquely identifies one shape.
+
+## Glossary
+
+| Term | Meaning |
 |---|---|
-| Agent | An enduring identity with a home, which is a folder. Pi uses "agent" for the configuration a conversation runs with. |
-| Channel | A place where people and agents talk: a DM or a room. |
-| Thread | One conversation in a channel. A member can pin one, for everyone in the channel, and a room is made with one thread, pinned. |
-| Session | An agent's private work behind a thread. Pi calls it a conversation. |
-| Receipt | What an agent did with an event in a thread: answered, silent, stopped, skipped or failed. |
-| Member | The person or an agent, with an ID that never changes and a name that can. A network has one person, its owner. |
-| Roster | The gateway's list of members, each one's ways in, and who is reachable now. |
-| Way in | What the gateway knows a member by: an agent's token, a device's token, or the gateway's own socket, which is the person. |
-| Device | A Shrimpy folder on another of the person's machines, or a browser, let in with a token of its own. |
-| Relay | The gateway's part between the programs. Each program keeps one link to it, and the gateway passes every request for that program over the link, stamped with who is asking. |
-| Trigger | Anything but a message that wakes an agent: a time, an interval, or a check whose output changed. |
-| Breadcrumb | A small file in the home holding a fact that moves. It comes with the agent's next input, once, when it is new to that session. |
+| **Agent** | Persistent identity backed by a home directory. (Pi uses "agent" for a single conversation's runtime config.) |
+| **Channel** | A DM or a room where people and agents talk. |
+| **Thread** | A conversation inside a channel. Threads can be pinned; new rooms start with one pinned thread. |
+| **Session** | An agent's private Pi conversation backing a thread. |
+| **Receipt** | Outcome recorded by an agent for a chat event: `answered`, `silent`, `stopped`, `skipped`, or `failed`. |
+| **Member** | A person or an agent on the network, with a permanent ID and a mutable name. Each network has one person (its owner). |
+| **Roster** | The gateway's list of members, their auth credentials ("ways in"), and live reachability. |
+| **Way in** | How a caller authenticates to the gateway: an agent token, a device token, or the gateway's local Unix socket (the owner). |
+| **Device** | Another machine's Shrimpy folder or a browser authenticated to the gateway with its own token. |
+| **Relay** | The gateway component that routes Chord requests between programs over their persistent links, stamping each request with the authenticated caller. |
+| **Trigger** | A non-message wake source for an agent: a schedule, interval, one-shot timer, or check script whose output changed. |
+| **Breadcrumb** | A small file in `breadcrumbs/` holding changing state; injected into an agent's next input once whenever it changes for that session. |
 
-## Layout rules
+## Module layout and import rules
 
-`lint/boundaries.js` checks the imports in `npm run check`.
+Enforced by `lint/boundaries.js` during `npm run check`.
 
-| Code | May import |
+| Area | Allowed imports |
 |---|---|
-| `lib/` | Nothing else in `src/` |
-| `contracts/` | `lib/`. Inside it, `gateway/` imports no other contract, `chat/` and `agent/` import `gateway/`, and `agent/` imports how a room is written from `chat/` |
-| `agent/`, `chat/`, `gateway/` | Their own code, `contracts/` and `lib/` |
-| `clients/look/`, `network/`, `state/`, `view/` | `contracts/`, `lib/`, and those before them in that order. Never a client or `pi-tui` |
-| `clients/console/`, `clients/web/` | Their own code, `contracts/`, `lib/` and the four shared modules. Never each other |
-| `cli/` | `contracts/` and `lib/`, each program's front door to start it, the agent's to preview a home and to sign in, and the web client's Node door to bundle the page |
+| `src/lib/` | Nothing else in `src/` |
+| `src/contracts/` | `lib/`. Within `contracts/`: `gateway/` imports no other contract; `chat/` and `agent/` import `gateway/`; `agent/` imports `roomLabel` from `chat/` |
+| `src/agent/`, `src/chat/`, `src/gateway/` | Own code, `contracts/`, and `lib/` |
+| `src/clients/{look,network,state,view}/` | `contracts/`, `lib/`, and earlier directories in that exact order (`look` → `network` → `state` → `view`). Never a client or `pi-tui` |
+| `src/clients/console/`, `src/clients/web/` | Own code, `contracts/`, `lib/`, and the four shared client modules. Never each other |
+| `src/cli/` | `contracts/` and `lib/`, plus allowlisted program entry points in `CLI_STARTS` (to start programs, preview a home, sign in, or bundle the web client) |
 
-- Every module has one front door, `index.ts`, which opens with a comment saying what the module is for and what it must not know. A file imports files in its own directory or another module's front door, and nothing else. `contracts/`, `lib/` and `clients/` only group modules, so they have no door.
-- Node code sits behind a second door, `node.ts`, in files named `*.node.ts`, so code that runs in a browser can't reach it: the web client, the contracts' main doors, and the main doors of every `lib/` module and of the shared client modules.
-- Only `agent/` imports Pi's durable runtime and `pi-ai`, and there only from `*.durable.ts` files or a module's `durable.ts` door. A plain file can't import a marked one in its module, so plain code never reaches the engine. `agent/sessions/` turns Pi's records into the session view clients see, and `agent/requests/` captures and reconstructs per-request inspection views.
-- Chord is imported only where programs meet, so replacing it, or keeping a fork, stays bounded: `contracts/`, `lib/link`, `lib/follow`, the files at the top of each program, and the modules that make a host, serve objects or hold another program's, which the lint names. Its `context`, `json` and `delta` go wherever Pi's durable runtime may.
-- Only `clients/console/draw/` imports `pi-tui`, and only from the package root, since `pi-tui` has no exports map to stop deep imports.
-- The two clients share what is true and what is said. A sentence that names a key belongs to the client that has it. Anything the other client would be wrong to say differently lives in `clients/state/` or `clients/view/`.
-- Inside `agent/`, imports point one way through tiers: `inputs`, `home`, `access`; `links`, `host`, `records`; `turns`; `watches`; `processes`, `triggers`, `chat`; `sessions`, `chat-tools`, `context`; `history`, `requests`. What two modules of one tier both need belongs in an earlier tier, and a new module is refused until it has one. A new source of input gets a module of its own, and calls `openSession` from `records/` and `takeUp` from `turns/` inside its own commit.
-- Shared code stays plumbing: a `lib/` module must be deletable by inlining it into its callers.
-- Tests sit beside the code as `*.test.ts`. Test support lives in a `testing/` module that only tests import.
-- From 1.0.0, the names of the agent's tasks, documents, extensions and tools, their versions, the shape of a stored input and the form of a request ID change within a major only with a migration and a new version of the agent's storage. Otherwise a home loses its sessions.
+Additional boundaries enforced by the linter:
 
-## Where the words are
+- **Module entry points:** Every module exposes `index.ts` (opening with a short doc comment stating what it owns and must not know). External callers import only `index.ts` (or `node.ts` / `durable.ts` where applicable), never internal files. Grouping directories (`src/`, `contracts/`, `lib/`, `clients/`) have no `index.ts`.
+- **Browser vs. Node split:** Node-only code lives in `*.node.ts` behind a `node.ts` entry point so browser-safe code (`clients/web/`, `contracts/*/index.ts`, `lib/*/index.ts`, and shared `clients/*/index.ts`) can't pull in Node built-ins.
+- **Pi runtime isolation:** Only `src/agent/` imports `@earendil-works/pi-durable` and `@earendil-works/pi-ai`. Inside `agent/`, only `*.durable.ts` files and `durable.ts` entry points may import `pi-durable`, and plain files cannot import `*.durable.ts` files in their module. `agent/sessions/` translates Pi records into client session views; `agent/requests/` captures and reconstructs per-request inspection views.
+- **Chord containment:** Direct `@earendil-works/chord` imports are restricted to `contracts/`, top-level program files, `lib/link/`, `lib/follow/`, and the specific host/serving/network modules listed in `CHORD_MODULES` (plus `/context`, `/json`, `/delta` wherever `pi-durable` is allowed).
+- **TUI containment:** Only `src/clients/console/draw/` imports `@earendil-works/pi-tui`, and only from the package root (no deep imports).
+- **Shared client logic:** Client-specific keybinding/gesture wording lives in each client; all shared state, formatting, and copy lives in `clients/state/` and `clients/view/`.
+- **One-way tiers inside `src/agent/`:** Modules may only import from earlier tiers:
+  1. `inputs`, `home`, `access`
+  2. `links`, `host`, `records`
+  3. `turns`
+  4. `watches`
+  5. `processes`, `triggers`, `chat`
+  6. `sessions`, `chat-tools`, `context`
+  7. `history`, `requests`
 
-Every sentence a model or a person reads lives in a few files, so wording changes in one place, with no logic to read.
+  Shared helpers needed by two modules in the same tier move to an earlier tier; new modules must be added to `AGENT_TIERS` in `lint/boundaries.js`. A new input source gets its own module and calls `openSession` (`records/`) and `takeUp` (`turns/`) inside its commit.
+- **Keep `lib/` pure plumbing:** Any `lib/` module should be trivially inlinable into its callers without leaking domain concepts.
+- **Tests:** Co-located as `*.test.ts`. Test helpers live in `testing/` directories that non-test code cannot import.
+- **Durable storage stability:** Since 1.0.0, changing task/document/extension/tool names or versions, stored input shapes, or request ID formats within a major requires a migration and an `AGENT_STORAGE` version bump so existing homes don't lose sessions.
 
-| What | Where |
+## Prompts, UI copy, and error messages
+
+User-facing text and model prompts are centralized so copy changes stay out of business logic:
+
+| Copy / prompt | Location |
 |---|---|
-| What every agent is told | `agent/context/base.ts` |
-| How an input reads to the model | `agent/inputs/prompt.ts` |
-| A tool's description, arguments and answers | `words.ts` in its module |
-| What an agent says in a thread about `/model` | `agent/chat/model-command.ts` |
-| The skills Shrimpy ships | `skills/<name>/SKILL.md` |
-| A sentence that names a client's key or gesture | `clients/console/draw/words.ts` and `clients/web/words.ts` |
-| Everything else a client shows | `clients/view/words.ts` |
-| Why a turn ended without an answer | `contracts/agent/failures.ts` |
-| How a session, a trigger and a model are said | `contracts/agent/words.ts` |
-| What a receipt tells a person, how a thread, a room and its members are written, and what a reader who can't find or join one is told | `contracts/chat/words.ts` |
-| A chat command's one line | `contracts/chat/commands.ts` |
-| What a client says to start when a program isn't linked | `contracts/gateway/words.ts` |
-| A command's usage and help | Its file in `cli/commands/` |
+| Base system prompt for all agents | `src/agent/context/base.ts` |
+| Formatting incoming events/inputs for the model | `src/agent/inputs/prompt.ts` |
+| Agent tool descriptions and responses | `src/agent/chat-tools/words.ts` (chat tools); `tools.durable.ts` / `tool.durable.ts` / `history.durable.ts` in `processes/`, `triggers/`, `history/` |
+| `/model` thread responses | `src/agent/chat/model-command.ts` |
+| Shipped agent skills | `skills/<name>/SKILL.md` |
+| Client-specific keybinding and gesture copy | `src/clients/console/draw/words.ts`, `src/clients/web/words.ts` |
+| Shared client copy | `src/clients/view/words.ts` |
+| Turn failure messages | `src/contracts/agent/failures.ts` |
+| Session, trigger, and model formatting | `src/contracts/agent/words.ts` |
+| Receipt, thread, room, and member formatting/errors | `src/contracts/chat/words.ts` |
+| Slash command descriptions | `src/contracts/chat/commands.ts` |
+| Disconnected/unlinked startup hints | `src/contracts/gateway/words.ts` |
+| CLI command usage and help | `src/cli/commands/*.ts` |
 
-A few sentences that a program and the commands both say sit beside their code in `contracts/`, such as what to do when the gateway doesn't know a home's token, in `contracts/agent/membership.ts`. `shrimpy agent context` prints what an agent would be told, and a test holds every `shrimpy` command line in it and in the skills to the commands the CLI has.
+Shared program/CLI messages (such as unknown-token recovery hints in `src/contracts/agent/membership.ts`) live alongside their contracts. `shrimpy agent context` prints the full assembled prompt an agent receives, and `src/cli/instructions.test.ts` verifies that every `shrimpy` CLI command referenced in prompts and shipped skills matches the real CLI.
 
-## The terminal's keys
+## Terminal keybinding rules
 
-Four rules decide a key, so the terminal stays learnable as it grows:
+1. **Consistent meaning:** A key does the same thing on every screen.
+2. **Spatial navigation:** `→` / `Enter` drills in (agents & rooms → channel/agent list → thread); `←` / `Esc` goes back. Inside a thread, `←` moves through typed text and navigates back at column 0. `Esc` always goes back without side effects (never stops an agent — use `/stop`).
+3. **Pi defaults:** Reuse Pi's keybindings wherever Pi's editor already defines one.
+4. **Discoverable:** Contextual keys appear next to their controls, navigation keys appear in the footer, and `Ctrl+G` lists all shortcuts.
 
-1. One key means one thing on every screen.
-2. Right and Enter go in, and Left and Esc go out. The screens are levels: agents and rooms, then what one of them takes part in, then one thread. In a thread, Left moves through what is typed and goes back from its start. Esc goes back from anywhere, whatever is typed, and going back never does anything else, such as stopping work. `/stop` stops it.
-3. Pi's key where Pi has one, since the editor is Pi's.
-4. Every key is findable. A key that acts on one thing is named beside it, the last line names the keys that move you, and Ctrl+G lists them all.
+Leading `/` in a thread is always a slash command, never replaced by a single-key shortcut. See [terminal-mockup.html](terminal-mockup.html) for the full key layout.
 
-`/` written in a thread is always a command, so a key never stands in for one. The [terminal's mockup](terminal-mockup.html) draws every key in use.
+## Verification
 
-## Checking a change
-
-`npm run check` runs types, lint and every test. [AGENTS.md](../AGENTS.md) says what a test is for.
+Run `npm run check` to execute typechecking, ESLint (including `lint/boundaries.js`), and all tests. See [AGENTS.md](../AGENTS.md) for testing guidelines.
