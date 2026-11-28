@@ -12,6 +12,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - `shrimpy models` lists the models an agent can use now, written as `agent init --model` takes them.
 - Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it directly.
 - `shrimpy up` restarts the gateway or the chat server on its own if either ends unexpectedly, without stopping your agents.
+- From an agent's shell, `shrimpy agent init`, `shrimpy agent serve` and `shrimpy up` require an admin.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

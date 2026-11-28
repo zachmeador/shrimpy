@@ -10,7 +10,7 @@ import { asError } from "../../lib/errors/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { homeNamed, isPath, newHome, providersPath } from "../folder/index.ts";
 import { shrimpyCommand } from "../programs/index.ts";
-import { askGateway, askLocalGateway, onAgent } from "../talk/index.ts";
+import { askGateway, askLocalGateway, onAgent, requireShellAdmin } from "../talk/index.ts";
 import { checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import type { Command } from "./command.ts";
 import { connectIfRunning } from "./connected.ts";
@@ -38,7 +38,7 @@ const init: Command = {
     "names no model, and starts with the one in providers/default-model.json in your Shrimpy folder, which " +
     "is ~/shrimpy or the folder SHRIMPY_DIR names. A new agent's name is checked against the roster of this " +
     "machine's gateway, which the agent joins when it first runs, and a name the roster holds is refused. With no " +
-    `gateway running here, the agent is created unchecked. ${AN_AGENT}`,
+    `gateway running here, the agent is created unchecked. Run in the shell of an agent, it takes an admin. ${AN_AGENT}`,
   async run(args, io) {
     const { values, positionals } = parsing(() =>
       parseArgs({
@@ -50,6 +50,7 @@ const init: Command = {
     const [given] = expectArguments(positionals, ["<agent>"]);
     const flag = values.model;
     const model = flag === undefined ? undefined : checking(() => parseModelChoice(flag));
+    await requireShellAdmin("Creating an agent");
 
     const home = newHome(given);
     const name = values.name ?? folderName(home);
@@ -157,12 +158,13 @@ const serve: Command = {
     "running turns up to five seconds to finish, then closes, and work that did not finish resumes at the " +
     "next start. --now skips the wait, and so does a second signal during it. An agent the gateway turns away " +
     "as removed from the roster stops by itself, notes it in its home's state/member.json, and doesn't start " +
-    `again until it is let in again. ${AN_AGENT}`,
+    `again until it is let in again. Run in the shell of an agent, it takes an admin. ${AN_AGENT}`,
   async run(args, io) {
     const { values, positionals } = parsing(() =>
       parseArgs({ args, options: { now: { type: "boolean" } }, allowPositionals: true }),
     );
     const [given] = expectArguments(positionals, ["<agent>"]);
+    await requireShellAdmin("Starting an agent");
 
     // Listening for stop requests comes first: whoever reads the "listening" line may signal at once.
     // The first request stops the agent, with a short wait for running turns unless --now is given.

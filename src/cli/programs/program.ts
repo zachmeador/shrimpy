@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { closeSync, openSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
+import { AGENT_HOME_VARIABLE } from "../../contracts/agent/index.ts";
 
 /** The entry point of the CLI, which every program is started through. */
 const main = fileURLToPath(new URL("../main.ts", import.meta.url));
@@ -86,7 +87,9 @@ export type Say = (stream: "out" | "err", line: string) => void;
  */
 export async function startProgram<Listening>(args: string[], say: Say): Promise<Program<Listening>> {
   const [node = process.execPath, ...entry] = shrimpyCommand();
-  const child = spawn(node, [...entry, ...args], { stdio: ["ignore", "pipe", "pipe"], detached: hasTerminal() });
+  // A program started from an admin agent's shell runs as a program of its own, not inside that agent's shell.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== AGENT_HOME_VARIABLE));
+  const child = spawn(node, [...entry, ...args], { stdio: ["ignore", "pipe", "pipe"], detached: hasTerminal(), env });
   running.add(child);
   const ended = once(child, "close").then(([code, signal]): Ended => {
     running.delete(child);

@@ -22,6 +22,7 @@ import { allHomes } from "../folder/index.ts";
 import { agentNamed } from "./agents.ts";
 import { GatewayNotRunningError, linkAs, viewOf } from "./gateway.ts";
 import { type Me, me } from "./me.ts";
+import { inAgentShell } from "./shell.ts";
 
 /** An agent a command reached: the host that holds its objects, and the agent address they are at. */
 export interface AgentReached {
@@ -197,6 +198,30 @@ export async function requireAdminFor(home: string, what: string): Promise<void>
   const { client, members, you } = await asMe({ home });
   try {
     requireAdmin(you, members, what);
+  } finally {
+    await client.close();
+  }
+}
+
+/**
+ * Refuse unless the agent whose shell this command runs in is an admin, as the
+ * gateway says now. Outside an agent's shell this does nothing. `what` is what
+ * takes an admin, written to start a sentence.
+ */
+export async function requireShellAdmin(what: string): Promise<void> {
+  if (!inAgentShell()) return;
+  const who = me();
+  let client: Client;
+  try {
+    client = await linkAs(who);
+  } catch (error) {
+    if (!(error instanceof GatewayNotRunningError)) throw error;
+    throw new Error(`${what} from an agent's shell needs the gateway to check whether the agent is an admin. ${NO_GATEWAY}`, { cause: error });
+  }
+  try {
+    const view = await viewOf(client);
+    if (view.you === null) throw new Error(`The gateway takes the agent at ${who.home ?? "this home"} for nobody.`);
+    requireAdmin(view.you, view.members, what);
   } finally {
     await client.close();
   }

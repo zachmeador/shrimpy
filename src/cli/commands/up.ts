@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { dataFolder, nothingToStart } from "../folder/index.ts";
+import { requireShellAdmin } from "../talk/index.ts";
 import { bringUp, PACE, type Pace, planUp } from "../up/index.ts";
 import { parsing, UsageError } from "../usage/index.ts";
 import type { Command } from "./command.ts";
@@ -24,7 +25,8 @@ export function upCommand(pace: Pace = PACE): Command {
       "Whatever already runs is used as it is and left running. Agents that joined a gateway elsewhere with " +
         "shrimpy join start with no gateway or chat server here, and you talk to them from that gateway's machine.",
       "Ctrl+C or SIGTERM stops what this started, agents first, and exits 0. A second one stops the agents " +
-        "without waiting for running turns, and a third ends everything at once.",
+        "without waiting for running turns, and a third ends everything at once. Run in the shell of an agent, " +
+        "this takes an admin.",
       "--listen <host:port> opens the gateway, on that address, to agents and machines of yours that are apart " +
         "from it. Give it more than once for more addresses. The gateway keeps them for its next start. With an " +
         "address to listen on, given or kept, this starts the gateway and the chat server in a folder with no " +
@@ -48,6 +50,7 @@ export function upCommand(pace: Pace = PACE): Command {
       if (values.data === "") throw new UsageError("--data needs a directory.");
       const listen = listenAddresses(values.listen);
       const given = values.data === undefined ? undefined : resolve(values.data);
+      await requireShellAdmin("Starting Shrimpy");
       const plan = planUp(positionals, given, listen, dataFolder);
       if (plan === undefined) throw nothingToStart();
       return bringUp(io, plan, pace);

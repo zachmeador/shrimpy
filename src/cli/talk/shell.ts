@@ -7,6 +7,9 @@ const shellHome = (): string | undefined => {
   return shell === undefined || shell === "" ? undefined : shell;
 };
 
+/** Whether this command runs in the shell of an agent. */
+export const inAgentShell = (): boolean => shellHome() !== undefined;
+
 /** Whether this command runs in the shell of the agent at `home`, which is the agent itself. */
 export function inOwnShell(home: string): boolean {
   const shell = shellHome();

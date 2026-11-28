@@ -14,6 +14,7 @@ import {
   serve,
   setAdmin,
   shrimpy,
+  shrimpyInBackground,
   startAgentShell,
   startModelServer,
   untilLinked,
@@ -111,4 +112,48 @@ test("in an agent's shell, changing another agent's files or reading what it is 
   assert.equal((await shrimpy(["agent", "init", "maya", "--model", "local/test-model"])).code, 0);
   assert.equal((await scout.run(["triggers", "add", "nightly", "--every", "1h", "--thread", "th_aaaaaaaaaaaa", "Tidy.", "--agent", "mya"])).code, 1);
   assert.equal(existsSync(join(useShrimpyDir(t), "agents", "maya", "triggers", "nightly.md")), false);
+});
+
+test("in an agent's shell, agent init, agent serve and up take an admin", { timeout }, async (t) => {
+  const gateway = await startTestGateway(t);
+  const model = await startModelServer(t);
+  const scout = await startAgentShell(t, "scout");
+  const folder = useShrimpyDir(t);
+
+  // Ordinary agent: init, serve and up are all refused and name who to ask.
+  const initRefused = await scout.run(["agent", "init", "rex", "--model", "local/test-model"]);
+  assert.equal(initRefused.code, 1, initRefused.stdout);
+  assert.ok(initRefused.stderr.includes(person), `init says who to ask:\n${initRefused.stderr}`);
+  assert.equal(existsSync(join(folder, "agents", "rex")), false, "no home was created");
+
+  assert.equal((await shrimpy(["agent", "init", "rex", "--model", "local/test-model"])).code, 0);
+  const rexHome = join(folder, "agents", "rex");
+  declareLocalModel(rexHome, { url: model.url, model: "test-model" });
+  const serveRefused = await scout.run(["agent", "serve", "rex"]);
+  const upRefused = await scout.run(["up", "rex"]);
+  assert.deepEqual([serveRefused.code, upRefused.code], [1, 1]);
+  assert.ok(serveRefused.stderr.includes(person), `serve says who to ask:\n${serveRefused.stderr}`);
+  assert.ok(upRefused.stderr.includes(person), `up says who to ask:\n${upRefused.stderr}`);
+
+  // Promoted to admin: all three work, and up strips SHRIMPY_AGENT_HOME from the programs it starts.
+  await setAdmin(t, scout.member.id, true);
+  const initAllowed = await scout.run(["agent", "init", "maya", "--model", "local/test-model"]);
+  assert.equal(initAllowed.code, 0, initAllowed.stderr);
+  assert.equal(existsSync(join(folder, "agents", "maya", "agent.json")), true);
+
+  const inScoutsShell = { env: { [AGENT_HOME_VARIABLE]: scout.home } };
+  const served = await serve(t, rexHome, [], inScoutsShell);
+  await untilLinked("agent", "rex");
+  await served.stop();
+
+  const up = shrimpyInBackground(t, ["up", "rex"], { ...inScoutsShell, untilStopped: true });
+  await untilLinked("agent", "rex");
+  up.kill("SIGTERM");
+  assert.equal((await up.finished).code, 0, up.output().stderr);
+
+  // Without the gateway, an agent's shell can't verify admin status, so init is refused.
+  await gateway.outage();
+  const offline = await scout.run(["agent", "init", "kelp", "--model", "local/test-model"]);
+  assert.equal(offline.code, 1, offline.stdout);
+  assert.equal(existsSync(join(folder, "agents", "kelp")), false);
 });
