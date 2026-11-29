@@ -379,6 +379,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
       openTarget,
       jump: jumpTo,
       files: fileDrawing(state, pictures),
+      sessionFiles: fileDrawing(state, pictures, "view"),
       images: (session) => imageDrawing(state, pictures, session, frame.model.open.item?.thread),
     },
   );

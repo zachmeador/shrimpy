@@ -76,12 +76,13 @@ export class Pictures {
   }
 }
 
-export function fileDrawing(state: ClientState, pictures: Pictures): FileDrawing {
+export function fileDrawing(state: ClientState, pictures: Pictures, where: "thread" | "view" = "thread"): FileDrawing {
+  const box = where === "view" ? IN_A_VIEW : IN_A_THREAD;
   return {
     picture: (file, width) =>
       pictures.lines(
-        `file ${file.attachment.id}`,
-        IN_A_THREAD,
+        `file ${where} ${file.attachment.id}`,
+        box,
         width,
         async () => {
           const fetched = await state.fetchFile(file.attachment);

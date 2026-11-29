@@ -95,6 +95,7 @@ export interface ConversationActions {
   openTarget: (target: PageTarget) => void;
   jump: (agent: string, threadId: string) => void;
   files: FileDrawing;
+  sessionFiles: FileDrawing;
   images: (session: SessionLevel) => ImageDrawing;
 }
 
@@ -154,7 +155,17 @@ export class Conversation implements Component {
     const lead = session?.lead ?? thread?.lead;
     if (lead !== undefined) lines.push({ text: "" }, ...wrap(paint, saidRuns(lead, "ink3", role("code")), mx).map((text) => ({ text })));
     if (session !== undefined) {
-      lines.push(...sessionLines(paint, this.#prose, session.steps, mx, inFull, pictures ? this.#actions.images(session) : undefined));
+      lines.push(
+        ...sessionLines(
+          paint,
+          this.#prose,
+          session.steps,
+          mx,
+          inFull,
+          pictures ? this.#actions.images(session) : undefined,
+          pictures ? this.#actions.sessionFiles : undefined,
+        ),
+      );
     } else if (thread !== undefined) {
       const files = pictures ? this.#actions.files : undefined;
       thread.messages.forEach((message, at) => {

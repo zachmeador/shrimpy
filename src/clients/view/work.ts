@@ -1,8 +1,10 @@
 import { imageWords, markerWords, type ProcessOutput, type SessionImage, type SessionItem, type ToolStatus, toolStatusWords } from "../../contracts/agent/index.ts";
+import type { Message } from "../../contracts/chat/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
-import type { AgentRead, SessionView } from "../state/index.ts";
 import { cutEnd } from "../../lib/text/index.ts";
+import type { AgentRead, SessionView } from "../state/index.ts";
 import { countLines, lastCharacters, lastLines, shortLine } from "./cut.ts";
+import { type FileRow, splitFiles } from "./files.ts";
 import { whenOf } from "./time.ts";
 import {
   answerNote,
@@ -48,6 +50,10 @@ export type Step =
       earlier: string | undefined;
       /** It is still being written. */
       streaming: boolean;
+      /** Pictures attached to the agent's reply in chat, shown under its words in Watch view. */
+      pictures: FileRow[];
+      /** Other files attached to the agent's reply in chat, shown under its words in Watch view. */
+      files: FileRow[];
     }
   | {
       kind: "tool";
@@ -148,12 +154,23 @@ export interface Watched {
 
 /**
  * What a session holds, as the agent sees it: what it was shown, its thinking,
- * what it wrote, each tool call with what it printed, and where it was reset or
- * compacted. Thinking and tool calls are brief unless asked for in full.
+ * what it wrote (with any files its reply carried in the thread), each tool
+ * call with what it printed, and where it was reset or compacted. Thinking and
+ * tool calls are brief unless asked for in full.
  */
-export function watchOf(session: SessionView, shown: Shown): Watched {
-  const newest = session.items.slice(-MAX_ITEMS);
-  return { steps: newest.flatMap((item) => stepsOf(item, shown, true)), earlier: session.items.length > newest.length || session.before !== null };
+export function watchOf(session: SessionView, shown: Shown, replies: readonly Message[] = []): Watched {
+  const attached = replyFilesOf(session.items, session.before, replies);
+  const start = Math.max(0, session.items.length - MAX_ITEMS);
+  const newest = session.items.slice(start);
+  return {
+    steps: newest.flatMap((item, offset) => stepsOf(item, shown, true, attached.get(start + offset))),
+    earlier: session.items.length > newest.length || session.before !== null,
+  };
+}
+
+interface ReplyFiles {
+  pictures: FileRow[];
+  files: FileRow[];
 }
 
 /**
@@ -161,7 +178,7 @@ export function watchOf(session: SessionView, shown: Shown): Watched {
  * shows everything in it and an answer whole, where the work of a turn leaves
  * out what was said, which the thread has, and shows the latest of an answer.
  */
-function stepsOf(item: SessionItem, shown: Shown, transcript: boolean): Step[] {
+function stepsOf(item: SessionItem, shown: Shown, transcript: boolean, reply?: ReplyFiles): Step[] {
   switch (item.type) {
     case "user": {
       if (!transcript) return [];
@@ -177,7 +194,11 @@ function stepsOf(item: SessionItem, shown: Shown, transcript: boolean): Step[] {
       const steps: Step[] = [];
       if (item.thinking.trim() !== "") steps.push(thinkingStep(item.thinking.trim(), shown.inFull.thinking));
       const cutOff = answerNote(item.ended?.how);
-      if (item.text.trim() !== "" || cutOff !== undefined) steps.push(textStep(item.text.trimEnd(), cutOff, transcript, item.streaming));
+      const pictures = reply?.pictures ?? [];
+      const files = reply?.files ?? [];
+      if (item.text.trim() !== "" || cutOff !== undefined || pictures.length > 0 || files.length > 0) {
+        steps.push(textStep(item.text.trimEnd(), cutOff, transcript, item.streaming, pictures, files));
+      }
       return steps;
     }
     case "tool":
@@ -185,10 +206,17 @@ function stepsOf(item: SessionItem, shown: Shown, transcript: boolean): Step[] {
   }
 }
 
-function textStep(text: string, note: string | undefined, whole: boolean, streaming: boolean): Step {
-  if (!whole) return { kind: "text", text: plain(lastLines(text, TEXT_LINES, TEXT_CHARACTERS)), note, earlier: undefined, streaming };
+function textStep(
+  text: string,
+  note: string | undefined,
+  whole: boolean,
+  streaming: boolean,
+  pictures: FileRow[] = [],
+  files: FileRow[] = [],
+): Step {
+  if (!whole) return { kind: "text", text: plain(lastLines(text, TEXT_LINES, TEXT_CHARACTERS)), note, earlier: undefined, streaming, pictures, files };
   const kept = lastCharacters(text, FULL_CHARACTERS);
-  return { kind: "text", text: plain(kept.text), note, earlier: kept.cut > 0 ? hiddenCharacters(kept.cut) : undefined, streaming };
+  return { kind: "text", text: plain(kept.text), note, earlier: kept.cut > 0 ? hiddenCharacters(kept.cut) : undefined, streaming, pictures, files };
 }
 
 function thinkingStep(thinking: string, whole: boolean): Step {
@@ -279,4 +307,100 @@ function wholeCallOf(name: string, args: string): string {
   const text = cutEnd(call, FULL_CHARACTERS);
   const more = call.length - text.length;
   return plain(more > 0 ? `${text}\n${moreCharacters(more)}` : text).trimEnd();
+}
+
+const END_WRAPPERS = "\\s\"'“”‘’`*";
+const END_LINE = new RegExp(`^[${END_WRAPPERS}]*END[${END_WRAPPERS}]*\\.?[${END_WRAPPERS}]*$`);
+
+/** Normalize an assistant answer's text the way chat delivery posts it (stripping a trailing END line and blank edges). */
+function postedReplyText(text: string): string {
+  const lines = text.split(/\r?\n/);
+  while (lines.length > 0 && lines[lines.length - 1]?.trim() === "") lines.pop();
+  const last = lines.pop();
+  if (last === undefined) return "";
+  const body = END_LINE.test(last) ? lines.join("\n") : text;
+  return body.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
+}
+
+function fileBasename(given: string): string {
+  const trimmed = given.replace(/[\\/]+$/, "");
+  const slash = Math.max(trimmed.lastIndexOf("/"), trimmed.lastIndexOf("\\"));
+  return slash === -1 ? trimmed : trimmed.slice(slash + 1);
+}
+
+function attachNamesOf(args: string): string[] {
+  try {
+    const parsed = JSON.parse(args) as { paths?: unknown } | null;
+    if (!Array.isArray(parsed?.paths)) return [];
+    return parsed.paths.flatMap((each) => (typeof each === "string" ? [fileBasename(each)] : []));
+  } catch {
+    return [];
+  }
+}
+
+function sameAttachmentNames(message: Message, expected: readonly string[]): boolean {
+  return message.attachments.length === expected.length && message.attachments.every((each, index) => each.name === expected[index]);
+}
+
+function replyTextMatches(assistantText: string, messageText: string): boolean {
+  const posted = postedReplyText(assistantText);
+  const actual = messageText.trimEnd();
+  if (posted === actual) return true;
+  // Long replies are split across multiple messages, with attachments on the final part.
+  return actual !== "" && posted.endsWith(actual);
+}
+
+/**
+ * Match finished assistant replies in a session to the chat messages they
+ * posted with attachments, keyed by item index in `items`. Uses succeeded
+ * `attach` calls in each turn (matching exact attachment order and reply text,
+ * falling back to attachment names if the reply was edited), and matches by
+ * non-empty reply text when the turn started before the session window.
+ */
+function replyFilesOf(items: readonly SessionItem[], before: number | null, replies: readonly Message[]): Map<number, ReplyFiles> {
+  const matched = new Map<number, ReplyFiles>();
+  if (replies.length === 0) return matched;
+  let attached: string[] = [];
+  let turnStartVisible = before === null;
+  let cursor = 0;
+
+  const find = (predicate: (message: Message) => boolean): number => {
+    for (let at = cursor; at < replies.length; at += 1) {
+      if (predicate(replies[at]!)) return at;
+    }
+    return -1;
+  };
+
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index]!;
+    if (item.type === "marker") {
+      attached = [];
+      turnStartVisible = true;
+      continue;
+    }
+    if (item.type === "tool") {
+      if (item.name === "attach" && item.status === "done") attached.push(...attachNamesOf(item.args));
+      continue;
+    }
+    if (item.type !== "assistant" || item.streaming || item.ended === null || item.ended.how === "called_tools") continue;
+
+    const expected = attached;
+    const truncatedBefore = !turnStartVisible;
+    attached = [];
+    turnStartVisible = true;
+    if (item.ended.how !== "finished" && item.ended.how !== "too_long") continue;
+
+    let found = -1;
+    if (expected.length > 0) {
+      found = find((message) => sameAttachmentNames(message, expected) && replyTextMatches(item.text, message.text));
+      if (found === -1) found = find((message) => sameAttachmentNames(message, expected));
+    } else if (truncatedBefore) {
+      found = find((message) => message.text.trim() !== "" && replyTextMatches(item.text, message.text));
+    }
+    if (found !== -1) {
+      matched.set(index, splitFiles(replies[found]!.attachments));
+      cursor = found + 1;
+    }
+  }
+  return matched;
 }

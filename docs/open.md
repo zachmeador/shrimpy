@@ -6,7 +6,6 @@ Active gaps, bugs, and open UX work. Remove an item when it's fixed or dropped, 
 
 UX differences where the built web and terminal clients lag behind [web-client-mockup.html](web-client-mockup.html) and [terminal-mockup.html](terminal-mockup.html), or where a backend capability still needs to be designed in the mockups and wired up:
 
-- **Agent's own attachments in Watch view:** Both mockups show files attached to an agent's reply directly under its text; neither built client renders them yet.
 - **Reactions, edits, and deletes:** Both mockups draw reaction badges and edited/deleted marks, and `Chat` serves `react`, `unreact`, `edit`, and `delete`, but client controls aren't designed or wired yet. Agent tools also lack `react`, an `edit` option on `post`, and a design for deleting an agent's own message.
 - **Setting pins:** Both mockups and clients show pinned threads, and `Chat.pin` exists, but setting or clearing a pin isn't designed or wired in clients or agent tools.
 - **Request inspector in Watch view:** `Session.requests` and `Session.request` work in the CLI (`shrimpy sessions requests` / `request`), but aren't designed in the mockups or shown in the web/terminal Watch views yet.

@@ -86,8 +86,14 @@ function sessionOf(
   const name = agentNameOf(model, agentId);
   const away = view?.reached === false;
   const busy = view?.status.busy === true && !away;
+  const replies =
+    model.thread?.thread.id === address
+      ? model.thread.messages.filter((message) => message.author.id === agentId && !message.deleted && message.wake === null && message.attachments.length > 0)
+      : [];
   const watched =
-    view === undefined ? undefined : watchOf(view, { inFull: options.inFull ?? BRIEF, outputLines: options.outputLines ?? OUTPUT_LINES, now: options.now });
+    view === undefined
+      ? undefined
+      : watchOf(view, { inFull: options.inFull ?? BRIEF, outputLines: options.outputLines ?? OUTPUT_LINES, now: options.now }, replies);
 
   let lead: string | undefined;
   if (watched !== undefined && watched.earlier) lead = earlierItems(address, name);

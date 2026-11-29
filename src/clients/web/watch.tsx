@@ -3,7 +3,7 @@
  * beside the conversation at a desk, and in its place on a phone. It is for
  * watching: the thread's own input stays with the conversation.
  */
-import type { SessionLevel } from "../view/index.ts";
+import type { FileRow, SessionLevel } from "../view/index.ts";
 import { Glyph, Sigil } from "./marks.tsx";
 import { Notes, Title } from "./thread.tsx";
 import { Steps } from "./work.tsx";
@@ -14,10 +14,12 @@ interface WatchProps {
   close: () => void;
   /** Put the view of the agent with this member ID on show. */
   show: (agent: string) => void;
+  /** Open a reply picture whole in the viewer. */
+  view: (picture: FileRow) => void;
   retry: string | undefined;
 }
 
-export function WatchView({ session, close, show, retry }: WatchProps) {
+export function WatchView({ session, close, show, view, retry }: WatchProps) {
   return (
     <>
       <header class={`head pg-${session.look.pigment}`}>
@@ -44,7 +46,7 @@ export function WatchView({ session, close, show, retry }: WatchProps) {
         <div class="scroll" data-follow="end">
           <div class="col">
             {session.lead !== undefined && <p class="earlier">{session.lead}</p>}
-            <Steps steps={session.steps} agent={session.agent} />
+            <Steps steps={session.steps} agent={session.agent} view={view} />
           </div>
         </div>
       </div>

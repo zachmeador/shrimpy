@@ -908,6 +908,54 @@ test("a message's pictures and then its files are lines with their names and siz
   assert.equal(state.calls.at(-1), "fetch datasheet.pdf");
 });
 
+test("in Watch view, files attached to the agent's reply appear under its words and a click fetches them", (t) => {
+  const chart = { id: "att_10", name: "life.png", mediaType: "image/png", size: 38_000, width: 400, height: 240 };
+  const sheet = { id: "att_11", name: "datasheet.pdf", mediaType: "application/pdf", size: 1_200_000, width: null, height: null };
+  const place = { kind: "agent" as const, id: scout.id };
+  const model = onThread(
+    "scout",
+    open,
+    aThreadView(open, [
+      aMessage("msg_1", zach, "how long on two AA cells?", { sentAt: at(15, 40) }),
+      aMessage("msg_2", scout, "About fourteen months.", { sentAt: at(15, 41), attachments: [chart, sheet] }),
+    ]),
+    {
+      open: { list: place, item: { kind: "thread", place, thread: open.id, side: scout.id } },
+      behind: {
+        [scout.id]: sessionView({
+          items: [
+            { type: "user", entry: 1, at: at(15, 40), text: "how long on two AA cells?", images: [] },
+            { type: "assistant", entry: 2, at: at(15, 41), text: "", thinking: "", streaming: false, ended: { how: "called_tools", detail: null } },
+            {
+              type: "tool",
+              entry: 2,
+              at: at(15, 41),
+              id: "c1",
+              name: "attach",
+              args: JSON.stringify({ paths: ["life.png", "datasheet.pdf"] }),
+              status: "done",
+              output: "Attached life.png and datasheet.pdf to your reply.",
+              images: [],
+              notes: [],
+            },
+            { type: "assistant", entry: 4, at: at(15, 41), text: "About fourteen months.", thinking: "", streaming: false, ended: { how: "finished", detail: null } },
+          ],
+        }),
+      },
+    },
+  );
+  const { terminal, state, lines } = start(t, model, { columns: 100 });
+  setCapabilityOverrides({ hyperlinks: false, images: null });
+
+  const replyRow = lines().findIndex((line) => line.includes("About fourteen months."));
+  const pictureRow = lines().findIndex((line) => new RegExp(`▣ life\\.png\\s+${sizeWords(chart.size)}`).test(line));
+  const fileRow = lines().findIndex((line) => new RegExp(`▤ datasheet\\.pdf\\s+${sizeWords(sheet.size)}`).test(line));
+  assert.ok(replyRow !== -1 && pictureRow > replyRow && fileRow === pictureRow + 1, lines().join("\n"));
+
+  for (const each of click(lines()[fileRow]!.indexOf("datasheet"), fileRow)) terminal.type(each);
+  assert.equal(state.calls.at(-1), "fetch datasheet.pdf");
+});
+
 test("an agent's name opens its page, whose home the arrows walk, and Left goes back to the page, then to the list", (t) => {
   const entries = (...names: string[]) => names.map((name) => ({ name, kind: name.includes(".") ? ("file" as const) : ("folder" as const), size: name.includes(".") ? 40 : null }));
   const top = { value: entries("SOUL.md", "agent.json", "context", "state", "triggers") };

@@ -2,9 +2,9 @@
  * An agent's work, step by step, as the views give it: in a block beside a
  * thread while the agent works there, and in the agent's view of a session.
  */
-import type { AgentWork, InFull, Step } from "../view/index.ts";
+import type { AgentWork, FileRow, InFull, Step } from "../view/index.ts";
 import { thinkingShown, toolCallsShown } from "../view/index.ts";
-import { StepImages } from "./attached.tsx";
+import { FileCards, Pictures, StepImages } from "./attached.tsx";
 import type { GlyphName } from "./glyphs.ts";
 import { Glyph, Lamp, Sigil } from "./marks.tsx";
 import { Prose } from "./prose.tsx";
@@ -18,7 +18,7 @@ const MARKS: Record<Exclude<Extract<Step, { kind: "tool" }>["state"], "running">
   interrupted: "bang",
 };
 
-function StepItem({ step, agent }: { step: Step; agent: string }) {
+function StepItem({ step, agent, view }: { step: Step; agent: string; view?: (row: FileRow) => void }) {
   switch (step.kind) {
     case "shown":
       return (
@@ -42,7 +42,9 @@ function StepItem({ step, agent }: { step: Step; agent: string }) {
       return (
         <li class="step said">
           {step.earlier !== undefined && <p class="step note">{step.earlier}</p>}
-          <Prose text={step.text} breaks streaming={step.streaming} />
+          {step.text !== "" && <Prose text={step.text} breaks streaming={step.streaming} />}
+          {view !== undefined && <Pictures pictures={step.pictures} open={view} />}
+          <FileCards files={step.files} />
           {step.note !== undefined && <p class="step note">{step.note}</p>}
         </li>
       );
@@ -73,11 +75,11 @@ function StepItem({ step, agent }: { step: Step; agent: string }) {
   }
 }
 
-export function Steps({ steps, agent }: { steps: Step[]; agent: string }) {
+export function Steps({ steps, agent, view }: { steps: Step[]; agent: string; view?: (row: FileRow) => void }) {
   return (
     <ol class="steps">
       {steps.map((step, at) => (
-        <StepItem key={at} step={step} agent={agent} />
+        <StepItem key={at} step={step} agent={agent} view={view} />
       ))}
     </ol>
   );

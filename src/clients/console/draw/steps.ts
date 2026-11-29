@@ -162,7 +162,7 @@ export interface ImageDrawing {
 
 const clicked = (text: string, go: (() => void) | undefined): ThreadLine => (go === undefined ? { text } : { text, go });
 
-function filesLines(paint: Paint, row: MessageRow, width: number, drawing: FileDrawing | undefined): ThreadLine[] {
+function filesLines(paint: Paint, row: Pick<MessageRow, "pictures" | "files">, width: number, drawing: FileDrawing | undefined): ThreadLine[] {
   const lines: ThreadLine[] = [];
   const line = (mark: string, file: FileRow): string => oneOf(paint, [[`${mark} `, "ink3"], [file.name, "ink"], [`  ${file.size}`, "ink3"]], width);
   let drew = false;
@@ -292,6 +292,20 @@ function shownLines(paint: Paint, step: Extract<Step, { kind: "shown" }>, width:
   return lines;
 }
 
+function textLines(
+  paint: Paint,
+  prose: Prose,
+  step: Extract<Step, { kind: "text" }>,
+  width: number,
+  files: FileDrawing | undefined,
+): ThreadLine[] {
+  const lines: ThreadLine[] = earlierLine(paint, step.earlier).map((text) => ({ text }));
+  if (step.text !== "") lines.push(...prose.lines(paint, step.text, width).map((text) => ({ text })));
+  lines.push(...filesLines(paint, step, width, files));
+  if (step.note !== undefined) lines.push({ text: paint.text(`(${step.note})`, "ink3") });
+  return lines;
+}
+
 /**
  * One step: what the agent thought, wrote or did, or in a session watched what
  * it was shown or where it was reset. Thinking and a tool call take one line
@@ -309,12 +323,8 @@ export function stepLines(paint: Paint, prose: Prose, step: Step, width: number,
       const lines = earlierLine(paint, step.earlier);
       return [...lines, ...(inFull.thinking ? wrap(paint, said, width, style) : [oneOf(paint, [[said.replace(/\s*\n\s*/g, " "), style]], width)])];
     }
-    case "text": {
-      const lines = earlierLine(paint, step.earlier);
-      if (step.text !== "") lines.push(...prose.lines(paint, step.text, width));
-      if (step.note !== undefined) lines.push(paint.text(`(${step.note})`, "ink3"));
-      return lines;
-    }
+    case "text":
+      return textLines(paint, prose, step, width, undefined).map((line) => line.text);
     case "tool": {
       // A call shown whole may take many lines, so it goes under the line that says how the call stands.
       const [mark, tone] = MARKS[step.state];
@@ -338,11 +348,20 @@ export function stepLines(paint: Paint, prose: Prose, step: Step, width: number,
 const apart = (step: Step | undefined): boolean => step !== undefined && (step.kind === "shown" || step.kind === "marker" || step.kind === "text");
 
 /** A session watched, oldest first, with a blank line around what stands apart, so that a turn reads as one run. */
-export function sessionLines(paint: Paint, prose: Prose, steps: readonly Step[], width: number, inFull: InFull, images?: ImageDrawing): ThreadLine[] {
+export function sessionLines(
+  paint: Paint,
+  prose: Prose,
+  steps: readonly Step[],
+  width: number,
+  inFull: InFull,
+  images?: ImageDrawing,
+  files?: FileDrawing,
+): ThreadLine[] {
   const lines: ThreadLine[] = [];
   steps.forEach((step, index) => {
     if (index === 0 || apart(step) || apart(steps[index - 1])) lines.push({ text: "" });
     if (step.kind === "shown") lines.push(...shownLines(paint, step, width, images));
+    else if (step.kind === "text") lines.push(...textLines(paint, prose, step, width, files));
     else lines.push(...stepLines(paint, prose, step, width, inFull).map((text) => ({ text })));
   });
   return lines;

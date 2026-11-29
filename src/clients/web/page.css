@@ -528,6 +528,7 @@ button.srow:hover { color: var(--ink); }
 .step.shown .with { margin: -6px 0 6px; padding: 2px 0 0 12px; border-left: 2px solid var(--line-2); }
 .step.shown .with .pics { margin-top: 0; }
 .step .omitted { display: block; padding-bottom: 2px; color: var(--ink-3); }
+.step.said .pics:first-child, .step.said .atts:first-child { margin-top: 0; }
 
 /* A picture opened whole, over everything. */
 .viewer { position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column; background: var(--well); }

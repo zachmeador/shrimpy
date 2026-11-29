@@ -3,8 +3,6 @@ import {
   agentCommandIn,
   answerWakeWords,
   ARCHIVED,
-  type Attachment,
-  isPicture,
   type Member,
   type Message,
   mentionsOf,
@@ -16,7 +14,6 @@ import {
   type WakeLine,
 } from "../../contracts/chat/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
-import { sizeWords } from "../../lib/text/index.ts";
 import {
   agentNameOf,
   agentOfList,
@@ -36,6 +33,7 @@ import {
   watchesIn,
 } from "../state/index.ts";
 import { type CommandLine, commandLines } from "./commands.ts";
+import { type FileRow, splitFiles } from "./files.ts";
 import { BRIEF, type LevelOptions, lookingAt, OUTPUT_LINES } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
 import { notesOf } from "./notes.ts";
@@ -104,15 +102,6 @@ export interface MessageRow {
   /** The other files that came with it, each its name and size. */
   files: FileRow[];
 }
-
-/** A file that came with a message: what chat has of it, to fetch it by, and its name and size as a person reads them. */
-export interface FileRow {
-  attachment: Attachment;
-  name: string;
-  size: string;
-}
-
-const fileRow = (attachment: Attachment): FileRow => ({ attachment, name: oneLine(attachment.name), size: sizeWords(attachment.size) });
 
 export interface Mention {
   name: string;
@@ -448,8 +437,7 @@ function messageRow(message: Message, context: RowContext, now: number): Message
     reactions: message.reactions.map((reaction) => ({ emoji: oneLine(reaction.emoji), by: reactedBy(reaction.memberIds.map(names)) })),
     receipts: receiptsOf(message, names),
     firstNew: message.id === firstNew,
-    pictures: message.attachments.filter(isPicture).map(fileRow),
-    files: message.attachments.filter((attachment) => !isPicture(attachment)).map(fileRow),
+    ...splitFiles(message.attachments),
   };
 }
 

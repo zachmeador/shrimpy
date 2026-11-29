@@ -4,11 +4,11 @@
  * with nothing open, a shape pressed into the pane and what to do.
  */
 import { type ComponentChildren, createContext, Fragment } from "preact";
-import { useContext, useEffect, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useRef } from "preact/hooks";
 import { MAX_NAME } from "../../contracts/gateway/index.ts";
 import type { AgentWork, FileRow, InFull, MessageRow, StillProcess, StillTrigger, StillWatch, ThreadLevel, ThreadStill } from "../view/index.ts";
 import { backgroundCommandsCount, commandParts, EMPTY, FIRED, moreCount, NEW_SINCE, NOT_RUNNING, OUT_OF_DATE_MARK } from "../view/index.ts";
-import { FileCards, Pictures, Viewer } from "./attached.tsx";
+import { FileCards, Pictures } from "./attached.tsx";
 import { Composer, type ComposerProps } from "./composer.tsx";
 import { Glyph, Lamp, Relief, Sigil } from "./marks.tsx";
 import { Plain, Prose } from "./prose.tsx";
@@ -510,6 +510,7 @@ interface ThreadProps {
   toggleFull: (which: keyof InFull) => void;
   toggleStill: (which: keyof StillOpen) => void;
   openWork: (agent: string) => void;
+  view: (picture: FileRow) => void;
   jump: (agentId: string, threadId: string) => void;
   killProcess: (agentId: string, procId: string) => void;
   cancelWatch: (agentId: string, watchId: string) => void;
@@ -591,10 +592,8 @@ export function ThreadView(props: ThreadProps) {
 /** What the open thread says and what is going on in it, under its head: the conversation, each agent's work, the dock and the input. */
 function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
   const { thread, dm, inFull, open } = props;
-  const [viewing, setViewing] = useState<FileRow | undefined>(undefined);
   return (
     <>
-      {viewing !== undefined && <Viewer row={viewing} close={() => setViewing(undefined)} />}
       <div class="body">
         <div class="scroll" data-follow="end">
           <div class="col">
@@ -602,7 +601,7 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
             {thread.messages.map((row, at) => {
               const before = thread.messages[at - 1];
               const cont = before?.kind === "message" && row.kind === "message" && before.who === row.who && before.when === row.when && !before.deleted && !row.firstNew;
-              return <Message key={row.id} row={row} cont={cont} jump={props.jump} view={setViewing} />;
+              return <Message key={row.id} row={row} cont={cont} jump={props.jump} view={props.view} />;
             })}
             {thread.works.map((each) =>
               each === open ? (

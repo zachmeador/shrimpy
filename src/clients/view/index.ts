@@ -38,10 +38,10 @@ export {
   type ProcessCard,
   type TriggerCard,
 } from "./page.ts";
+export type { FileRow } from "./files.ts";
 export { sessionLevel, type SessionLevel, type SessionOptions, type Side } from "./session.ts";
 export {
   type AgentWork,
-  type FileRow,
   type Mention,
   type MessageRow,
   type ReverseWatch,

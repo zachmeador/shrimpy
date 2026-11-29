@@ -16,6 +16,7 @@ import {
   agentsLevel,
   browserLabel,
   fileLevel,
+  type FileRow,
   type InFull,
   listLevel,
   modelLines,
@@ -30,7 +31,7 @@ import {
   writeTo,
 } from "../view/index.ts";
 import { addressOf, type Route, routeOf } from "./address.ts";
-import { Files, fileSource } from "./attached.tsx";
+import { Files, fileSource, Viewer } from "./attached.tsx";
 import { setCount } from "./badge.ts";
 import type { Waiting } from "./composer.tsx";
 import { ListView } from "./list.tsx";
@@ -244,6 +245,7 @@ const runningOf = (model: Model): Set<string> => new Set(agentEntries(model).fla
 export function App({ state, retry, refusal }: { state: ClientState; retry: Retry; refusal: string | undefined }) {
   const model = useModel(state);
   useReloadForRelease(model.gateway);
+  const [viewing, setViewing] = useState<FileRow | undefined>(undefined);
   const [page, setPage] = useState<PageState>(() => {
     const route = routeOf(location.pathname);
     const start: PageState = {
@@ -709,6 +711,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
         toggleFull={(which) => setPage((before) => ({ ...before, inFull: { ...before.inFull, [which]: !before.inFull[which] } }))}
         toggleStill={(which) => setPage((before) => ({ ...before, stillOpen: { ...before.stillOpen, [which]: !before.stillOpen[which] } }))}
         openWork={(agent) => setPage((before) => ({ ...before, work: agent }))}
+        view={setViewing}
         jump={jump}
         killProcess={(agentId, procId) => void state.killProcess(agentId, procId)}
         cancelWatch={(agentId, watchId) => void state.cancelWatch(agentId, watchId)}
@@ -805,9 +808,12 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
               {pane}
             </section>
             <section class="pane watch" onPointerDown={() => setPeek(false)}>
-              {watching !== undefined && <WatchView session={{ ...watching, notes: watchNotes }} close={back} show={(agent) => state.showView(agent)} retry={retryLine} />}
+              {watching !== undefined && (
+                <WatchView session={{ ...watching, notes: watchNotes }} close={back} show={(agent) => state.showView(agent)} view={setViewing} retry={retryLine} />
+              )}
             </section>
           </div>
+          {viewing !== undefined && <Viewer row={viewing} close={() => setViewing(undefined)} />}
         </div>
       </ReloadOffer.Provider>
     </Files.Provider>
