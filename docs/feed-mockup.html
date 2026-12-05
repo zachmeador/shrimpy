@@ -285,7 +285,7 @@
 .dot { padding: 0 0.4em; color: var(--ink-3); font-weight: 400; }
 .app code, .app kbd { font-family: var(--mono); font-size: 0.87em; }
 
-/* --- Heads, titles and tabs ----------------------------------------------- */
+/* --- Heads and titles ----------------------------------------------------- */
 
 .head { flex: none; display: flex; align-items: center; gap: 10px; min-height: calc(58px + var(--safe-top, 0px)); padding: calc(10px + var(--safe-top, 0px)) 12px 10px 14px; }
 .titles { flex: 1; min-width: 0; }
@@ -293,12 +293,6 @@
 .titles h1 .who { color: var(--who-ink, var(--ink)); }
 /* A name and its mark at the top of a column, which open its page. */
 .whois { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-
-.tabs { flex: none; display: flex; gap: 18px; padding: 0 14px; }
-.tabs button { position: relative; padding: 6px 0 9px; font-size: var(--t-small); color: var(--ink-3); }
-.tabs button:hover { color: var(--ink-2); }
-.tabs button[aria-selected="true"] { color: var(--ink); }
-.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--who, var(--ink-2)); }
 
 .hint { padding: 12px 14px; font-size: var(--t-small); color: var(--ink-3); }
 
@@ -420,7 +414,6 @@ button.srow:hover { color: var(--ink); }
 .shead { position: relative; z-index: 3; padding-left: 22px; border-bottom: 1px solid var(--line); background: var(--tx-fleck-list) 0 0 / 256px 256px; }
 .acts { display: flex; align-items: center; gap: 2px; }
 .acts .ib[aria-pressed="true"] { background: var(--raise); color: var(--ink); }
-.acts .keep[aria-pressed="true"] { color: var(--coral-ink); }
 .side .col { max-width: 36rem; padding: 16px 22px 24px; }
 
 /* What scrolls under a head leaves through a dither. */
@@ -458,7 +451,7 @@ button.srow:hover { color: var(--ink); }
   .row { padding: 6px 18px; gap: 12px; }
   .me { padding-left: 18px; padding-right: 14px; }
   .head { padding-left: 10px; padding-right: 10px; }
-  .tabs, .hint { padding-left: 18px; padding-right: 18px; }
+  .hint { padding-left: 18px; padding-right: 18px; }
   .page .about { flex-direction: column; gap: 16px; }
   .side .col { padding: 14px 16px 22px; }
   .send { width: 34px; height: 34px; }
@@ -511,9 +504,8 @@ button.srow:hover { color: var(--ink); }
 .row.inert { cursor: default; }
 .row.inert:hover { background: none; }
 
-/* Under the head: everything or what was kept, and whose sources. Each agent tends one part of a life, so its sigil is the filter. */
-.filters { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-right: 10px; }
-.filters .picker { padding-bottom: 4px; }
+/* Under the head: filter by agent. Each agent covers one part of life, so its sigil is the filter. */
+.filters { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px 6px 12px; }
 .filters .picker button { width: 26px; height: 26px; }
 .filters .picker[data-on="true"] button:not([aria-pressed="true"]) .sigil { opacity: 0.4; }
 
@@ -723,7 +715,7 @@ button.srow:hover { color: var(--ink); }
   .stream .shots.one:not(.wide) .shot { aspect-ratio: 16 / 9; }
 }
 @container app (max-width: 719px) {
-  .filters { padding-right: 14px; }
+  .filters { padding-left: 14px; padding-right: 14px; }
   .filters .picker button { width: 32px; height: 32px; }
   .gist { padding: 14px 18px 4px; }
   .feed .still { margin-left: 18px; margin-right: 18px; }
@@ -848,7 +840,7 @@ body:not([data-view="live"]) .live { display: none; }
     <div class="plate"><canvas id="plaque" role="img" aria-label="shrimpy"></canvas></div>
     <div>
       <p class="kicker">the feed · mockup · drawn on 2026-12-02, and not built</p>
-      <p><b>The feed is one stream of what your agents and their programs found for you.</b> A source reads one place it was asked to watch, such as the people you follow on X, a family chat, a shop's prices or the sensors in the house, and publishes what is worth your time. All of it is yours: the items, the rules they were chosen by, and the count of what was left out.</p>
+      <p><b>The feed is one stream of what your agents and their programs found for you.</b> A source reads one place it was asked to watch, such as the people you follow on X, a family chat, a shop's prices or the sensors in the house, and publishes what is worth your time. All of it is yours: the items, the rules they were chosen by, and the count of what was skipped.</p>
       <p>The feed is its own thing, and none of it is chat. An item is a record that its source rewrites as things change, and nobody waits for an answer to it. This page imagines how the web client could show it, in <a href="web-client-mockup.html" style="color:var(--link)">that client's look</a>. Every frame is the same code at a different width, and each one is live: open an item, take what it offers, turn it over, read to the end. Only the feed opens. The agents and rooms in the rail stay shut, and nothing here talks to a gateway.</p>
       <div class="mast-acts">
         <button class="bbtn" id="swap"><i class="px bm-moon" aria-hidden="true"></i>swap dusk and day</button>
@@ -891,7 +883,7 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet">
     <h2><span>04</span>It ends</h2>
-    <p class="cap">The feed has a last item. Under it is what the sources read today, what is held until later, and what was left out, by kind. Earlier days fold away below that. When nothing is new, the gist says so and says when the sources look next.</p>
+    <p class="cap">The feed has a last item. Under it is what the sources checked today, what is held until later, and what was skipped, by kind. Earlier days fold away below that. When nothing is new, the gist says so and says when sources check next.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed" data-at="end"></div></div>
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed" data-at="foot" data-left="1"></div></div>
@@ -927,7 +919,7 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet">
     <h2><span>07</span>How it got here</h2>
-    <p class="cap">Turn an item over for why it is here and how it was made: what its source found, what was fetched, what the agent that read it thought, and what that cost. An item that was written more than once lists each time. On the feed's page a source opens to what it reads, when it looks, its rule, and a switch.</p>
+    <p class="cap">Turn an item over for why it is here and how it was made: what its source found, what was fetched, what the agent that read it thought, and what that cost. Updated items list their history. On the feed's overview a source opens to what it reads, its schedule, its rule, and a switch.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="feed/item:hana" data-turned="1" data-at="hana"></div></div>
     </div></div>
@@ -939,7 +931,7 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet">
     <h2><span>08</span>The other time of day</h2>
-    <p class="cap">The same feed by day. The first phone shows only what gull tends, which is your people.</p>
+    <p class="cap">The same feed by day. The first phone shows only gull's items (your people).</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="day" data-route="feed/item:drive" data-at="drive" data-played="drive-order"></div></div>
     </div></div>
@@ -952,11 +944,11 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet">
     <h2><span>09</span>What it is made of</h2>
-    <p class="cap">Nothing in the look is new. The feed adds five bitmaps and a handful of parts an item can hold.</p>
+    <p class="cap">Nothing in the look is new. The feed adds four bitmaps and a handful of parts an item can hold.</p>
     <div class="grid2">
       <div class="card"><div class="wool"></div>
         <h3>Marks <small>two on an item, the rest are words</small></h3>
-        <p>An item carries the same two marks as every row in the client. Anything else it has to say about itself is a word beside the time: pushed, kept, held, off your map, gone at the source.</p>
+        <p>An item carries the same two marks as every row in the client. Anything else it has to say about itself is a word beside the time: pushed, held, off your map, gone at the source.</p>
         <div class="marks wide" id="marks"></div>
       </div>
       <div class="card"><div class="wool"></div>
@@ -989,17 +981,17 @@ body:not([data-view="live"]) .live { display: none; }
         <ul>
           <li><b>A place of its own in the web client,</b> on the first row of the rail, with two columns of its own. Nothing in it is a conversation.</li>
           <li><b>An item is a record.</b> Its source writes it again as things change, and one story found in three places is one item.</li>
-          <li><b>A source is a program</b> that reads one place, tended by an agent. What it finds goes to that agent to judge, or straight to the feed when there is nothing to judge, and the item shows which.</li>
+          <li><b>A source is a program</b> that reads one place, paired with an agent. What it finds goes to that agent to judge, or straight to the feed when there is nothing to judge, and the item shows which.</li>
           <li><b>The stream is the items, drawn whole,</b> in the order they came. The gist above them does the ranking, in words.</li>
           <li><b>Their words stay theirs.</b> What an agent says and what it carried in never share a paragraph.</li>
           <li><b>Two marks,</b> new and working. The rest are words.</li>
-          <li><b>The filter is the agent that tends the sources,</b> since each tends one part of a life. There are no topics to keep.</li>
+          <li><b>Filter by agent,</b> since each covers one part of life. There are no topics to keep.</li>
           <li><b>A state is a line.</b> It sits under “still going” and leaves when it is over.</li>
           <li><b>Offers.</b> An item offers what can be done with it in one tap, and the result stays on the item. One that would go outside in your name carries an arrow, shows what would be sent, and waits for a yes.</li>
-          <li><b>Talking happens in chat.</b> An item has one way out to a thread with the agent that tends its source, with the item attached.</li>
+          <li><b>Talking happens in chat.</b> An item has one way out to a thread with the agent behind its source, with the item attached.</li>
           <li><b>Changed in words.</b> A change shows where the line is, what went, what came and a way back, and a new source first shows what it would have brought.</li>
-          <li><b>An item has a back:</b> why it is here, how it was made, and each time it was written.</li>
-          <li><b>It ends,</b> and its foot says what was read, held and left out.</li>
+          <li><b>An item has a back:</b> why it is here, how it was made, and its update history.</li>
+          <li><b>It ends,</b> and its foot says what was checked, held and skipped.</li>
           <li><b>Quiet by default.</b> A push is the exception.</li>
           <li><b>One item a day nobody asked for,</b> marked as off your map.</li>
           <li><b>Your copy stays</b> when a source deletes something, and says so.</li>
@@ -1016,7 +1008,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>The way out to chat.</b> How an item is attached to a thread, and what the agent there knows of how the item was made.</li>
           <li><b>Where the rules and each source's rule are kept,</b> and what may change them.</li>
           <li><b>Still going.</b> Whether a state is an item with no end yet, or a kind of its own.</li>
-          <li><b>Held items and the counts.</b> The foot is true only if every source reports what it holds and what it left out, and nothing checks that.</li>
+          <li><b>Held items and the counts.</b> The foot is true only if every source reports what it holds and what it skipped, and nothing checks that.</li>
           <li><b>Outside accounts.</b> Reading X, Instagram or a Signal group as you, and sending as you, needs keys kept somewhere and a rule for each.</li>
           <li><b>Pushes.</b> Through the web client's, or its own.</li>
           <li><b>Cost.</b> A source with nothing to judge runs no model, but a day is still dozens of runs of one. It is drawn on a local model.</li>
@@ -1245,9 +1237,8 @@ const BITS = {
     '............',
   ],
 };
-/* What the feed adds to the bitmaps: its own glyph, two marks for buttons, one more agent's sigil, and the sign of a source that publishes with no agent reading first. */
+/* What the feed adds to the bitmaps: its own glyph, one mark for buttons, one more agent's sigil, and the sign of a source that publishes with no agent reading first. */
 Object.assign(BITS, {
-  keep: ['.#####.', '.#####.', '.#####.', '.#####.', '.#####.', '.##.##.', '.#...#.'],
   out: ['..#####', '.....##', '....#.#', '...#..#', '..#...#', '.#.....', '#......'],
   tide: [
     '............',
@@ -1617,12 +1608,12 @@ function drawCharts(root, mode) {
 const ME = 'zach';
 const MODEL = 'lan/qwen3.8-27b';
 const AGENTS = {
-  shrimpy: { name: 'shrimpy', sigil: 'shrimp', pig: 'coral', running: true, rest: 'idle', about: 'the town, and the gist' },
-  lighthouse: { name: 'lighthouse', sigil: 'lighthouse', pig: 'sky', running: true, rest: 'working', busy: true, about: 'the house, and what is on its way to it' },
+  shrimpy: { name: 'shrimpy', sigil: 'shrimp', pig: 'coral', running: true, rest: 'idle', about: 'the town and the gist' },
+  lighthouse: { name: 'lighthouse', sigil: 'lighthouse', pig: 'sky', running: true, rest: 'working', busy: true, about: 'the house and deliveries' },
   game: { name: 'game', sigil: 'pad', pig: 'peach', running: true, rest: 'idle' },
-  scout: { name: 'scout', sigil: 'compass', pig: 'moss', running: true, rest: 'idle', about: 'what you are building and reading' },
+  scout: { name: 'scout', sigil: 'compass', pig: 'moss', running: true, rest: 'idle', about: `what you're building and reading` },
   pantry: { name: 'pantry', sigil: 'jar', pig: 'plum', running: true, rest: 'idle', about: 'meals and the shopping list' },
-  gull: { name: 'gull', sigil: 'gull', pig: 'peach', running: true, rest: 'idle', about: 'your people, wherever they post' },
+  gull: { name: 'gull', sigil: 'gull', pig: 'peach', running: true, rest: 'idle', about: 'your people' },
   crab: { name: 'crab', sigil: 'crab', pig: 'peach', running: false, rest: 'not running' },
 };
 const ORDER = ['shrimpy', 'lighthouse', 'game', 'scout', 'pantry', 'gull', 'crab'];
@@ -1709,7 +1700,7 @@ const ITEMS = {
     ],
     offers: ['maya-heart'],
     read: '58 new posts from the 23 people you follow on Instagram, and her site',
-    because: 'The rules: never hold or trim Maya or mom.',
+    because: 'Rule: never hold or trim Maya or mom.',
     check: '> 58 new posts from 17 accounts',
     think: 'Maya posted fourteen photos, and her site has a piece from the same trip. One item: her caption as she wrote it, four pictures showing and the rest behind them.',
     attach: 'maya-01.jpg to maya-14.jpg', cost: '14.0k tokens in, 0.4k out · 33s',
@@ -1731,7 +1722,7 @@ const ITEMS = {
     parts: [{ t: 'chart', kind: 'ramp', strip: true, alt: 'A ramp from empty to full, drawn with a 4 by 4 ordered dither', cap: 'a ramp drawn with that matrix' }, { t: 'also', head: 'the paper', rows: [{ k: 'B. E. Bayer · 1973', b: 'An optimum method for two-level rendition of continuous-tone pictures' }] }],
     offers: ['map-more', 'map-less'],
     read: '23 things, starting from what landed before',
-    because: 'The rules: one a day that nobody asked for.',
+    because: 'Rule: one surprise item a day.',
     check: '> 23 candidates, starting from what landed before',
     think: 'He draws everything on a 4 × 4 ordered dither and has never said where it comes from. The paper is short and the matrix is in it.',
     cost: '31.5k tokens in, 0.7k out · 1m 12s',
@@ -1775,11 +1766,11 @@ const ITEMS = {
   humid: {
     by: 'lighthouse', machine: true, at: 'Fri 07:50', src: 'house-readings', fired: 'Fri 07:50',
     title: 'The basement is over 60% humidity',
-    say: `<p>Basement humidity is over your line, and has been since 07:20.</p>`,
-    parts: [{ t: 'fig', big: '63%', small: 'basement · your line is 60%' }, { t: 'chart', kind: 'humid', alt: 'Humidity over 24 hours, rising past the 60% line', cap: 'the last 24 hours' }],
+    say: `<p>Basement humidity passed your 60% threshold at 07:20.</p>`,
+    parts: [{ t: 'fig', big: '63%', small: 'basement · threshold 60%' }, { t: 'chart', kind: 'humid', alt: 'Humidity over 24 hours, rising past the 60% threshold', cap: 'the last 24 hours' }],
     offers: ['humid-bucket'],
     read: 'the one reading outside its usual range, of 288 that day',
-    because: 'It crossed the line you set and stayed over it for half an hour.',
+    because: 'Stayed above your 60% threshold for half an hour.',
     check: '> basement humidity 61% · over 60 since 07:20',
   },
   dev: {
@@ -1802,7 +1793,7 @@ const ITEMS = {
     offers: ['long1-part'],
     read: '96 new threads and videos from the forums and channels you read',
     because: 'You asked last week whether e-paper would have been the better panel.',
-    heldWhy: 'The rules: long reads and videos wait for 19:00.',
+    heldWhy: 'Rule: hold long reads and videos until 19:00.',
     check: '> 31 new threads · 4 new videos',
     think: 'Long, and only one section answers what zach asked last week. Hold it for 19:00 and point at the section.',
     cost: '24.6k tokens in, 0.4k out · 47s',
@@ -1815,7 +1806,7 @@ const ITEMS = {
     offers: ['long2-part'],
     read: '96 new threads and videos from the forums and channels you read',
     because: 'You bought one of these today, and may want a spare.',
-    heldWhy: 'The rules: long reads and videos wait for 19:00.',
+    heldWhy: 'Rule: hold long reads and videos until 19:00.',
     check: '> 31 new threads · 4 new videos',
     think: 'He does not need the history of the display. He needs the eight minutes on who makes them and the lead times.',
     cost: '24.6k tokens in, 0.4k out · 47s',
@@ -1831,7 +1822,7 @@ const ITEMS = {
     offers: [],
     read: '196 new posts from the people you follow on X',
     because: 'Two friends on the match you recorded at 12:30.',
-    heldWhy: 'The rules: say nothing of a recorded match until he has watched it.',
+    heldWhy: `Rule: hold spoilers for recorded matches until you've watched them.`,
     check: '> 37 new posts from 14 accounts',
     think: 'Four of these give away the match he recorded at 12:30. Hold them, and bring the two that say it once he has watched.',
     cost: '12.7k tokens in, 0.3k out · 29s',
@@ -1847,7 +1838,7 @@ const OFFERS = {
     result: `<p>A delivery is quiet from now on.</p>`,
     change: { where: 'parcels · its rule', del: 'Push when a parcel is delivered.', ins: 'A delivery is quiet. Push only one that needs a signature.' } },
   'hana-files': { at: 'hana', by: 'scout', label: 'tell me when the board files are up',
-    result: `<p>Her repository is looked at once an hour, next at 17:22, and no model runs until the files are there. Then this item is rewritten and marked new.</p>`, then: 'going:hana-files' },
+    result: `<p>Checking her repo every hour (next at 17:22), with no model until the files show up. When they do, this item updates and marks new.</p>`, then: 'going:hana-files' },
   'hana-redo': { at: 'hana', by: 'scout', label: 'redo my estimate with her figure',
     result: `<p>With 0.9 µA asleep, a redraw once a minute lasts about 23 months, up from 14. Once every ten seconds barely moves, from 5 months to under 6, since the panel is hardly asleep then.</p>` },
   'hana-ask': { at: 'hana', by: 'scout', out: true, label: 'ask her which regulator',
@@ -1870,7 +1861,7 @@ const OFFERS = {
     change: { where: 'your wanted list', del: 'NAS drive, 8 TB: publish at the lowest price in 90 days', ins: 'NAS drive, 8 TB: publish under $120' } },
   'map-more': { at: 'map', by: 'scout', label: 'more like this',
     result: `<p>It stays at one a day, marked the same way.</p>`,
-    change: { where: `scout's notes · what landed`, ins: 'Landed: where a technique he already uses came from (Bayer, 1973).' } },
+    change: { where: `scout's notes · what landed`, ins: 'Landed: origins of techniques you use (Bayer, 1973).' } },
   'map-less': { at: 'map', by: 'scout', label: 'less like this',
     result: `<p>Tomorrow's comes from another direction.</p>`,
     change: { where: `scout's notes · what landed`, ins: 'Did not land: the history of a technique (Bayer, 1973).' } },
@@ -1898,7 +1889,7 @@ const OFFERS = {
     result: `<p>scout can watch four places for this: new listings on Tindie and Crowd Supply, the two forums you read, and X beyond your makers list. In the last two weeks that would have brought:</p>`,
     preview: [['Nov 9 · Tindie', 'A breakout for the 2.7 inch panel with a level shifter', '$14, in stock'], ['Nov 13 · a forum you read', 'An ESP32 board with a memory LCD connector', 'files posted, nothing for sale yet'], ['today · X', `Hana Sato's driver board`, 'already in your feed']],
     tail: `<p>That is about two a week.</p>`,
-    confirm: { yes: 'start it', no: 'not this', went: 'started', then: 'source:lcd-boards', after: `<p>It is on, every two hours, as <code>lcd-boards</code>, with scout's other sources below.</p>` } },
+    confirm: { yes: 'start it', no: 'cancel', went: 'started', then: 'source:lcd-boards', after: `<p>On, checking every 2 hours as <code>lcd-boards</code> under scout below.</p>` } },
 };
 
 /* What was asked of the feed before today, newest first. Each left one changed line. */
@@ -1907,7 +1898,7 @@ const ASKED = [
     result: `<p>gull still reads everything she posts.</p>`,
     change: { where: `gull's notes · Priya`, ins: 'Publish only the big things: a move, a job, a talk, a loss.' } },
   { id: 'asked-election', at: 'Nov 14', by: 'shrimpy', typed: true, label: 'no more election posts unless something actually changes for us',
-    result: `<p>The day before, this line would have left out 31. 🦐</p>`,
+    result: `<p>The day before, this rule would have skipped 31. 🦐</p>`,
     change: { where: 'the rules', ins: 'Nothing about the election unless it changes something for this house.' } },
 ];
 for (const a of ASKED) OFFERS[a.id] = { ...a, at: 'page' };
@@ -1920,9 +1911,9 @@ const GIST_CAUGHT = `Nothing new since you looked at 16:22. The dryer finished a
 /* A state: something that is still going, kept as one line that changes in place. */
 const GOING = {
   dryer: { by: 'lighthouse', machine: true, name: 'the dryer', text: '12 min left', since: 'since 15:38', detail: 'A line while the dryer draws power, gone when it stops. No model runs for it.', foot: 'house-readings · reads the plug every minute' },
-  rain: { by: 'lighthouse', machine: true, name: 'rain', text: 'from about 19:00, and two windows are open upstairs', since: 'since 14:10', detail: 'A line while rain is forecast and a window is open. Shut the windows and it goes.', foot: 'house-readings · looks every 10 minutes' },
-  'hana-files': { by: 'scout', name: `Hana Sato's board files`, text: 'not up yet', since: 'looked 16:22', detail: 'When the files are there, the item about her board is rewritten and marked new.', foot: `scout's watch · every hour · next 17:22` },
-  leaves: { by: 'shrimpy', name: 'leaves to the curb', text: 'Monday at 19:00', since: 'set 16:22', detail: 'A reminder. At 19:00 on Monday it becomes an item, with a push.', foot: `shrimpy's reminder`, stop: 'drop it' },
+  rain: { by: 'lighthouse', machine: true, name: 'rain', text: 'from about 19:00, and two windows are open upstairs', since: 'since 14:10', detail: 'A line while rain is forecast and a window is open. Shut the windows and it goes.', foot: 'house-readings · checks every 10 minutes' },
+  'hana-files': { by: 'scout', name: `Hana Sato's board files`, text: 'not up yet', since: 'checked 16:22', detail: 'When the files are there, the item about her board is rewritten and marked new.', foot: `scout's watch · every hour · next 17:22` },
+  leaves: { by: 'shrimpy', name: 'leaves to the curb', text: 'Monday at 19:00', since: 'set 16:22', detail: 'A reminder. At 19:00 on Monday it becomes an item, with a push.', foot: `shrimpy's reminder`, stop: 'cancel' },
 };
 
 const HELD = [
@@ -1945,17 +1936,17 @@ const LEFT = [
 
 /* The rules every source follows, as sentences. The second entry names the request that added a line, so undoing the request takes the line out. */
 const RULES = [
-  ['Publish quietly. Push only what cannot wait until he next looks.'],
-  ['Bring the thing itself: the words, the pictures, the figure. Say in a sentence why it is here.'],
+  [`Publish quietly. Push only what can't wait.`],
+  [`Bring the source itself—words, photos, or numbers—with one sentence on why it's here.`],
   ['Their words stay theirs. Never rewrite what someone said.'],
-  ['One story is one item. When three places carry it, pick the source and put the others under it.'],
-  ['Long reads and videos wait for 19:00. Nothing before 08:00 that is not urgent.'],
+  ['One story, one item. Group coverage from other places under the original.'],
+  ['Hold long reads and videos until 19:00. Nothing non-urgent before 08:00.'],
   ['Nothing about the election unless it changes something for this house.', 'asked-election'],
   ['Never hold or trim Maya or mom.'],
-  ['If he has recorded a match, say nothing of it until he has watched it.'],
-  [`Anything sent outside in his name waits for his yes. A ♥ on a friend's post does not.`],
-  ['One a day that nobody asked for, marked as off his map.'],
-  ['Count what was left out, by kind.'],
+  [`Hold spoilers for recorded matches until you've watched them.`],
+  [`Ask before sending anything in your name. A ♥ on a friend's post can go through.`],
+  ['One surprise item a day, marked off your map.'],
+  ['Count what was skipped, by kind.'],
 ];
 
 /* A source is a program that reads one place, on a schedule or as things arrive. What it finds goes to the agent that tends it, which publishes by the source's rule, or straight to the feed when there is nothing to judge. */
@@ -1963,15 +1954,15 @@ const SOURCES = {
   gull: [
     { name: 'instagram-friends', what: 'the 23 people you follow there', reads: 'Instagram, signed in as you', when: 'every 30 minutes', next: '16:30', read: 58, used: 14, rule: 'Publish what a person made or said themselves, with their pictures.' },
     { name: 'friends-sites', what: 'the sites your friends write on', reads: 'their RSS feeds', when: 'every hour', next: '17:00', read: 7, used: 1, rule: 'When an item about that person is already up today, put this under it.' },
-    { name: 'family-chat', what: 'the family chat on Signal', reads: 'the group, through your linked device', when: 'whenever someone writes', read: 84, used: 84, rule: 'One digest when something was decided or asked of zach: what was decided, what is his, and the rest in a line.' },
+    { name: 'family-chat', what: 'the family chat on Signal', reads: 'the group, through your linked device', when: 'whenever someone writes', read: 84, used: 84, rule: 'One digest when something is decided or asked of you: decided, yours, and the rest in a line.' },
     { name: 'x-friends', what: 'the people you know on X', reads: 'your friends list, through the X API', when: 'every 15 minutes', next: '16:30', read: 196, used: 0, rule: 'Publish what one of them made, decided or went through. Replies to strangers are not for the feed.' },
-    { name: 'mastodon-friends', what: 'the people you follow on Mastodon', reads: 'your home timeline, through its API', when: 'every 30 minutes', next: '16:30', read: 41, used: 0, rule: `gull's notes say how much of each person zach wants.` },
+    { name: 'mastodon-friends', what: 'the people you follow on Mastodon', reads: 'your home timeline, through its API', when: 'every 30 minutes', next: '16:30', read: 41, used: 0, rule: `Follow gull's notes on how much to surface from each person.` },
     { name: 'runs', what: `your friends' runs`, reads: 'Strava, signed in as you', when: 'every 2 hours', next: '18:00', read: 14, used: 0, rule: 'Publish races, and anything Dev marks as a personal best. Leave the daily runs out.' },
   ],
   scout: [
-    { name: 'x-makers', what: 'the 38 accounts on your makers list', reads: 'your makers list, through the X API', when: 'every 15 minutes', next: '16:30', read: 214, used: 1, rule: 'Publish a post when it changes something zach is building, and say what it changes.' },
-    { name: 'forums-and-video', what: 'two forums and nine channels', reads: 'their RSS feeds, and the transcripts of the videos', when: 'every hour', next: '17:00', read: 96, used: 2, rule: 'Put a thread or a video under the item about the same thing if there is one. For anything over ten minutes, find the part for zach and give its times.' },
-    { name: 'one-a-day', what: 'one thing nobody asked for', reads: 'the open web, starting from what landed before', when: 'every day at 10:00', next: 'Sun 10:00', read: 23, used: 1, rule: 'One thing zach would be glad to have seen, marked as off his map.' },
+    { name: 'x-makers', what: 'the 38 accounts on your makers list', reads: 'your makers list, through the X API', when: 'every 15 minutes', next: '16:30', read: 214, used: 1, rule: `Publish posts that affect what you're building, and say what changed.` },
+    { name: 'forums-and-video', what: 'two forums and nine channels', reads: 'their RSS feeds, and the transcripts of the videos', when: 'every hour', next: '17:00', read: 96, used: 2, rule: 'Group threads and videos under matching items. For anything over 10 minutes, pull out the relevant timestamp.' },
+    { name: 'one-a-day', what: 'one thing nobody asked for', reads: 'the open web, starting from what landed before', when: 'every day at 10:00', next: 'Sun 10:00', read: 23, used: 1, rule: 'One unexpected find a day, marked off your map.' },
   ],
   lighthouse: [
     { name: 'house-readings', straight: true, what: 'every sensor in the house', reads: 'the sensors and plugs in the house, and the forecast for it', when: 'as readings come', read: 269, used: 1, rule: 'Publish a reading that leaves its usual range, with its last day. Keep a line under “still going” while something is running or on its way.' },
@@ -1986,7 +1977,7 @@ const SOURCES = {
     { name: 'city-pages', what: 'twelve pages the city never announces', reads: `twelve pages on the city's site`, when: 'every day at 09:30', next: 'Sun 09:30', read: 12, used: 1, rule: 'Publish a change that moves a date, a price or a rule for this address.' },
   ],
 };
-const LCD_SOURCE = { name: 'lcd-boards', what: 'new driver boards for memory LCDs, from anyone', reads: 'Tindie, Crowd Supply, two forums, and X', when: 'every 2 hours', next: '18:22', read: 0, used: 0, rule: 'Publish a new driver board or breakout for a memory LCD, with what it costs, whether it can be bought, and how it differs from the board zach has.' };
+const LCD_SOURCE = { name: 'lcd-boards', what: 'new driver boards for memory LCDs, from anyone', reads: 'Tindie, Crowd Supply, two forums, and X', when: 'every 2 hours', next: '18:22', read: 0, used: 0, rule: 'Publish new memory LCD driver boards or breakouts, with price, availability, and how they compare to yours.' };
 const PARCELS_AFTER = 'Publish when a parcel ships or is delivered, with its stops. A delivery is quiet. Push only one that needs a signature.';
 const WHEN = Object.fromEntries(Object.values(SOURCES).flat().map((x) => [x.name, x.when]));
 
@@ -2007,7 +1998,7 @@ const sigil = (who, size = '') => who === 'you'
 /* Whose words open an item: an agent's, or the source's own when no agent read it first. */
 const voice = (p, size = '') => (p.machine ? `<i class="sigil bm-chip ${pg(p.by)} ${size}" aria-hidden="true"></i>` : sigil(p.by, size));
 const whoHTML = (p) => (p.machine ? `<b class="who prog">${p.src}</b>` : `<b class="who">${AGENTS[p.by].name}</b>`);
-const tagsHTML = (p, kept) => [...(p.tags || []), ...(kept ? ['kept'] : [])].map((t) => `<span class="tag">${t}</span>`).join('');
+const tagsHTML = (p) => (p.tags || []).map((t) => `<span class="tag">${t}</span>`).join('');
 
 /** One piece of an item: what was carried in, pictures, a figure, stops, a chart. */
 function partHTML(x, p) {
@@ -2035,7 +2026,7 @@ const offersHTML = (ids) => (ids.length ? `<div class="offers">${ids.map((id) =>
 function cardHTML(p, st) {
   const end = `${st.busy ? '<i class="lamp" title="working"></i>' : ''}${st.fresh ? '<i class="fleck" title="new"></i>' : ''}`;
   return `<article class="item ${pg(p.by)}" data-go="item:${p.id}" aria-current="${Boolean(st.current)}">${voice(p)}<div>
-    <header>${whoHTML(p)}<time>${p.at}</time>${p.machine ? '' : `<span class="src">${p.src}</span>`}${tagsHTML(p, st.kept)}<span class="p-end">${end}</span></header>
+    <header>${whoHTML(p)}<time>${p.at}</time>${p.machine ? '' : `<span class="src">${p.src}</span>`}${tagsHTML(p)}<span class="p-end">${end}</span></header>
     <div class="say prose">${p.say}</div>${p.parts.map((x) => partHTML(x, p)).join('')}${offersHTML(st.offers || [])}</div></article>`;
 }
 
@@ -2050,12 +2041,12 @@ function stepHTML(st) {
 function madeSteps(p) {
   const before = p.versions ? p.versions[p.versions.length - 2][0] : '';
   return [
-    { kind: 'shown', lbl: `${p.src} looked at ${p.fired} · it looks ${WHEN[p.src]}`, text: p.check },
+    { kind: 'shown', lbl: `${p.src} checked at ${p.fired} · ${WHEN[p.src]}`, text: p.check },
     ...(p.fetch || []).map(([call, out]) => ({ kind: 'tool', name: 'ran', call, out })),
     ...(p.machine
-      ? [{ kind: 'note', text: 'There was nothing to judge, so no model ran. What the source found is the item.' }]
+      ? [{ kind: 'note', text: 'Direct from source — no model ran.' }]
       : [{ kind: 'note', text: `${AGENTS[p.by].name} read it on ${MODEL} · ${p.cost}` }, { kind: 'thinking', text: p.think }]),
-    { kind: 'tool', name: 'published', call: `${p.at}${p.pushed ? ' · with a push to 2 devices' : ' · quietly'}${p.attach ? ` · ${p.attach}` : ''}`, out: before ? `in place of the version from ${before}` : '' },
+    { kind: 'tool', name: 'published', call: `${p.at}${p.pushed ? ' · with a push to 2 devices' : ' · quietly'}${p.attach ? ` · ${p.attach}` : ''}`, out: before ? `replaced version from ${before}` : '' },
   ];
 }
 
@@ -2064,9 +2055,9 @@ let tick = 0;
 
 function mount(host, kind, mode, route, flags = {}) {
   const s = {
-    mode, level: 1, open: null, side: flags.turned ? 'back' : 'front', tab: 'all', who: flags.who || null,
+    mode, level: 1, open: null, side: flags.turned ? 'back' : 'front', who: flags.who || null,
     fold: Boolean(flags.fold), peek: flags.fold === 'peek',
-    fresh: new Set(flags.caught ? [] : NEW), kept: new Set(['nas']),
+    fresh: new Set(flags.caught ? [] : NEW),
     going: flags.caught ? ['rain'] : ['dryer', 'rain'], goingOpen: flags.going || null, stopped: new Set(),
     held: new Set(), lefts: Boolean(flags.left), days: new Set(flags.day ? [flags.day] : []),
     src: flags.src || null, off: new Set(), ran: null, added: false,
@@ -2143,7 +2134,7 @@ function mount(host, kind, mode, route, flags = {}) {
 
   const match = (id) => !s.who || ITEMS[id].by === s.who;
   const card = (id) => cardHTML(ITEMS[id], {
-    fresh: s.fresh.has(id), kept: s.kept.has(id), busy: Boolean(didOf(id).busy),
+    fresh: s.fresh.has(id), busy: Boolean(didOf(id).busy),
     current: s.open === id, offers: didOf(id).busy ? [] : offersOf(id),
   });
 
@@ -2158,21 +2149,17 @@ function mount(host, kind, mode, route, flags = {}) {
   }
 
   function footHTML() {
-    if (s.who) return `<div class="fend">${icon('tide')}<b>That is everything ${AGENTS[s.who].name} tends today.</b></div>`;
+    if (s.who) return `<div class="fend">${icon('tide')}<b>That's all from ${AGENTS[s.who].name} today.</b></div>`;
     const held = HELD.filter((h) => !s.held.has(h.id));
-    return `<div class="fend">${icon('tide')}<b>That is everything.</b>Your 15 sources read 1,082 things today. 108 of them are in the 8 items above, 6 ${s.held.size ? 'were' : 'are'} held, and 968 were left out.</div>
+    return `<div class="fend">${icon('tide')}<b>You're caught up.</b>Your 15 sources checked 1,082 things today: 108 in the 8 items above, 6 ${s.held.size ? 'were ' : ''}held, 968 skipped.</div>
       ${held.length ? `<h2 class="label">held for later</h2><section class="still stepbox">${held.map((h) => `<div class="srow wrap ${pg(h.by)}">${sigil(h.by, 's12')}<span class="what"><b>${h.text}</b><span class="dot">·</span>${h.until}</span><button class="act" data-go="held:${h.id}">${h.act}</button></div>`).join('')}</section>` : ''}
-      <button class="label fold" data-go="lefts" aria-expanded="${s.lefts}">${icon('fold')}left out today · 968</button>
+      <button class="label fold" data-go="lefts" aria-expanded="${s.lefts}">${icon('fold')}skipped today · 968</button>
       ${s.lefts ? `<dl class="lefts">${LEFT.map(([n, what]) => `<dt>${n}</dt><dd>${what}</dd>`).join('')}</dl>` : ''}
       <button class="label fold" data-go="day:fri" aria-expanded="${s.days.has('fri')}">${icon('fold')}Friday · 3</button>
       ${s.days.has('fri') ? FRIDAY.map(card).join('') : ''}`;
   }
 
   function feedHTML() {
-    if (s.tab === 'kept') {
-      const ids = Object.keys(ITEMS).filter((id) => s.kept.has(id) && match(id));
-      return ids.length ? ids.map(card).join('') : `<p class="hint">Nothing kept${s.who ? ` of what ${AGENTS[s.who].name} tends` : ''}. What you keep stays here after its day has folded away.</p>`;
-    }
     const let_go = HELD.filter((h) => s.held.has(h.id)).flatMap((h) => h.items);
     const today = [...let_go, ...TODAY].filter(match);
     const fresh = flags.caught ? [] : today.filter((id) => NEW.includes(id) || let_go.includes(id));
@@ -2181,7 +2168,7 @@ function mount(host, kind, mode, route, flags = {}) {
     return `${gist}${goingHTML()}
       ${fresh.length ? `<p class="mark new">new since 12:40</p>${fresh.map(card).join('')}` : ''}
       ${seen.length ? `<p class="mark">${fresh.length ? 'earlier today' : 'today'}</p>${seen.map(card).join('')}` : ''}
-      ${today.length ? '' : `<p class="hint">Nothing today from what ${AGENTS[s.who].name} tends.</p>`}
+      ${today.length ? '' : `<p class="hint">Nothing from ${AGENTS[s.who].name} today.</p>`}
       ${footHTML()}`;
   }
 
@@ -2190,11 +2177,10 @@ function mount(host, kind, mode, route, flags = {}) {
     const tenders = ORDER.filter((a) => SOURCES[a]);
     return `<div class="stream-top"><header class="head">
         <button class="ib only-narrow" data-go="rail" title="Agents and rooms" aria-label="Agents and rooms">${icon('back')}</button>
-        <div class="whois" role="button" tabindex="0" data-go="page" title="What feeds it">${icon('tide')}
+        <div class="whois" role="button" tabindex="0" data-go="page" title="Feed overview">${icon('tide')}
           <div class="titles"><h1>feed</h1><p class="sub">8 today${n ? ` · ${n} new` : ''}</p></div></div>
-        <button class="ib" data-go="ask" title="Ask for something in it" aria-label="Ask for something in the feed">${icon('plus')}</button></header>
-      <div class="filters"><nav class="tabs" role="tablist">${[['all', 'everything'], ['kept', 'kept']].map(([id, name]) => `<button role="tab" data-go="tab:${id}" aria-selected="${s.tab === id}">${name}</button>`).join('')}</nav>
-        <div class="picker" data-on="${Boolean(s.who)}">${tenders.map((a) => `<button data-go="who:${a}" aria-pressed="${s.who === a}" title="Only what ${AGENTS[a].name} tends: ${AGENTS[a].about}" aria-label="Only what ${AGENTS[a].name} tends">${sigil(a, 's12')}</button>`).join('')}</div></div></div>
+        <button class="ib" data-go="ask" title="Tune the feed" aria-label="Tune the feed">${icon('plus')}</button></header>
+      <div class="filters"><div class="picker" data-on="${Boolean(s.who)}">${tenders.map((a) => `<button data-go="who:${a}" aria-pressed="${s.who === a}" title="Only ${AGENTS[a].name}: ${AGENTS[a].about}" aria-label="Only ${AGENTS[a].name}">${sigil(a, 's12')}</button>`).join('')}</div></div></div>
       <div class="body"><div class="scroll fscroll"><div class="feed">${feedHTML()}</div></div></div>`;
   }
 
@@ -2202,7 +2188,7 @@ function mount(host, kind, mode, route, flags = {}) {
 
   function changeHTML(f) {
     const undone = s.undone.has(f.id);
-    return `<div class="change" data-undone="${undone}"><p class="what">${icon('doc')}<span><b>${f.change.where}</b> · ${undone ? 'changed back' : 'one line changed'}</span><button class="act" data-go="undo:${f.id}">${undone ? 'redo' : 'undo'}</button></p>
+    return `<div class="change" data-undone="${undone}"><p class="what">${icon('doc')}<span><b>${f.change.where}</b> · ${undone ? 'reverted' : 'updated'}</span><button class="act" data-go="undo:${f.id}">${undone ? 'redo' : 'undo'}</button></p>
       <p class="diff">${f.change.del ? `<del>${f.change.del}</del>` : ''}<ins>${f.change.ins}</ins></p></div>`;
   }
 
@@ -2210,7 +2196,7 @@ function mount(host, kind, mode, route, flags = {}) {
   function waitsHTML(f) {
     const o = f.outbox || f.confirm, state = s.sent[f.id];
     return `${f.outbox ? `<div class="outbox stepbox"><p class="dest">${icon('out')}<span>${o.dest}</span></p><p class="quote">${o.text}</p></div>` : ''}
-      <p class="ctl">${state === undefined ? `<button class="act yes" data-go="yes:${f.id}">${o.yes}</button><button class="act" data-go="no:${f.id}">${o.no || `don't`}</button>` : `<span class="went${state ? '' : ' not'}">${state ? `${o.went} ${state}` : f.outbox ? 'not sent' : 'dropped, and nothing was set up'}</span>`}</p>`;
+      <p class="ctl">${state === undefined ? `<button class="act yes" data-go="yes:${f.id}">${o.yes}</button><button class="act" data-go="no:${f.id}">${o.no || 'cancel'}</button>` : `<span class="went${state ? '' : ' not'}">${state ? `${o.went} ${state}` : 'cancelled'}</span>`}</p>`;
   }
 
   /** What came of one thing you asked for: on an item, by a tap. On the feed's page, in your words. */
@@ -2228,7 +2214,7 @@ function mount(host, kind, mode, route, flags = {}) {
 
   function frontHTML(p) {
     const d = didOf(p.id);
-    return `<div class="col"><article class="whole ${pg(p.by)}"><header>${voice(p)}${whoHTML(p)}<time>${p.at}</time>${p.machine ? '' : `<span class="src">${p.src}</span>`}${tagsHTML(p, s.kept.has(p.id))}</header>
+    return `<div class="col"><article class="whole ${pg(p.by)}"><header>${voice(p)}${whoHTML(p)}<time>${p.at}</time>${p.machine ? '' : `<span class="src">${p.src}</span>`}${tagsHTML(p)}</header>
         <div class="say prose">${p.say}</div>${p.parts.map((x) => partHTML(x, p)).join('')}</article>
       ${offersHTML(d.busy ? [] : offersOf(p.id))}
       ${d.items.map(didHTML).join('')}
@@ -2239,23 +2225,23 @@ function mount(host, kind, mode, route, flags = {}) {
   function backHTML(p) {
     const why = [['read', p.read], ['here because', p.because], ...(p.pushed ? [['pushed because', p.pushedWhy]] : []), ...(p.heldWhy ? [['held because', p.heldWhy]] : [])];
     return `<div class="col back">
-      <h2 class="label">why it is here</h2>
+      <h2 class="label">why it's here</h2>
       <dl class="facts">${why.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
       <h2 class="label">how it was made</h2>
       <ol class="steps">${madeSteps(p).map(stepHTML).join('')}</ol>
-      ${p.versions ? `<h2 class="label" data-anchor="written">one item, written ${p.versions.length} times</h2><ol class="vers">${p.versions.map(([when, what]) => `<li><time>${when}</time>${what}</li>`).join('')}</ol>` : ''}
-      <h2 class="label">change what gets here</h2>
-      ${fieldHTML('Say what should be different about items like this')}
+      ${p.versions ? `<h2 class="label" data-anchor="written">updates · ${p.versions.length}</h2><ol class="vers">${p.versions.map(([when, what]) => `<li><time>${when}</time>${what}</li>`).join('')}</ol>` : ''}
+      <h2 class="label">tune items like this</h2>
+      ${fieldHTML('What should change for items like this?')}
       ${noteHTML(`${p.id}/back`)}</div>`;
   }
 
   function srcRow(x, a) {
     const open = s.src === x.name, off = s.off.has(x.name);
     const rule = x.name === 'parcels' && pushChanged() ? PARCELS_AFTER : x.rule;
-    const rows = [['reads', x.reads], ['when', x.when], ['then', x.straight ? 'straight to the feed, with no model' : `${AGENTS[a].name} reads what is new, and publishes by the rule`], ['rule', rule]];
+    const rows = [['reads', x.reads], ['when', x.when], ['then', x.straight ? 'direct to feed (no model)' : `${AGENTS[a].name} reviews new items by the rule`], ['rule', rule]];
     return `<button class="srow" data-go="src:${x.name}" aria-expanded="${open}" data-off="${off}">${x.straight ? '<i class="sigil bm-chip s12" aria-hidden="true"></i>' : ''}<span class="what"><code>${x.name}</code>${x.what}</span><span class="age">${off ? 'off' : `read ${x.read} · used ${x.used}`}</span>${icon('fold')}</button>
       ${open ? `<ul class="sbody"><li><dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-        <p class="foot"><span>${off ? 'off' : s.ran === x.name ? 'looked just now, and found nothing new' : x.next ? `next look ${x.next}` : 'listening'}</span><button class="act" data-go="run:${x.name}">look now</button><button class="act toggle" role="switch" aria-checked="${!off}" data-go="toggle:${x.name}">${off ? 'off' : 'on'}</button></p></li></ul>` : ''}`;
+        <p class="foot"><span>${off ? 'off' : s.ran === x.name ? 'checked just now · nothing new' : x.next ? `next check ${x.next}` : 'listening'}</span><button class="act" data-go="run:${x.name}">check now</button><button class="act toggle" role="switch" aria-checked="${!off}" data-go="toggle:${x.name}">${off ? 'off' : 'on'}</button></p></li></ul>` : ''}`;
   }
 
   function pageHTML() {
@@ -2264,35 +2250,34 @@ function mount(host, kind, mode, route, flags = {}) {
     const d = didOf('page');
     return `<div class="col page">
       <div class="about"><canvas data-relief="tide" aria-hidden="true"></canvas><dl>
-        <dt>today</dt><dd>8 items, from 1,082 things read</dd>
+        <dt>today</dt><dd>8 items, from 1,082 things checked</dd>
         <dt>new</dt><dd>${s.fresh.size ? `${s.fresh.size} since 12:40` : 'nothing'}</dd>
         <dt>still going</dt><dd>${going.length ? going.join(', ') : 'nothing'}</dd>
         <dt>held</dt><dd>${heldLeft.length ? heldLeft.map((h) => `${h.text}, ${h.until}`).join('<br>') : 'nothing'}</dd>
         <dt>pushed</dt><dd>1 today: the UPS battery, at 16:05</dd>
-        <dt>spent</dt><dd>431k tokens in 67 runs of a model, all on ${MODEL}<span class="sub">a look that finds nothing new runs no model</span></dd>
+        <dt>spent</dt><dd>431k tokens · 67 runs on ${MODEL}<span class="sub">checks with nothing new run no model</span></dd>
       </dl></div>
-      <h2 class="label" data-anchor="ask">ask for something</h2>
-      ${fieldHTML('Say what you want to see, or what you want less of')}
+      <h2 class="label" data-anchor="ask">tune the feed</h2>
+      ${fieldHTML('What do you want more or less of?')}
       ${offersHTML(d.busy ? [] : offersOf('page'))}${noteHTML('page/front')}
       ${d.items.slice().reverse().map(didHTML).join('')}
-      <h2 class="label">the rules</h2>
+      <h2 class="label">rules</h2>
       <article class="file stepbox"><pre>${esc(RULES.filter(([, from]) => !from || !s.undone.has(from)).map(([line]) => `- ${line}`).join('\n'))}</pre>
-        <p class="last">Every source follows these. Each line was put here by something you said.</p></article>
+        <p class="last">Applied across all sources. Added from your requests.</p></article>
       <h2 class="label" data-anchor="sources">sources</h2>
-      ${ORDER.filter((a) => SOURCES[a]).map((a) => `<p class="whose ${pg(a)}" data-anchor="src-${a}">${sigil(a, 's12')}<b>${AGENTS[a].name}</b>tends ${AGENTS[a].about}</p>
+      ${ORDER.filter((a) => SOURCES[a]).map((a) => `<p class="whose ${pg(a)}" data-anchor="src-${a}">${sigil(a, 's12')}<b>${AGENTS[a].name}</b>${AGENTS[a].about}</p>
         <section class="still stepbox srcs ${pg(a)}">${sourcesOf(a).map((x) => srcRow(x, a)).join('')}</section>`).join('')}
-      <h2 class="label">left out today</h2>
+      <h2 class="label">skipped today</h2>
       <dl class="lefts">${LEFT.map(([n, what]) => `<dt>${n}</dt><dd>${what}</dd>`).join('')}</dl>
     </div>`;
   }
 
   function sheadHTML() {
     const back = `<button class="ib only-narrow" data-go="back" title="Back to the feed" aria-label="Back to the feed">${icon('back')}</button>`;
-    if (!s.open) return `${back}<div class="titles"><h1>what feeds it</h1><p class="sub">${s.added ? 16 : 15} sources · ${RULES.filter(([, from]) => !from || !s.undone.has(from)).length} rules · what you have asked for</p></div>`;
-    const p = ITEMS[s.open], kept = s.kept.has(p.id), turned = s.side === 'back';
+    if (!s.open) return `${back}<div class="titles"><h1>feed overview</h1><p class="sub">${s.added ? 16 : 15} sources · ${RULES.filter(([, from]) => !from || !s.undone.has(from)).length} rules</p></div>`;
+    const p = ITEMS[s.open], turned = s.side === 'back';
     return `${back}<div class="titles"><h1>${p.title}</h1><p class="sub">${turned ? 'how it got here' : `${p.machine ? '' : `${AGENTS[p.by].name} · `}${p.src} · ${p.at}`}</p></div>
-      <div class="acts"><button class="ib keep" data-go="keep" aria-pressed="${kept}" title="${kept ? 'Kept' : 'Keep it'}" aria-label="${kept ? 'Kept' : 'Keep it'}">${icon('keep')}</button>
-      <button class="ib turn" data-go="turn" aria-pressed="${turned}" title="${turned ? 'Back to the item' : 'How it got here'} · ctrl+." aria-label="${turned ? 'Back to the item' : 'How it got here'}">${icon('flip')}</button>
+      <div class="acts"><button class="ib turn" data-go="turn" aria-pressed="${turned}" title="${turned ? 'Back to the item' : 'How it got here'} · ctrl+." aria-label="${turned ? 'Back to the item' : 'How it got here'}">${icon('flip')}</button>
       <button class="ib only-wide" data-go="page" title="Close" aria-label="Close the item">${icon('close')}</button></div>`;
   }
 
@@ -2453,11 +2438,9 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (verb === 'back') { if (s.open && s.side === 'back') s.side = 'front'; else s.level = 2; }
     else if (verb === 'item') { s.open = arg; s.side = 'front'; s.level = 3; s.fresh.delete(arg); }
     else if (verb === 'page' || verb === 'ask') { s.open = null; s.side = 'front'; s.level = 3; if (verb === 'ask') s.pin = { list: null, page: 'ask' }; }
-    else if (verb === 'keep') { if (s.kept.has(s.open)) s.kept.delete(s.open); else s.kept.add(s.open); }
     else if (verb === 'turn') s.side = s.side === 'back' ? 'front' : 'back';
     else if (verb === 'fold') { s.fold = !s.fold; s.peek = false; }
     else if (verb === 'mode') s.mode = s.mode === 'dusk' ? 'day' : 'dusk';
-    else if (verb === 'tab') s.tab = arg;
     else if (verb === 'who') s.who = s.who === arg ? null : arg;
     else if (verb === 'going') s.goingOpen = s.goingOpen === arg ? null : arg;
     else if (verb === 'stop') s.stopped.add(arg);
@@ -2575,8 +2558,8 @@ const KINDS = [
   ['recipe', 'a recipe', 'without the story around it'],
   ['long2', 'a long video', 'with the part for you'],
   ['drive', 'a price', 'straight from its source, with no agent between'],
-  ['humid', 'a reading', 'that crossed your line'],
-  ['parcel', 'a parcel', 'written four times, and the one push of the day'],
+  ['humid', 'a reading', 'past your threshold'],
+  ['parcel', 'a parcel', 'updated four times, and the one push of the day'],
   ['leaves', 'a page that changed', 'the line that went and the line that came'],
   ['nas', 'a release', 'read against your own setup'],
   ['map', 'something nobody asked for', 'one a day, and marked'],
@@ -2600,7 +2583,7 @@ function drawBoard() {
   document.getElementById('marks').innerHTML = [
     ['<i class="fleck"></i>', 'new to you', '--coral-ink'], ['<i class="lamp"></i>', 'an agent is doing what you asked of it', '--busy-ink'],
     [icon('tide'), 'the feed', '--ink'], ['<i class="sigil bm-chip pg-sky"></i>', 'a source with no agent between it and the feed', '--ink-2'],
-    ['<i class="sigil bm-gull pg-peach"></i>', 'gull, who keeps up with people', '--ink-2'], [icon('keep'), 'keep an item', '--ink-2'],
+    ['<i class="sigil bm-gull pg-peach"></i>', 'gull, who keeps up with people', '--ink-2'],
     [icon('out'), 'goes outside in your name, and asks first', '--ink-2'], [icon('flip'), 'turn it over: how it got here', '--ink-2'],
   ].map(([m, word, color]) => `<div><span class="slot" style="color:var(${color})">${m}</span>${word}</div>`).join('');
 
