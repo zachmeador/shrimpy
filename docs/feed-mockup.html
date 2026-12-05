@@ -1,0 +1,2662 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>🦐 Shrimpy feed · mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* THE LOOK, the stitched pieces and the rail are the web client mockup's, copied from web-client-mockup.html so that this page opens on its own. A change to the look is made there first. What the feed adds starts at its own columns. */
+
+/* ==========================================================================
+   THE LOOK
+
+   Everything that decides how the client looks is in this block: the two
+   wools, the pigments, the faces, the sizes and the stitch. The screens
+   further down only use these names, so a change here reaches every frame.
+   ========================================================================== */
+
+:root {
+  /* One stitch. Every texture, mark and stepped corner is drawn on this grid. */
+  --stitch: 2px;
+
+  /* Faces. Words stay crisp; pixels are only ever material. */
+  --face: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Sizes, set for a desk. A phone widens them a little further down. */
+  --t-meta: 11.5px;
+  --t-code: 12.5px;
+  --t-small: 13px;
+  --t-ui: 14px;
+  --t-read: 15px;
+  --lh-read: 1.5;
+  --row: 44px;
+  --rail-w: 240px;
+  --spine-w: 60px;
+  --list-w: 296px;
+  --watch-w: 384px;
+  --measure: 46rem;
+
+  /* A corner cut by one stitch, and by two. */
+  --step: polygon(0 2px, 2px 2px, 2px 0, calc(100% - 2px) 0, calc(100% - 2px) 2px, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 2px calc(100% - 2px), 0 calc(100% - 2px));
+  --step-2: polygon(0 4px, 2px 4px, 2px 2px, 4px 2px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 2px, calc(100% - 2px) 2px, calc(100% - 2px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 2px) calc(100% - 4px), calc(100% - 2px) calc(100% - 2px), calc(100% - 4px) calc(100% - 2px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 2px), 2px calc(100% - 2px), 2px calc(100% - 4px), 0 calc(100% - 4px));
+}
+
+/* Dusk: navy heather, the ribbing of the sweater. Cream is the ink. */
+[data-mode="dusk"] {
+  color-scheme: dark;
+  --board: #121723;
+  --well: #171c29;
+  --ground: #1c2130;
+  --list: #1f2433;
+  --pane: #222736;
+  --raise: #2b3142;
+  --line: #33394a;
+  --line-2: #474e60;
+  --ink: #e9dfca;
+  --ink-2: #b9b0a0;
+  --ink-3: #8b90a2;
+
+  /* Pigments. The -ink form is the one safe for small text on this ground. */
+  --coral: #ed8b72;  --coral-ink: #ed8b72;
+  --peach: #eab48f;  --peach-ink: #eab48f;
+  --ochre: #dbb066;  --ochre-ink: #dbb066;
+  --sand: #dbcda9;   --sand-ink: #dbcda9;
+  --moss: #87c0a1;   --moss-ink: #87c0a1;
+  --sky: #92b5d9;    --sky-ink: #92b5d9;
+  --plum: #cc99ba;   --plum-ink: #cc99ba;
+  --red: #ee6c75;    --red-ink: #ee6c75;
+
+  /* Material. */
+  --fleck-a: #2b3248;
+  --fleck-b: #9a563f;
+  --fleck-c: #ed8b72;
+  --tide: #29354d;
+  --tide-2: #374863;
+  --relief-to: #03050a;
+  --relief-by: 0.38;
+  --relief-hi: rgba(255, 255, 255, 0.05);
+}
+
+/* Day: the cream body of the same sweater. Navy is the ink. */
+[data-mode="day"] {
+  color-scheme: light;
+  --board: #e2d8c3;
+  --well: #e9dfcb;
+  --ground: #eee4d1;
+  --list: #f3ead8;
+  --pane: #f8f0e1;
+  --raise: #e4dac5;
+  --line: #dcd2bd;
+  --line-2: #c4b9a4;
+  --ink: #1d253d;
+  --ink-2: #4d5569;
+  --ink-3: #666d7e;
+
+  --coral: #d76549;  --coral-ink: #ae4024;
+  --peach: #d59466;  --peach-ink: #90502a;
+  --ochre: #d19936;  --ochre-ink: #845a0f;
+  --sand: #b9a373;   --sand-ink: #6d5b35;
+  --moss: #4b9779;   --moss-ink: #22664d;
+  --sky: #5e8dbe;    --sky-ink: #335989;
+  --plum: #ab7097;   --plum-ink: #794368;
+  --red: #d2495a;    --red-ink: #af2938;
+
+  --fleck-a: #c3d0dc;
+  --fleck-b: #dc9a82;
+  --fleck-c: #93a8c2;
+  --tide: #b3cbe0;
+  --tide-2: #86a9cb;
+  --relief-to: #7a6a4c;
+  --relief-by: 0.17;
+  --relief-hi: rgba(255, 255, 255, 0.75);
+}
+
+/* What each pigment is for. */
+[data-mode] {
+  --busy: var(--ochre);        /* lantern light: something is working */
+  --busy-ink: var(--ochre-ink);
+  --fresh: var(--coral);       /* new to you */
+  --caution: var(--sand-ink);
+  --bad: var(--red-ink);
+  --link: var(--sky-ink);
+  --code: var(--peach-ink);
+}
+.pg-coral { --who: var(--coral); --who-ink: var(--coral-ink); }
+.pg-sky   { --who: var(--sky);   --who-ink: var(--sky-ink); }
+.pg-moss  { --who: var(--moss);  --who-ink: var(--moss-ink); }
+.pg-plum  { --who: var(--plum);  --who-ink: var(--plum-ink); }
+.pg-peach { --who: var(--peach); --who-ink: var(--peach-ink); }
+.pg-you   { --who: var(--ink-2); --who-ink: var(--ink); }
+
+/* ==========================================================================
+   STITCHED PIECES: marks, sigils, lamps and the boxes with stepped corners.
+   Their bitmaps and dither tiles are made by the script at the bottom, which
+   hands them over as the custom properties used here.
+   ========================================================================== */
+
+.px {
+  display: inline-block;
+  flex: none;
+  width: calc(var(--bw) * var(--stitch));
+  height: calc(var(--bh) * var(--stitch));
+  background: currentColor;
+  -webkit-mask: var(--m) center / 100% 100% no-repeat;
+  mask: var(--m) center / 100% 100% no-repeat;
+  vertical-align: middle;
+}
+.sigil {
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: var(--who, var(--ink-2));
+  -webkit-mask: var(--m) center / 100% 100% no-repeat;
+  mask: var(--m) center / 100% 100% no-repeat;
+}
+.sigil.s12 { width: 12px; height: 12px; }
+.sigil.off { opacity: 0.4; }
+
+/* A lit lantern: an agent is working, in a turn or through a command it left in the background. */
+.lamp {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--busy);
+}
+.lamp::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  background: var(--busy);
+  opacity: 0.6;
+  -webkit-mask: var(--d-halo) 0 0 / 66px 22px no-repeat;
+  mask: var(--d-halo) 0 0 / 66px 22px no-repeat;
+  animation: halo 1.5s steps(3) infinite;
+}
+@keyframes halo { to { -webkit-mask-position: -66px 0; mask-position: -66px 0; } }
+
+/* A fleck: something here is new to you. */
+.fleck { display: inline-block; flex: none; width: 6px; height: 6px; background: var(--fresh); }
+
+/* A box whose corners are cut by one stitch, with a hairline that follows the cut. */
+.stepbox {
+  --edge: var(--line-2);
+  --fill: var(--well);
+  position: relative;
+  background: var(--edge);
+  clip-path: var(--step);
+}
+.stepbox::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--fill);
+  clip-path: var(--step);
+}
+
+@keyframes walk { 0% { transform: translateX(0); } 25% { transform: translateX(6px); } 50% { transform: translateX(12px); } 75% { transform: translateX(6px); } }
+@keyframes legs { to { -webkit-mask-position: -48px 0; mask-position: -48px 0; } }
+
+/* ==========================================================================
+   THE CLIENT
+   One layout that reads its own width: three panes at a desk, two on a
+   tablet, one level at a time on a phone.
+   ========================================================================== */
+
+.app {
+  container: app / inline-size;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--pane);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.app *, .app *::before, .app *::after { box-sizing: border-box; }
+:where(.app) button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+:where(.app) :is(h1, h2, h3, p, ol, ul) { margin: 0; }
+.app :focus-visible { outline: 2px solid var(--sand); outline-offset: -2px; }
+.app ::selection { background: color-mix(in srgb, var(--coral) 34%, transparent); }
+
+.panes {
+  display: grid;
+  grid-template-columns: var(--rail-w) var(--list-w) minmax(0, 1fr);
+  height: 100%;
+  font: 400 var(--t-ui)/1.45 var(--face);
+}
+.pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+
+/* --- The rail: agents and rooms, on flecked wool ------------------------- */
+
+.rail { background: var(--ground); border-right: 1px solid var(--line); }
+.rail::before { content: ""; position: absolute; inset: 0; background: var(--tx-fleck) 0 0 / 256px 256px; pointer-events: none; }
+.rail > * { position: relative; }
+
+.tide { flex: none; height: calc(104px + var(--safe-top, 0px)); }
+.tide canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.brand { position: absolute; left: 14px; top: calc(14px + var(--safe-top, 0px)); }
+.brand .px { --stitch: 2.4px; color: var(--ink); display: block; }
+.lantern { position: absolute; width: 18px; height: 22px; }
+
+.label {
+  display: flex; align-items: center; gap: 8px;
+  margin: 14px 14px 4px;
+  font: 400 var(--t-meta)/1 var(--mono);
+  color: var(--ink-3);
+}
+.label::after { content: ""; flex: 1; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+/* A label that opens what is folded under it. */
+.label.fold { width: calc(100% - 28px); min-height: 30px; margin-top: 8px; margin-bottom: 0; }
+.label.fold:hover { color: var(--ink-2); }
+.label.fold > i { order: 1; }
+.label.fold[aria-expanded="true"] .px { transform: rotate(90deg); }
+
+.row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--row); padding: 5px 14px; }
+.row:hover { background: color-mix(in srgb, var(--raise) 55%, transparent); }
+.row[aria-current="true"] { background: var(--raise); }
+.row-main { flex: 1; min-width: 0; line-height: 1.25; }
+.row .who { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub { display: block; font-size: var(--t-small); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sub.busy { color: var(--busy-ink); }
+.row-end { display: flex; align-items: center; gap: 9px; padding-right: 2px; }
+.count { font: 400 var(--t-meta)/1 var(--mono); color: var(--coral-ink); }
+.hash { flex: none; width: 24px; height: 24px; display: grid; place-items: center; font: 600 16px/1 var(--mono); color: var(--ink-3); }
+
+.me { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 12px calc(9px + var(--safe-bottom, 0px)) 14px; border-top: 1px solid var(--line); }
+.me b { font-weight: 600; }
+
+/* --- Buttons and small things -------------------------------------------- */
+
+.ib { flex: none; width: 30px; height: 30px; display: grid; place-items: center; color: var(--ink-3); clip-path: var(--step); }
+.ib:hover { background: var(--raise); color: var(--ink); }
+.ib.only-narrow { display: none; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 6px 2px; font: 400 11px/1.2 var(--mono); color: var(--ink-3); background: var(--raise); clip-path: var(--step); vertical-align: 1px; }
+.dot { padding: 0 0.4em; color: var(--ink-3); font-weight: 400; }
+.app code, .app kbd { font-family: var(--mono); font-size: 0.87em; }
+
+/* --- Heads, titles and tabs ----------------------------------------------- */
+
+.head { flex: none; display: flex; align-items: center; gap: 10px; min-height: calc(58px + var(--safe-top, 0px)); padding: calc(10px + var(--safe-top, 0px)) 12px 10px 14px; }
+.titles { flex: 1; min-width: 0; }
+.titles h1 { font: 600 15px/1.3 var(--face); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.titles h1 .who { color: var(--who-ink, var(--ink)); }
+/* A name and its mark at the top of a column, which open its page. */
+.whois { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+.tabs { flex: none; display: flex; gap: 18px; padding: 0 14px; }
+.tabs button { position: relative; padding: 6px 0 9px; font-size: var(--t-small); color: var(--ink-3); }
+.tabs button:hover { color: var(--ink-2); }
+.tabs button[aria-selected="true"] { color: var(--ink); }
+.tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--who, var(--ink-2)); }
+
+.hint { padding: 12px 14px; font-size: var(--t-small); color: var(--ink-3); }
+
+/* --- A page: how something stands, and a box of plain text ---------------- */
+
+.page .about { display: flex; align-items: flex-start; gap: 26px; padding-top: 4px; }
+.page .about canvas { flex: none; }
+.page dl { flex: 1; min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; align-items: baseline; margin: 0; }
+.page dt { font: 400 var(--t-meta)/1.4 var(--mono); color: var(--ink-3); }
+.page dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.page dd .sub { white-space: normal; }
+.page dd.state { display: flex; align-items: center; gap: 10px; }
+.page dd.busy { color: var(--busy-ink); }
+.page .label { margin: 28px 0 6px; }
+.page .note { margin: 18px 0 0; }
+.page .hint { padding: 4px 0; }
+
+.file { margin: 10px 0 0; padding: 9px 12px 10px; --fill: var(--well); --edge: var(--line); }
+.file pre { margin: 5px 0 0; font: 400 var(--t-code)/1.5 var(--mono); color: var(--ink-2); white-space: pre-wrap; }
+.file pre i { font-style: normal; color: var(--ink-3); }
+.file .last { margin-top: 6px; font-size: var(--t-small); color: var(--ink-3); }
+
+/* --- Running text, the marks between it, and steps ------------------------ */
+
+.acts { display: flex; align-items: center; gap: 6px; }
+
+.col { max-width: var(--measure); margin: 0 auto; padding: 18px 28px 14px; }
+
+.prose { font-size: var(--t-read); line-height: var(--lh-read); overflow-wrap: anywhere; }
+.prose p { margin: 0 0 0.5em; }
+.prose p:last-child, .prose ul:last-child, .prose ol:last-child, .prose pre:last-child { margin-bottom: 0; }
+.prose ul, .prose ol { margin: 0.2em 0 0.5em; padding-left: 1.25em; }
+.prose li { margin: 0.12em 0; }
+.prose li::marker { color: var(--ink-3); }
+.prose strong { font-weight: 600; }
+.prose a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.prose code { padding: 0.06em 0.34em 0.1em; color: var(--code); background: var(--well); }
+.prose pre { margin: 0.5em 0 0.6em; padding: 9px 12px 10px; font: 400 var(--t-code)/1.55 var(--mono); color: var(--ink-2); background: var(--well); clip-path: var(--step); overflow-x: auto; white-space: pre; }
+
+.mark { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.mark::before, .mark::after { content: ""; flex: 1; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.mark.new { color: var(--coral-ink); }
+.mark.new::before, .mark.new::after { background: var(--coral); }
+
+.steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none; font: 400 var(--t-code)/1.55 var(--mono); }
+.step.thinking { font: italic 400 var(--t-small)/1.45 var(--face); color: var(--ink-3); }
+.step.tool { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; }
+.step .mk { align-self: center; width: 10px; height: 10px; display: grid; place-items: center; }
+.step.done .mk { color: var(--moss-ink); }
+.step b { font-weight: 600; }
+.step .call { flex: 1; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.step.whole .call { white-space: pre-wrap; overflow-wrap: anywhere; }
+.step .out { flex-basis: 100%; margin: 0 0 2px 18px; font: inherit; color: var(--ink-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.step.shown .lbl, .step.note { color: var(--ink-3); }
+.step.shown pre { margin: 2px 0 6px; padding-left: 12px; border-left: 2px solid var(--line-2); font: inherit; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* --- Small actions, rows that open in place, and the box you type in ------ */
+
+.line { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); }
+.line.working { color: var(--busy-ink); }
+.line .say { flex: 1; min-width: 0; }
+.act { flex: none; padding: 2px 8px 3px; font: 400 var(--t-meta)/1.3 var(--mono); color: var(--ink-2); background: var(--raise); clip-path: var(--step); white-space: nowrap; }
+.act:hover { color: var(--ink); }
+.act.end:hover { color: var(--bad); }
+.act.toggle::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: 1px; background: var(--moss); }
+.act.toggle[aria-checked="false"]::before { background: none; box-shadow: inset 0 0 0 2px var(--ink-3); }
+
+/* A box of rows, a line each. A row opens in place to what is behind it. */
+.still { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0 0 8px; padding: 3px 0; font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); --fill: var(--pane); --edge: var(--line); }
+.srow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 28px; padding: 3px 12px; }
+button.srow:hover { color: var(--ink); }
+.srow > .mk { flex: none; width: 12px; display: grid; place-items: center; color: var(--ink-3); }
+.srow > .what { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow.wrap > .what { white-space: normal; }
+.srow code { color: var(--ink); }
+.still .age { font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.srow > .age { flex: none; }
+.srow .more { flex: none; padding: 1px 7px 2px; color: var(--ink-2); background: var(--raise); clip-path: var(--step); }
+.srow > .bm-fold { flex: none; color: var(--ink-3); }
+.srow[aria-expanded="true"] > .bm-fold { transform: rotate(90deg); }
+.srow.whole { align-items: start; }
+.srow.whole > .what { white-space: normal; overflow-wrap: anywhere; }
+.srow.whole > .mk, .srow.whole > .bm-fold { margin-top: 6px; }
+.still .on { display: inline-flex; align-items: center; gap: 6px; margin: 0 5px 0 4px; font-weight: 600; color: var(--who-ink); vertical-align: baseline; }
+.srow .on + .age { margin-right: 8px; }
+.sbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 2px 12px 8px 34px; list-style: none; }
+.sbody pre { margin: 4px 0 0; padding-left: 12px; border-left: 2px solid var(--line-2); font: 400 var(--t-code)/1.5 var(--mono); color: var(--ink-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sbody .foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; font: 400 var(--t-meta)/1.3 var(--mono); color: var(--ink-3); }
+.sbody .foot > span { flex: 1; min-width: 0; }
+
+.line kbd { font-family: var(--mono); font-weight: 400; color: var(--ink-2); }
+.walk { flex: none; width: 36px; height: 24px; }
+.walk i { display: block; width: 24px; height: 24px; background: var(--coral); -webkit-mask: var(--bm-walker) 0 0 / 48px 24px no-repeat; mask: var(--bm-walker) 0 0 / 48px 24px no-repeat; animation: legs 0.36s steps(2) infinite, walk 0.72s step-end infinite; }
+
+.composer { display: flex; align-items: flex-end; gap: 8px; padding: 7px 7px 7px 12px; }
+.composer:focus-within { --edge: var(--ink-3); }
+.composer[data-busy="true"] { --edge: color-mix(in srgb, var(--busy) 62%, var(--line-2)); }
+.composer textarea { flex: 1; min-width: 0; height: 30px; max-height: 132px; padding: 4px 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 400 var(--t-read)/1.45 var(--face); }
+.composer textarea::placeholder { color: var(--ink-3); }
+.send { flex: none; width: 30px; height: 30px; display: grid; place-items: center; background: var(--coral); color: var(--well); clip-path: var(--step); }
+.send:disabled { background: var(--raise); color: var(--ink-3); cursor: default; }
+
+/* --- A row of marks to pick from ------------------------------------------ */
+
+.picker { display: flex; gap: 2px; }
+.picker button { width: 30px; height: 30px; display: grid; place-items: center; clip-path: var(--step); }
+.picker button[aria-pressed="true"] { background: var(--raise); }
+
+/* --- The feed's own columns -------------------------------------------------
+   Beside the rail the feed lays itself out. The stream is the wide column and
+   the surface for reading. The side is narrower, and holds one item or the
+   feed's page. */
+
+.panes { --side-w: clamp(400px, 37cqw, 520px); grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--side-w); }
+.stream { background: var(--pane); border-right: 1px solid var(--line); }
+.stream-top { flex: none; border-bottom: 1px solid var(--line); background: var(--tx-fleck-pane) 0 0 / 256px 256px; }
+.stream-top + .body .scroll { padding-top: 6px; }
+.side { background: var(--list); }
+.shead { position: relative; z-index: 3; padding-left: 22px; border-bottom: 1px solid var(--line); background: var(--tx-fleck-list) 0 0 / 256px 256px; }
+.acts { display: flex; align-items: center; gap: 2px; }
+.acts .ib[aria-pressed="true"] { background: var(--raise); color: var(--ink); }
+.acts .keep[aria-pressed="true"] { color: var(--coral-ink); }
+.side .col { max-width: 36rem; padding: 16px 22px 24px; }
+
+/* What scrolls under a head leaves through a dither. */
+.stream .body::before, .side .body::before {
+  content: ""; position: absolute; left: 0; right: 12px; top: 0; z-index: 2; height: 12px; pointer-events: none;
+  -webkit-mask: var(--d-fade-down) 0 0 / 8px 12px repeat-x; mask: var(--d-fade-down) 0 0 / 8px 12px repeat-x;
+}
+.stream .body::before { background: var(--pane); }
+.side .body::before { background: var(--list); }
+
+/* --- Narrower: the stream and the side, and the rail a step back ----------- */
+
+@container app (max-width: 1099px) {
+  .panes { grid-template-columns: minmax(0, 1fr) var(--side-w); }
+  .app[data-level="1"] .stream, .app:not([data-level="1"]) .rail { display: none; }
+  .stream .ib.only-narrow { display: grid; }
+}
+
+/* --- A phone: one level at a time ------------------------------------------ */
+
+@container app (max-width: 719px) {
+  .panes {
+    grid-template-columns: minmax(0, 1fr);
+    --t-ui: 15px; --t-read: 16px; --t-small: 13.5px; --row: 58px;
+  }
+  .pane { display: none; border: 0; }
+  .app[data-level="1"] .rail,
+  .app[data-level="2"] .stream,
+  .app[data-level="3"] .side { display: flex; }
+  .side .ib.only-narrow { display: grid; }
+  .side .ib.only-wide { display: none; }
+  .brand { left: 18px; }
+  .label { margin: 18px 18px 4px; }
+  .label.fold { width: calc(100% - 36px); min-height: 44px; margin-top: 4px; }
+  .row { padding: 6px 18px; gap: 12px; }
+  .me { padding-left: 18px; padding-right: 14px; }
+  .head { padding-left: 10px; padding-right: 10px; }
+  .tabs, .hint { padding-left: 18px; padding-right: 18px; }
+  .page .about { flex-direction: column; gap: 16px; }
+  .side .col { padding: 14px 16px 22px; }
+  .send { width: 34px; height: 34px; }
+  .composer textarea { height: 34px; padding: 5px 0; }
+  .srow { min-height: 34px; }
+  .sbody { padding-left: 12px; }
+  .act { padding: 5px 10px 6px; }
+}
+
+/* --- Folded: the rail as a strip of sigils, from a tablet's width up -------- */
+
+.fold-btn { display: none; position: absolute; right: 8px; top: calc(8px + var(--safe-top, 0px)); }
+.fold-btn[aria-pressed="true"] { color: var(--ink-2); }
+
+@container app (min-width: 720px) {
+  .fold-btn { display: grid; }
+  .app[data-fold="true"] .panes { grid-template-columns: var(--spine-w) minmax(0, 1fr) var(--side-w); }
+  .app[data-fold="true"] .rail { display: flex; position: absolute; left: 0; top: 0; bottom: 0; z-index: 6; width: var(--rail-w); clip-path: inset(0 calc(100% - var(--spine-w)) 0 0); }
+  .app[data-fold="true"] .stream { display: flex; grid-column: 2; }
+  .app[data-fold="true"] .side { grid-column: 3; }
+
+  .app[data-fold="true"]:not([data-peek="true"]) .rail :is(.brand, .row-main, .count, .note, .me .ib) { visibility: hidden; }
+  .app[data-fold="true"]:not([data-peek="true"]) .rail .label { position: relative; color: transparent; }
+  .app[data-fold="true"]:not([data-peek="true"]) .rail .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+  .app[data-fold="true"]:not([data-peek="true"]) .rail .row { position: relative; }
+  .app[data-fold="true"]:not([data-peek="true"]) .rail .row-end { position: absolute; left: 44px; top: 0; bottom: 0; flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
+
+  .app[data-fold="true"][data-peek="true"] .rail { clip-path: none; }
+  .app[data-fold="true"][data-peek="true"] .rail::after { content: ""; position: absolute; left: calc(100% + 1px); top: 0; bottom: 0; width: 8px; background: var(--relief-to); opacity: 0.55; -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; pointer-events: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after { animation: none !important; }
+}
+
+/* ==========================================================================
+   THE FEED
+   A stream of items, drawn whole. Beside it, one item's front (the thing, and
+   what can be done with it) or its back (why it is here and how it was made),
+   or the feed's page (what was asked of it, its rules and its sources).
+   ========================================================================== */
+
+:where(.gal) button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+:where(.gal) :is(h1, h2, h3, h4, p, ol, ul) { margin: 0; }
+.app h4 { margin: 0; }
+
+/* The feed's row in the rail, and the rows beside it that this page leaves closed. */
+.row > .px, .whois > .px { color: var(--ink); }
+.whois > .px { --stitch: 3px; }
+.row.inert { cursor: default; }
+.row.inert:hover { background: none; }
+
+/* Under the head: everything or what was kept, and whose sources. Each agent tends one part of a life, so its sigil is the filter. */
+.filters { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-right: 10px; }
+.filters .picker { padding-bottom: 4px; }
+.filters .picker button { width: 26px; height: 26px; }
+.filters .picker[data-on="true"] button:not([aria-pressed="true"]) .sigil { opacity: 0.4; }
+
+.feed { max-width: 640px; margin: 0 auto; padding-bottom: 28px; }
+
+/* The gist: a few sentences on what came in while you were away. */
+.gist { padding: 12px 14px 4px; }
+.gist header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: var(--t-small); line-height: 1.3; }
+.gist header .who { font-weight: 600; color: var(--who-ink); }
+.gist header time { font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.gist p { font-size: var(--t-read); line-height: var(--lh-read); }
+.gist a { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-2); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.gist a:hover { text-decoration-color: var(--ink-3); }
+
+/* What is still going: a state is one line that changes in place. */
+.feed .label { margin-top: 14px; }
+.feed .still { margin: 6px 14px 2px; --fill: var(--pane); }
+.feed .srow .what b, .srcs .srow .what b { font-weight: 600; color: var(--ink); }
+.srow > .sigil { margin: 0 -1px 0 1px; }
+.feed .sbody { padding-left: 35px; }
+.feed .mark { margin: 16px 14px 2px; }
+
+/* An item: whose words open it, then what was carried in, then what can be done with it. */
+.item { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 12px; padding: 12px 14px 14px; cursor: pointer; }
+.item:hover { background: color-mix(in srgb, var(--raise) 40%, transparent); }
+.item[aria-current="true"] { background: var(--raise); }
+.item + .item::before { content: ""; position: absolute; left: 50px; right: 14px; top: -1px; height: 2px; background: var(--line); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.item > .sigil { margin-top: 1px; }
+.item header, .whole header { display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: 20px; line-height: 1.35; }
+.item header .who, .whole header .who { flex: none; font-weight: 600; color: var(--who-ink); }
+.item header time, .whole header time, .src { font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); white-space: nowrap; }
+.item header time, .whole header time { flex: none; }
+.src { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.item header .tag, .whole header .tag { flex: none; margin-left: 0; }
+.item[aria-current="true"] .tag { background: var(--well); }
+.p-end { flex: none; align-self: center; display: flex; align-items: center; gap: 9px; margin-left: auto; padding-left: 4px; }
+.item .say { margin-top: 2px; }
+
+/* A source that publishes with no agent reading first speaks in its own name, set like a program's. */
+.item header .who.prog, .whole header .who.prog { font: 600 var(--t-small)/1.35 var(--mono); color: var(--ink); }
+
+/* What was carried in keeps its own box and its author's name. An agent's words and someone else's never share a paragraph. */
+.carried { margin-top: 8px; padding: 9px 11px 11px; --fill: var(--well); --edge: var(--line); }
+.by { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: var(--t-small); line-height: 1.3; }
+.by .face { flex: none; width: 20px; height: 20px; display: grid; place-items: center; font: 600 9.5px/1 var(--mono); color: var(--ink-2); background: var(--raise); clip-path: var(--step); }
+.by b { flex: none; font-weight: 600; }
+.by .at { min-width: 0; font: 400 var(--t-meta)/1.2 var(--mono); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.carried .by:not(:first-child) { margin-top: 12px; }
+.quote { margin-top: 6px; font-size: var(--t-read); line-height: var(--lh-read); overflow-wrap: anywhere; }
+.carried h4 { margin-top: 7px; font: 600 var(--t-read)/1.3 var(--face); }
+.carried .len { margin-top: 2px; font: 400 var(--t-meta)/1.4 var(--mono); color: var(--ink-3); }
+.carried.gone .quote, .carried.gone .by b { color: var(--ink-2); }
+
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.shot { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--raise); clip-path: var(--step); }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.shots.one { grid-template-columns: minmax(0, 1fr); }
+.shots.one .shot { aspect-ratio: 3 / 2; }
+.shots.wide .shot { aspect-ratio: 5 / 2; }
+.shot .more { position: absolute; inset: 0; display: grid; place-items: center; }
+.shot .more::before { content: ""; position: absolute; inset: 0; background: var(--well); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.shot .more b, .shot .cap { position: relative; padding: 2px 8px 3px; font: 600 var(--t-small)/1.2 var(--mono); color: var(--ink); background: var(--well); clip-path: var(--step); }
+.shot .cap { position: absolute; left: 6px; bottom: 6px; font-weight: 400; font-size: 10.5px; color: var(--ink-2); }
+
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; align-items: baseline; margin: 8px 0 0; }
+.facts dt { font: 400 var(--t-meta)/1.4 var(--mono); color: var(--ink-3); }
+.facts dd { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.facts dd.yours { font-weight: 600; }
+
+.stops { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 10px 0 0; padding: 0; list-style: none; }
+.stops li { position: relative; padding: 13px 6px 0 0; font: 400 var(--t-meta)/1.35 var(--mono); color: var(--ink-3); }
+.stops li::before { content: ""; position: absolute; left: 0; top: 0; width: 8px; height: 8px; box-shadow: inset 0 0 0 2px var(--ink-3); }
+.stops li.done::before { background: var(--moss); box-shadow: none; }
+.stops li:not(:last-child)::after { content: ""; position: absolute; left: 12px; right: 4px; top: 3px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.stops li.through::after { background: var(--moss); }
+.stops b { display: block; font: 500 var(--t-small)/1.3 var(--face); color: var(--ink-2); }
+.stops li.done b { color: var(--ink); }
+
+.fig { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-top: 8px; }
+.fig b { font: 600 24px/1 var(--face); letter-spacing: -0.01em; }
+.fig span, .cap-line { font: 400 var(--t-meta)/1.4 var(--mono); color: var(--ink-3); }
+.cap-line { margin-top: 5px; }
+.chart { display: block; width: 100%; height: 56px; margin-top: 8px; }
+.chart.strip { height: 24px; }
+
+.timebar { position: relative; height: 6px; margin-top: 7px; }
+.timebar::before { content: ""; position: absolute; inset: 0; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.timebar i { position: absolute; top: 0; bottom: 0; left: var(--from); width: calc(var(--to) - var(--from)); background: var(--who, var(--ink-2)); }
+
+.diff { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--line-2); font: 400 var(--t-code)/1.55 var(--mono); overflow-wrap: anywhere; }
+.diff del, .diff ins { display: block; text-decoration: none; }
+.diff del { color: var(--bad); }
+.diff ins { color: var(--moss-ink); }
+.diff del::before { content: "\2212\00a0"; }
+.diff ins::before { content: "+\00a0"; }
+
+.also { margin-top: 10px; }
+.also > h4 { margin-bottom: 5px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.arow { padding: 2px 0 3px 12px; border-left: 2px solid var(--line-2); font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
+.arow + .arow { margin-top: 7px; }
+.arow .k { display: block; font: 400 var(--t-meta)/1.5 var(--mono); color: var(--ink-3); }
+.arow b { font-weight: 600; color: var(--ink); }
+
+.ingr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 14px; margin: 7px 0 0; padding: 0; list-style: none; font-size: var(--t-small); color: var(--ink-2); }
+.ingr .miss { color: var(--caution); }
+.method { margin: 8px 0 0; padding-left: 1.3em; font-size: var(--t-small); line-height: 1.45; color: var(--ink-2); }
+.method li::marker { color: var(--ink-3); }
+
+/* What an item offers to do, one tap each. The arrow marks one that would send something outside in your name. */
+.offers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.offer { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 3px 10px 4px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); background: var(--well); clip-path: var(--step); }
+.offer:hover { color: var(--ink); }
+.offer .px { color: var(--ink-3); }
+.side .offers { margin-top: 14px; }
+
+/* The side: an item's front. */
+.whole header { align-items: center; gap: 9px; }
+.whole .say { margin-top: 8px; }
+.side .shots:not(.one) { max-width: 440px; }
+
+/* What came of something you asked for: the ask, then what was found or changed, beside the agent that did it. Nothing here is answered back and forth. */
+.did { position: relative; margin-top: 16px; padding-top: 13px; }
+.did::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.asked { display: flex; align-items: baseline; gap: 9px; font-size: var(--t-small); line-height: 1.4; }
+.asked > .px, .asked > .sigil { flex: none; align-self: center; }
+.asked > .px { color: var(--moss-ink); }
+.asked b { flex: 1; min-width: 0; font-weight: 600; }
+.asked time { flex: none; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.came { display: grid; grid-template-columns: 12px minmax(0, 1fr); column-gap: 9px; margin-top: 8px; }
+.came > .sigil { margin-top: 6px; }
+.did .line { margin: 9px 0 0; }
+.did .ctl { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.did .after { margin-top: 8px; color: var(--ink-2); }
+.act.yes { background: var(--coral); color: var(--well); }
+.act.yes:hover { color: var(--well); }
+.went { font: 400 var(--t-meta)/1.3 var(--mono); color: var(--moss-ink); }
+.went.not { color: var(--ink-3); }
+
+/* Something ready to go outside in your name, shown whole and held until you say so. */
+.outbox { margin-top: 8px; padding: 9px 11px 10px; --fill: var(--well); --edge: var(--line-2); }
+.outbox .dest { display: flex; align-items: center; gap: 8px; font: 400 var(--t-meta)/1.3 var(--mono); color: var(--ink-3); }
+.outbox .dest b { font-weight: 600; color: var(--ink-2); }
+
+/* A line that changed because of what you said: where it is, what went and what came, and a way back. */
+.change { margin-top: 8px; }
+.change .what { display: flex; align-items: center; gap: 9px; font-size: var(--t-small); color: var(--ink-2); }
+.change .what .px { color: var(--ink-3); }
+.change .what > span { flex: 1; min-width: 0; }
+.change b { font: 600 var(--t-code)/1.4 var(--mono); color: var(--ink); }
+.change[data-undone="true"] .diff { opacity: 0.5; }
+.change[data-undone="true"] .diff ins { text-decoration: line-through; }
+
+/* What a source would have brought, shown before it is started. */
+.preview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0; padding: 9px 11px 10px; list-style: none; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); --fill: var(--well); --edge: var(--line); }
+.preview .k { display: block; font: 400 var(--t-meta)/1.5 var(--mono); color: var(--ink-3); }
+.preview b { font-weight: 600; color: var(--ink); }
+
+/* The two ways out of an item: to where it came from, and to chat with the agent that tends its source. */
+.leave { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--t-small); }
+.leave button { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); }
+.leave button:hover { color: var(--ink); }
+.leave .px { color: var(--ink-3); }
+.side .hint { padding: 10px 0 0; }
+
+/* The side: an item's back. */
+.back .label { margin: 24px 0 8px; }
+.back .label:first-child { margin-top: 2px; }
+.back .facts { margin-top: 0; }
+.back .facts dd { color: var(--ink-2); }
+.back .steps { padding-left: 12px; border-left: 2px solid var(--line); }
+.vers { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--t-small); color: var(--ink-3); }
+.vers li { display: grid; grid-template-columns: 10em minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.vers time { font: 400 var(--t-meta)/1.4 var(--mono); }
+.vers li:last-child { color: var(--ink); }
+.side .composer { --fill: var(--pane); --edge: var(--line-2); }
+
+/* The foot: the feed ends, and says what was read, what is held and what was left out. */
+.fend { padding: 26px 22px 8px; text-align: center; font-size: var(--t-small); line-height: 1.5; color: var(--ink-3); }
+.fend .px { display: block; margin: 0 auto 12px; color: var(--line-2); }
+.fend b { display: block; margin-bottom: 2px; font-weight: 600; color: var(--ink-2); }
+.feed .still .act { margin-left: 2px; }
+.lefts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 6px 14px 0; font-size: var(--t-small); line-height: 1.4; color: var(--ink-2); }
+.lefts dt { font: 400 var(--t-meta)/1.65 var(--mono); color: var(--ink-3); text-align: right; }
+.lefts dd { margin: 0; }
+.feed .hint { padding: 16px 14px; }
+
+/* The feed's page: how today stands, what was asked of it, its rules, and each agent's sources. */
+.page .composer { margin-top: 2px; }
+.page .offers { margin-top: 8px; }
+.page .offer { background: var(--raise); }
+.page .file { --fill: var(--well); }
+.page .srcs { margin: 8px 0 0; --fill: var(--well); }
+.srcs .srow code { margin-right: 9px; color: var(--ink); }
+.srcs .srow > .what { white-space: normal; }
+.srcs .srow { align-items: baseline; padding-top: 5px; padding-bottom: 5px; }
+.srcs .srow > .px, .srcs .srow > .sigil { align-self: center; }
+.srcs .srow[data-off="true"] .what { opacity: 0.5; }
+.srcs .sbody { padding: 2px 12px 10px 34px; }
+.srcs .sbody .facts { margin: 0; }
+.srcs .sbody .facts dd { color: var(--ink-2); }
+.srcs .sbody .foot { margin-top: 10px; }
+.whose { display: flex; align-items: center; gap: 9px; margin: 18px 0 0; font-size: var(--t-small); color: var(--ink-3); }
+.whose b { font-weight: 600; font-size: var(--t-ui); color: var(--who-ink); }
+.page .lefts { margin: 8px 0 0; }
+
+@container app (min-width: 720px) {
+  .stream .shots.one:not(.wide) .shot { aspect-ratio: 16 / 9; }
+}
+@container app (max-width: 719px) {
+  .filters { padding-right: 14px; }
+  .filters .picker button { width: 32px; height: 32px; }
+  .gist { padding: 14px 18px 4px; }
+  .feed .still { margin-left: 18px; margin-right: 18px; }
+  .feed .mark { margin-left: 18px; margin-right: 18px; }
+  .item { padding: 14px 18px 16px; column-gap: 10px; }
+  .item + .item::before { left: 18px; right: 18px; }
+  .offer { padding: 6px 12px 7px; }
+  .lefts { margin-left: 18px; margin-right: 18px; }
+  .feed .hint { padding-left: 18px; padding-right: 18px; }
+  .feed .sbody, .srcs .sbody { padding-left: 12px; }
+  .side .hint { padding-left: 0; }
+  .page .lefts { margin-left: 0; margin-right: 0; }
+}
+
+/* The phone's lock screen, in the phone's own look and not this client's. */
+.lock { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 92px 12px 0; border-radius: 46px; overflow: hidden; color: #fff; background: #0e1320; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+.lock::before { content: ""; position: absolute; inset: 0; background: var(--tx-fleck) 0 0 / 256px 256px; opacity: 0.8; }
+.lock > * { position: relative; }
+.lock .date { font-size: 21px; font-weight: 500; opacity: 0.86; }
+.lock .clock { margin-top: 2px; font-size: 96px; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.lock .notif { align-self: stretch; display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 2px 11px; align-items: center; margin-top: auto; margin-bottom: 176px; padding: 13px 15px 14px 13px; border-radius: 24px; background: rgba(70, 74, 86, 0.82); }
+.lock .ic { grid-row: 1 / span 2; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 9px; background: #1c2130; }
+.lock .notif b { font-size: 15px; font-weight: 600; }
+.lock .notif b span { float: right; font-weight: 400; font-size: 13px; opacity: 0.6; }
+.lock .notif p { margin: 0; font-size: 15px; line-height: 1.3; }
+
+/* ==========================================================================
+   THE BOARD: the page the frames are laid out on.
+   ========================================================================== */
+
+html { background: #121723; }  /* the board at dusk, until the script takes over */
+body { margin: 0; background: var(--board); color: var(--ink); font: 400 15px/1.55 var(--face); -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; background: var(--tx-fleck) 0 0 / 256px 256px; opacity: 0.7; pointer-events: none; }
+.board { position: relative; max-width: 1480px; margin: 0 auto; padding: 56px 40px 140px; }
+.board *, .board *::before, .board *::after { box-sizing: border-box; }
+:where(.board) button { font: inherit; cursor: pointer; }
+
+.mast { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 44px; align-items: center; margin-bottom: 64px; }
+.plate { padding: 18px; background: var(--pane); clip-path: var(--step-2); }
+.plate canvas { display: block; }
+.kicker { margin: 0 0 12px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.mast p { margin: 0 0 10px; max-width: 64ch; color: var(--ink-2); }
+.mast p b { font-weight: 500; color: var(--ink); }
+.mast-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.bbtn { display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px 7px; border: 0; font-size: 13.5px; color: var(--ink); background: var(--pane); clip-path: var(--step); }
+.bbtn:hover { background: var(--list); }
+.bbtn .px { color: var(--ink-2); }
+
+.sheet { margin-top: 72px; }
+.sheet > h2 { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; font: 600 19px/1.3 var(--face); }
+.sheet > h2 span { font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.sheet > .cap { margin: 0 0 26px; max-width: 70ch; color: var(--ink-2); }
+.fit { display: flex; justify-content: center; align-items: flex-start; }
+.fit-in { flex: none; display: inline-flex; align-items: flex-start; gap: 44px; transform-origin: 50% 0; }
+.unit { display: grid; gap: 12px; justify-items: start; }
+.frame-cap { display: flex; align-items: center; gap: 10px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.frame-cap button { padding: 3px 8px 4px; border: 0; font: inherit; color: var(--ink-2); background: var(--pane); clip-path: var(--step); }
+.frame-cap button:hover { color: var(--ink); }
+
+.desk { width: 1360px; height: 820px; padding: 1px; background: var(--line-2); clip-path: var(--step-2); }
+.pad { width: 860px; height: 580px; padding: 1px; background: var(--line-2); clip-path: var(--step-2); }
+.crop { width: 392px; height: 580px; padding: 1px; background: var(--line-2); clip-path: var(--step-2); }
+.desk .screen, .pad .screen, .crop .screen { height: 100%; clip-path: var(--step-2); }
+.phone { position: relative; width: 414px; height: 868px; padding: 12px; border-radius: 58px; background: #07090f; box-shadow: inset 0 0 0 1px #2a2f3d, inset 0 0 0 3px #0d1018; }
+body[data-mode="day"] .phone { background: #1b1f2b; box-shadow: inset 0 0 0 1px #4a5063, inset 0 0 0 3px #232836; }
+.phone .screen { position: relative; height: 100%; border-radius: 46px; overflow: hidden; --safe-top: 48px; --safe-bottom: 24px; }
+.statusbar { position: absolute; left: 0; right: 0; top: 0; z-index: 8; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 38px; font: 600 15px/1 var(--face); color: var(--ink); pointer-events: none; }
+.statusbar .px { color: var(--ink); }
+.homebar { position: absolute; left: 50%; bottom: 8px; z-index: 8; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: 0.55; pointer-events: none; }
+
+/* The grammar sheets */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.card { position: relative; padding: 22px 24px 24px; background: var(--ground); color: var(--ink); clip-path: var(--step-2); }
+.card h3 { margin: 0 0 4px; font: 600 16px/1.3 var(--face); }
+.card h3 small { margin-left: 10px; font: 400 12px/1 var(--mono); color: var(--ink-3); }
+.card > p { margin: 0 0 16px; max-width: 58ch; font-size: 14px; color: var(--ink-2); }
+.card code { font: 400 12.5px/1 var(--mono); color: var(--code); }
+.card a { color: var(--link); }
+.wool { position: absolute; inset: 0; background: var(--tx-fleck) 0 0 / 256px 256px; pointer-events: none; }
+.card > *:not(.wool) { position: relative; }
+.marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 9px 20px; font-size: 14px; color: var(--ink-2); }
+.marks div { display: flex; align-items: center; gap: 12px; }
+.marks .slot { flex: none; width: 24px; display: grid; place-items: center; }
+.notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
+.notes ul, .notes ol { margin: 0; padding-left: 1.2em; font-size: 14px; color: var(--ink-2); }
+.notes li { margin: 0 0 7px; }
+.notes li b { font-weight: 500; color: var(--ink); }
+
+.live { position: fixed; inset: 0; z-index: 50; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); }
+.live .screen { height: 100%; }
+body[data-view="live"] { overflow: hidden; }
+body[data-view="live"] .board { display: none; }
+body:not([data-view="live"]) .live { display: none; }
+
+@media (max-width: 900px) {
+  .board { padding: 32px 18px 96px; }
+  .mast { grid-template-columns: 1fr; gap: 26px; }
+  .grid2, .notes { grid-template-columns: 1fr; }
+}
+
+/* The gallery: single items, laid on the board in the client's colors. */
+.gallery { columns: 3 380px; column-gap: 28px; }
+.kind { break-inside: avoid; margin: 0 0 30px; }
+.kind > h3 { margin: 0 0 9px; font: 600 14.5px/1.3 var(--face); }
+.kind > h3 small { display: block; margin-top: 2px; font: 400 12px/1.45 var(--mono); color: var(--ink-3); }
+.gal { font: 400 var(--t-ui)/1.45 var(--face); color: var(--ink); background: var(--pane); clip-path: var(--step-2); -webkit-font-smoothing: antialiased; }
+.gal .item { cursor: default; }
+.gal .item:hover { background: none; }
+.gal .offer { cursor: default; }
+.card ul.plain { margin: 0; padding-left: 1.2em; font-size: 14px; color: var(--ink-2); }
+.card ul.plain li { margin: 0 0 6px; }
+.card ul.plain b { font-weight: 500; color: var(--ink); }
+.marks.wide { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.sheet > .cap + .cap { margin-top: -14px; }
+</style>
+</head>
+<body data-mode="dusk">
+
+<div class="board" id="board">
+
+  <header class="mast">
+    <div class="plate"><canvas id="plaque" role="img" aria-label="shrimpy"></canvas></div>
+    <div>
+      <p class="kicker">the feed · mockup · drawn on 2026-12-02, and not built</p>
+      <p><b>The feed is one stream of what your agents and their programs found for you.</b> A source reads one place it was asked to watch, such as the people you follow on X, a family chat, a shop's prices or the sensors in the house, and publishes what is worth your time. All of it is yours: the items, the rules they were chosen by, and the count of what was left out.</p>
+      <p>The feed is its own thing, and none of it is chat. An item is a record that its source rewrites as things change, and nobody waits for an answer to it. This page imagines how the web client could show it, in <a href="web-client-mockup.html" style="color:var(--link)">that client's look</a>. Every frame is the same code at a different width, and each one is live: open an item, take what it offers, turn it over, read to the end. Only the feed opens. The agents and rooms in the rail stay shut, and nothing here talks to a gateway.</p>
+      <div class="mast-acts">
+        <button class="bbtn" id="swap"><i class="px bm-moon" aria-hidden="true"></i>swap dusk and day</button>
+        <button class="bbtn" id="golive"><i class="px bm-flip" aria-hidden="true"></i>fill the window with it</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="sheet">
+    <h2><span>01</span>At a desk</h2>
+    <p class="cap">The feed has the first row of the rail, and beside the rail it has two columns of its own. The wide one is the stream: a few sentences from shrimpy on what came in since you last looked, then what is still going, then the items, each drawn whole. With no item open, the side holds the feed's page.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="feed"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">An item, opened, shows whole in the side with what it offers to do. Taking an offer leaves its result under the item. Here scout was asked to say when the board files are up, and that watch has joined what is still going.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="feed/item:hana" data-played="hana-files" data-at="going"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">On a tablet the rail steps back, and the stream and one item share the screen.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="pad frame" data-kind="pad" data-mode="dusk" data-route="feed/item:maya" data-at="maya"></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>02</span>On a phone</h2>
+    <p class="cap">Agents and rooms, then the feed, then one item.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route=""></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="feed"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="feed/item:parcel"></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>03</span>What an item can be</h2>
+    <p class="cap">An item opens with a sentence on why it is here, from the agent that read what the source found. When there was nothing to judge, the source's own words open it, under the source's name. Then comes the thing itself, in a box that keeps its author's name, and what the item offers to do. These are the kinds drawn so far.</p>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>04</span>It ends</h2>
+    <p class="cap">The feed has a last item. Under it is what the sources read today, what is held until later, and what was left out, by kind. Earlier days fold away below that. When nothing is new, the gist says so and says when the sources look next.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed" data-at="end"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed" data-at="foot" data-left="1"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed" data-caught="1"></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>05</span>Saying what you want</h2>
+    <p class="cap">The feed is changed in words, on its page. A request for something new first shows what the source would have brought in the last two weeks, and starts on your yes. Every earlier request stays listed under it, with the line it changed and a way back.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="feed/page" data-played="ask-lcd"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">On an item, a correction is one of its offers. It changes one line, and shows where the line is, what went, what came and a way back. An offer that would send something outside in your name shows it whole, and waits for you.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed/item:parcel" data-played="parcel-push"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed/item:family" data-played="family-pantry,family-cake"></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>06</span>Still going, and loud</h2>
+    <p class="cap">A dryer, rain on its way and a page being watched are states, and each would make a poor string of items. A state is one line above the items, which changes in place and goes when it is over. Items are quiet: a source pushes only what cannot wait until you next look, and this was the day's one push.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed" data-going="rain"></div></div>
+      <div class="unit"><div class="phone"><div class="screen"><div class="lock">
+        <span class="date">Saturday, November 21</span>
+        <span class="clock">16:05</span>
+        <div class="notif"><span class="ic"><i class="sigil bm-shrimp" style="background:#ed8b72"></i></span><b>Shrimpy<span>now</span></b><p>lighthouse: The UPS battery is on the porch.</p></div>
+      </div><div class="homebar" style="background:#fff"></div></div></div><div class="frame-cap"><span>phone · locked</span></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>07</span>How it got here</h2>
+    <p class="cap">Turn an item over for why it is here and how it was made: what its source found, what was fetched, what the agent that read it thought, and what that cost. An item that was written more than once lists each time. On the feed's page a source opens to what it reads, when it looks, its rule, and a switch.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="feed/item:hana" data-turned="1" data-at="hana"></div></div>
+    </div></div>
+    <div class="fit" style="margin-top:44px"><div class="fit-in">
+      <div class="unit"><div class="pad frame" data-kind="pad" data-mode="dusk" data-route="feed/page" data-src="x-makers" data-page="src-scout"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="feed/item:parcel" data-turned="1" data-page="written"></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>08</span>The other time of day</h2>
+    <p class="cap">The same feed by day. The first phone shows only what gull tends, which is your people.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="day" data-route="feed/item:drive" data-at="drive" data-played="drive-order"></div></div>
+    </div></div>
+    <div class="fit" style="margin-top:44px"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="feed" data-who="gull"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="feed/item:recipe" data-played="recipe-thursday"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="feed/item:leaves" data-turned="1"></div></div>
+    </div></div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>09</span>What it is made of</h2>
+    <p class="cap">Nothing in the look is new. The feed adds five bitmaps and a handful of parts an item can hold.</p>
+    <div class="grid2">
+      <div class="card"><div class="wool"></div>
+        <h3>Marks <small>two on an item, the rest are words</small></h3>
+        <p>An item carries the same two marks as every row in the client. Anything else it has to say about itself is a word beside the time: pushed, kept, held, off your map, gone at the source.</p>
+        <div class="marks wide" id="marks"></div>
+      </div>
+      <div class="card"><div class="wool"></div>
+        <h3>Parts <small>what an item can hold</small></h3>
+        <ul class="plain">
+          <li><b>The opening sentence:</b> why this is here, in the voice of the agent that read it, or the source's own words.</li>
+          <li><b>A carried box:</b> someone else's words, pictures or page, under their name, their place and their time.</li>
+          <li><b>A digest:</b> a busy chat as what was decided, what is yours and the rest.</li>
+          <li><b>Stops:</b> where something is on its way.</li>
+          <li><b>A figure and a chart:</b> one number, and the days behind it.</li>
+          <li><b>The part for you:</b> the minutes of a video or the section of a long read.</li>
+          <li><b>A changed line:</b> what a page said and what it says now.</li>
+          <li><b>The same story elsewhere:</b> the other places that carried it, under the one item.</li>
+          <li><b>Offers:</b> what can be done with it, one tap each.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet">
+    <h2><span>10</span>What this decided, and what it leaves open</h2>
+    <p class="cap">The owner has said one thing about how the feed is built: it is architecturally separate from Shrimpy, because what it needs is very different from what chat needs. Everything else on this page is a choice made while drawing it, listed here to be looked at.</p>
+    <div class="notes">
+      <div class="card"><div class="wool"></div>
+        <h3>Given</h3>
+        <ul>
+          <li><b>The feed is its own thing,</b> architecturally separate from Shrimpy. What it needs is very different from what chat needs, so an item is not a thread or a message. The owner said so on 2026-12-02, and that it can live in the web app.</li>
+        </ul>
+        <h3 style="margin-top:22px">Chosen here</h3>
+        <ul>
+          <li><b>A place of its own in the web client,</b> on the first row of the rail, with two columns of its own. Nothing in it is a conversation.</li>
+          <li><b>An item is a record.</b> Its source writes it again as things change, and one story found in three places is one item.</li>
+          <li><b>A source is a program</b> that reads one place, tended by an agent. What it finds goes to that agent to judge, or straight to the feed when there is nothing to judge, and the item shows which.</li>
+          <li><b>The stream is the items, drawn whole,</b> in the order they came. The gist above them does the ranking, in words.</li>
+          <li><b>Their words stay theirs.</b> What an agent says and what it carried in never share a paragraph.</li>
+          <li><b>Two marks,</b> new and working. The rest are words.</li>
+          <li><b>The filter is the agent that tends the sources,</b> since each tends one part of a life. There are no topics to keep.</li>
+          <li><b>A state is a line.</b> It sits under “still going” and leaves when it is over.</li>
+          <li><b>Offers.</b> An item offers what can be done with it in one tap, and the result stays on the item. One that would go outside in your name carries an arrow, shows what would be sent, and waits for a yes.</li>
+          <li><b>Talking happens in chat.</b> An item has one way out to a thread with the agent that tends its source, with the item attached.</li>
+          <li><b>Changed in words.</b> A change shows where the line is, what went, what came and a way back, and a new source first shows what it would have brought.</li>
+          <li><b>An item has a back:</b> why it is here, how it was made, and each time it was written.</li>
+          <li><b>It ends,</b> and its foot says what was read, held and left out.</li>
+          <li><b>Quiet by default.</b> A push is the exception.</li>
+          <li><b>One item a day nobody asked for,</b> marked as off your map.</li>
+          <li><b>Your copy stays</b> when a source deletes something, and says so.</li>
+          <li><b>One more agent,</b> gull, for people.</li>
+        </ul>
+      </div>
+      <div class="card"><div class="wool"></div>
+        <h3>Open</h3>
+        <ul>
+          <li><b>Where it runs.</b> As a program on the Shrimpy network, or as a project of its own. This page needs only that the web client can read it.</li>
+          <li><b>The way in.</b> What a source calls to publish an item, write it again and take it down, from a script as easily as from an agent.</li>
+          <li><b>What an item is.</b> Drawn with a name for what it is about, so that a second find writes over the first, and with parts, a reason, offers, a time it is held until, each earlier version, and where it came from.</li>
+          <li><b>How an offer reaches an agent,</b> and how its result gets back onto the item.</li>
+          <li><b>The way out to chat.</b> How an item is attached to a thread, and what the agent there knows of how the item was made.</li>
+          <li><b>Where the rules and each source's rule are kept,</b> and what may change them.</li>
+          <li><b>Still going.</b> Whether a state is an item with no end yet, or a kind of its own.</li>
+          <li><b>Held items and the counts.</b> The foot is true only if every source reports what it holds and what it left out, and nothing checks that.</li>
+          <li><b>Outside accounts.</b> Reading X, Instagram or a Signal group as you, and sending as you, needs keys kept somewhere and a rule for each.</li>
+          <li><b>Pushes.</b> Through the web client's, or its own.</li>
+          <li><b>Cost.</b> A source with nothing to judge runs no model, but a day is still dozens of runs of one. It is drawn on a local model.</li>
+          <li><b>What you land on.</b> Whether the web client opens on the feed or on chat, and whether the feed can sit on a phone's home screen by itself.</li>
+          <li><b>The terminal.</b> Not drawn.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="live" id="live"><div class="screen frame" data-kind="live" data-mode="dusk" data-route=""></div></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ==========================================================================
+   1. STITCHES
+   Dither tiles and bitmaps, drawn once and handed to the stylesheet above.
+   ========================================================================== */
+
+const STITCH = 2;
+const DPR = Math.max(1, Math.round(window.devicePixelRatio || 1));
+const PX = STITCH * DPR;
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const bayer = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
+
+/** A tile `w` by `h` stitches, as a url() for a background or a mask. */
+function tile(w, h, paint) {
+  const cv = document.createElement('canvas');
+  cv.width = w * PX;
+  cv.height = h * PX;
+  const g = cv.getContext('2d');
+  paint((x, y, color = '#000', alpha = 1) => {
+    g.globalAlpha = alpha;
+    g.fillStyle = color;
+    g.fillRect(x * PX, y * PX, PX, PX);
+  });
+  return `url(${cv.toDataURL()})`;
+}
+
+/** A tile that is on wherever `density(x, y)` beats the ordered-dither threshold. */
+const dither = (w, h, density) => tile(w, h, (put) => {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (bayer(x, y) < density(x, y)) put(x, y);
+});
+
+function rng(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The tokens of one mode, read from the stylesheet, so nothing here repeats a color. */
+const probes = {};
+function token(mode, name) {
+  if (!probes[mode]) {
+    const el = document.createElement('i');
+    el.dataset.mode = mode;
+    el.hidden = true;
+    document.body.append(el);
+    probes[mode] = getComputedStyle(el);
+  }
+  return probes[mode].getPropertyValue(name).trim();
+}
+
+const hexToRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/** The wool: a few flecks of other colors on `ground`, each as far from it as the rail's flecks are from the rail. */
+function fleckTile(mode, ground, seed) {
+  const next = rng(seed);
+  const [base, own] = ['--ground', ground].map((name) => hexToRgb(token(mode, name)));
+  const [a, b, c] = ['--fleck-a', '--fleck-b', '--fleck-c'].map((name) => `rgb(${hexToRgb(token(mode, name)).map((v, i) => v + own[i] - base[i]).join(',')})`);
+  return tile(128, 128, (put) => {
+    for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+      const v = next();
+      if (v < 0.0046) { put(x, y, a); if (next() < 0.35) put((x + 1) % 128, y, a); }
+      else if (v < 0.0058) put(x, y, b, 0.75);
+      else if (v < 0.0063) put(x, y, c, 0.6);
+    }
+  });
+}
+
+/** Three frames of a lantern's halo, side by side. */
+function haloStrip() {
+  return tile(33, 11, (put) => {
+    for (let f = 0; f < 3; f++) for (let y = 0; y < 11; y++) for (let x = 0; x < 11; x++) {
+      const dx = x - 5, dy = y - 5, d = Math.hypot(dx, dy);
+      if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1) continue;
+      const reach = [4.6, 5.6, 5.1][f];
+      if (d < reach && bayer(x + f, y + f * 2) < (1 - d / reach) * 0.95) put(f * 11 + x, y);
+    }
+  });
+}
+
+const BITS = {
+  /* marks, 5 × 5 */
+  done: ['....#', '...#.', '#.#..', '.#...', '.....'],
+  fold: ['.#...', '.##..', '.###.', '.##..', '.#...'],
+  /* glyphs for buttons, 7 × 7 */
+  back: ['....#..', '...#...', '..#....', '.#.....', '..#....', '...#...', '....#..'],
+  plus: ['.......', '...#...', '...#...', '.#####.', '...#...', '...#...', '.......'],
+  close: ['.......', '.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.', '.......'],
+  send: ['...#...', '..###..', '.#.#.#.', '...#...', '...#...', '...#...', '.......'],
+  flip: ['..#....', '.######', '..#....', '.......', '....#..', '######.', '....#..'],
+  panes: ['#######', '#.#...#', '#.#...#', '#.#...#', '#.#...#', '#.#...#', '#######'],
+  moon: ['..###..', '.##....', '##.....', '##.....', '##.....', '.##....', '..###..'],
+  sun: ['...#...', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '...#...'],
+  bars: ['......#', '......#', '...#..#', '...#..#', '#..#..#'],
+  doc: ['####...', '#..##..', '#..#.#.', '#..####', '#.....#', '#.....#', '#.....#', '#.....#', '#######'],
+  /* sigils, 12 × 12 */
+  shrimp: [
+    '............',
+    '........#...',
+    '...####..#..',
+    '..#######..#',
+    '.###...####.',
+    '.##.....####',
+    '###.....##.#',
+    '##.....#.##.',
+    '.##....#.#..',
+    '.###........',
+    '.##.#.......',
+    '............',
+  ],
+  shrimp2: [
+    '............',
+    '........#...',
+    '...####..#..',
+    '..#######..#',
+    '.###...####.',
+    '.##.....####',
+    '###.....##.#',
+    '##......###.',
+    '.##...#.#...',
+    '.###........',
+    '.##.#.......',
+    '............',
+  ],
+  crab: [
+    '............',
+    '##........##',
+    '#.#......#.#',
+    '.##......##.',
+    '..#.#..#.#..',
+    '..########..',
+    '.##.####.##.',
+    '############',
+    '.##########.',
+    '#.#.####.#.#',
+    '#..#....#..#',
+    '............',
+  ],
+  lighthouse: [
+    '.....##.....',
+    '....####....',
+    '##..#..#..##',
+    '....####....',
+    '##.######.##',
+    '....####....',
+    '....#..#....',
+    '....####....',
+    '...######...',
+    '...#....#...',
+    '...######...',
+    '.##########.',
+  ],
+  compass: [
+    '.....##.....',
+    '.....##.....',
+    '....####....',
+    '....#..#....',
+    '..###..###..',
+    '###......###',
+    '###......###',
+    '..###..###..',
+    '....#..#....',
+    '....####....',
+    '.....##.....',
+    '.....##.....',
+  ],
+  jar: [
+    '...######...',
+    '..########..',
+    '...#....#...',
+    '..########..',
+    '.#........#.',
+    '.#........#.',
+    '.#.######.#.',
+    '.#.#....#.#.',
+    '.#.######.#.',
+    '.#........#.',
+    '.#........#.',
+    '..########..',
+  ],
+  pad: [
+    '............',
+    '..##....##..',
+    '.##########.',
+    '############',
+    '##.######.##',
+    '#...####.#.#',
+    '##.######.##',
+    '############',
+    '###......###',
+    '###......###',
+    '.##......##.',
+    '............',
+  ],
+  disc: [
+    '............',
+    '............',
+    '....####....',
+    '...#....#...',
+    '..#......#..',
+    '..#......#..',
+    '..#......#..',
+    '..#......#..',
+    '...#....#...',
+    '....####....',
+    '............',
+    '............',
+  ],
+};
+/* What the feed adds to the bitmaps: its own glyph, two marks for buttons, one more agent's sigil, and the sign of a source that publishes with no agent reading first. */
+Object.assign(BITS, {
+  keep: ['.#####.', '.#####.', '.#####.', '.#####.', '.#####.', '.##.##.', '.#...#.'],
+  out: ['..#####', '.....##', '....#.#', '...#..#', '..#...#', '.#.....', '#......'],
+  tide: [
+    '............',
+    '.##..##..##.',
+    '#..##..##..#',
+    '............',
+    '............',
+    '.##..##..##.',
+    '#..##..##..#',
+    '............',
+    '............',
+    '.##..##..##.',
+    '#..##..##..#',
+    '............',
+  ],
+  gull: [
+    '............',
+    '.......###..',
+    '......##.###',
+    '......#####.',
+    '.....####...',
+    '.########...',
+    '##########..',
+    '.#########..',
+    '...######...',
+    '.....#.#....',
+    '.....#.#....',
+    '....##.##...',
+  ],
+  chip: [
+    '............',
+    '...##..##...',
+    '..########..',
+    '..#......#..',
+    '###......###',
+    '..#..##..#..',
+    '..#..##..#..',
+    '###......###',
+    '..#......#..',
+    '..########..',
+    '...##..##...',
+    '............',
+  ],
+});
+
+/* The wordmark's letters, nine rows each: two for ascenders, five for the body, two for descenders. */
+const LETTERS = {
+  s: ['....', '....', '.###', '#...', '.##.', '...#', '###.', '....', '....'],
+  h: ['#...', '#...', '###.', '#..#', '#..#', '#..#', '#..#', '....', '....'],
+  r: ['...', '...', '#.#', '##.', '#..', '#..', '#..', '...', '...'],
+  i: ['#', '.', '#', '#', '#', '#', '#', '.', '.'],
+  m: ['.....', '.....', '##.#.', '#.#.#', '#.#.#', '#.#.#', '#.#.#', '.....', '.....'],
+  p: ['....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...'],
+  y: ['....', '....', '#..#', '#..#', '#..#', '#..#', '.###', '...#', '###.'],
+};
+
+/** A bitmap as an SVG mask, so it stays sharp at any whole size. */
+function bitmapMask(rows) {
+  let d = '';
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] !== '#') continue;
+      let n = 1;
+      while (row[x + n] === '#') n++;
+      d += `M${x} ${y}h${n}v1h-${n}z`;
+      x += n - 1;
+    }
+  });
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${rows[0].length} ${rows.length}' shape-rendering='crispEdges'><path d='${d}'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+(function handOver() {
+  for (const [name, rows] of Object.entries(BITS)) {
+    if (rows.some((row) => row.length !== rows[0].length)) console.warn(`bitmap ${name} has rows of different widths`);
+  }
+  BITS.walker = BITS.shrimp.map((row, y) => row + BITS.shrimp2[y]);
+  BITS.wordmark = Array.from({ length: 9 }, (_, y) => [...'shrimpy'].map((c) => LETTERS[c][y]).join('.'));
+  const fade = [0.94, 0.78, 0.6, 0.42, 0.24, 0.1];
+  const vars = {
+    '--d-50': tile(2, 2, (put) => { put(0, 0); put(1, 1); }),
+    '--d-fade-down': dither(4, 6, (x, y) => fade[y]),
+    '--d-fade-up': dither(4, 6, (x, y) => fade[5 - y]),
+    '--d-flow-v': dither(2, 16, (x, y) => 0.5 + 0.48 * Math.sin((y / 16) * Math.PI * 2)),
+    '--d-halo': haloStrip(),
+  };
+  let css = ':root{' + Object.entries(vars).map(([k, v]) => `${k}:${v}`).join(';');
+  css += ';' + Object.entries(BITS).map(([name, rows]) => `--bm-${name}:${bitmapMask(rows)}`).join(';') + '}';
+  css += Object.entries(BITS).map(([name, rows]) => `.bm-${name}{--m:var(--bm-${name});--bw:${rows[0].length};--bh:${rows.length}}`).join('');
+  for (const mode of ['dusk', 'day']) {
+    const mesh = tile(4, 4, (put) => { put(0, 0, token(mode, '--line-2')); put(2, 2, token(mode, '--line-2')); });
+    const flecks = [['--tx-fleck', '--ground'], ['--tx-fleck-list', '--list'], ['--tx-fleck-pane', '--pane'], ['--tx-fleck-well', '--well']]
+      .map(([name, ground], i) => `${name}:${fleckTile(mode, ground, (mode === 'dusk' ? 7 : 11) + i * 100)}`);
+    css += `[data-mode="${mode}"]{${flecks.join(';')};--tx-mesh:${mesh}}`;
+  }
+  const style = document.createElement('style');
+  style.textContent = css;
+  document.head.append(style);
+})();
+
+const mix = (a, b, t) => {
+  const [x, y] = [hexToRgb(a), hexToRgb(b)];
+  return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * t)).join(',')})`;
+};
+
+/** A bitmap set into a knitted field, with a clear moat around it and a border. */
+function woven(rows, pad) {
+  const w = rows[0].length + pad * 2, h = rows.length + pad * 2;
+  const on = (x, y) => (rows[y - pad] || '')[x - pad] === '#';
+  const near = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (on(x + dx, y + dy)) return true; return false; };
+  return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => {
+    if (on(x, y)) return 1;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return 0.45;
+    if (x === 1 || y === 1 || x === w - 2 || y === h - 2 || near(x, y)) return 0;
+    return (x + y) & 1 ? 0.45 : 0;
+  }));
+}
+
+/** A relief: tiles pressed into the surface they sit on, tone on tone. A cell's value is how deep. */
+function drawRelief(cv, cells, cell, mode, surface) {
+  const d = window.devicePixelRatio || 1;
+  const w = cells[0].length, h = cells.length;
+  cv.style.width = `${w * cell}px`;
+  cv.style.height = `${h * cell}px`;
+  cv.width = Math.round(w * cell * d);
+  cv.height = Math.round(h * cell * d);
+  const g = cv.getContext('2d');
+  g.scale(d, d);
+  const from = token(mode, surface), to = token(mode, '--relief-to'), by = Number(token(mode, '--relief-by'));
+  const light = token(mode, '--relief-hi');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!cells[y][x]) continue;
+    g.fillStyle = light;
+    g.fillRect(x * cell, y * cell + 1, cell - 1, cell - 1);
+    g.fillStyle = mix(from, to, by * cells[y][x]);
+    g.fillRect(x * cell, y * cell, cell - 1, cell - 1);
+  }
+}
+
+/* ==========================================================================
+   PICTURES
+   The photos and the camera still in the made-up items, drawn here so the
+   page needs no files of its own.
+   ========================================================================== */
+
+const SANS = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif';
+const MONOPIC = 'ui-monospace, Menlo, Consolas, monospace';
+
+/** Film grain and a darker edge, so a drawing reads as a phone's photo. */
+function asPhoto(g, w, h, next) {
+  const edge = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+  edge.addColorStop(0, 'rgba(0,0,0,0)');
+  edge.addColorStop(1, 'rgba(0,0,0,0.5)');
+  g.fillStyle = edge;
+  g.fillRect(0, 0, w, h);
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (next() - 0.5) * 18; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+}
+
+function table(g, w, h, next) {
+  const wood = g.createLinearGradient(0, 0, w * 0.4, h);
+  wood.addColorStop(0, '#9a7754');
+  wood.addColorStop(1, '#5f4532');
+  g.fillStyle = wood;
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#2e1f14';
+  for (let i = 0; i < 80; i++) {
+    const y = next() * h * 1.3 - h * 0.15;
+    g.globalAlpha = 0.05 + next() * 0.1;
+    g.lineWidth = 1 + next() * 4;
+    g.beginPath();
+    g.moveTo(0, y);
+    g.bezierCurveTo(w * 0.3, y + (next() - 0.5) * 50, w * 0.7, y + (next() - 0.5) * 50, w, y + (next() - 0.5) * 40);
+    g.stroke();
+  }
+  g.globalAlpha = 1;
+}
+
+const PICTURES = {
+  /* The door camera at 16:01: the porch, the mat and a box. */
+  porch: { w: 800, h: 320, draw(g, w, h, next) {
+    g.fillStyle = '#6f7a80'; g.fillRect(0, 0, w, h * 0.42);
+    for (let y = 0; y < h * 0.42; y += 22) { g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, y, w, 2); }
+    g.fillStyle = '#39424c'; g.fillRect(40, 0, 210, h * 0.42);
+    g.fillStyle = '#2a3138'; g.fillRect(58, 14, 174, h * 0.42 - 14);
+    const floor = g.createLinearGradient(0, h * 0.42, 0, h);
+    floor.addColorStop(0, '#8a8478'); floor.addColorStop(1, '#b3ab9b');
+    g.fillStyle = floor; g.fillRect(0, h * 0.42, w, h);
+    g.strokeStyle = 'rgba(40,36,30,0.28)'; g.lineWidth = 2;
+    for (let i = -6; i <= 14; i++) { g.beginPath(); g.moveTo(w * 0.5 + (i - 4) * 46, h * 0.42); g.lineTo(w * 0.5 + (i - 4) * 150, h); g.stroke(); }
+    g.fillStyle = '#4b3a2c'; g.beginPath(); g.moveTo(96, 176); g.lineTo(300, 176); g.lineTo(326, 236); g.lineTo(60, 236); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(470, 262, 120, 18, 0, 0, 7); g.fill();
+    g.fillStyle = '#b98d5c'; g.fillRect(380, 150, 150, 104);
+    g.fillStyle = '#d2a873'; g.beginPath(); g.moveTo(380, 150); g.lineTo(420, 122); g.lineTo(570, 122); g.lineTo(530, 150); g.closePath(); g.fill();
+    g.fillStyle = '#9c7449'; g.beginPath(); g.moveTo(530, 150); g.lineTo(570, 122); g.lineTo(570, 226); g.lineTo(530, 254); g.closePath(); g.fill();
+    g.fillStyle = '#e6dcc6'; g.fillRect(446, 150, 18, 104);
+    g.beginPath(); g.moveTo(446, 150); g.lineTo(486, 122); g.lineTo(504, 122); g.lineTo(464, 150); g.closePath(); g.fill();
+    g.fillStyle = '#f4f1e8'; g.fillRect(396, 196, 40, 28);
+    asPhoto(g, w, h, next);
+    g.fillStyle = 'rgba(255,255,255,0.86)'; g.font = `600 17px ${MONOPIC}`; g.fillText('FRONT DOOR  2026-11-21 16:01:22', 16, 28);
+  } },
+  /* Hana Sato's photo: her board with the panel asleep, and the meter on it. */
+  meter: { w: 640, h: 480, draw(g, w, h, next) {
+    table(g, w, h, next);
+    g.save(); g.translate(210, 300); g.rotate(-0.08);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-144, -90, 300, 200);
+    g.fillStyle = '#1f5a3c'; g.fillRect(-150, -100, 300, 200);
+    g.fillStyle = '#141618'; g.fillRect(-126, -80, 252, 150);
+    const glass = g.createLinearGradient(-120, -74, 120, 64);
+    glass.addColorStop(0, '#b7bab2'); glass.addColorStop(0.5, '#d7d9d0'); glass.addColorStop(1, '#989b93');
+    g.fillStyle = glass; g.fillRect(-120, -74, 240, 138);
+    g.fillStyle = '#25272b'; g.font = `700 40px ${MONOPIC}`; g.fillText('15:36', -100, -14);
+    g.font = `18px ${MONOPIC}`; g.fillText('asleep', -100, 22);
+    for (let i = 0; i < 8; i++) { g.fillStyle = '#d9b45c'; g.fillRect(-90 + i * 22, 78, 10, 18); }
+    g.restore();
+    g.strokeStyle = '#b3262b'; g.lineWidth = 7; g.beginPath(); g.moveTo(436, 372); g.bezierCurveTo(400, 470, 300, 450, 300, 392); g.stroke();
+    g.strokeStyle = '#15161a'; g.beginPath(); g.moveTo(484, 376); g.bezierCurveTo(470, 478, 240, 474, 250, 396); g.stroke();
+    g.save(); g.translate(470, 210); g.rotate(0.1);
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.roundRect(-102, -150, 220, 330, 22); g.fill();
+    g.fillStyle = '#e0a526'; g.beginPath(); g.roundRect(-110, -160, 220, 330, 22); g.fill();
+    g.fillStyle = '#2b2d31'; g.beginPath(); g.roundRect(-94, -144, 188, 298, 14); g.fill();
+    g.fillStyle = '#aeb7a2'; g.fillRect(-78, -126, 156, 78);
+    g.fillStyle = '#1d2219'; g.font = `700 50px ${MONOPIC}`; g.fillText('0.9', -66, -68); g.font = `600 22px ${MONOPIC}`; g.fillText('µA', 30, -68);
+    g.fillStyle = '#17181b'; g.beginPath(); g.arc(0, 50, 62, 0, 7); g.fill();
+    g.fillStyle = '#3a3d43'; g.beginPath(); g.arc(0, 50, 46, 0, 7); g.fill();
+    g.fillStyle = '#e8eadf'; g.fillRect(-4, 6, 8, 44);
+    g.restore();
+    asPhoto(g, w, h, next);
+  } },
+  /* Maya's four from Lisbon: a tiled wall, the tram, the roofs and the tarts. */
+  tiles: { w: 640, h: 480, draw(g, w, h, next) {
+    g.fillStyle = '#e9e6dc'; g.fillRect(0, 0, w, h);
+    const T = 80;
+    for (let y = 0; y < h; y += T) for (let x = 0; x < w; x += T) {
+      g.save(); g.translate(x + T / 2, y + T / 2);
+      g.fillStyle = next() < 0.5 ? '#efece2' : '#e4e0d4'; g.fillRect(-T / 2 + 1, -T / 2 + 1, T - 2, T - 2);
+      g.strokeStyle = '#27478f'; g.fillStyle = '#27478f'; g.lineWidth = 5;
+      for (let k = 0; k < 4; k++) {
+        g.rotate(Math.PI / 2);
+        g.beginPath(); g.arc(T / 2, T / 2, T * 0.34, Math.PI, Math.PI * 1.5); g.stroke();
+        g.beginPath(); g.arc(T / 2, T / 2, T * 0.15, Math.PI, Math.PI * 1.5); g.lineTo(T / 2, T / 2); g.fill();
+        g.beginPath(); g.moveTo(0, -7); g.lineTo(9, -20); g.lineTo(0, -30); g.lineTo(-9, -20); g.closePath(); g.fill();
+      }
+      g.fillStyle = '#c9a23a'; g.beginPath(); g.arc(0, 0, 6, 0, 7); g.fill();
+      g.restore();
+    }
+    asPhoto(g, w, h, next);
+  } },
+  tram: { w: 640, h: 480, draw(g, w, h, next) {
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#8fc0e6'); sky.addColorStop(1, '#dfeaf0');
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    const walls = ['#e7c9a0', '#d98e77', '#efe3c8', '#a9c3cf', '#e2b25c'];
+    for (let i = 3; i >= 0; i--) for (const side of [0, 1]) {
+      const bw = 150 - i * 22, x = side ? w - i * 74 - bw + 24 : i * 74 - 24, top = 30 + i * 46;
+      g.fillStyle = walls[(i * 2 + side) % walls.length]; g.fillRect(x, top, bw, h - top);
+      g.fillStyle = 'rgba(40,50,70,0.55)';
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 2; c++) g.fillRect(x + bw * 0.16 + c * bw * 0.44, top + 26 + r * 62, bw * 0.2, 36);
+    }
+    g.fillStyle = '#8d8a86'; g.beginPath(); g.moveTo(262, 200); g.lineTo(378, 200); g.lineTo(w + 60, h); g.lineTo(-60, h); g.closePath(); g.fill();
+    g.strokeStyle = '#5d5a57'; g.lineWidth = 4; g.beginPath(); g.moveTo(304, 200); g.lineTo(200, h); g.moveTo(338, 200); g.lineTo(440, h); g.stroke();
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(232, 428, 190, 14);
+    g.fillStyle = '#f0c22e'; g.beginPath(); g.roundRect(236, 232, 180, 196, 16); g.fill();
+    g.fillStyle = '#f7f1df'; g.fillRect(236, 240, 180, 72);
+    g.fillStyle = '#2f3b4b'; for (let c = 0; c < 3; c++) g.fillRect(250 + c * 54, 252, 44, 50);
+    g.fillStyle = '#b8431f'; g.fillRect(236, 394, 180, 12);
+    g.fillStyle = '#f7f1df'; g.beginPath(); g.arc(326, 356, 17, 0, 7); g.fill();
+    g.fillStyle = '#2f3b4b'; g.font = `700 20px ${SANS}`; g.fillText('28', 314, 363);
+    g.strokeStyle = 'rgba(30,30,40,0.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 112); g.lineTo(w, 168); g.moveTo(326, 232); g.lineTo(304, 138); g.stroke();
+    asPhoto(g, w, h, next);
+  } },
+  roofs: { w: 640, h: 480, draw(g, w, h, next) {
+    const sky = g.createLinearGradient(0, 0, 0, 220);
+    sky.addColorStop(0, '#f2c9a0'); sky.addColorStop(1, '#f7e6cf');
+    g.fillStyle = sky; g.fillRect(0, 0, w, 220);
+    g.fillStyle = '#8fb3c9'; g.fillRect(0, 150, w, 70);
+    g.fillStyle = '#7d8f8c'; g.fillRect(0, 140, w, 14);
+    for (let row = 0; row < 7; row++) {
+      const y = 186 + row * 44, n = 7 - Math.floor(row / 2), bw = w / n;
+      for (let i = 0; i < n + 1; i++) {
+        const x = i * bw - (row % 2 ? bw / 2 : 0) + (next() - 0.5) * 14, rh = 30 + next() * 16;
+        g.fillStyle = ['#f3ead8', '#ead9bd', '#f6f0e4', '#e6c9a8'][Math.floor(next() * 4)]; g.fillRect(x, y + rh, bw - 6, 64);
+        g.fillStyle = ['#c9623a', '#b9512f', '#d67a4a', '#a8482b'][Math.floor(next() * 4)];
+        g.beginPath(); g.moveTo(x - 6, y + rh); g.lineTo(x + bw * 0.5, y); g.lineTo(x + bw, y + rh); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(50,40,40,0.5)'; g.fillRect(x + bw * 0.3, y + rh + 14, 12, 18);
+      }
+    }
+    asPhoto(g, w, h, next);
+  } },
+  tarts: { w: 640, h: 480, draw(g, w, h, next) {
+    table(g, w, h, next);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; g.beginPath(); g.ellipse(326, 258, 262, 206, 0, 0, 7); g.fill();
+    g.fillStyle = '#f3f1ea'; g.beginPath(); g.ellipse(320, 244, 260, 204, 0, 0, 7); g.fill();
+    g.strokeStyle = '#3a61a8'; g.lineWidth = 5; g.beginPath(); g.ellipse(320, 244, 236, 182, 0, 0, 7); g.stroke();
+    for (const [x, y] of [[230, 190], [404, 182], [318, 318]]) {
+      g.fillStyle = '#b9772f'; g.beginPath(); g.arc(x, y, 78, 0, 7); g.fill();
+      g.fillStyle = '#d9a047'; g.beginPath(); g.arc(x, y, 70, 0, 7); g.fill();
+      g.fillStyle = '#f3d36b'; g.beginPath(); g.arc(x, y, 56, 0, 7); g.fill();
+      for (let i = 0; i < 9; i++) {
+        const a = next() * 7, r = next() * 40;
+        g.fillStyle = `rgba(92,46,14,${0.35 + next() * 0.45})`;
+        g.beginPath(); g.ellipse(x + Math.cos(a) * r, y + Math.sin(a) * r, 5 + next() * 10, 4 + next() * 7, a, 0, 7); g.fill();
+      }
+    }
+    asPhoto(g, w, h, next);
+  } },
+};
+
+/** Each picture as a URL an img can show, drawn once for the whole page. */
+const PIC = {};
+for (const [name, p] of Object.entries(PICTURES)) {
+  const cv = document.createElement('canvas');
+  cv.width = p.w;
+  cv.height = p.h;
+  p.draw(cv.getContext('2d'), p.w, p.h, rng(name.length * 977 + name.charCodeAt(0)));
+  PIC[name] = cv.toDataURL('image/jpeg', 0.86);
+}
+
+/* The small charts in an item are drawn on the stitch grid, in the colors of the mode they sit in. */
+const PRICES = [164, 164, 159, 159, 164, 164, 164, 149, 149, 159, 159, 159, 164, 164, 154, 154, 154, 159, 159, 149, 149, 149, 144, 144, 149, 149, 139, 139, 134, 129];
+const HUMID = [51, 51, 52, 52, 51, 52, 53, 53, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 59, 59, 61, 62, 63, 63];
+
+function stepped(put, W, H, c, data, lo, hi, line) {
+  const Y = (v) => Math.round((H - 2) - ((v - lo) / (hi - lo)) * (H - 4));
+  const over = (v) => line !== undefined && v >= line;
+  if (line !== undefined) for (let x = 0; x < W; x += 2) put(x, Y(line), c.faint);
+  let prev = null;
+  for (let x = 0; x < W; x++) {
+    const v = data[Math.min(data.length - 1, Math.floor((x / W) * data.length))];
+    const y = Y(v), color = over(v) ? c.hot : c.ink;
+    for (let yy = y + 1; yy < H; yy++) if (bayer(x, yy) < 0.16) put(x, yy, over(v) ? c.hot : c.faint);
+    if (prev !== null && prev !== y) for (let yy = Math.min(prev, y); yy <= Math.max(prev, y); yy++) put(x, yy, color);
+    put(x, y, color);
+    prev = y;
+  }
+  const last = Y(data.at(-1));
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -2; dx <= 0; dx++) put(W - 1 + dx, last + dy, c.hot);
+}
+
+const CHARTS = {
+  price: (put, W, H, c) => stepped(put, W, H, c, PRICES, 120, 170),
+  humid: (put, W, H, c) => stepped(put, W, H, c, HUMID, 46, 66, 60),
+  ramp: (put, W, H, c) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (bayer(x, y) < x / W) put(x, y, c.ink); },
+};
+
+function drawCharts(root, mode) {
+  for (const cv of root.querySelectorAll('canvas[data-chart]')) {
+    cv.style.width = '';
+    const W = Math.floor(cv.clientWidth / STITCH), H = Math.floor(cv.clientHeight / STITCH);
+    if (!W || !H) continue;
+    cv.style.width = `${W * STITCH}px`;
+    cv.width = W * PX;
+    cv.height = H * PX;
+    const g = cv.getContext('2d');
+    const put = (x, y, color) => { if (x < 0 || y < 0 || x >= W || y >= H) return; g.fillStyle = color; g.fillRect(x * PX, y * PX, PX, PX); };
+    CHARTS[cv.dataset.chart](put, W, H, { ink: token(mode, '--ink-2'), faint: token(mode, '--line-2'), hot: token(mode, `--${cv.dataset.pig}`) });
+  }
+}
+
+/* ==========================================================================
+   2. A MADE-UP SATURDAY
+   The same network as the web client's mockup, at the same 16:22, with one
+   more agent and a feed.
+   ========================================================================== */
+
+const ME = 'zach';
+const MODEL = 'lan/qwen3.8-27b';
+const AGENTS = {
+  shrimpy: { name: 'shrimpy', sigil: 'shrimp', pig: 'coral', running: true, rest: 'idle', about: 'the town, and the gist' },
+  lighthouse: { name: 'lighthouse', sigil: 'lighthouse', pig: 'sky', running: true, rest: 'working', busy: true, about: 'the house, and what is on its way to it' },
+  game: { name: 'game', sigil: 'pad', pig: 'peach', running: true, rest: 'idle' },
+  scout: { name: 'scout', sigil: 'compass', pig: 'moss', running: true, rest: 'idle', about: 'what you are building and reading' },
+  pantry: { name: 'pantry', sigil: 'jar', pig: 'plum', running: true, rest: 'idle', about: 'meals and the shopping list' },
+  gull: { name: 'gull', sigil: 'gull', pig: 'peach', running: true, rest: 'idle', about: 'your people, wherever they post' },
+  crab: { name: 'crab', sigil: 'crab', pig: 'peach', running: false, rest: 'not running' },
+};
+const ORDER = ['shrimpy', 'lighthouse', 'game', 'scout', 'pantry', 'gull', 'crab'];
+const ROOMS = [['ops', 'lighthouse, scout, shrimpy'], ['house', 'pantry, shrimpy'], ['reef-notes', 'read-only · crab, scout']];
+
+const TODAY = ['parcel', 'hana', 'family', 'recipe', 'maya', 'drive', 'map', 'leaves'];
+const NEW = ['parcel', 'hana', 'family', 'recipe', 'maya'];
+const FRIDAY = ['priya', 'nas', 'humid'];
+
+/* An item is what a source published. `by` is the agent that tends the source. With `machine`, no agent read it first and the source's own words are the item. */
+const ITEMS = {
+  parcel: {
+    by: 'lighthouse', at: '16:05', src: 'parcels', fired: '16:02', pushed: true, tags: ['pushed'], origin: `the carrier's page`,
+    title: 'The UPS battery is on the porch',
+    say: `<p>The UPS battery is on the porch. The carrier marked it delivered at 16:02, and the door camera has had a box by the mat since 16:01.</p>`,
+    parts: [
+      { t: 'stops', stops: [['ordered', 'Nov 20', 1], ['shipped', 'Nov 20', 1], ['on the van', '08:14', 1], ['delivered', '16:02', 1]] },
+      { t: 'shots', one: true, wide: true, pics: ['porch'], alt: ['A cardboard box beside the mat at the front door'], cap: 'door camera · 16:01' },
+    ],
+    offers: ['parcel-swap', 'parcel-push'],
+    read: `the carrier's page for one parcel, and the door camera`,
+    because: 'You have waited for this since the UPS failed its own test on Nov 20.',
+    pushedWhy: 'The rule for parcels says to push a delivery.',
+    check: '> UPS battery cartridge · delivered 16:02 · left at front door',
+    fetch: [['bin/camera front-door --at 16:01 --still', 'porch-1601.jpg · a box by the mat since 16:01:22']],
+    think: 'This is the one he is waiting on, and the rule for parcels says to push a delivery. The camera agrees with the carrier, so I can say where the box is.',
+    attach: 'porch-1601.jpg', cost: '6.1k tokens in, 0.3k out · 19s',
+    versions: [['Nov 20 · 14:06', 'ordered'], ['Nov 20 · 19:40', 'shipped'], ['today · 08:14', 'on the van'], ['today · 16:05', 'delivered, with the camera still']],
+  },
+  hana: {
+    by: 'scout', at: '15:52', src: 'x-makers', fired: '15:50', origin: 'her post on X',
+    title: `Hana Sato's board sleeps at 0.9 µA`,
+    say: `<p>Hana Sato has the panel you bought today down to 0.9 µA asleep, on a driver board of her own. The fourteen months I gave you at 15:41 assumed 2 µA.</p>`,
+    parts: [
+      { t: 'carried', items: [{ face: 'HS', name: 'Hana Sato', at: '@hanabuilds · X · 15:36', quote: 'The 2.7 inch memory LCD on my new driver board: 0.9 µA asleep, down from 2. Two AA cells and a redraw a minute comes out at 23 months on paper. Board files go up this week.', parts: [{ t: 'shots', one: true, pics: ['meter'], alt: ['A driver board with a small display beside a multimeter reading 0.9 µA'] }] }] },
+      { t: 'also', head: 'the same story elsewhere today', rows: [
+        { k: 'video · her channel · 31 min', b: 'Driving a memory LCD under a microamp', text: 'The part for you is 12:40 to 16:05, where she measures it.', bar: { from: 40.9, to: 51.9, cap: '12:40 to 16:05 of 31:00' } },
+        { k: 'Hacker News · 240 comments', b: 'Two things in them are worth having', text: 'The figure holds at 3.3 V and not at 5. One reply names a regulator that draws 0.3 µA itself.' },
+      ] },
+    ],
+    offers: ['hana-files', 'hana-redo', 'hana-ask'],
+    read: '14 new posts from the 38 accounts on your makers list',
+    because: 'Her sleep figure is under the 2 µA behind the estimate you got at 15:41.',
+    check: '> 14 new posts from 9 accounts since 15:35',
+    fetch: [['bin/x-list makers --new --full', '14 posts · 9 replies, 3 reposts, 2 of their own'], ['bin/also "memory LCD 0.9 µA" --today', '1 video, 31 min · 1 Hacker News thread, 240 comments']],
+    think: 'Most of this is replies. Hana measured the panel zach bought today, and her figure is under the one in the estimate I gave him. The video and the thread are the same story, so they go under hers.',
+    attach: 'hana-meter.jpg', cost: '18.2k tokens in, 0.6k out · 41s',
+  },
+  family: {
+    by: 'gull', at: '15:30', src: 'family-chat', fired: '15:28',
+    title: 'Sunday is settled, and dessert is yours',
+    say: `<p>The family chat settled Sunday. There are 84 messages since this morning, and one thing in them is yours.</p>`,
+    parts: [{ t: 'facts', rows: [['decided', `Dinner at mom's on Sunday at 17:00.`], ['yours', 'Dessert. Mom asked at 14:12, and nobody has answered her.', 'yours'], ['the rest', `Ben can't find his other boot. Aunt Jo sent nine pictures of the dog.`]] }],
+    offers: ['family-pantry', 'family-cake'],
+    read: 'the 84 messages in the family chat since 08:10',
+    because: 'Mom asked you something at 14:12 and nobody has answered.',
+    check: '> 84 unread in family',
+    think: 'Two things were settled and one was asked of zach. The rest is a boot and a dog. One digest, with what is his on a line of its own.',
+    cost: '22.4k tokens in, 0.4k out · 38s',
+  },
+  recipe: {
+    by: 'pantry', at: '14:20', src: 'saved-recipes', fired: '14:18', origin: 'the page it came from',
+    title: `A miso glaze for Thursday's squash`,
+    say: `<p>The miso glaze you saved on Tuesday fits Thursday's squash. You have everything for it but the mirin.</p>`,
+    parts: [{ t: 'carried', items: [{ face: 'MP', name: 'Mina Park', at: 'saltandember.example · Nov 17', title: 'Miso maple glaze', len: 'the recipe without the story · 140 of the 1,900 words on the page', parts: [
+      { t: 'ingr', items: [['2 tbsp white miso'], ['1 tbsp maple syrup'], ['1 tbsp mirin', 1], ['1 tbsp rice vinegar'], ['1 tsp sesame oil'], ['a thumb of ginger, grated']] },
+      { t: 'method', steps: ['Whisk everything until smooth.', 'Brush it on the squash for its last ten minutes in the oven.', 'Brush again when it comes out.'] },
+    ] }] }],
+    offers: ['recipe-thursday'],
+    read: 'the post you saved on Instagram on Tuesday, and the page it links to',
+    because: `Thursday's plan ends with the squash roasted, and has nothing on it yet.`,
+    check: '> 1 new saved post: saltandember · "miso maple glaze"',
+    fetch: [['bin/recipe https://saltandember.example/miso-maple-glaze', '1,900 words on the page · 140 of them the recipe']],
+    think: `It fits Thursday's squash, and the kitchen has all of it but mirin. Bring the recipe and leave the story behind.`,
+    cost: '9.8k tokens in, 0.5k out · 27s',
+  },
+  maya: {
+    by: 'gull', at: '13:15', src: 'instagram-friends', fired: '13:00', origin: 'her post on Instagram',
+    title: 'Maya is in Lisbon',
+    say: `<p>Maya is in Lisbon until Wednesday. She posted fourteen photos this morning, and her site has a piece about the tile workshop.</p>`,
+    parts: [
+      { t: 'carried', items: [{ face: 'MO', name: 'Maya Okafor', at: 'Instagram · 11:52', quote: 'Day three. I have eaten nine of these.', parts: [{ t: 'shots', pics: ['tarts', 'tram', 'tiles', 'roofs'], alt: ['Three custard tarts on a plate', 'A yellow tram on a steep street', 'Blue and white tiles on a wall', 'Terracotta roofs above a river'], more: 10 }] }] },
+      { t: 'also', head: 'from her today as well', rows: [{ k: 'her site · 6 min read', b: 'What the tile painters told me' }] },
+    ],
+    offers: ['maya-heart'],
+    read: '58 new posts from the 23 people you follow on Instagram, and her site',
+    because: 'The rules: never hold or trim Maya or mom.',
+    check: '> 58 new posts from 17 accounts',
+    think: 'Maya posted fourteen photos, and her site has a piece from the same trip. One item: her caption as she wrote it, four pictures showing and the rest behind them.',
+    attach: 'maya-01.jpg to maya-14.jpg', cost: '14.0k tokens in, 0.4k out · 33s',
+  },
+  drive: {
+    by: 'lighthouse', machine: true, at: '11:40', src: 'prices', fired: '11:40', origin: 'the shop page',
+    title: 'The 8 TB drive is at $129',
+    say: `<p>NAS drive, 8 TB. Lowest price in 90 days.</p>`,
+    parts: [{ t: 'fig', big: '$129', small: 'was $164 in August' }, { t: 'chart', kind: 'price', alt: 'The price over 90 days, falling in steps from $164 to $129', cap: 'the last 90 days' }, { t: 'facts', rows: [['on your list', `for the two free bays in the NAS`]] }],
+    offers: ['drive-order', 'drive-under'],
+    read: `today's prices for the six things on your wanted list`,
+    because: 'It is on your wanted list, at its lowest price in 90 days.',
+    check: '> NAS drive 8 TB · $129.00 · lowest in 90 days (was $134.00)',
+  },
+  map: {
+    by: 'scout', at: '10:05', src: 'one-a-day', fired: '10:00', tags: ['off your map'], origin: 'the paper',
+    title: 'Where your dither comes from',
+    say: `<p>Nothing you asked for led here. The stepped shading in everything you draw for the LCD has a source: a paper by Bryce Bayer from 1973. It is short, and the 4 × 4 matrix in it is the one you use.</p>`,
+    parts: [{ t: 'chart', kind: 'ramp', strip: true, alt: 'A ramp from empty to full, drawn with a 4 by 4 ordered dither', cap: 'a ramp drawn with that matrix' }, { t: 'also', head: 'the paper', rows: [{ k: 'B. E. Bayer · 1973', b: 'An optimum method for two-level rendition of continuous-tone pictures' }] }],
+    offers: ['map-more', 'map-less'],
+    read: '23 things, starting from what landed before',
+    because: 'The rules: one a day that nobody asked for.',
+    check: '> 23 candidates, starting from what landed before',
+    think: 'He draws everything on a 4 × 4 ordered dither and has never said where it comes from. The paper is short and the matrix is in it.',
+    cost: '31.5k tokens in, 0.7k out · 1m 12s',
+  },
+  leaves: {
+    by: 'shrimpy', at: '09:30', src: 'city-pages', fired: '09:30', origin: `the city's page`,
+    title: 'Leaf pickup moved to Tuesday',
+    say: `<p>Leaf pickup on your street moved from Thursday to Tuesday. The city changed the page last night and announced nothing. 🦐</p>`,
+    parts: [{ t: 'diff', del: 'Zone 4: Thursday, November 26', ins: 'Zone 4: Tuesday, November 24' }],
+    offers: ['leaves-remind'],
+    read: 'the 12 city pages on the list',
+    because: 'It moves a pickup at your address.',
+    check: '> leaf-collection: 1 line changed',
+    think: 'The date for zone 4 moved up two days and the city has not announced it. Worth saying before Tuesday.',
+    cost: '3.9k tokens in, 0.2k out · 11s',
+  },
+  priya: {
+    by: 'gull', at: 'Fri 21:30', src: 'mastodon-friends', fired: 'Fri 21:30', tags: ['only the big things'], origin: 'her post on Mastodon',
+    title: 'Priya has a new job',
+    say: `<p>Priya has a new job. She posts most days and you asked for only the big things from her: this is the first since March.</p>`,
+    parts: [{ t: 'carried', items: [{ face: 'PR', name: 'Priya Raman', at: 'Mastodon · Fri 20:47', quote: 'Signed today. In January I start as an instrument engineer at the Calder Observatory. Twelve years of saying someday.' }] }],
+    offers: ['priya-since', 'priya-congrats'],
+    read: '41 new posts on Mastodon',
+    because: `gull's notes on Priya: only the big things, and a job is one.`,
+    check: '> 41 new posts from 12 accounts',
+    think: 'Priya signed for a new job. That is on the list of big things zach asked for from her, and nothing else from her has been since March.',
+    cost: '11.2k tokens in, 0.3k out · 24s',
+  },
+  nas: {
+    by: 'lighthouse', at: 'Fri 18:10', src: 'releases', fired: 'Fri 18:00', origin: 'the release notes',
+    title: 'The NAS update, read against this house',
+    say: `<p>The NAS has an update waiting. Its notes list 61 changes, and two of them touch this house. I would fit the new UPS battery first and then do it.</p>`,
+    parts: [{ t: 'facts', rows: [['touches you', 'Snapshots move to a new schedule format. Yours will need writing again.'], ['', 'The UPS driver in use here is replaced. The new one reads the same battery.'], ['does not', 'The other 59: cloud sync, the photo app, new languages.']] }],
+    offers: ['nas-sunday'],
+    read: 'the release notes of the three things that run here and had a release',
+    because: 'Two of its 61 changes are to things the house notes say you use.',
+    check: '> NAS OS 7.4 · 61 changes',
+    think: 'Most of this is for features this house does not use. The snapshot format and the UPS driver are the two that the house notes mention.',
+    cost: '27.9k tokens in, 0.5k out · 52s',
+  },
+  humid: {
+    by: 'lighthouse', machine: true, at: 'Fri 07:50', src: 'house-readings', fired: 'Fri 07:50',
+    title: 'The basement is over 60% humidity',
+    say: `<p>Basement humidity is over your line, and has been since 07:20.</p>`,
+    parts: [{ t: 'fig', big: '63%', small: 'basement · your line is 60%' }, { t: 'chart', kind: 'humid', alt: 'Humidity over 24 hours, rising past the 60% line', cap: 'the last 24 hours' }],
+    offers: ['humid-bucket'],
+    read: 'the one reading outside its usual range, of 288 that day',
+    because: 'It crossed the line you set and stayed over it for half an hour.',
+    check: '> basement humidity 61% · over 60 since 07:20',
+  },
+  dev: {
+    by: 'gull', at: 'Thu 13:05', src: 'x-friends', fired: 'Thu 13:05', tags: ['gone at the source'],
+    title: 'Dev took a post down',
+    say: `<p>Dev took this down an hour after he posted it. Your copy stays unless you say otherwise.</p>`,
+    parts: [{ t: 'carried', gone: true, items: [{ face: 'DM', name: 'Dev Malik', at: 'X · Thu 12:04 · taken down 13:02', quote: 'Signed up for the April marathon. Nobody talk me out of it.' }] }],
+    offers: ['dev-remove', 'dev-keep'],
+    read: 'a post that was in your feed and is gone from X',
+    because: 'What reaches the feed is your copy. You decide what happens to it when the original goes.',
+    check: '> 1 post in the feed no longer exists at its source',
+    think: 'He deleted it. zach has already seen it, so say that it is gone and let him choose.',
+    cost: '2.2k tokens in, 0.2k out · 9s',
+  },
+  long1: {
+    by: 'scout', at: '11:20', src: 'forums-and-video', fired: '11:00', tags: ['held until 19:00'], origin: 'the page on her site',
+    title: 'A year with an e-paper dashboard',
+    say: `<p>Noor Haddad lived with an e-paper dashboard for a year. The part for you is what the panel did after month eight.</p>`,
+    parts: [{ t: 'carried', items: [{ face: 'NH', name: 'Noor Haddad', at: 'her site · Nov 19', title: 'A year with an e-paper dashboard', len: '22 min read · the part for you is 3 min, under “Ghosts”' }] }],
+    offers: ['long1-part'],
+    read: '96 new threads and videos from the forums and channels you read',
+    because: 'You asked last week whether e-paper would have been the better panel.',
+    heldWhy: 'The rules: long reads and videos wait for 19:00.',
+    check: '> 31 new threads · 4 new videos',
+    think: 'Long, and only one section answers what zach asked last week. Hold it for 19:00 and point at the section.',
+    cost: '24.6k tokens in, 0.4k out · 47s',
+  },
+  long2: {
+    by: 'scout', at: '11:20', src: 'forums-and-video', fired: '11:00', tags: ['held until 19:00'], origin: 'the video',
+    title: 'Why nobody stocks memory LCDs',
+    say: `<p>A 48-minute video on why memory LCDs are hard to buy. Eight minutes of it are news to you: who still makes them, and how long an order takes.</p>`,
+    parts: [{ t: 'carried', items: [{ face: 'CS', name: 'The Component Shelf', at: 'video · Nov 20 · 48 min', title: 'Why nobody stocks memory LCDs', parts: [{ t: 'timebar', from: 64.9, to: 81.3, cap: 'the part for you: 31:10 to 39:00 of 48:00' }] }] }],
+    offers: ['long2-part'],
+    read: '96 new threads and videos from the forums and channels you read',
+    because: 'You bought one of these today, and may want a spare.',
+    heldWhy: 'The rules: long reads and videos wait for 19:00.',
+    check: '> 31 new threads · 4 new videos',
+    think: 'He does not need the history of the display. He needs the eight minutes on who makes them and the lead times.',
+    cost: '24.6k tokens in, 0.4k out · 47s',
+  },
+  match: {
+    by: 'gull', at: '14:25', src: 'x-friends', fired: '14:25', tags: ['held until you had watched'],
+    title: 'Ben and Dev on the match',
+    say: `<p>Ben and Dev on the match, now that you have seen it. There are four posts between them, and these are the two that say it.</p>`,
+    parts: [{ t: 'carried', items: [
+      { face: 'B', name: 'Ben', at: 'X · 13:02', quote: 'Two up inside twenty minutes. Who are these people.' },
+      { face: 'DM', name: 'Dev Malik', at: 'X · 14:21', quote: 'A winner in the 94th minute. I am going to lie down.' },
+    ] }],
+    offers: [],
+    read: '196 new posts from the people you follow on X',
+    because: 'Two friends on the match you recorded at 12:30.',
+    heldWhy: 'The rules: say nothing of a recorded match until he has watched it.',
+    check: '> 37 new posts from 14 accounts',
+    think: 'Four of these give away the match he recorded at 12:30. Hold them, and bring the two that say it once he has watched.',
+    cost: '12.7k tokens in, 0.3k out · 29s',
+  },
+};
+for (const [id, p] of Object.entries(ITEMS)) p.id = id;
+
+/* What an item offers to do in one tap, and what comes of each in this mockup. `by` is the agent that does it. With `out` it sends something outside in your name. */
+const OFFERS = {
+  'parcel-swap': { at: 'parcel', by: 'lighthouse', label: 'how do I swap it?',
+    result: `<p>From the house notes on the UPS. No tools, and nothing has to be shut down: it passes wall power through while the cartridge is out.</p><ol><li>Slide the front panel down and off.</li><li>Pull the old cartridge out by its tab.</li><li>Push the new one in until it clicks, and put the panel back.</li><li>Hold the test button for three seconds.</li></ol><p>The result of its self-test will be added here.</p>` },
+  'parcel-push': { at: 'parcel', by: 'lighthouse', label: `this didn't need a push`,
+    result: `<p>A delivery is quiet from now on.</p>`,
+    change: { where: 'parcels · its rule', del: 'Push when a parcel is delivered.', ins: 'A delivery is quiet. Push only one that needs a signature.' } },
+  'hana-files': { at: 'hana', by: 'scout', label: 'tell me when the board files are up',
+    result: `<p>Her repository is looked at once an hour, next at 17:22, and no model runs until the files are there. Then this item is rewritten and marked new.</p>`, then: 'going:hana-files' },
+  'hana-redo': { at: 'hana', by: 'scout', label: 'redo my estimate with her figure',
+    result: `<p>With 0.9 µA asleep, a redraw once a minute lasts about 23 months, up from 14. Once every ten seconds barely moves, from 5 months to under 6, since the panel is hardly asleep then.</p>` },
+  'hana-ask': { at: 'hana', by: 'scout', out: true, label: 'ask her which regulator',
+    result: `<p>A reply under hers, from your account. Nothing goes until you say so.</p>`,
+    outbox: { dest: 'a reply to <b>Hana Sato</b> on X, as you', text: 'Lovely result. Which regulator is on the board? I have the same panel and two AA cells, and I am trying to get under a microamp too.', yes: 'post it', went: 'posted', after: `<p>Her answer will be added to this item.</p>` } },
+  'family-pantry': { at: 'family', by: 'pantry', label: 'what dessert can I bring?',
+    result: `<p>Apple cake. You have the six apples, flour, butter and eggs, and it uses up the last of the brown sugar. There is no cinnamon, so it is on today's shopping list. It takes 70 minutes, 50 of them in the oven.</p>` },
+  'family-cake': { at: 'family', by: 'gull', out: true, needs: 'family-pantry', label: `say I'll bring the apple cake`,
+    result: `<p>A message to the family chat, from you.</p>`,
+    outbox: { dest: '<b>the family chat</b> on Signal, as you', text: `I'll bring an apple cake.`, yes: 'send it', went: 'sent', after: `<p>If mom answers, it is added to this item.</p>` } },
+  'recipe-thursday': { at: 'recipe', by: 'pantry', label: 'put it in Thursday',
+    result: `<p>Thursday is now miso soup, rice, and the squash roasted with this glaze. Mirin is on today's shopping list, which makes fifteen things.</p>` },
+  'maya-heart': { at: 'maya', by: 'gull', out: true, label: '♥ on Instagram',
+    result: `<p>♥ is on her post. The rules let a ♥ for a friend go without asking.</p>` },
+  'drive-order': { at: 'drive', by: 'lighthouse', out: true, label: 'order one',
+    result: `<p>An order at the shop the last two drives came from, paid the way those were.</p>`,
+    outbox: { dest: 'an order at <b>the shop the last two came from</b>', text: '1 × NAS drive, 8 TB · $129.00, shipping free · arrives Tuesday', yes: 'order it', went: 'ordered', after: `<p>It is with the parcels now, and shows in the feed when it ships.</p>` } },
+  'drive-under': { at: 'drive', by: 'lighthouse', label: 'tell me under $120',
+    result: `<p>Nothing more about this drive until it is under $120.</p>`,
+    change: { where: 'your wanted list', del: 'NAS drive, 8 TB: publish at the lowest price in 90 days', ins: 'NAS drive, 8 TB: publish under $120' } },
+  'map-more': { at: 'map', by: 'scout', label: 'more like this',
+    result: `<p>It stays at one a day, marked the same way.</p>`,
+    change: { where: `scout's notes · what landed`, ins: 'Landed: where a technique he already uses came from (Bayer, 1973).' } },
+  'map-less': { at: 'map', by: 'scout', label: 'less like this',
+    result: `<p>Tomorrow's comes from another direction.</p>`,
+    change: { where: `scout's notes · what landed`, ins: 'Did not land: the history of a technique (Bayer, 1973).' } },
+  'leaves-remind': { at: 'leaves', by: 'shrimpy', label: 'remind me Monday evening',
+    result: `<p>Monday at 19:00, with a push. 🦐</p>`, then: 'going:leaves' },
+  'priya-since': { at: 'priya', by: 'gull', label: 'what did I miss since March?',
+    result: `<p>231 posts, and four things you would want:</p><ul><li><strong>April:</strong> she left the lab when its funding was cut.</li><li><strong>June:</strong> a month in Chile, at the telescope she will now work on.</li><li><strong>September:</strong> her talk on mirror coatings, 22 minutes.</li><li><strong>This week:</strong> the offer, and a flat near the observatory.</li></ul>` },
+  'priya-congrats': { at: 'priya', by: 'gull', out: true, label: 'congratulate her',
+    result: `<p>A reply under hers, from your account, written the way the two of you write.</p>`,
+    outbox: { dest: 'a reply to <b>Priya Raman</b> on Mastodon, as you', text: 'Twelve years of someday, and now January. Congratulations, Priya. Tell me everything when you have a minute.', yes: 'post it', went: 'posted', after: `<p>Her answer will be added to this item.</p>` } },
+  'nas-sunday': { at: 'nas', by: 'lighthouse', label: 'do it Sunday morning',
+    result: `<p>Sunday at 09:00, once the nightly backup has been checked. lighthouse writes to you in chat before anything restarts.</p>` },
+  'humid-bucket': { at: 'humid', by: 'lighthouse', label: 'it was the bucket',
+    result: `<p>The next one says to look at the bucket first.</p>`,
+    change: { where: 'house-readings · its rule', ins: `Basement over 60%: say to empty the dehumidifier's bucket first. It was full on Nov 20.` } },
+  'dev-remove': { at: 'dev', by: 'gull', label: 'remove my copy too',
+    result: `<p>Removed. This item now says only that Dev took something down on Thursday.</p>` },
+  'dev-keep': { at: 'dev', by: 'gull', label: 'keep it',
+    result: `<p>Kept, and still marked as gone at the source.</p>` },
+  'long1-part': { at: 'long1', by: 'scout', label: 'just the part for me',
+    result: `<p>After eight months of a full refresh every hour, her panel kept a faint copy of whatever had been on it longest. A day of refreshing every ten minutes cleared it. A memory LCD does not do this, which is one more point for the panel you bought.</p>` },
+  'long2-part': { at: 'long2', by: 'scout', label: 'tell me those eight minutes',
+    result: `<p>Two makers are left, and one of them sells only by the reel. Single panels come through three distributors, with nine to fourteen weeks between an order and a delivery. The one you bought off a shelf today was luck, so a spare is worth getting now.</p>` },
+  'ask-lcd': { at: 'page', by: 'scout', typed: true, label: 'bring me new driver boards for memory LCDs, from anyone',
+    result: `<p>scout can watch four places for this: new listings on Tindie and Crowd Supply, the two forums you read, and X beyond your makers list. In the last two weeks that would have brought:</p>`,
+    preview: [['Nov 9 · Tindie', 'A breakout for the 2.7 inch panel with a level shifter', '$14, in stock'], ['Nov 13 · a forum you read', 'An ESP32 board with a memory LCD connector', 'files posted, nothing for sale yet'], ['today · X', `Hana Sato's driver board`, 'already in your feed']],
+    tail: `<p>That is about two a week.</p>`,
+    confirm: { yes: 'start it', no: 'not this', went: 'started', then: 'source:lcd-boards', after: `<p>It is on, every two hours, as <code>lcd-boards</code>, with scout's other sources below.</p>` } },
+};
+
+/* What was asked of the feed before today, newest first. Each left one changed line. */
+const ASKED = [
+  { id: 'asked-priya', at: 'Nov 17', by: 'gull', typed: true, label: 'priya posts too much. only the big things from her',
+    result: `<p>gull still reads everything she posts.</p>`,
+    change: { where: `gull's notes · Priya`, ins: 'Publish only the big things: a move, a job, a talk, a loss.' } },
+  { id: 'asked-election', at: 'Nov 14', by: 'shrimpy', typed: true, label: 'no more election posts unless something actually changes for us',
+    result: `<p>The day before, this line would have left out 31. 🦐</p>`,
+    change: { where: 'the rules', ins: 'Nothing about the election unless it changes something for this house.' } },
+];
+for (const a of ASKED) OFFERS[a.id] = { ...a, at: 'page' };
+for (const [id, f] of Object.entries(OFFERS)) f.id = id;
+
+/* The gist is an item of shrimpy's that is written again each time you come back. */
+const GIST = `Five new since 12:40, and nothing has to be done before tonight. <a data-go="item:parcel">The UPS battery is on the porch.</a> Rain comes at about 19:00, and two windows are open upstairs. <a data-go="item:family">Dinner at mom's is Sunday at 17:00, and dessert is yours.</a> 🦐`;
+const GIST_CAUGHT = `Nothing new since you looked at 16:22. The dryer finished at 16:34. The makers list is read again at 16:45, and the family chat whenever someone writes. 🦐`;
+
+/* A state: something that is still going, kept as one line that changes in place. */
+const GOING = {
+  dryer: { by: 'lighthouse', machine: true, name: 'the dryer', text: '12 min left', since: 'since 15:38', detail: 'A line while the dryer draws power, gone when it stops. No model runs for it.', foot: 'house-readings · reads the plug every minute' },
+  rain: { by: 'lighthouse', machine: true, name: 'rain', text: 'from about 19:00, and two windows are open upstairs', since: 'since 14:10', detail: 'A line while rain is forecast and a window is open. Shut the windows and it goes.', foot: 'house-readings · looks every 10 minutes' },
+  'hana-files': { by: 'scout', name: `Hana Sato's board files`, text: 'not up yet', since: 'looked 16:22', detail: 'When the files are there, the item about her board is rewritten and marked new.', foot: `scout's watch · every hour · next 17:22` },
+  leaves: { by: 'shrimpy', name: 'leaves to the curb', text: 'Monday at 19:00', since: 'set 16:22', detail: 'A reminder. At 19:00 on Monday it becomes an item, with a push.', foot: `shrimpy's reminder`, stop: 'drop it' },
+};
+
+const HELD = [
+  { id: 'reads', by: 'scout', text: '2 long reads', until: 'until 19:00', act: 'show now', items: ['long1', 'long2'] },
+  { id: 'match', by: 'gull', text: '4 posts about the match you recorded', until: 'until you have watched it', act: `I've watched it`, items: ['match'] },
+];
+
+const LEFT = [
+  [331, 'replies and reposts with nothing new in them'],
+  [268, 'house readings inside their usual range'],
+  [84, 'takes with nothing built or measured behind them'],
+  [71, 'ads, giveaways and sponsored posts'],
+  [51, 'prices that were not the lowest in 90 days'],
+  [49, 'about the election'],
+  [47, 'videos and articles that repeat one already here'],
+  [31, 'pages, scans and releases that changed nothing for you'],
+  [22, 'things considered for the one nobody asked for'],
+  [14, `from Dev's run log, since you want only his races`],
+];
+
+/* The rules every source follows, as sentences. The second entry names the request that added a line, so undoing the request takes the line out. */
+const RULES = [
+  ['Publish quietly. Push only what cannot wait until he next looks.'],
+  ['Bring the thing itself: the words, the pictures, the figure. Say in a sentence why it is here.'],
+  ['Their words stay theirs. Never rewrite what someone said.'],
+  ['One story is one item. When three places carry it, pick the source and put the others under it.'],
+  ['Long reads and videos wait for 19:00. Nothing before 08:00 that is not urgent.'],
+  ['Nothing about the election unless it changes something for this house.', 'asked-election'],
+  ['Never hold or trim Maya or mom.'],
+  ['If he has recorded a match, say nothing of it until he has watched it.'],
+  [`Anything sent outside in his name waits for his yes. A ♥ on a friend's post does not.`],
+  ['One a day that nobody asked for, marked as off his map.'],
+  ['Count what was left out, by kind.'],
+];
+
+/* A source is a program that reads one place, on a schedule or as things arrive. What it finds goes to the agent that tends it, which publishes by the source's rule, or straight to the feed when there is nothing to judge. */
+const SOURCES = {
+  gull: [
+    { name: 'instagram-friends', what: 'the 23 people you follow there', reads: 'Instagram, signed in as you', when: 'every 30 minutes', next: '16:30', read: 58, used: 14, rule: 'Publish what a person made or said themselves, with their pictures.' },
+    { name: 'friends-sites', what: 'the sites your friends write on', reads: 'their RSS feeds', when: 'every hour', next: '17:00', read: 7, used: 1, rule: 'When an item about that person is already up today, put this under it.' },
+    { name: 'family-chat', what: 'the family chat on Signal', reads: 'the group, through your linked device', when: 'whenever someone writes', read: 84, used: 84, rule: 'One digest when something was decided or asked of zach: what was decided, what is his, and the rest in a line.' },
+    { name: 'x-friends', what: 'the people you know on X', reads: 'your friends list, through the X API', when: 'every 15 minutes', next: '16:30', read: 196, used: 0, rule: 'Publish what one of them made, decided or went through. Replies to strangers are not for the feed.' },
+    { name: 'mastodon-friends', what: 'the people you follow on Mastodon', reads: 'your home timeline, through its API', when: 'every 30 minutes', next: '16:30', read: 41, used: 0, rule: `gull's notes say how much of each person zach wants.` },
+    { name: 'runs', what: `your friends' runs`, reads: 'Strava, signed in as you', when: 'every 2 hours', next: '18:00', read: 14, used: 0, rule: 'Publish races, and anything Dev marks as a personal best. Leave the daily runs out.' },
+  ],
+  scout: [
+    { name: 'x-makers', what: 'the 38 accounts on your makers list', reads: 'your makers list, through the X API', when: 'every 15 minutes', next: '16:30', read: 214, used: 1, rule: 'Publish a post when it changes something zach is building, and say what it changes.' },
+    { name: 'forums-and-video', what: 'two forums and nine channels', reads: 'their RSS feeds, and the transcripts of the videos', when: 'every hour', next: '17:00', read: 96, used: 2, rule: 'Put a thread or a video under the item about the same thing if there is one. For anything over ten minutes, find the part for zach and give its times.' },
+    { name: 'one-a-day', what: 'one thing nobody asked for', reads: 'the open web, starting from what landed before', when: 'every day at 10:00', next: 'Sun 10:00', read: 23, used: 1, rule: 'One thing zach would be glad to have seen, marked as off his map.' },
+  ],
+  lighthouse: [
+    { name: 'house-readings', straight: true, what: 'every sensor in the house', reads: 'the sensors and plugs in the house, and the forecast for it', when: 'as readings come', read: 269, used: 1, rule: 'Publish a reading that leaves its usual range, with its last day. Keep a line under “still going” while something is running or on its way.' },
+    { name: 'parcels', what: 'what is on its way here', reads: `the carriers' pages for what was ordered, and the door camera`, when: 'every 20 minutes', next: '16:40', read: 9, used: 1, rule: 'Publish when a parcel ships or is delivered, with its stops. Push when a parcel is delivered.' },
+    { name: 'prices', straight: true, what: 'the six things on your wanted list', reads: 'six shop pages', when: 'every day at 11:40', next: 'Sun 11:40', read: 52, used: 1, rule: 'Publish a thing at its lowest price in 90 days, with the days behind it.' },
+    { name: 'releases', what: 'new versions of what runs here', reads: 'the release pages of what runs in the house', when: 'every day at 18:00', next: '18:00', read: 3, used: 0, rule: 'Read the notes against the house notes, and publish only what touches this house.' },
+  ],
+  pantry: [
+    { name: 'saved-recipes', what: 'recipes you save anywhere', reads: 'your saved posts on Instagram, and your bookmarks', when: 'every hour', next: '17:00', read: 4, used: 1, rule: `Find the recipe itself and leave the story behind. Publish it only if it fits a dinner on this week's plan.` },
+  ],
+  shrimpy: [
+    { name: 'city-pages', what: 'twelve pages the city never announces', reads: `twelve pages on the city's site`, when: 'every day at 09:30', next: 'Sun 09:30', read: 12, used: 1, rule: 'Publish a change that moves a date, a price or a rule for this address.' },
+  ],
+};
+const LCD_SOURCE = { name: 'lcd-boards', what: 'new driver boards for memory LCDs, from anyone', reads: 'Tindie, Crowd Supply, two forums, and X', when: 'every 2 hours', next: '18:22', read: 0, used: 0, rule: 'Publish a new driver board or breakout for a memory LCD, with what it costs, whether it can be bought, and how it differs from the board zach has.' };
+const PARCELS_AFTER = 'Publish when a parcel ships or is delivered, with its stops. A delivery is quiet. Push only one that needs a signature.';
+const WHEN = Object.fromEntries(Object.values(SOURCES).flat().map((x) => [x.name, x.when]));
+
+/* ==========================================================================
+   3. THE FEED, IN THE WEB CLIENT
+   One instance per frame. The rail is the web client's, and stays shut here.
+   Beside it the feed has its own two columns: the stream, and a side that
+   holds one item's front or back, or the feed's page.
+   ========================================================================== */
+
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const icon = (name) => `<i class="px bm-${name}" aria-hidden="true"></i>`;
+const pg = (who) => (who === 'you' ? 'pg-you' : `pg-${AGENTS[who].pig}`);
+const sigil = (who, size = '') => who === 'you'
+  ? `<i class="sigil bm-disc pg-you ${size}" aria-hidden="true"></i>`
+  : `<i class="sigil bm-${AGENTS[who].sigil} ${pg(who)} ${size}${AGENTS[who].running ? '' : ' off'}" aria-hidden="true"></i>`;
+
+/* Whose words open an item: an agent's, or the source's own when no agent read it first. */
+const voice = (p, size = '') => (p.machine ? `<i class="sigil bm-chip ${pg(p.by)} ${size}" aria-hidden="true"></i>` : sigil(p.by, size));
+const whoHTML = (p) => (p.machine ? `<b class="who prog">${p.src}</b>` : `<b class="who">${AGENTS[p.by].name}</b>`);
+const tagsHTML = (p, kept) => [...(p.tags || []), ...(kept ? ['kept'] : [])].map((t) => `<span class="tag">${t}</span>`).join('');
+
+/** One piece of an item: what was carried in, pictures, a figure, stops, a chart. */
+function partHTML(x, p) {
+  if (x.t === 'carried') {
+    return `<div class="carried stepbox${x.gone ? ' gone' : ''}">${x.items.map((c) => `<p class="by"><span class="face">${c.face}</span><b>${c.name}</b><span class="at">${c.at}</span></p>${c.title ? `<h4>${c.title}</h4>` : ''}${c.len ? `<p class="len">${c.len}</p>` : ''}${c.quote ? `<p class="quote">${c.quote}</p>` : ''}${(c.parts || []).map((y) => partHTML(y, p)).join('')}`).join('')}</div>`;
+  }
+  if (x.t === 'shots') {
+    return `<div class="shots${x.one ? ' one' : ''}${x.wide ? ' wide' : ''}">${x.pics.map((name, i) => `<div class="shot"><img src="${PIC[name]}" alt="${esc(x.alt[i])}">${x.more && i === x.pics.length - 1 ? `<span class="more"><b>+${x.more}</b></span>` : ''}${x.cap && i === 0 ? `<span class="cap">${x.cap}</span>` : ''}</div>`).join('')}</div>`;
+  }
+  if (x.t === 'facts') return `<dl class="facts">${x.rows.map(([k, v, cls]) => `<dt>${k}</dt><dd${cls ? ` class="${cls}"` : ''}>${v}</dd>`).join('')}</dl>`;
+  if (x.t === 'stops') return `<ol class="stops">${x.stops.map(([name, when, done], i) => `<li class="${done ? 'done' : ''}${done && x.stops[i + 1] && x.stops[i + 1][2] ? ' through' : ''}"><b>${name}</b>${when}</li>`).join('')}</ol>`;
+  if (x.t === 'fig') return `<p class="fig"><b>${x.big}</b><span>${x.small}</span></p>`;
+  if (x.t === 'chart') return `<canvas class="chart${x.strip ? ' strip' : ''}" data-chart="${x.kind}" data-pig="${AGENTS[p.by].pig}" role="img" aria-label="${esc(x.alt)}"></canvas>${x.cap ? `<p class="cap-line">${x.cap}</p>` : ''}`;
+  if (x.t === 'timebar') return `<div class="timebar" style="--from:${x.from}%;--to:${x.to}%"><i></i></div><p class="cap-line">${x.cap}</p>`;
+  if (x.t === 'diff') return `<p class="diff">${x.del ? `<del>${x.del}</del>` : ''}<ins>${x.ins}</ins></p>`;
+  if (x.t === 'also') return `<div class="also"><h4>${x.head}</h4>${x.rows.map((r) => `<div class="arow"><span class="k">${r.k}</span><b>${r.b}</b>${r.text ? `<br>${r.text}` : ''}${r.bar ? partHTML({ t: 'timebar', ...r.bar }, p) : ''}</div>`).join('')}</div>`;
+  if (x.t === 'ingr') return `<ul class="ingr">${x.items.map(([text, miss]) => `<li${miss ? ' class="miss"' : ''}>${text}${miss ? ' · not in the kitchen' : ''}</li>`).join('')}</ul>`;
+  if (x.t === 'method') return `<ol class="method">${x.steps.map((t) => `<li>${t}</li>`).join('')}</ol>`;
+  return '';
+}
+
+const offersHTML = (ids) => (ids.length ? `<div class="offers">${ids.map((id) => `<button class="offer" data-go="offer:${id}">${OFFERS[id].out ? icon('out') : ''}${OFFERS[id].label}</button>`).join('')}</div>` : '');
+
+/** An item as it stands in the stream. `st` says what this viewer has done with it. */
+function cardHTML(p, st) {
+  const end = `${st.busy ? '<i class="lamp" title="working"></i>' : ''}${st.fresh ? '<i class="fleck" title="new"></i>' : ''}`;
+  return `<article class="item ${pg(p.by)}" data-go="item:${p.id}" aria-current="${Boolean(st.current)}">${voice(p)}<div>
+    <header>${whoHTML(p)}<time>${p.at}</time>${p.machine ? '' : `<span class="src">${p.src}</span>`}${tagsHTML(p, st.kept)}<span class="p-end">${end}</span></header>
+    <div class="say prose">${p.say}</div>${p.parts.map((x) => partHTML(x, p)).join('')}${offersHTML(st.offers || [])}</div></article>`;
+}
+
+function stepHTML(st) {
+  if (st.kind === 'thinking') return `<li class="step thinking">${st.text}</li>`;
+  if (st.kind === 'note') return `<li class="step note">${st.text}</li>`;
+  if (st.kind === 'shown') return `<li class="step shown"><span class="lbl">${st.lbl}</span><pre>${esc(st.text)}</pre></li>`;
+  return `<li class="step tool done whole"><span class="mk">${icon('done')}</span><b>${st.name}</b><span class="call">${esc(st.call)}</span>${st.out ? `<pre class="out">${esc(st.out)}</pre>` : ''}</li>`;
+}
+
+/** How an item was made, as its source recorded it: the look, what was fetched, who judged it, and the publishing. */
+function madeSteps(p) {
+  const before = p.versions ? p.versions[p.versions.length - 2][0] : '';
+  return [
+    { kind: 'shown', lbl: `${p.src} looked at ${p.fired} · it looks ${WHEN[p.src]}`, text: p.check },
+    ...(p.fetch || []).map(([call, out]) => ({ kind: 'tool', name: 'ran', call, out })),
+    ...(p.machine
+      ? [{ kind: 'note', text: 'There was nothing to judge, so no model ran. What the source found is the item.' }]
+      : [{ kind: 'note', text: `${AGENTS[p.by].name} read it on ${MODEL} · ${p.cost}` }, { kind: 'thinking', text: p.think }]),
+    { kind: 'tool', name: 'published', call: `${p.at}${p.pushed ? ' · with a push to 2 devices' : ' · quietly'}${p.attach ? ` · ${p.attach}` : ''}`, out: before ? `in place of the version from ${before}` : '' },
+  ];
+}
+
+const instances = new Set();
+let tick = 0;
+
+function mount(host, kind, mode, route, flags = {}) {
+  const s = {
+    mode, level: 1, open: null, side: flags.turned ? 'back' : 'front', tab: 'all', who: flags.who || null,
+    fold: Boolean(flags.fold), peek: flags.fold === 'peek',
+    fresh: new Set(flags.caught ? [] : NEW), kept: new Set(['nas']),
+    going: flags.caught ? ['rain'] : ['dryer', 'rain'], goingOpen: flags.going || null, stopped: new Set(),
+    held: new Set(), lefts: Boolean(flags.left), days: new Set(flags.day ? [flags.day] : []),
+    src: flags.src || null, off: new Set(), ran: null, added: false,
+    did: {}, undone: new Set(), sent: {}, note: null, clock: 22,
+    pin: flags.at || flags.page ? { list: flags.at || null, page: flags.page || null } : null, stick: Boolean(flags.played),
+  };
+  for (const part of route.split('/').filter(Boolean)) {
+    const [k, v] = part.split(':');
+    s.level = k === 'feed' ? 2 : 3;
+    if (k === 'item') s.open = v;
+  }
+  if (s.open) s.fresh.delete(s.open);
+
+  host.innerHTML = `<div class="app"><div class="panes">
+    <aside class="pane rail"></aside>
+    <section class="pane stream"></section>
+    <section class="pane side">
+      <header class="head shead"></header>
+      <div class="body"><div class="scroll sscroll"></div></div>
+    </section>
+  </div></div>`;
+  const app = host.firstElementChild;
+  const [rail, stream, side, shead, sscroll] = ['.rail', '.stream', '.side', '.shead', '.sscroll'].map((q) => app.querySelector(q));
+  let drawn = null;
+  const timers = [];
+
+  /* ---- what is open, and what has been done with each thing ---- */
+
+  const key = () => s.open || 'page';
+  const didOf = (k) => (s.did[k] ||= { items: k === 'page' ? ASKED.map((a) => ({ offer: a.id, at: a.at, busy: false })).reverse() : [], done: new Set(), busy: null });
+  const stamp = () => `16:${s.clock}`;
+  const sourcesOf = (a) => (a === 'scout' && s.added ? [...SOURCES[a], LCD_SOURCE] : SOURCES[a]);
+  const pushChanged = () => didOf('parcel').done.has('parcel-push') && !s.undone.has('parcel-push');
+
+  /** What an item, or the feed's page, still offers: what was not taken yet, and what waits on another. */
+  function offersOf(k) {
+    const d = didOf(k);
+    const ids = k === 'page' ? ['ask-lcd'] : ITEMS[k].offers;
+    return ids.filter((id) => !d.done.has(id) && (!OFFERS[id].needs || d.done.has(OFFERS[id].needs)));
+  }
+
+  const agentDetail = (a) => {
+    if (Object.values(s.did).some((d) => d.busy === a)) return { text: 'working · for the feed', busy: true };
+    return { text: AGENTS[a].rest, busy: Boolean(AGENTS[a].busy) };
+  };
+
+  /* ---- the rail ---- */
+
+  function railHTML() {
+    const n = s.fresh.size;
+    const agents = ORDER.map((a) => {
+      const d = agentDetail(a);
+      return `<div class="row inert ${pg(a)}">${sigil(a)}<span class="row-main"><b class="who">${AGENTS[a].name}</b><span class="sub${d.busy ? ' busy' : ''}">${d.text}</span></span>
+        <span class="row-end">${d.busy ? '<i class="lamp" title="working"></i>' : ''}</span></div>`;
+    }).join('');
+    const rooms = ROOMS.map(([id, who]) => `<div class="row inert"><span class="hash">#</span><span class="row-main"><b class="who">${id}</b><span class="sub">${who}</span></span></div>`).join('');
+    const fold = s.fold ? 'Unfold the rail' : 'Fold the rail away';
+    return `<div class="tide"><canvas aria-hidden="true"></canvas>
+        <div class="brand"><i class="px bm-wordmark" role="img" aria-label="shrimpy"></i></div>
+        <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${fold} · ctrl+\\" aria-label="${fold}">${icon('panes')}</button></div>
+      <div class="body"><div class="scroll">
+        <button class="row" data-go="feed" aria-current="${s.level > 1 || kind === 'desk' || kind === 'live'}" style="margin-top:8px">${icon('tide')}
+          <span class="row-main"><b class="who">feed</b><span class="sub">${n ? `${n} new since 12:40` : 'nothing new'}</span></span>
+          <span class="row-end">${n ? `<span class="count">${n}</span><i class="fleck" title="${n} new"></i>` : ''}</span></button>
+        <h2 class="label">agents</h2>${agents}
+        <h2 class="label">rooms</h2>${rooms}
+      </div></div>
+      <footer class="me">${sigil('you')}<span class="row-main"><b>${ME}</b><span class="sub">${kind === 'phone' || kind === 'crop' ? 'phone' : 'the Mac'}</span></span>
+        ${flags.live ? `<button class="ib" data-go="board" title="Back to the mockup's board" aria-label="Back to the mockup's board">${icon('close')}</button>` : ''}
+        <button class="ib" data-go="mode" title="Dusk or day" aria-label="Switch between dusk and day">${icon(s.mode === 'dusk' ? 'moon' : 'sun')}</button></footer>`;
+  }
+
+  /* ---- the stream ---- */
+
+  const match = (id) => !s.who || ITEMS[id].by === s.who;
+  const card = (id) => cardHTML(ITEMS[id], {
+    fresh: s.fresh.has(id), kept: s.kept.has(id), busy: Boolean(didOf(id).busy),
+    current: s.open === id, offers: didOf(id).busy ? [] : offersOf(id),
+  });
+
+  function goingHTML() {
+    const rows = s.going.filter((id) => !s.stopped.has(id) && (!s.who || GOING[id].by === s.who));
+    if (!rows.length) return '';
+    return `<h2 class="label">still going</h2><section class="still stepbox">${rows.map((id) => {
+      const w = GOING[id], open = s.goingOpen === id;
+      return `<button class="srow wrap ${pg(w.by)}" data-go="going:${id}" aria-expanded="${open}">${voice(w, 's12')}<span class="what"><b>${w.name}</b><span class="dot">·</span>${w.text}</span><span class="age">${w.since}</span>${icon('fold')}</button>
+        ${open ? `<ul class="sbody"><li><p>${w.detail}</p><p class="foot"><span>${w.foot}</span><button class="act end" data-go="stop:${id}">${w.stop || 'stop watching'}</button></p></li></ul>` : ''}`;
+    }).join('')}</section>`;
+  }
+
+  function footHTML() {
+    if (s.who) return `<div class="fend">${icon('tide')}<b>That is everything ${AGENTS[s.who].name} tends today.</b></div>`;
+    const held = HELD.filter((h) => !s.held.has(h.id));
+    return `<div class="fend">${icon('tide')}<b>That is everything.</b>Your 15 sources read 1,082 things today. 108 of them are in the 8 items above, 6 ${s.held.size ? 'were' : 'are'} held, and 968 were left out.</div>
+      ${held.length ? `<h2 class="label">held for later</h2><section class="still stepbox">${held.map((h) => `<div class="srow wrap ${pg(h.by)}">${sigil(h.by, 's12')}<span class="what"><b>${h.text}</b><span class="dot">·</span>${h.until}</span><button class="act" data-go="held:${h.id}">${h.act}</button></div>`).join('')}</section>` : ''}
+      <button class="label fold" data-go="lefts" aria-expanded="${s.lefts}">${icon('fold')}left out today · 968</button>
+      ${s.lefts ? `<dl class="lefts">${LEFT.map(([n, what]) => `<dt>${n}</dt><dd>${what}</dd>`).join('')}</dl>` : ''}
+      <button class="label fold" data-go="day:fri" aria-expanded="${s.days.has('fri')}">${icon('fold')}Friday · 3</button>
+      ${s.days.has('fri') ? FRIDAY.map(card).join('') : ''}`;
+  }
+
+  function feedHTML() {
+    if (s.tab === 'kept') {
+      const ids = Object.keys(ITEMS).filter((id) => s.kept.has(id) && match(id));
+      return ids.length ? ids.map(card).join('') : `<p class="hint">Nothing kept${s.who ? ` of what ${AGENTS[s.who].name} tends` : ''}. What you keep stays here after its day has folded away.</p>`;
+    }
+    const let_go = HELD.filter((h) => s.held.has(h.id)).flatMap((h) => h.items);
+    const today = [...let_go, ...TODAY].filter(match);
+    const fresh = flags.caught ? [] : today.filter((id) => NEW.includes(id) || let_go.includes(id));
+    const seen = today.filter((id) => !fresh.includes(id));
+    const gist = s.who ? '' : `<section class="gist pg-coral"><header>${sigil('shrimpy', 's12')}<b class="who">shrimpy</b><time>${flags.caught ? '16:40' : '16:20'}</time></header><p>${flags.caught ? GIST_CAUGHT : GIST}</p></section>`;
+    return `${gist}${goingHTML()}
+      ${fresh.length ? `<p class="mark new">new since 12:40</p>${fresh.map(card).join('')}` : ''}
+      ${seen.length ? `<p class="mark">${fresh.length ? 'earlier today' : 'today'}</p>${seen.map(card).join('')}` : ''}
+      ${today.length ? '' : `<p class="hint">Nothing today from what ${AGENTS[s.who].name} tends.</p>`}
+      ${footHTML()}`;
+  }
+
+  function streamHTML() {
+    const n = s.fresh.size;
+    const tenders = ORDER.filter((a) => SOURCES[a]);
+    return `<div class="stream-top"><header class="head">
+        <button class="ib only-narrow" data-go="rail" title="Agents and rooms" aria-label="Agents and rooms">${icon('back')}</button>
+        <div class="whois" role="button" tabindex="0" data-go="page" title="What feeds it">${icon('tide')}
+          <div class="titles"><h1>feed</h1><p class="sub">8 today${n ? ` · ${n} new` : ''}</p></div></div>
+        <button class="ib" data-go="ask" title="Ask for something in it" aria-label="Ask for something in the feed">${icon('plus')}</button></header>
+      <div class="filters"><nav class="tabs" role="tablist">${[['all', 'everything'], ['kept', 'kept']].map(([id, name]) => `<button role="tab" data-go="tab:${id}" aria-selected="${s.tab === id}">${name}</button>`).join('')}</nav>
+        <div class="picker" data-on="${Boolean(s.who)}">${tenders.map((a) => `<button data-go="who:${a}" aria-pressed="${s.who === a}" title="Only what ${AGENTS[a].name} tends: ${AGENTS[a].about}" aria-label="Only what ${AGENTS[a].name} tends">${sigil(a, 's12')}</button>`).join('')}</div></div></div>
+      <div class="body"><div class="scroll fscroll"><div class="feed">${feedHTML()}</div></div></div>`;
+  }
+
+  /* ---- the side: an item's front and back, and the feed's page ---- */
+
+  function changeHTML(f) {
+    const undone = s.undone.has(f.id);
+    return `<div class="change" data-undone="${undone}"><p class="what">${icon('doc')}<span><b>${f.change.where}</b> · ${undone ? 'changed back' : 'one line changed'}</span><button class="act" data-go="undo:${f.id}">${undone ? 'redo' : 'undo'}</button></p>
+      <p class="diff">${f.change.del ? `<del>${f.change.del}</del>` : ''}<ins>${f.change.ins}</ins></p></div>`;
+  }
+
+  /** Something that waits for a yes: a message that would go outside in your name, or a source about to start. */
+  function waitsHTML(f) {
+    const o = f.outbox || f.confirm, state = s.sent[f.id];
+    return `${f.outbox ? `<div class="outbox stepbox"><p class="dest">${icon('out')}<span>${o.dest}</span></p><p class="quote">${o.text}</p></div>` : ''}
+      <p class="ctl">${state === undefined ? `<button class="act yes" data-go="yes:${f.id}">${o.yes}</button><button class="act" data-go="no:${f.id}">${o.no || `don't`}</button>` : `<span class="went${state ? '' : ' not'}">${state ? `${o.went} ${state}` : f.outbox ? 'not sent' : 'dropped, and nothing was set up'}</span>`}</p>`;
+  }
+
+  /** What came of one thing you asked for: on an item, by a tap. On the feed's page, in your words. */
+  function didHTML(d) {
+    const f = OFFERS[d.offer];
+    const more = (f.preview ? `<ul class="preview stepbox">${f.preview.map(([k, b, text]) => `<li><span class="k">${k}</span><b>${b}</b> · ${text}</li>`).join('')}</ul>` : '')
+      + (f.tail ? `<div class="prose">${f.tail}</div>` : '') + (f.change ? changeHTML(f) : '') + (f.outbox || f.confirm ? waitsHTML(f) : '')
+      + (s.sent[f.id] ? `<div class="prose after">${(f.outbox || f.confirm).after}</div>` : '');
+    return `<section class="did ${pg(f.by)}"><p class="asked">${f.typed ? sigil('you', 's12') : icon('done')}<b>${f.label}</b><time>${d.at}</time></p>
+      ${d.busy ? `<p class="line working"><span class="walk"><i></i></span><span class="say">${AGENTS[f.by].name} is on it</span></p>` : `<div class="came">${sigil(f.by, 's12')}<div><div class="prose">${f.result}</div>${more}</div></div>`}</section>`;
+  }
+
+  const noteHTML = (where) => (s.note && s.note.at === where ? `<p class="hint">${s.note.text}</p>` : '');
+  const fieldHTML = (label) => `<div class="composer stepbox"><textarea rows="1" placeholder="${label}" aria-label="${label}"></textarea><button class="send" data-go="send" disabled aria-label="Send">${icon('send')}</button></div>`;
+
+  function frontHTML(p) {
+    const d = didOf(p.id);
+    return `<div class="col"><article class="whole ${pg(p.by)}"><header>${voice(p)}${whoHTML(p)}<time>${p.at}</time>${p.machine ? '' : `<span class="src">${p.src}</span>`}${tagsHTML(p, s.kept.has(p.id))}</header>
+        <div class="say prose">${p.say}</div>${p.parts.map((x) => partHTML(x, p)).join('')}</article>
+      ${offersHTML(d.busy ? [] : offersOf(p.id))}
+      ${d.items.map(didHTML).join('')}
+      <p class="leave ${pg(p.by)}"><button data-go="turn">${icon('flip')}how it got here</button>${p.origin ? `<button data-go="away:source">${icon('out')}${p.origin}</button>` : ''}<button data-go="away:chat">${sigil(p.by, 's12')}talk to ${AGENTS[p.by].name} about it</button></p>
+      ${noteHTML(`${p.id}/front`)}</div>`;
+  }
+
+  function backHTML(p) {
+    const why = [['read', p.read], ['here because', p.because], ...(p.pushed ? [['pushed because', p.pushedWhy]] : []), ...(p.heldWhy ? [['held because', p.heldWhy]] : [])];
+    return `<div class="col back">
+      <h2 class="label">why it is here</h2>
+      <dl class="facts">${why.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+      <h2 class="label">how it was made</h2>
+      <ol class="steps">${madeSteps(p).map(stepHTML).join('')}</ol>
+      ${p.versions ? `<h2 class="label" data-anchor="written">one item, written ${p.versions.length} times</h2><ol class="vers">${p.versions.map(([when, what]) => `<li><time>${when}</time>${what}</li>`).join('')}</ol>` : ''}
+      <h2 class="label">change what gets here</h2>
+      ${fieldHTML('Say what should be different about items like this')}
+      ${noteHTML(`${p.id}/back`)}</div>`;
+  }
+
+  function srcRow(x, a) {
+    const open = s.src === x.name, off = s.off.has(x.name);
+    const rule = x.name === 'parcels' && pushChanged() ? PARCELS_AFTER : x.rule;
+    const rows = [['reads', x.reads], ['when', x.when], ['then', x.straight ? 'straight to the feed, with no model' : `${AGENTS[a].name} reads what is new, and publishes by the rule`], ['rule', rule]];
+    return `<button class="srow" data-go="src:${x.name}" aria-expanded="${open}" data-off="${off}">${x.straight ? '<i class="sigil bm-chip s12" aria-hidden="true"></i>' : ''}<span class="what"><code>${x.name}</code>${x.what}</span><span class="age">${off ? 'off' : `read ${x.read} · used ${x.used}`}</span>${icon('fold')}</button>
+      ${open ? `<ul class="sbody"><li><dl class="facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+        <p class="foot"><span>${off ? 'off' : s.ran === x.name ? 'looked just now, and found nothing new' : x.next ? `next look ${x.next}` : 'listening'}</span><button class="act" data-go="run:${x.name}">look now</button><button class="act toggle" role="switch" aria-checked="${!off}" data-go="toggle:${x.name}">${off ? 'off' : 'on'}</button></p></li></ul>` : ''}`;
+  }
+
+  function pageHTML() {
+    const going = s.going.filter((id) => !s.stopped.has(id)).map((id) => GOING[id].name);
+    const heldLeft = HELD.filter((h) => !s.held.has(h.id));
+    const d = didOf('page');
+    return `<div class="col page">
+      <div class="about"><canvas data-relief="tide" aria-hidden="true"></canvas><dl>
+        <dt>today</dt><dd>8 items, from 1,082 things read</dd>
+        <dt>new</dt><dd>${s.fresh.size ? `${s.fresh.size} since 12:40` : 'nothing'}</dd>
+        <dt>still going</dt><dd>${going.length ? going.join(', ') : 'nothing'}</dd>
+        <dt>held</dt><dd>${heldLeft.length ? heldLeft.map((h) => `${h.text}, ${h.until}`).join('<br>') : 'nothing'}</dd>
+        <dt>pushed</dt><dd>1 today: the UPS battery, at 16:05</dd>
+        <dt>spent</dt><dd>431k tokens in 67 runs of a model, all on ${MODEL}<span class="sub">a look that finds nothing new runs no model</span></dd>
+      </dl></div>
+      <h2 class="label" data-anchor="ask">ask for something</h2>
+      ${fieldHTML('Say what you want to see, or what you want less of')}
+      ${offersHTML(d.busy ? [] : offersOf('page'))}${noteHTML('page/front')}
+      ${d.items.slice().reverse().map(didHTML).join('')}
+      <h2 class="label">the rules</h2>
+      <article class="file stepbox"><pre>${esc(RULES.filter(([, from]) => !from || !s.undone.has(from)).map(([line]) => `- ${line}`).join('\n'))}</pre>
+        <p class="last">Every source follows these. Each line was put here by something you said.</p></article>
+      <h2 class="label" data-anchor="sources">sources</h2>
+      ${ORDER.filter((a) => SOURCES[a]).map((a) => `<p class="whose ${pg(a)}" data-anchor="src-${a}">${sigil(a, 's12')}<b>${AGENTS[a].name}</b>tends ${AGENTS[a].about}</p>
+        <section class="still stepbox srcs ${pg(a)}">${sourcesOf(a).map((x) => srcRow(x, a)).join('')}</section>`).join('')}
+      <h2 class="label">left out today</h2>
+      <dl class="lefts">${LEFT.map(([n, what]) => `<dt>${n}</dt><dd>${what}</dd>`).join('')}</dl>
+    </div>`;
+  }
+
+  function sheadHTML() {
+    const back = `<button class="ib only-narrow" data-go="back" title="Back to the feed" aria-label="Back to the feed">${icon('back')}</button>`;
+    if (!s.open) return `${back}<div class="titles"><h1>what feeds it</h1><p class="sub">${s.added ? 16 : 15} sources · ${RULES.filter(([, from]) => !from || !s.undone.has(from)).length} rules · what you have asked for</p></div>`;
+    const p = ITEMS[s.open], kept = s.kept.has(p.id), turned = s.side === 'back';
+    return `${back}<div class="titles"><h1>${p.title}</h1><p class="sub">${turned ? 'how it got here' : `${p.machine ? '' : `${AGENTS[p.by].name} · `}${p.src} · ${p.at}`}</p></div>
+      <div class="acts"><button class="ib keep" data-go="keep" aria-pressed="${kept}" title="${kept ? 'Kept' : 'Keep it'}" aria-label="${kept ? 'Kept' : 'Keep it'}">${icon('keep')}</button>
+      <button class="ib turn" data-go="turn" aria-pressed="${turned}" title="${turned ? 'Back to the item' : 'How it got here'} · ctrl+." aria-label="${turned ? 'Back to the item' : 'How it got here'}">${icon('flip')}</button>
+      <button class="ib only-wide" data-go="page" title="Close" aria-label="Close the item">${icon('close')}</button></div>`;
+  }
+
+  function renderSide() {
+    const now = `${key()}/${s.side}`;
+    const old = sscroll.querySelector('textarea');
+    const typed = old && drawn === now ? old.value : '';
+    const held = Boolean(old) && document.activeElement === old;
+    const top = drawn === now ? sscroll.scrollTop : 0;
+    shead.innerHTML = sheadHTML();
+    sscroll.innerHTML = !s.open ? pageHTML() : s.side === 'back' ? backHTML(ITEMS[s.open]) : frontHTML(ITEMS[s.open]);
+    const ta = sscroll.querySelector('textarea');
+    if (ta && typed) { ta.value = typed; app.querySelector('.send').disabled = false; }
+    if (ta && held && drawn === now) ta.focus({ preventScroll: true });
+    drawn = now;
+    if (!s.stick) sscroll.scrollTop = top;
+    else if (s.open) sscroll.scrollTop = sscroll.scrollHeight;
+    else sscroll.scrollTop = sscroll.querySelector('[data-anchor="ask"]').offsetTop - 12;
+  }
+
+  function drawTide(place = false) {
+    const cv = rail.querySelector('.tide canvas');
+    if (!cv || !cv.clientWidth) return;
+    const W = Math.ceil(cv.clientWidth / STITCH), H = Math.ceil(cv.clientHeight / STITCH);
+    if (cv.width !== W * PX || cv.height !== H * PX) { cv.width = W * PX; cv.height = H * PX; }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, cv.width, cv.height);
+    const put = (x, y, color, alpha = 1) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      g.globalAlpha = alpha;
+      g.fillStyle = color;
+      g.fillRect(x * PX, y * PX, PX, PX);
+    };
+    const [tide, tide2, lit, core, dark] = ['--tide', '--tide-2', '--busy', '--sand', '--line-2'].map((n) => token(s.mode, n));
+    const hz = H - 15;
+    for (let row = 0, y = hz + 2; y < H; row++, y += 2) {
+      const depth = (y - hz) / (H - hz);
+      const drift = Math.floor(tick / 2) * (row % 2 ? 1 : -1);
+      const period = 9 + ((row * 5) % 7);
+      const dash = 2 + Math.round(depth * (period - 5));
+      for (let x = 0; x < W; x++) {
+        const u = (((x + drift + row * 7) % period) + period) % period;
+        if (u < dash) put(x, y, depth > 0.55 ? tide2 : tide);
+      }
+    }
+    for (let x = 0; x < W; x += 2) put(x, hz, tide2);
+
+    const gap = 11, right = W - 10;
+    if (place) for (const old of rail.querySelectorAll('.lantern')) old.remove();
+    ORDER.forEach((a, i) => {
+      const cx = right - (ORDER.length - 1 - i) * gap;
+      const d = agentDetail(a);
+      const on = d.busy;
+      const body = on ? lit : dark;
+      const alpha = AGENTS[a].running ? 1 : 0.45;
+      if (on) {
+        const reach = [4.4, 5.4, 4.9][tick % 3];
+        for (let dy = -6; dy <= 0; dy++) for (let dx = -6; dx <= 6; dx++) {
+          const dist = Math.hypot(dx, dy + 2);
+          if (dist < reach && bayer(cx + dx, hz - 2 + dy) < (1 - dist / reach) * 0.7) put(cx + dx, hz - 2 + dy, lit, 0.42);
+        }
+        for (let k = 2; k <= 12; k += 2) {
+          const sway = (k / 2 + tick) % 3 === 0 ? 1 : 0;
+          for (let dx = -1; dx <= (k < 8 ? 1 : 0); dx++) put(cx + dx + sway, hz + k, lit, 1 - k * 0.055);
+        }
+      }
+      put(cx, hz - 4, body, alpha);
+      for (let dy = -3; dy <= -1; dy++) for (let dx = -1; dx <= 1; dx++) put(cx + dx, hz + dy, body, alpha);
+      if (on) put(cx, hz - 2, core);
+      if (!place) return;
+      const hot = document.createElement('button');
+      hot.className = 'lantern';
+      hot.title = `${AGENTS[a].name} · ${d.text}`;
+      hot.setAttribute('aria-label', hot.title);
+      hot.style.left = `${cx * STITCH - 8}px`;
+      hot.style.top = `${(hz - 5) * STITCH - 4}px`;
+      cv.parentElement.append(hot);
+    });
+  }
+
+  /** Charts and reliefs are drawn after the markup is in place, in this instance's mode. */
+  function paint() {
+    drawCharts(app, s.mode);
+    for (const cv of app.querySelectorAll('canvas[data-relief]')) {
+      drawRelief(cv, BITS[cv.dataset.relief].map((row) => [...row].map((c) => (c === '#' ? 1 : 0))), kind === 'phone' || kind === 'crop' ? 6 : 8, s.mode, '--list');
+    }
+  }
+
+  function render() {
+    host.dataset.mode = s.mode;
+    app.dataset.mode = s.mode;
+    app.dataset.level = String(s.level);
+    app.dataset.fold = String(s.fold);
+    app.dataset.peek = String(s.fold && s.peek);
+    rail.innerHTML = railHTML();
+    const sc = stream.querySelector('.fscroll');
+    const top = sc ? sc.scrollTop : 0;
+    stream.innerHTML = streamHTML();
+    renderSide();
+    const fscroll = stream.querySelector('.fscroll');
+    if (s.pin && s.pin.list === 'foot') fscroll.scrollTop = fscroll.scrollHeight;
+    else if (s.pin && s.pin.list) {
+      const at = fscroll.querySelector({ going: '.feed > .label', end: '.fend' }[s.pin.list] || `[data-go="item:${s.pin.list}"]`);
+      fscroll.scrollTop = at ? at.offsetTop - (s.pin.list === 'end' ? 72 : 8) : 0;
+    }
+    else fscroll.scrollTop = top;
+    if (s.pin && s.pin.page) { const at = sscroll.querySelector(`[data-anchor="${s.pin.page}"]`); if (at) sscroll.scrollTop = at.offsetTop - 12; }
+    drawTide(true);
+    paint();
+  }
+
+  /* ---- taking an offer ---- */
+
+  function run(id, instant = false) {
+    const f = OFFERS[id], d = didOf(f.at);
+    if (d.done.has(id) || d.busy) return;
+    d.done.add(id);
+    const entry = { offer: id, at: stamp(), busy: !instant };
+    d.items.push(entry);
+    const finish = () => {
+      entry.busy = false;
+      d.busy = null;
+      s.clock++;
+      if (f.then) took(f.then);
+    };
+    if (instant) { finish(); return; }
+    d.busy = f.by;
+    s.stick = true;
+    render();
+    timers.push(setTimeout(() => { finish(); render(); }, 1500));
+  }
+
+  /** What an offer leaves behind besides its words: a new source, or a line under “still going”. */
+  function took(then) {
+    const [what, name] = then.split(':');
+    if (what === 'source') s.added = true;
+    else if (!s.going.includes(name)) s.going.push(name);
+  }
+
+  /* ---- what a click does ---- */
+
+  function go(k) {
+    const at = k.indexOf(':');
+    const verb = at < 0 ? k : k.slice(0, at), arg = at < 0 ? '' : k.slice(at + 1);
+    s.pin = null;
+    if (verb === 'board') { host.dispatchEvent(new CustomEvent('board', { bubbles: true })); return; }
+    if (verb !== 'yes' && verb !== 'no' && verb !== 'undo') s.stick = false;
+    if (verb !== 'send' && verb !== 'away') s.note = null;
+    if (verb === 'send') {
+      const ta = sscroll.querySelector('textarea');
+      if (!ta || !ta.value.trim()) return;
+      ta.value = '';
+      s.note = { at: `${key()}/${s.side}`, text: `Only what is offered is scripted in this mockup.${s.open ? '' : ' Try the one under the box.'}` };
+    }
+    else if (verb === 'away') s.note = { at: `${key()}/front`, text: arg === 'chat' ? `This opens a thread with ${AGENTS[ITEMS[s.open].by].name} in chat, with the item attached. Chat is not drawn on this page.` : 'This opens it where it was published.' };
+    else if (verb === 'feed') s.level = 2;
+    else if (verb === 'rail') s.level = 1;
+    else if (verb === 'back') { if (s.open && s.side === 'back') s.side = 'front'; else s.level = 2; }
+    else if (verb === 'item') { s.open = arg; s.side = 'front'; s.level = 3; s.fresh.delete(arg); }
+    else if (verb === 'page' || verb === 'ask') { s.open = null; s.side = 'front'; s.level = 3; if (verb === 'ask') s.pin = { list: null, page: 'ask' }; }
+    else if (verb === 'keep') { if (s.kept.has(s.open)) s.kept.delete(s.open); else s.kept.add(s.open); }
+    else if (verb === 'turn') s.side = s.side === 'back' ? 'front' : 'back';
+    else if (verb === 'fold') { s.fold = !s.fold; s.peek = false; }
+    else if (verb === 'mode') s.mode = s.mode === 'dusk' ? 'day' : 'dusk';
+    else if (verb === 'tab') s.tab = arg;
+    else if (verb === 'who') s.who = s.who === arg ? null : arg;
+    else if (verb === 'going') s.goingOpen = s.goingOpen === arg ? null : arg;
+    else if (verb === 'stop') s.stopped.add(arg);
+    else if (verb === 'held') { const h = HELD.find((x) => x.id === arg); s.held.add(arg); for (const id of h.items) s.fresh.add(id); s.pin = { list: h.items[0], page: null }; }
+    else if (verb === 'lefts') s.lefts = !s.lefts;
+    else if (verb === 'day') { if (s.days.has(arg)) s.days.delete(arg); else s.days.add(arg); }
+    else if (verb === 'src') s.src = s.src === arg ? null : arg;
+    else if (verb === 'toggle') { if (s.off.has(arg)) s.off.delete(arg); else s.off.add(arg); }
+    else if (verb === 'run') s.ran = arg;
+    else if (verb === 'undo') { if (s.undone.has(arg)) s.undone.delete(arg); else s.undone.add(arg); }
+    else if (verb === 'yes' || verb === 'no') {
+      const f = OFFERS[arg];
+      s.sent[arg] = verb === 'yes' ? stamp() : null;
+      if (verb === 'yes' && f.confirm && f.confirm.then) took(f.confirm.then);
+      s.stick = Boolean(f.outbox);
+    } else if (verb === 'offer') {
+      const f = OFFERS[arg];
+      s.open = f.at === 'page' ? null : f.at;
+      if (s.open) s.fresh.delete(s.open);
+      s.side = 'front';
+      s.level = 3;
+      run(arg);
+      return;
+    }
+    render();
+    if (verb === 'mode') host.dispatchEvent(new CustomEvent('mode', { bubbles: true }));
+    if (verb === 'ask' && kind !== 'phone' && kind !== 'crop') sscroll.querySelector('textarea').focus({ preventScroll: true });
+  }
+
+  app.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go]');
+    if (t && app.contains(t)) go(t.dataset.go);
+  });
+  app.addEventListener('input', (e) => {
+    if (e.target.tagName === 'TEXTAREA') app.querySelector('.send').disabled = !e.target.value.trim();
+  });
+  app.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'TEXTAREA') {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); go('send'); }
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][data-go]')) { e.preventDefault(); go(e.target.dataset.go); }
+    else if (e.key === 'Escape' && s.level === 3) go('back');
+    else if (e.key === '.' && e.ctrlKey && s.open) { e.preventDefault(); go('turn'); }
+    else if (e.key === '\\' && e.ctrlKey) { e.preventDefault(); go('fold'); }
+  });
+
+  /* Folded, the rail comes back over the feed while the pointer or the focus is on it. */
+  let over = false, peekTimer = 0;
+  function peek(on, wait) {
+    clearTimeout(peekTimer);
+    if (!s.fold || s.peek === on) return;
+    peekTimer = setTimeout(() => { s.peek = on; app.dataset.peek = String(on); }, wait);
+  }
+  rail.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { over = true; peek(true, 90); } });
+  rail.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { over = false; peek(false, 320); } });
+  rail.addEventListener('focusin', () => peek(true, 0));
+  rail.addEventListener('focusout', (e) => { if (!over && !rail.contains(e.relatedTarget)) peek(false, 0); });
+  for (const pane of [stream, side]) pane.addEventListener('pointerdown', () => peek(false, 0));
+
+  for (const id of (flags.played || '').split(',').filter(Boolean)) {
+    run(id, true);
+    if (flags.sent && (OFFERS[id].outbox || OFFERS[id].confirm)) { s.sent[id] = stamp(); if (OFFERS[id].confirm && OFFERS[id].confirm.then) took(OFFERS[id].confirm.then); }
+  }
+
+  const inst = { host, s, render, drawTide, paint, setMode(m) { s.mode = m; render(); } };
+  instances.add(inst);
+  render();
+  return inst;
+}
+
+/* ==========================================================================
+   4. THE BOARD
+   ========================================================================== */
+
+const body = document.body;
+const frames = [];
+
+for (const frame of document.querySelectorAll('.board .frame')) {
+  const { kind, mode, route, ...flags } = { ...frame.dataset };
+  frame.innerHTML = kind === 'phone'
+    ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
+    : `<div class="screen host"></div>`;
+  const screen = frame.querySelector('.screen');
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, flags);
+  const cap = document.createElement('div');
+  cap.className = 'frame-cap';
+  const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
+  cap.innerHTML = `<span>${{ crop: 'phone', pad: 'tablet' }[kind] || kind} · ${size}</span><button type="button" title="Dusk or day"></button>`;
+  frame.after(cap);
+  const follow = () => { screen.dataset.mode = inst.s.mode; cap.querySelector('button').textContent = inst.s.mode; };
+  cap.querySelector('button').addEventListener('click', () => { inst.setMode(inst.s.mode === 'dusk' ? 'day' : 'dusk'); follow(); });
+  frame.addEventListener('mode', follow);
+  follow();
+  frames.push({ inst, follow });
+}
+
+/** Frames wider than the page are scaled down to it, and their row is given the height they then take. */
+function fit() {
+  for (const box of document.querySelectorAll('.fit')) {
+    const inner = box.firstElementChild;
+    inner.style.transform = '';
+    box.style.height = '';
+    const k = Math.min(1, box.clientWidth / inner.offsetWidth);
+    inner.style.transform = k < 1 ? `scale(${k})` : '';
+    box.style.height = `${inner.offsetHeight * k}px`;
+  }
+}
+
+const KINDS = [
+  ['priya', `someone's words`, 'carried whole, under their name'],
+  ['maya', 'pictures', 'four showing, the rest behind them'],
+  ['hana', 'one story from three places', 'the source, and the others under it'],
+  ['family', 'a busy chat', '84 messages as three lines'],
+  ['recipe', 'a recipe', 'without the story around it'],
+  ['long2', 'a long video', 'with the part for you'],
+  ['drive', 'a price', 'straight from its source, with no agent between'],
+  ['humid', 'a reading', 'that crossed your line'],
+  ['parcel', 'a parcel', 'written four times, and the one push of the day'],
+  ['leaves', 'a page that changed', 'the line that went and the line that came'],
+  ['nas', 'a release', 'read against your own setup'],
+  ['map', 'something nobody asked for', 'one a day, and marked'],
+  ['match', 'held until you were ready', 'two people on one thing'],
+  ['dev', 'gone at the source', 'your copy stays, and says so'],
+];
+
+function drawBoard() {
+  const mode = body.dataset.mode;
+  drawRelief(document.getElementById('plaque'), woven(BITS.wordmark, 3), 8, mode, '--pane');
+
+  const gallery = document.getElementById('gallery');
+  if (!gallery.firstChild) {
+    gallery.innerHTML = KINDS.map(([id, name, note]) => {
+      const p = ITEMS[id];
+      return `<div class="kind"><h3>${name}<small>${note}</small></h3><div class="gal">${cardHTML(p, { fresh: id === 'parcel', offers: p.offers.filter((o) => !OFFERS[o].needs) })}</div></div>`;
+    }).join('');
+  }
+  drawCharts(gallery, mode);
+
+  document.getElementById('marks').innerHTML = [
+    ['<i class="fleck"></i>', 'new to you', '--coral-ink'], ['<i class="lamp"></i>', 'an agent is doing what you asked of it', '--busy-ink'],
+    [icon('tide'), 'the feed', '--ink'], ['<i class="sigil bm-chip pg-sky"></i>', 'a source with no agent between it and the feed', '--ink-2'],
+    ['<i class="sigil bm-gull pg-peach"></i>', 'gull, who keeps up with people', '--ink-2'], [icon('keep'), 'keep an item', '--ink-2'],
+    [icon('out'), 'goes outside in your name, and asks first', '--ink-2'], [icon('flip'), 'turn it over: how it got here', '--ink-2'],
+  ].map(([m, word, color]) => `<div><span class="slot" style="color:var(${color})">${m}</span>${word}</div>`).join('');
+
+  const fav = document.createElement('canvas');
+  fav.width = fav.height = 64;
+  const g = fav.getContext('2d');
+  g.fillStyle = token(mode, '--ground');
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = token(mode, '--coral');
+  BITS.shrimp.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') g.fillRect(8 + x * 4, 8 + y * 4, 4, 4); }));
+  let link = document.querySelector('link[rel="icon"]');
+  if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.append(link); }
+  link.href = fav.toDataURL();
+}
+
+document.getElementById('swap').addEventListener('click', () => {
+  body.dataset.mode = body.dataset.mode === 'dusk' ? 'day' : 'dusk';
+  document.documentElement.style.background = token(body.dataset.mode, '--board');
+  for (const f of frames) { f.inst.setMode(f.inst.s.mode === 'dusk' ? 'day' : 'dusk'); f.follow(); }
+  drawBoard();
+});
+
+/* The same client with the whole window to itself. */
+let live = null;
+function setView(view) {
+  body.dataset.view = view;
+  if (view === 'live' && !live) {
+    const host = document.querySelector('#live .frame');
+    live = mount(host, innerWidth < 720 ? 'phone' : 'desk', body.dataset.mode, innerWidth < 720 ? '' : 'feed', { live: true });
+  }
+  if (view === 'live') live.render();
+  else { fit(); for (const inst of instances) if (inst !== live) inst.render(); }
+}
+/* The address remembers the view where it can; a page opened without an address of its own does without. */
+const remember = (hash) => { try { history.replaceState(null, '', hash); } catch { /* nothing to remember it in */ } };
+document.getElementById('golive').addEventListener('click', () => { remember('#live'); setView('live'); });
+document.getElementById('live').addEventListener('board', () => { remember('#board'); setView('board'); });
+
+drawBoard();
+fit();
+addEventListener('resize', () => { fit(); drawCharts(document.getElementById('gallery'), body.dataset.mode); for (const inst of instances) { inst.drawTide(true); inst.paint(); } });
+/* The frames are drawn again once the face has arrived, since it changes how tall things are. */
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); drawCharts(document.getElementById('gallery'), body.dataset.mode); for (const inst of instances) inst.render(); });
+if (location.hash === '#live' || (innerWidth < 720 && location.hash !== '#board')) setView('live');
+
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+setInterval(() => {
+  if (still.matches || document.hidden) return;
+  tick++;
+  for (const inst of instances) {
+    const r = inst.host.getBoundingClientRect();
+    if (r.bottom > 0 && r.top < innerHeight && r.width) inst.drawTide();
+  }
+}, 500);
+
+})();
+</script>
+</body>
+</html>
