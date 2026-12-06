@@ -14,6 +14,7 @@ import { ABORTED, COMPLETED, failTask, tasksOfKind } from "../host/durable.ts";
 import type { Breadcrumb, Place } from "../inputs/index.ts";
 import { learnPlace, openSession, type SessionDefaults } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
+import * as words from "./words.ts";
 
 /** The durable task that sleeps until a one-shot trigger fires, then takes it up as an `OccurrenceInput`. */
 const ONCE_TRIGGER_TASK = "shrimpy.trigger-once";
@@ -141,7 +142,7 @@ export async function cancelOnce(harness: Harness, id: string): Promise<void> {
   const found = tasks.find(
     ({ record }) => record.kind === ONCE_TRIGGER_TASK && isWaiting(record) && (record.input as OnceWaiting).id === id,
   );
-  if (found === undefined) refuse(`There is no pending one-time trigger called ${id}.`);
+  if (found === undefined) refuse(words.noPendingOnce(id));
   await harness.abortTask(found.record.id, bg);
 }
 

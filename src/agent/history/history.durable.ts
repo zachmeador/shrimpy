@@ -4,6 +4,7 @@ import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { MAX_SEARCH_QUERY_LENGTH, MAX_SEARCH_TERMS, type SearchHit } from "../../contracts/chat/index.ts";
 import { parseSearchTerms } from "../../lib/text/index.ts";
 import { type ChatToolsOptions, reactorNames } from "../chat-tools/durable.ts";
+import { noEarlierMessagesIn, requestRefused, UNREACHABLE } from "../chat-tools/index.ts";
 import { filesOfMessages } from "../chat/index.ts";
 import type { KeptFiles } from "../home/index.ts";
 import { answer, failure } from "../host/durable.ts";
@@ -22,32 +23,25 @@ import {
   type SessionHit,
   sessionLabel,
 } from "./session.durable.ts";
+import * as words from "./words.ts";
 
 const DEFAULT_SEARCH_LIMIT = 15;
 const DEFAULT_READ_LIMIT = 12;
 const MAX_LIMIT = 50;
 
-const HISTORY_DESCRIPTION =
-  "Search and read past conversation history, including pre-compaction session entries (messages, tool calls, and tool outputs) and chat history across rooms and DMs. " +
-  'Use action: "search" with `query` (space-separated terms all required; wrap phrases in double quotes). ' +
-  'Omit `in` and `all` to search this thread, pass `all: true` to search all readable channels and your own sessions, or pass `in` ("th_...", "#room", "#room/<thread>", "@name", or "@name/<thread>") to narrow. ' +
-  'Use action: "read" with a `ref` from search (e.g. "e87", "th_...#e14", or "th_...#m418") to read surrounding context, `before` to step further back, or neither to inspect entries right before the latest compaction in this thread.';
-
 /** The `history` tool: search and inspect pre-compaction session history and chat messages. */
 export function historyTool(harness: Harness, options: ChatToolsOptions) {
   return defineTool({
     name: "history",
-    description: HISTORY_DESCRIPTION,
+    description: words.HISTORY_DESCRIPTION,
     parameters: obj({
-      action: oneOf(["search", "read"] as const, {
-        description: "What to do: search history by text, or read entries/messages around a hit or before compaction.",
-      }),
-      query: opt(str({ description: 'For action: search — terms to match (case-insensitive; use "quotes" for an exact phrase).' })),
-      in: opt(str({ description: 'Optional place: "th_...", "@name", "@name/<thread>", "#room", or "#room/<thread>". Omit for this thread.' })),
-      all: opt(bool({ description: "For action: search — true to search all readable channels and your own sessions (cannot combine with `in`)." })),
-      ref: opt(str({ description: 'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read surrounding context.' })),
-      before: opt(str({ description: 'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418").' })),
-      limit: opt(int({ minimum: 1, maximum: MAX_LIMIT, description: "Max hits per source for search (default 15) or entries/messages for read (default 12)." })),
+      action: oneOf(["search", "read"] as const, { description: words.HISTORY_ACTION }),
+      query: opt(str({ description: words.HISTORY_QUERY })),
+      in: opt(str({ description: words.HISTORY_IN })),
+      all: opt(bool({ description: words.HISTORY_ALL })),
+      ref: opt(str({ description: words.HISTORY_REF })),
+      before: opt(str({ description: words.HISTORY_BEFORE })),
+      limit: opt(int({ minimum: 1, maximum: MAX_LIMIT, description: words.historyLimit(DEFAULT_SEARCH_LIMIT, DEFAULT_READ_LIMIT) })),
     }),
     outputLimits: { retain: "head" },
     async execute(args, api, context) {
@@ -68,13 +62,13 @@ async function runSearch(
   context: Context,
 ) {
   const rawQuery = args.query?.trim() ?? "";
-  if (rawQuery === "") return failure("Give `query` to search history.");
-  if (rawQuery.length > MAX_SEARCH_QUERY_LENGTH) return failure(`Search query holds at most ${String(MAX_SEARCH_QUERY_LENGTH)} characters.`);
+  if (rawQuery === "") return failure(words.NO_QUERY);
+  if (rawQuery.length > MAX_SEARCH_QUERY_LENGTH) return failure(words.queryTooLong(MAX_SEARCH_QUERY_LENGTH));
   const terms = parseSearchTerms(rawQuery);
-  if (terms.length === 0) return failure("Give `query` to search history.");
-  if (terms.length > MAX_SEARCH_TERMS) return failure(`Search query takes at most ${String(MAX_SEARCH_TERMS)} terms.`);
+  if (terms.length === 0) return failure(words.NO_QUERY);
+  if (terms.length > MAX_SEARCH_TERMS) return failure(words.tooManyTerms(MAX_SEARCH_TERMS));
   if (args.all === true && args.in !== undefined && args.in.trim() !== "") {
-    return failure("Pass either `all: true` or `in`, not both.");
+    return failure(words.ALL_OR_IN);
   }
 
   const limit = args.limit ?? DEFAULT_SEARCH_LIMIT;
@@ -89,8 +83,8 @@ async function runSearch(
   let chatHits: SearchHit[] = [];
   let chatNote: string | undefined;
   if (live === undefined) {
-    if (scope.kind === "channel") return failure("Chat is not reachable right now. Try again later.");
-    chatNote = "Chat is not reachable right now; showing local session history only.";
+    if (scope.kind === "channel") return failure(UNREACHABLE);
+    chatNote = words.LOCAL_ONLY;
   } else {
     const signal = callSignal(live, context);
     try {
@@ -104,31 +98,30 @@ async function runSearch(
     } catch (error) {
       const why = chatFailure(error, live, context);
       if ("refused" in why) {
-        if (sessionHits.length === 0) return failure(`Chat refused the search: ${why.refused}`);
-        chatNote = `Chat search was refused (${why.refused}); showing local session history only.`;
+        if (sessionHits.length === 0) return failure(words.searchRefused(why.refused));
+        chatNote = words.searchRefusedLocalOnly(why.refused);
       } else if (sessionHits.length === 0) {
-        return failure("Chat is not reachable right now. Try again later.");
+        return failure(UNREACHABLE);
       } else {
-        chatNote = "Chat was lost during search; showing local session history only.";
+        chatNote = words.LOST_DURING_SEARCH;
       }
     }
   }
 
   if (sessionHits.length === 0 && chatHits.length === 0) {
-    const note = chatNote === undefined ? "" : ` (${chatNote})`;
-    return answer(`No matches for "${rawQuery}" in ${scope.label}.${note}`);
+    return answer(words.noMatches(rawQuery, scope.label, chatNote));
   }
 
-  const sections: string[] = [`Matches for "${rawQuery}" in ${scope.label}:`];
-  if (chatNote !== undefined) sections.push(`Note: ${chatNote}`);
+  const sections: string[] = [words.matchesIn(rawQuery, scope.label)];
+  if (chatNote !== undefined) sections.push(words.note(chatNote));
   if (sessionHits.length > 0) {
-    sections.push("", "Session history (includes tool calls and pre-compaction entries):", ...sessionHits.map((hit) => formatSessionHit(hit, current?.threadId)));
+    sections.push("", words.SESSION_HITS, ...sessionHits.map((hit) => formatSessionHit(hit, current?.threadId)));
   }
   if (chatHits.length > 0 && live !== undefined) {
     const channels = readableChannels(live.chat);
-    sections.push("", "Chat messages:", ...chatHits.map((hit) => formatChatHit(hit, channels, live.self.id, current?.threadId, terms)));
+    sections.push("", words.CHAT_HITS, ...chatHits.map((hit) => formatChatHit(hit, channels, live.self.id, current?.threadId, terms)));
   }
-  sections.push("", 'Call history({ action: "read", ref: "<ref>" }) to inspect surrounding context.');
+  sections.push("", words.READ_A_REF);
   return answer(sections.join("\n"));
 }
 
@@ -140,7 +133,7 @@ async function runRead(
   context: Context,
 ) {
   if (args.ref !== undefined && args.before !== undefined) {
-    return failure("Pass either `ref` or `before`, not both.");
+    return failure(words.REF_OR_BEFORE);
   }
   const limit = args.limit ?? DEFAULT_READ_LIMIT;
   const current = await threadOfSession(api, api.conversationId, context);
@@ -148,7 +141,7 @@ async function runRead(
   const rawRef = args.ref ?? args.before;
   const parsed = rawRef === undefined ? undefined : parseHistoryRef(rawRef);
   if (rawRef !== undefined && parsed === undefined) {
-    return failure(`Invalid reference "${rawRef}". Expected e<id>, th_...#e<id>, m<seq>, or th_...#m<seq>.`);
+    return failure(words.invalidRef(rawRef));
   }
 
   const live = options.chat();
@@ -156,16 +149,14 @@ async function runRead(
   if ("problem" in target) return failure(target.problem);
 
   if (parsed?.kind === "message") {
-    if (live === undefined) return failure("Chat is not reachable right now. Try again later.");
+    if (live === undefined) return failure(UNREACHABLE);
     return readChatSlice(live, options.files, target.threadId, target.label ?? target.threadId, parsed.seq, args.before !== undefined, limit, context);
   }
 
   const record = await sessionOfThread(harness, target.threadId, context);
   const conversation = await openConversation(harness, record, context);
   if (conversation === undefined) {
-    return failure(
-      `You have no local session for ${target.label ?? target.threadId}. Use thread({ action: "read", thread: "${target.threadId}" }) to read its chat messages.`,
-    );
+    return failure(words.noLocalSession(target.label ?? target.threadId, target.threadId));
   }
 
   const mode =
@@ -178,21 +169,21 @@ async function runRead(
   const label = target.label ?? sessionLabel(target.threadId, record, current?.threadId);
   if (window.entries.length === 0) {
     if (mode.kind === "before") {
-      return answer(`No earlier session entries before ${formatEntryRef(mode.entryId, target.threadId, current?.threadId)} in ${label}.`);
+      return answer(words.noEarlierEntries(formatEntryRef(mode.entryId, target.threadId, current?.threadId), label));
     }
-    return answer(`No session entries found in ${label}.`);
+    return answer(words.noEntries(label));
   }
 
   const heading =
     window.beforeCompaction !== undefined
-      ? `Session entries before compaction (e${String(window.beforeCompaction)}) in ${label}, oldest first:`
-      : `Session entries in ${label}, oldest first:`;
+      ? words.entriesBeforeCompaction(window.beforeCompaction, label)
+      : words.entriesIn(label);
   const highlight = mode.kind === "around" ? mode.entryId : undefined;
   const lines = [heading, "", formatRenderedEntries(window.entries, target.threadId, current?.threadId, highlight)];
   const oldest = window.entries[0];
   if (window.hasEarlier && oldest !== undefined) {
     const beforeRef = formatEntryRef(oldest.id, target.threadId, current?.threadId);
-    lines.push("", `Earlier entries exist. Call history({ action: "read", before: "${beforeRef}" }) to read further back.`);
+    lines.push("", words.earlierEntries(beforeRef));
   }
   return answer(lines.join("\n"));
 }
@@ -216,27 +207,27 @@ async function readChatSlice(
     const shown = isBefore && hasEarlier ? found.slice(found.length - limit) : found;
     const oldest = shown[0];
     if (oldest === undefined) {
-      return answer(isBefore ? `No earlier messages in ${label}.` : `No messages around seq ${String(seq)} in ${label}.`);
+      return answer(isBefore ? noEarlierMessagesIn(label) : words.noMessagesAround(seq, label));
     }
     const nameOf = reactorNames(live.chat, shown);
     const placed = await filesOfMessages({ chat: live.chat, files, signal }, shown);
     const body = shown
       .map((message, index) => {
         const ref = formatMessageRef(message.seq, message.threadId);
-        const mark = !isBefore && message.seq === seq ? " <-- match" : "";
+        const mark = !isBefore && message.seq === seq ? words.MATCH : "";
         return `[${ref}]${mark} ${standing(message, nameOf, placed[index])}`;
       })
       .join("\n\n");
     const heading = label === threadId ? threadId : `${label} (${threadId})`;
-    const lines = [`Chat messages in ${heading}, oldest first:`, "", body];
+    const lines = [words.chatMessagesIn(heading), "", body];
     if (hasEarlier || (!isBefore && oldest.seq > 1)) {
       const beforeRef = formatMessageRef(oldest.seq, threadId);
-      lines.push("", `To read earlier messages, call history({ action: "read", before: "${beforeRef}" }).`);
+      lines.push("", words.earlierMessages(beforeRef));
     }
     return answer(lines.join("\n"));
   } catch (error) {
     const why = chatFailure(error, live, context);
-    return failure("refused" in why ? `Chat refused the request: ${why.refused}` : "Chat is not reachable right now. Try again later.");
+    return failure("refused" in why ? requestRefused(why.refused) : UNREACHABLE);
   }
 }
 

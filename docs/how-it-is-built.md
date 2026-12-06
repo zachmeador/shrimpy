@@ -91,7 +91,7 @@ User-facing text and model prompts are centralized so copy changes stay out of b
 |---|---|
 | Base system prompt for all agents | `src/agent/context/base.ts` |
 | Formatting incoming events/inputs for the model | `src/agent/inputs/prompt.ts` |
-| Agent tool descriptions and responses | `src/agent/chat-tools/words.ts` (chat tools); `tools.durable.ts` / `tool.durable.ts` / `history.durable.ts` in `processes/`, `triggers/`, `history/` |
+| Agent tool descriptions and responses | `words.ts` in each tool module: `src/agent/chat-tools/`, `processes/`, `triggers/`, `history/` |
 | `/model` thread responses | `src/agent/chat/model-command.ts` |
 | Shipped agent skills | `skills/<name>/SKILL.md` |
 | Client-specific keybinding and gesture copy | `src/clients/console/draw/words.ts`, `src/clients/web/words.ts` |

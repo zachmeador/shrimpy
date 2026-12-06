@@ -1,6 +1,7 @@
 import { MAX_ATTACHED_BYTES, MAX_ATTACHMENTS, roomLabel, type Thread } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { cutEnd, listed, sizeWords } from "../../lib/text/index.ts";
+import { CAN_END_TURN } from "../inputs/index.ts";
 
 /** Maximum characters kept as the one-line summary of a watched post. */
 const START_LENGTH = 80;
@@ -102,3 +103,75 @@ export const notAFile = (path: string): string => `${path} is not a file.`;
 export const emptyFile = (path: string): string => `${path} is empty, and chat takes no empty file.`;
 export const unreadableFile = (path: string, why: string): string => `${path} can't be read: ${why}.`;
 export const filesRefused = (why: string): string => `Chat refused the files: ${why}`;
+
+export const POST_DESCRIPTION =
+  "Post a message immediately without ending your turn. Omit `to` for a mid-turn update in this thread. " +
+  "Pass `to: \"@name\"` to start a new DM thread, or `to: \"th_...\"`, `\"@name/<thread>\"`, `\"#room\"`, or `\"#room/<thread>\"` for an existing thread. " +
+  "Posting to another agent's DM automatically watches for their reply and wakes this thread when they settle. " +
+  "Pass `attach` to send files with it. " +
+  "Your final text at the end of a turn is posted to this thread automatically, so don't use `post` for your final reply: to send files with it, use attach.";
+
+export const POST_TEXT = "Message text to post.";
+export const POST_TO = 'Target thread: omit for this thread, "@name" for a new DM thread, "th_...", "@name/<thread>", "#room", or "#room/<thread>".';
+export const POST_QUIET = "If true, do not send a push notification for this message.";
+export const POST_ATTACH = "Files to send with the message, which then needs no text.";
+
+export const EMPTY_MESSAGE = "Message text is empty.";
+
+export const posted = (parts: number, sent: readonly { name: string }[]): string =>
+  `${parts === 1 ? "Posted" : `Posted in ${parts} parts`}${withFiles(sent)}`;
+export const newThreadAt = (threadId: string, label: string): string => `new thread ${threadId} (${label})`;
+export const postedWatching = (count: string, where: string, agent: string): string =>
+  `${count} to ${where}. Watching for @${agent}'s reply. ${CAN_END_TURN}`;
+export const postedTo = (count: string, where: string, here: boolean): string => {
+  const suffix = here ? " Your final text at the end of the turn will still be posted here." : "";
+  return `${count} to ${where}.${suffix}`;
+};
+
+export function postRefused(confirmed: number, parts: number, why: string): string {
+  const partial = confirmed === 0 ? "" : ` (${confirmed} of ${parts} parts were already posted)`;
+  return `Chat refused the post${partial}: ${why}`;
+}
+
+export const lostWhilePosting = (confirmed: number, parts: number): string =>
+  `Lost connection while posting (${confirmed} of ${parts} parts confirmed); the in-flight part may have reached chat.`;
+export const lostAfterPosting = (confirmed: number, parts: number): string => `Lost connection after posting ${confirmed} of ${parts} parts.`;
+
+export const THREAD_DESCRIPTION =
+  "List, read, create, rename, or archive chat threads. " +
+  "Use list with `to` (@name or #room), read with `thread` (th_..., @name/<thread>, #room, or omitted for this thread), " +
+  "create with `to` + optional `name`, rename with `thread` + `name`, and archive with `thread` (archiving a watched agent DM thread also drops the open watch on it).";
+
+export const THREAD_ACTION = "What to do: list, read, create, rename, or archive a thread.";
+export const THREAD_TO = 'Channel for list or create: "@name" or "#room" (defaults to current channel).';
+export const THREAD_THREAD = 'Target thread for read, rename, or archive: "th_...", "@name/<thread>", "#room", "#room/<thread>" (defaults to current thread).';
+export const THREAD_NAME = "Thread name for create (optional) or rename (required).";
+export const THREAD_ARCHIVED = "For action: archive — true to archive (default), false to unarchive.";
+export const readLimit = (byDefault: number, most: number): string => `How many messages to read (default ${byDefault}, max ${most}).`;
+export const THREAD_BEFORE = "Read messages older than this sequence number.";
+
+export const noThreadsIn = (label: string): string => `No threads in ${label}.`;
+export const threadsIn = (label: string): string => `Threads in ${label}:`;
+export const NO_ACTIVE_THREADS = "(no active threads)";
+export const archivedThreads = (count: number): string => `Archived (${count}):`;
+export const noMessagesIn = (label: string): string => `No messages in ${label}.`;
+export const noEarlierMessagesIn = (label: string): string => `No earlier messages in ${label}.`;
+export const messagesIn = (label: string, threadId: string): string => `Messages in ${label} (${threadId}), oldest first:`;
+export const olderMessages = (threadId: string, seq: number): string =>
+  `There are older messages. Call thread({ action: "read", thread: "${threadId}", before: ${seq} }) to read further back.`;
+
+export function createdThread(threadId: string, name: string | null, label: string): string {
+  const named = name === null ? "" : ` ("${name}")`;
+  return `Created thread ${threadId}${named} in ${label}.`;
+}
+
+export const EMPTY_RENAME = "Give a non-empty name to rename the thread.";
+export const renamed = (threadId: string, name: string): string => `Renamed thread ${threadId} to "${name}".`;
+export const archived = (archiving: boolean, threadId: string): string => `${archiving ? "Archived" : "Unarchived"} thread ${threadId}.`;
+export const requestRefused = (why: string): string => `Chat refused the request: ${why}`;
+
+export const noThreadHere = (argument: string): string => `This session has no thread. Pass ${argument} with a thread ID, @name, or #room.`;
+export const GIVE_TO = 'Give to: "@name" or "#room".';
+export const CHANNEL_NOT_LISTED = "The current channel is not listed by chat.";
+export const BAD_CHANNEL = 'to must be "@name" or "#room".';
+export const othersDmThreadLabel = (threadId: string, channel: string): string => `thread ${threadId} of DM (${channel})`;

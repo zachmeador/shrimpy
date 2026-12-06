@@ -13,25 +13,18 @@ import * as words from "./words.ts";
 const DEFAULT_READ_LIMIT = 20;
 const MAX_READ_LIMIT = 100;
 
-const THREAD_DESCRIPTION =
-  "List, read, create, rename, or archive chat threads. " +
-  "Use list with `to` (@name or #room), read with `thread` (th_..., @name/<thread>, #room, or omitted for this thread), " +
-  "create with `to` + optional `name`, rename with `thread` + `name`, and archive with `thread` (archiving a watched agent DM thread also drops the open watch on it).";
-
 export function threadTool(options: ChatToolsOptions, watches: Watches) {
   return defineTool({
     name: "thread",
-    description: THREAD_DESCRIPTION,
+    description: words.THREAD_DESCRIPTION,
     parameters: obj({
-      action: oneOf(["list", "read", "create", "rename", "archive"] as const, {
-        description: "What to do: list, read, create, rename, or archive a thread.",
-      }),
-      to: opt(str({ description: 'Channel for list or create: "@name" or "#room" (defaults to current channel).' })),
-      thread: opt(str({ description: 'Target thread for read, rename, or archive: "th_...", "@name/<thread>", "#room", "#room/<thread>" (defaults to current thread).' })),
-      name: opt(str({ description: "Thread name for create (optional) or rename (required)." })),
-      archived: opt(bool({ description: "For action: archive — true to archive (default), false to unarchive." })),
-      limit: opt(int({ minimum: 1, maximum: MAX_READ_LIMIT, description: "How many messages to read (default 20, max 100)." })),
-      before: opt(int({ minimum: 0, description: "Read messages older than this sequence number." })),
+      action: oneOf(["list", "read", "create", "rename", "archive"] as const, { description: words.THREAD_ACTION }),
+      to: opt(str({ description: words.THREAD_TO })),
+      thread: opt(str({ description: words.THREAD_THREAD })),
+      name: opt(str({ description: words.THREAD_NAME })),
+      archived: opt(bool({ description: words.THREAD_ARCHIVED })),
+      limit: opt(int({ minimum: 1, maximum: MAX_READ_LIMIT, description: words.readLimit(DEFAULT_READ_LIMIT, MAX_READ_LIMIT) })),
+      before: opt(int({ minimum: 0, description: words.THREAD_BEFORE })),
     }),
     outputLimits: { retain: "tail" },
     async execute({ action, to, thread, name, archived, limit, before }, api, context) {
@@ -56,13 +49,13 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
             });
             if ("problem" in target) return failure(target.problem);
             const all = await live.chat.threads(target.channel.id, signal);
-            if (all.length === 0) return answer(`No threads in ${target.label}.`);
+            if (all.length === 0) return answer(words.noThreadsIn(target.label));
             const active = all.filter((t) => !t.archived);
             const arch = all.filter((t) => t.archived);
-            const lines = [`Threads in ${target.label}:`];
+            const lines = [words.threadsIn(target.label)];
             if (active.length > 0) lines.push(words.threadBullets(active));
-            else lines.push("(no active threads)");
-            if (arch.length > 0) lines.push("", `Archived (${arch.length}):`, words.threadBullets(arch));
+            else lines.push(words.NO_ACTIVE_THREADS);
+            if (arch.length > 0) lines.push("", words.archivedThreads(arch.length), words.threadBullets(arch));
             return answer(lines.join("\n"));
           }
 
@@ -87,14 +80,14 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
             const shown = older ? found.slice(found.length - count) : found;
             const oldest = shown[0];
             if (oldest === undefined) {
-              return answer(before === undefined ? `No messages in ${place.label}.` : `No earlier messages in ${place.label}.`);
+              return answer(before === undefined ? words.noMessagesIn(place.label) : words.noEarlierMessagesIn(place.label));
             }
             const nameOf = reactorNames(live.chat, shown);
             const files = await filesOfMessages({ chat: live.chat, files: options.files, signal }, shown);
             const body = shown.map((message, index) => standing(message, nameOf, files[index])).join("\n\n");
-            const lines = [`Messages in ${place.label} (${place.threadId}), oldest first:`, "", body];
+            const lines = [words.messagesIn(place.label, place.threadId), "", body];
             if (older) {
-              lines.push("", `There are older messages. Call thread({ action: "read", thread: "${place.threadId}", before: ${oldest.seq} }) to read further back.`);
+              lines.push("", words.olderMessages(place.threadId, oldest.seq));
             }
             return answer(lines.join("\n"));
           }
@@ -115,13 +108,12 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
             const title = name?.trim() === "" ? null : (name?.trim() ?? null);
             const existing = await api.memo<Thread>("created", context);
             const made = existing ?? (await api.memo("created", await live.chat.createThread(target.channel.id, title, signal), context));
-            const named = made.name === null ? "" : ` ("${made.name}")`;
-            return answer(`Created thread ${made.id}${named} in ${target.label}.`);
+            return answer(words.createdThread(made.id, made.name, target.label));
           }
 
           case "rename": {
             const trimmed = name?.trim() ?? "";
-            if (trimmed === "") return failure("Give a non-empty name to rename the thread.");
+            if (trimmed === "") return failure(words.EMPTY_RENAME);
             const place = await resolveThread({
               argument: "thread",
               value: thread,
@@ -136,7 +128,7 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
             });
             if ("problem" in place) return failure(place.problem);
             const updated = await live.chat.rename(place.threadId, trimmed, place.revision, signal);
-            return answer(`Renamed thread ${updated.id} to "${updated.name ?? trimmed}".`);
+            return answer(words.renamed(updated.id, updated.name ?? trimmed));
           }
 
           case "archive": {
@@ -156,12 +148,12 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
             if ("problem" in place) return failure(place.problem);
             const updated = await live.chat.archive(place.threadId, wantArchived, place.revision, signal);
             if (wantArchived) await watches.dropForThread(place.threadId);
-            return answer(`${wantArchived ? "Archived" : "Unarchived"} thread ${updated.id}.`);
+            return answer(words.archived(wantArchived, updated.id));
           }
         }
       } catch (error) {
         const why = chatFailure(error, live, context);
-        return failure("refused" in why ? `Chat refused the request: ${why.refused}` : words.UNREACHABLE);
+        return failure("refused" in why ? words.requestRefused(why.refused) : words.UNREACHABLE);
       }
     },
   });

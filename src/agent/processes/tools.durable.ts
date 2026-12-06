@@ -3,50 +3,42 @@ import { defineExtension, defineTool, type Extension } from "@earendil-works/pi-
 import { oneLine } from "../../lib/plain/index.ts";
 import { howLong } from "../../lib/time/index.ts";
 import { answer, failure, FULL_OUTPUT } from "../host/durable.ts";
-import { CAN_END_TURN } from "../inputs/index.ts";
+import { DEFAULT_TAIL_LINES } from "./logs.ts";
 import type { ProcessRuntime } from "./manager.durable.ts";
-
-const BASH_DESCRIPTION =
-  "Run a shell command from your home directory. By default waits up to 60 seconds and returns combined stdout and stderr; " +
-  "if still running after 60 seconds it moves to the background and returns its process ID so you can end your turn. " +
-  "Pass background: true for long-running commands (downloads, builds, coding agents) to start immediately in the background. " +
-  "Only a command started with background: true takes input through process; any other gets none, so a command that reads input ends at once. " +
-  "Background commands wake this thread when they exit (and once after 15 minutes if still running).";
-
-const PROCESS_DESCRIPTION =
-  "Inspect or control background bash commands: list running commands, read recent output, send input to one started with background: true (eof: true closes its input), or kill a running command.";
+import { DEFAULT_CHECKIN_MS, DEFAULT_SYNC_WAIT_MS } from "./waits.ts";
+import * as words from "./words.ts";
 
 /** `bash` and `process` tools installed as one extension. */
 export function processTools(runtime: ProcessRuntime): Extension {
   const bash = defineTool({
     name: "bash",
-    description: BASH_DESCRIPTION,
+    description: words.bashDescription(DEFAULT_SYNC_WAIT_MS, DEFAULT_CHECKIN_MS),
     parameters: obj({
-      command: str({ description: "Shell command to execute in your home directory." }),
-      background: opt(bool({ description: "Run immediately in the background and wake this thread when it exits. Only these commands take input through process." })),
+      command: str({ description: words.BASH_COMMAND }),
+      background: opt(bool({ description: words.BASH_BACKGROUND })),
     }),
     outputLimits: { retain: "tail" },
     async execute({ command, background }, api, context) {
-      if (command.trim() === "") return failure("Command is empty.");
+      if (command.trim() === "") return failure(words.EMPTY_COMMAND);
       const result = await runtime.run(command, background === true, api, context);
       if (result.kind === "backgrounded") {
         const lines = [
           result.auto
-            ? `Command is still running after 60s and moved to the background as ${result.id}.`
-            : `Started in the background as ${result.id}.`,
-          `Full log: ${result.logPath}`,
+            ? words.movedToBackground(DEFAULT_SYNC_WAIT_MS, result.id)
+            : words.startedInBackground(result.id),
+          words.fullLog(result.logPath),
         ];
         if (result.output.trim() !== "") {
-          lines.push("", "Output so far:", result.output.trimEnd());
+          lines.push("", words.OUTPUT_SO_FAR, result.output.trimEnd());
         }
-        lines.push("", `Use process({ action: "read", id: "${result.id}" }) to check output or process({ action: "kill", id: "${result.id}" }) to stop it. This thread will wake when it exits. ${CAN_END_TURN}`);
+        lines.push("", words.whileInBackground(result.id));
         return answer(lines.join("\n"));
       }
 
       const diagnostics =
         result.logPath === undefined
           ? []
-          : [{ severity: "info" as const, code: FULL_OUTPUT, message: `Full output: ${result.logPath}` }];
+          : [{ severity: "info" as const, code: FULL_OUTPUT, message: words.fullOutput(result.logPath) }];
       if (result.exitCode === 0) {
         return {
           output: [{ type: "text", text: result.output }],
@@ -58,7 +50,7 @@ export function processTools(runtime: ProcessRuntime): Extension {
         isError: true,
         diagnostics: [
           ...diagnostics,
-          { severity: "error", code: "exit_code", message: `Command exited with code ${result.exitCode}` },
+          { severity: "error", code: "exit_code", message: words.exitedWith(result.exitCode) },
         ],
       };
     },
@@ -66,50 +58,46 @@ export function processTools(runtime: ProcessRuntime): Extension {
 
   const proc = defineTool({
     name: "process",
-    description: PROCESS_DESCRIPTION,
+    description: words.PROCESS_DESCRIPTION,
     parameters: obj({
-      action: oneOf(["list", "read", "input", "kill"] as const, {
-        description: "What to do: list running commands, read output tail, write to stdin, or kill a running command.",
-      }),
-      id: opt(str({ description: "Process ID (proc_...), required for read, input, and kill." })),
-      lines: opt(int({ minimum: 1, maximum: 2000, description: "How many recent lines to read (default 100)." })),
-      text: opt(str({ description: "Text to write to stdin (for action: input). Include a trailing newline when submitting a line." })),
-      eof: opt(bool({ description: "For action: input, close stdin after writing text, so a command reading until the end of its input can finish." })),
+      action: oneOf(["list", "read", "input", "kill"] as const, { description: words.PROCESS_ACTION }),
+      id: opt(str({ description: words.PROCESS_ID })),
+      lines: opt(int({ minimum: 1, maximum: 2000, description: words.processLines(DEFAULT_TAIL_LINES) })),
+      text: opt(str({ description: words.PROCESS_TEXT })),
+      eof: opt(bool({ description: words.PROCESS_EOF })),
     }),
     async execute({ action, id, lines, text, eof }) {
       switch (action) {
         case "list": {
           const running = await runtime.list();
-          if (running.length === 0) return answer("No background commands are running.");
+          if (running.length === 0) return answer(words.NOTHING_RUNNING);
           const now = Date.now();
-          const rows = running.map(
-            (each) => `${each.id} · ${howLong(Math.max(0, now - each.startedAt))} · thread ${each.threadId} · ${oneLine(each.command)}`,
-          );
+          const rows = running.map((each) => words.runningRow(each.id, howLong(Math.max(0, now - each.startedAt)), each.threadId, oneLine(each.command)));
           return answer(rows.join("\n"));
         }
         case "read": {
-          if (id === undefined || id.trim() === "") return failure("Give id (proc_...) to read a process's output.");
+          if (id === undefined || id.trim() === "") return failure(words.ID_TO_READ);
           const found = await runtime.read(id.trim(), lines);
-          if (found === undefined) return failure(`No process found with ID ${id.trim()}.`);
-          const body = found.output === "" ? "(no output yet)" : found.output.trimEnd();
-          const note = found.truncated ? "\n(showing recent output tail)" : "";
+          if (found === undefined) return failure(words.noProcess(id.trim()));
+          const body = found.output === "" ? words.NO_OUTPUT_YET : found.output.trimEnd();
+          const note = found.truncated ? words.RECENT_TAIL : "";
           return answer(`${body}${note}`);
         }
         case "input": {
-          if (id === undefined || id.trim() === "") return failure("Give id (proc_...) to write to a process's stdin.");
-          if (text === undefined && eof !== true) return failure("Give text to write to the process's stdin, or eof: true to close it.");
+          if (id === undefined || id.trim() === "") return failure(words.ID_TO_WRITE);
+          if (text === undefined && eof !== true) return failure(words.TEXT_OR_EOF);
           const closing = eof === true;
           const wrote = await runtime.input(id.trim(), { ...(text === undefined ? {} : { text }), eof: closing });
           if ("problem" in wrote) return failure(wrote.problem);
-          if (!closing) return answer(`Sent input to ${id.trim()}.`);
-          return answer(text === undefined ? `Closed the input of ${id.trim()}.` : `Sent input to ${id.trim()} and closed its input.`);
+          if (!closing) return answer(words.sentInput(id.trim()));
+          return answer(text === undefined ? words.closedInput(id.trim()) : words.sentAndClosed(id.trim()));
         }
         case "kill": {
-          if (id === undefined || id.trim() === "") return failure("Give id (proc_...) to kill a running process.");
+          if (id === undefined || id.trim() === "") return failure(words.ID_TO_KILL);
           const killed = await runtime.killFromTool(id.trim());
           if ("problem" in killed) return failure(killed.problem);
-          const tail = killed.output.trim() === "" ? "" : `\n\nLast output:\n${killed.output.trimEnd()}`;
-          return answer(`Killed ${id.trim()}.${tail}`);
+          const tail = killed.output.trim() === "" ? "" : words.lastOutput(killed.output.trimEnd());
+          return answer(words.killed(id.trim(), tail));
         }
       }
     },

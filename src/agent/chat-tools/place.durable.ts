@@ -67,7 +67,7 @@ export async function resolveThread(opts: ResolveThreadOptions): Promise<Resolve
   const { argument, value, chat, self } = opts;
   const current = await threadOfSession(opts.read, opts.conversationId, opts.context);
   if (value === undefined || value.trim() === "") {
-    if (current === undefined) return { problem: `This session has no thread. Pass ${argument} with a thread ID, @name, or #room.` };
+    if (current === undefined) return { problem: words.noThreadHere(argument) };
     const found = await findThreadById(chat, current.threadId, self.id, opts.signal, current.channelId, opts.includeReadOnly);
     if (found === undefined) {
       return {
@@ -111,9 +111,9 @@ export async function resolveChannel(opts: {
   const visible = channelsOf(chat, opts.includeReadOnly);
   if (value === undefined || value.trim() === "") {
     const current = await threadOfSession(opts.read, opts.conversationId, opts.context);
-    if (current === undefined) return { problem: 'Give to: "@name" or "#room".' };
+    if (current === undefined) return { problem: words.GIVE_TO };
     const channel = visible.find((ch) => ch.id === current.channelId);
-    if (channel === undefined) return { problem: "The current channel is not listed by chat." };
+    if (channel === undefined) return { problem: words.CHANNEL_NOT_LISTED };
     return { channel, label: channelLabel(channel, self.id) };
   }
   const written = value.trim();
@@ -136,7 +136,7 @@ export async function resolveChannel(opts: {
     const opened = await chat.openDm(named.member.id, opts.signal);
     return { channel: opened, label: words.dmWith(named.member.name) };
   }
-  return { problem: 'to must be "@name" or "#room".' };
+  return { problem: words.BAD_CHANNEL };
 }
 
 async function findThreadById(
@@ -163,7 +163,7 @@ async function findThreadById(
         ? words.roomThreadLabel(found.name ?? found.id, channel.name)
         : isSelfIn
           ? words.dmThreadLabel(dmOther?.name ?? channel.name, found.id)
-          : `thread ${found.id} of DM (${channel.name})`;
+          : words.othersDmThreadLabel(found.id, channel.name);
     return {
       threadId: found.id,
       channelId: channel.id,

@@ -24,7 +24,7 @@ import {
   TriggersDoc,
 } from "../records/durable.ts";
 import { takeUp, TURN_TASK, type TurnTask } from "../turns/durable.ts";
-import { interruptedWhile, notedIn } from "./check.durable.ts";
+import * as words from "./words.ts";
 
 /** What was found out about the thread of a trigger that has no session behind it yet. */
 export type Where = { thread: string } & ({ channelId: string; place?: Place } | { problem: string });
@@ -91,7 +91,7 @@ export async function fire(
 ): Promise<OccurrenceView> {
   const occurrence = occurrenceOf(definition, firing);
   if (definition.thread === null) {
-    return leave(tx, parts.turn, occurrence, { outcome: "failed", reason: "The trigger has no thread to run in." });
+    return leave(tx, parts.turn, occurrence, { outcome: "failed", reason: words.NO_THREAD_TO_RUN_IN });
   }
   const threadId = definition.thread;
   const session = sessionIn((await tx.doc(SessionsDoc)).sessions, threadId);
@@ -100,12 +100,12 @@ export async function fire(
   let unrun: Unrun | undefined;
   if (session === undefined) {
     if (found === undefined) {
-      unrun = { outcome: "failed", reason: "The trigger was changed while its occurrence was being made, so it did not run." };
+      unrun = { outcome: "failed", reason: words.CHANGED_WHILE_MADE };
     } else if ("problem" in found) {
       unrun = { outcome: "failed", reason: found.problem };
     }
   } else if (definition.overlap === "skip" && (await goingOn(tx, session, definition.name))) {
-    unrun = { outcome: "skipped", reason: "The last occurrence was still going." };
+    unrun = { outcome: "skipped", reason: words.LAST_STILL_GOING };
   }
 
   if (unrun !== undefined) return leave(tx, parts.turn, occurrence, unrun);
@@ -135,14 +135,14 @@ export async function settle(
   const made =
     finding.check.then === "wake"
       ? await fire(tx, parts, definition, { ...firing, output: finding.output }, where)
-      : await recordUnrun(tx, parts.turn, definition, firing, { outcome: "noted", reason: notedIn(definition.name) });
+      : await recordUnrun(tx, parts.turn, definition, firing, { outcome: "noted", reason: words.notedIn(definition.name) });
   if (made.ended === null || made.ended === "noted") trigger.last = finding.output;
 }
 
 export async function recordInterrupted(tx: Tx, turn: TurnTask, trigger: StoredTrigger, firing: Firing): Promise<void> {
   trigger.checkedAt = firing.firedAt;
   trigger.quiet = 0;
-  await recordUnrun(tx, turn, copyOf(trigger.definition), firing, { outcome: "interrupted", reason: interruptedWhile(firing.byHand) });
+  await recordUnrun(tx, turn, copyOf(trigger.definition), firing, { outcome: "interrupted", reason: words.interruptedWhile(firing.byHand) });
 }
 
 async function goingOn(tx: Tx, session: SessionRecord, trigger: string): Promise<boolean> {

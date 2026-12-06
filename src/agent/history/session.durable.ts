@@ -15,8 +15,10 @@ import {
 import { oneLine } from "../../lib/plain/index.ts";
 import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
+import { THIS_THREAD } from "../chat-tools/index.ts";
 import { HeardEntry, type SessionRecord, SessionsDoc } from "../records/durable.ts";
 import { formatEntryRef } from "./refs.ts";
+import * as words from "./words.ts";
 
 /** Maximum raw entries scanned per session search so very long histories stay bounded. */
 const MAX_SCAN_ENTRIES = 4_000;
@@ -60,12 +62,12 @@ export async function allSessions(harness: Harness, context: Context): Promise<R
 
 /** Human-readable label for a session record. */
 export function sessionLabel(threadId: string, session: SessionRecord | undefined, currentThreadId?: string): string {
-  if (threadId === currentThreadId) return "this thread";
+  if (threadId === currentThreadId) return THIS_THREAD;
   const place = session?.place;
   if (place === undefined) return threadId;
   const named = place.thread.name === null ? "" : ` / ${place.thread.name}`;
   if (place.kind === "room") return `#${place.room}${named} (${threadId})`;
-  return `DM with @${place.with.name}${named} (${threadId})`;
+  return words.dmPlace(place.with.name, named, threadId);
 }
 
 /**
@@ -216,7 +218,7 @@ export function formatRenderedEntries(
     .map((entry) => {
       const ref = formatEntryRef(entry.id, threadId, currentThreadId);
       const when = entry.at === undefined ? "" : ` ${localTime(entry.at)}`;
-      const mark = highlightEntryId !== undefined && entry.id === highlightEntryId ? " <-- match" : "";
+      const mark = highlightEntryId !== undefined && entry.id === highlightEntryId ? words.MATCH : "";
       const header = `[${ref}]${when} · ${entry.kind}${mark}`;
       return entry.body === "" ? header : `${header}\n${entry.body}`;
     })
@@ -264,17 +266,17 @@ function extractSearchable(entry: EntryRecord): { kind: string; at: number | und
   const message = entry.model?.[0];
   if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
     const text = contentText(message.content).trim();
-    return text === "" ? undefined : { kind: HeardEntry.is(entry) ? "heard" : "input", at: message.timestamp, text };
+    return text === "" ? undefined : { kind: HeardEntry.is(entry) ? words.HEARD : words.INPUT, at: message.timestamp, text };
   }
   if (AssistantEntry.is(entry) && message?.role === "assistant") {
     // Skip `history` tool calls so a search never matches itself or earlier history lookups.
     const { text, hasReply } = assistantSearchText(message, true);
-    return text === "" ? undefined : { kind: hasReply ? "assistant" : "tool call", at: message.timestamp, text };
+    return text === "" ? undefined : { kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, at: message.timestamp, text };
   }
   if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
     if (message.toolName === "history") return undefined;
     const text = stripHarness(contentText(message.content)).trim();
-    return text === "" ? undefined : { kind: `tool ${message.toolName}`, at: message.timestamp, text };
+    return text === "" ? undefined : { kind: words.toolKind(message.toolName), at: message.timestamp, text };
   }
   return undefined;
 }
@@ -282,23 +284,21 @@ function extractSearchable(entry: EntryRecord): { kind: string; at: number | und
 function renderEntry(entry: EntryRecord): RenderedEntry {
   const message = entry.model?.[0];
   if (CompactionEntry.is(entry)) {
-    const head = entry.head === undefined ? "" : ` (entries before e${String(entry.head)} summarized)`;
-    return { id: entry.id, at: message?.timestamp, kind: "compaction", body: `--- session compacted${head} ---` };
+    return { id: entry.id, at: message?.timestamp, kind: words.COMPACTION, body: words.compacted(entry.head) };
   }
   if (ResetEntry.is(entry)) {
-    return { id: entry.id, at: message?.timestamp, kind: "reset", body: "--- session reset ---" };
+    return { id: entry.id, at: message?.timestamp, kind: words.RESET, body: words.SESSION_RESET };
   }
   if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
-    return { id: entry.id, at: message.timestamp, kind: HeardEntry.is(entry) ? "heard" : "input", body: bound(contentText(message.content).trim()) };
+    return { id: entry.id, at: message.timestamp, kind: HeardEntry.is(entry) ? words.HEARD : words.INPUT, body: bound(contentText(message.content).trim()) };
   }
   if (AssistantEntry.is(entry) && message?.role === "assistant") {
     const { text, hasReply } = assistantSearchText(message);
-    return { id: entry.id, at: message.timestamp, kind: hasReply ? "assistant" : "tool call", body: bound(text) };
+    return { id: entry.id, at: message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };
   }
   if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
     const raw = stripHarness(contentText(message.content)).trim();
-    const status = message.isError ? " (error)" : "";
-    return { id: entry.id, at: message.timestamp, kind: `tool ${message.toolName}${status}`, body: bound(raw) };
+    return { id: entry.id, at: message.timestamp, kind: words.toolResultKind(message.toolName, message.isError), body: bound(raw) };
   }
   return { id: entry.id, at: message?.timestamp, kind: entry.kind, body: "" };
 }
@@ -314,14 +314,14 @@ function assistantSearchText(message: AssistantMessage, excludeHistory = false):
       calls.push(`${block.name}(${args})`);
     }
   }
-  const parts = [...replies, ...calls.map((call) => `call: ${call}`)];
+  const parts = [...replies, ...calls.map(words.call)];
   return { text: parts.join("\n"), hasReply: replies.length > 0 };
 }
 
 function contentText(content: Message["content"] | ToolResultMessage["content"]): string {
   if (typeof content === "string") return content;
   return content
-    .flatMap((block) => (block.type === "text" ? [block.text] : block.type === "image" ? ["[image]"] : []))
+    .flatMap((block) => (block.type === "text" ? [block.text] : block.type === "image" ? [words.IMAGE] : []))
     .join("\n");
 }
 
@@ -331,5 +331,5 @@ function stripHarness(text: string): string {
 
 function bound(text: string): string {
   if (text.length <= MAX_ENTRY_CHARS) return text;
-  return `${text.slice(0, MAX_ENTRY_CHARS)}\n… (${String(text.length - MAX_ENTRY_CHARS)} more characters truncated)`;
+  return words.cutEntry(text.slice(0, MAX_ENTRY_CHARS), text.length - MAX_ENTRY_CHARS);
 }

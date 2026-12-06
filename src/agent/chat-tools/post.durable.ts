@@ -3,7 +3,6 @@ import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
 import { filesWords, MAX_MESSAGE_LENGTH, type Message, type Thread } from "../../contracts/chat/index.ts";
 import { inParts } from "../chat/index.ts";
 import { answer, failure, toolRequestId } from "../host/durable.ts";
-import { CAN_END_TURN } from "../inputs/index.ts";
 import { callSignal, chatFailure } from "../links/index.ts";
 import { threadOfSession } from "../records/durable.ts";
 import type { Watches } from "../watches/durable.ts";
@@ -12,23 +11,16 @@ import { resolveThread } from "./place.durable.ts";
 import { type Sent, sendFiles } from "./send.durable.ts";
 import * as words from "./words.ts";
 
-const POST_DESCRIPTION =
-  "Post a message immediately without ending your turn. Omit `to` for a mid-turn update in this thread. " +
-  "Pass `to: \"@name\"` to start a new DM thread, or `to: \"th_...\"`, `\"@name/<thread>\"`, `\"#room\"`, or `\"#room/<thread>\"` for an existing thread. " +
-  "Posting to another agent's DM automatically watches for their reply and wakes this thread when they settle. " +
-  "Pass `attach` to send files with it. " +
-  "Your final text at the end of a turn is posted to this thread automatically, so don't use `post` for your final reply: to send files with it, use attach.";
-
 export function postTool(options: ChatToolsOptions, watches: Watches) {
   const limit = options.messageLimit ?? MAX_MESSAGE_LENGTH;
   return defineTool({
     name: "post",
-    description: POST_DESCRIPTION,
+    description: words.POST_DESCRIPTION,
     parameters: obj({
-      text: str({ description: "Message text to post." }),
-      to: opt(str({ description: 'Target thread: omit for this thread, "@name" for a new DM thread, "th_...", "@name/<thread>", "#room", or "#room/<thread>".' })),
-      quiet: opt(bool({ description: "If true, do not send a push notification for this message." })),
-      attach: opt(arr(str({ description: words.FILE_PATHS }), { description: "Files to send with the message, which then needs no text." })),
+      text: str({ description: words.POST_TEXT }),
+      to: opt(str({ description: words.POST_TO })),
+      quiet: opt(bool({ description: words.POST_QUIET })),
+      attach: opt(arr(str({ description: words.FILE_PATHS }), { description: words.POST_ATTACH })),
     }),
     executionMode: "sequential",
     async execute({ text, to, quiet, attach }, api, context) {
@@ -36,7 +28,7 @@ export function postTool(options: ChatToolsOptions, watches: Watches) {
       if (live === undefined) return failure(words.UNREACHABLE);
       const parts = inParts(text, limit);
       const paths = attach ?? [];
-      if (parts.length === 0 && paths.length === 0) return failure("Message text is empty.");
+      if (parts.length === 0 && paths.length === 0) return failure(words.EMPTY_MESSAGE);
       if (parts.length === 0) parts.push("");
 
       const signal = callSignal(live, context);
@@ -82,8 +74,8 @@ export function postTool(options: ChatToolsOptions, watches: Watches) {
 
         const current = await threadOfSession(api, api.conversationId, context);
         const targetAgent = place.dmWith?.kind === "agent" && !place.here ? place.dmWith : undefined;
-        const count = `${parts.length === 1 ? "Posted" : `Posted in ${parts.length} parts`}${words.withFiles(files)}`;
-        const where = place.created ? `new thread ${place.threadId} (${place.label})` : place.label;
+        const count = words.posted(parts.length, files);
+        const where = place.created ? words.newThreadAt(place.threadId, place.label) : place.label;
         if (targetAgent !== undefined && current !== undefined && first !== undefined) {
           await watches.open(
             api,
@@ -101,20 +93,18 @@ export function postTool(options: ChatToolsOptions, watches: Watches) {
             },
             context,
           );
-          return answer(`${count} to ${where}. Watching for @${targetAgent.name}'s reply. ${CAN_END_TURN}`);
+          return answer(words.postedWatching(count, where, targetAgent.name));
         }
-        const suffix = place.here ? " Your final text at the end of the turn will still be posted here." : "";
-        return answer(`${count} to ${where}.${suffix}`);
+        return answer(words.postedTo(count, where, place.here));
       } catch (error) {
         const why = chatFailure(error, live, context);
         if ("refused" in why) {
-          const partial = confirmed === 0 ? "" : ` (${confirmed} of ${parts.length} parts were already posted)`;
-          return failure(`Chat refused the post${partial}: ${why.refused}`);
+          return failure(words.postRefused(confirmed, parts.length, why.refused));
         }
         if (asking) {
-          return failure(`Lost connection while posting (${confirmed} of ${parts.length} parts confirmed); the in-flight part may have reached chat.`);
+          return failure(words.lostWhilePosting(confirmed, parts.length));
         }
-        return failure(confirmed === 0 ? words.UNREACHABLE : `Lost connection after posting ${confirmed} of ${parts.length} parts.`);
+        return failure(confirmed === 0 ? words.UNREACHABLE : words.lostAfterPosting(confirmed, parts.length));
       }
     },
   });

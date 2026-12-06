@@ -17,6 +17,7 @@ import { RUN_TASK, runTask } from "./run.durable.ts";
 import { TRIGGER_TASK, triggerTask } from "./task.durable.ts";
 import { triggerTool } from "./tool.durable.ts";
 import { nextTimes, occurrences, RECENT, summaryOf } from "./views.durable.ts";
+import * as words from "./words.ts";
 
 export interface TriggersOptions {
   home: string;
@@ -127,7 +128,7 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
 
     async show(name) {
       const found = await stored(name);
-      if (found === undefined) refuse(noTrigger(name));
+      if (found === undefined) refuse(words.noTrigger(name));
       const recent = (await occurrences(harness)).filter(({ trigger }) => trigger === name).map(({ view }) => view);
       const { definition } = found;
       return {
@@ -144,8 +145,8 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
         return harness.commit(async (tx) => {
           const triggers = (await tx.doc(TriggersDoc)).triggers;
           const found = Object.hasOwn(triggers, name) ? triggers[name] : undefined;
-          if (found === undefined) refuse(noTrigger(name));
-          if (found.definition.check === undefined) refuse(changed(name));
+          if (found === undefined) refuse(words.noTrigger(name));
+          if (found.definition.check === undefined) refuse(words.changedWhileRun(name));
           const now = Date.now();
           const asked = { name, id: newId("occ"), firedAt: now, check: copyOf(found.definition.check) };
           await tx.createTask(run, asked, { ownership: { kind: "conversation" }, conversationId: await ownerOf(tx), background: true });
@@ -157,7 +158,7 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
       return harness.commit(async (tx) => {
         const triggers = (await tx.doc(TriggersDoc)).triggers;
         const found = Object.hasOwn(triggers, name) ? triggers[name] : undefined;
-        if (found === undefined) refuse(noTrigger(name));
+        if (found === undefined) refuse(words.noTrigger(name));
         const now = Date.now();
         return fire(tx, { turn, defaults, breadcrumbs }, copyOf(found.definition), { due: now, firedAt: now, byHand: true }, where);
       }, context);
@@ -175,7 +176,3 @@ function changesTriggers(publication: CommitPublication): boolean {
     return kind === TRIGGER_TASK || kind === RUN_TASK || (kind === TURN_TASK && isOccurrence(change.value.input as Outstanding));
   });
 }
-
-const noTrigger = (name: string): string => `This agent has no trigger called ${name}.`;
-
-const changed = (name: string): string => `The trigger ${name} was changed as it was being run, so it did not run. Run it again.`;

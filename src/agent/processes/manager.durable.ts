@@ -27,13 +27,11 @@ import {
   removeProcessLog,
 } from "./logs.ts";
 import { processTools } from "./tools.durable.ts";
+import { DEFAULT_CHECKIN_MS, DEFAULT_SYNC_WAIT_MS } from "./waits.ts";
+import * as words from "./words.ts";
 
 const context = BACKGROUND_CONTEXT;
 
-/** Built-in sync wait before `bash` auto-backgrounds in the same turn (60 seconds). */
-const DEFAULT_SYNC_WAIT_MS = 60_000;
-/** Built-in one-time hang check-in for background processes (15 minutes). */
-const DEFAULT_CHECKIN_MS = 15 * 60_000;
 /** How often a sync command polls its log file to stream output into Agent's View. */
 const STREAM_POLL_MS = 120;
 /** How often a process recovered across an agent restart is polled for liveness. */
@@ -263,7 +261,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
     async run(command, background, api, at) {
       const thread = await threadOfSession(api, api.conversationId, at);
       if (thread === undefined) {
-        throw new Error("The session is not one the agent keeps, so background commands have nowhere to report.");
+        throw new Error(words.NOWHERE_TO_REPORT);
       }
 
       // If this call was already promoted to background before a crash, return its ID without spawning again.
@@ -295,7 +293,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
       const pid = child.pid;
       if (pid === undefined) {
         removeProcessLog(logPath);
-        throw new Error("Failed to start shell command.");
+        throw new Error(words.FAILED_TO_START);
       }
       const startedAt = Date.now();
       const proc: StoredProcess = {
@@ -411,14 +409,14 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
 
     async input(id, { text, eof }) {
       const running = await storedMap();
-      if (!Object.hasOwn(running, id)) return { problem: `No running process with ID ${id}.` };
+      if (!Object.hasOwn(running, id)) return { problem: words.noRunningProcess(id) };
       const child = live.get(id)?.child;
-      if (child === undefined) return { problem: `Process ${id} was started before the agent restarted, so it can't be sent input.` };
+      if (child === undefined) return { problem: words.startedBeforeRestart(id) };
       const stdin = child.stdin;
       if (stdin === null) {
-        return { problem: `Process ${id} was started without background: true, so it takes no input. Start it again with background: true to send it input.` };
+        return { problem: words.takesNoInput(id) };
       }
-      if (stdin.destroyed || stdin.writableEnded) return { problem: `Process ${id}'s input is already closed.` };
+      if (stdin.destroyed || stdin.writableEnded) return { problem: words.inputClosed(id) };
       try {
         await new Promise<void>((resolve, reject) => {
           const done = (error?: Error | null): void => (error ? reject(error) : resolve());
@@ -427,7 +425,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
           else stdin.end(text, done);
         });
       } catch (error) {
-        return { problem: `Couldn't write to process ${id}: ${asError(error).message}` };
+        return { problem: words.couldNotWrite(id, asError(error).message) };
       }
       return { ok: true };
     },
@@ -435,7 +433,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
     async killFromTool(id) {
       const running = await storedMap();
       const proc = Object.hasOwn(running, id) ? running[id] : undefined;
-      if (proc === undefined) return { problem: `No running process with ID ${id}.` };
+      if (proc === undefined) return { problem: words.noRunningProcess(id) };
       suppressed.add(id);
       clearTimers(id);
       live.delete(id);
@@ -461,14 +459,14 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
 
     async output(id, lines) {
       const found = await runtime.read(id, lines);
-      if (found === undefined) refuse(`No process found with ID ${id}.`);
+      if (found === undefined) refuse(words.noProcess(id));
       return found;
     },
 
     async kill(id) {
       const running = await storedMap();
       const proc = Object.hasOwn(running, id) ? running[id] : undefined;
-      if (proc === undefined) refuse(`No running process with ID ${id}.`);
+      if (proc === undefined) refuse(words.noRunningProcess(id));
       suppressed.add(id);
       clearTimers(id);
       live.delete(id);

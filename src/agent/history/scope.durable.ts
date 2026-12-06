@@ -2,7 +2,9 @@ import type { Context } from "@earendil-works/chord/context";
 import type { ToolExecutionApi } from "@earendil-works/pi-durable";
 import { isThreadId } from "../../contracts/chat/index.ts";
 import { type ChatToolsOptions, resolveChannel, resolveThread } from "../chat-tools/durable.ts";
+import { THIS_THREAD } from "../chat-tools/index.ts";
 import { callSignal, type LiveChat } from "../links/index.ts";
+import * as words from "./words.ts";
 
 /** Where a `history({ action: "search" })` call looks. */
 export type SearchScope =
@@ -46,13 +48,13 @@ export async function resolveSearchScope(
   api: ToolExecutionApi,
   context: Context,
 ): Promise<SearchScope> {
-  if (all) return { kind: "all", label: "all readable channels and sessions" };
+  if (all) return { kind: "all", label: words.ALL_PLACES };
   const written = rawIn?.trim() ?? "";
   if (written === "") {
     if (current === undefined) {
-      return { problem: 'This session has no thread. Pass `all: true` or `in` with a thread ID, "@name", or "#room".' };
+      return { problem: words.NO_THREAD_TO_SEARCH };
     }
-    return { kind: "thread", threadId: current.threadId, channelId: current.channelId, label: "this thread" };
+    return { kind: "thread", threadId: current.threadId, channelId: current.channelId, label: THIS_THREAD };
   }
   if (isThreadId(written)) {
     if (live === undefined) return { kind: "thread", threadId: written, label: written };
@@ -62,10 +64,7 @@ export async function resolveSearchScope(
       : { kind: "thread", threadId: resolved.threadId, channelId: resolved.channelId, label: resolved.label };
   }
   if (live === undefined) {
-    return {
-      problem:
-        "Chat is not reachable right now, so named rooms and DMs can't be resolved. Omit `in` to search this thread, or pass a thread ID.",
-    };
+    return { problem: words.NAMES_NEED_CHAT };
   }
   const resolve = makeResolver(live, options, api, context);
   // `#room` (matching a room name directly) and `@name` (no `/`) search the whole channel; `#room/<thread>` and `@name/<thread>` search one thread.
@@ -90,7 +89,7 @@ export async function resolveSearchScope(
       ? asThread
       : { kind: "thread", threadId: asThread.threadId, channelId: asThread.channelId, label: asThread.label };
   }
-  return { problem: 'in must be a thread ID (th_...), "@name", "@name/<thread>", "#room", or "#room/<thread>".' };
+  return { problem: words.BAD_IN };
 }
 
 /** Resolve the target thread of `history({ action: "read" })` from ref, `in`, or current thread. */
@@ -108,11 +107,11 @@ export async function resolveReadTarget(
   if (written !== "") {
     if (isThreadId(written)) return { threadId: written };
     if (live === undefined) {
-      return { problem: "Chat is not reachable right now. Pass a bare thread ID (th_...) or try again later." };
+      return { problem: words.BARE_ID_WITHOUT_CHAT };
     }
     const resolved = await makeResolver(live, options, api, context).thread(written);
     return "problem" in resolved ? resolved : { threadId: resolved.threadId, label: resolved.label };
   }
-  if (current !== undefined) return { threadId: current.threadId, label: "this thread" };
-  return { problem: "This session has no thread. Pass `ref` or `in` with a thread ID." };
+  if (current !== undefined) return { threadId: current.threadId, label: THIS_THREAD };
+  return { problem: words.NO_THREAD_TO_READ };
 }

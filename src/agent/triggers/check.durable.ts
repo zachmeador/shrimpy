@@ -2,8 +2,9 @@ import { posix } from "node:path";
 import type { Context } from "@earendil-works/chord/context";
 import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
 import { AGENT_RUNTIME_DIR, type Check, delayMs } from "../../contracts/agent/index.ts";
-import { cutStart, shellWord, singleSpaced, withoutPeriod } from "../../lib/text/index.ts";
+import { cutStart, shellWord, singleSpaced } from "../../lib/text/index.ts";
 import { cutText } from "../home/index.ts";
+import * as words from "./words.ts";
 
 /** The most of what a check printed that is kept: more is cut. */
 const OUTPUT_LIMIT = 2_000;
@@ -13,12 +14,6 @@ const HELD = 100_000;
 
 /** How much of the end of a check's standard error goes into the line about its failure. */
 const ERROR_END = 300;
-
-/** What an occurrence says when the agent ended while its check ran. */
-export const interruptedWhile = (byHand: boolean): string =>
-  `The agent stopped while the check was running, so the check was not run again for this occurrence. ${
-    byHand ? "Fire the trigger again to run it." : "The next occurrence runs it."
-  }`;
 
 /**
  * Where a trigger's check writes what it prints on standard error, in the home's
@@ -40,11 +35,11 @@ export const errorsOf = (trigger: string, byHand: boolean): string => `${AGENT_R
  * stopped with it, and the check has not found anything.
  */
 export async function runCheck(env: ExecutionEnv | undefined, errors: string, check: Check, context: Context): Promise<string> {
-  if (env === undefined) return failed(notStarted("the agent has no shell to run it in"));
+  if (env === undefined) return failed(words.notStarted(words.NO_SHELL));
   const made = await env.createDir(posix.dirname(errors), { recursive: true }, context);
   if (!made.ok) {
     context.abortSignal?.throwIfAborted();
-    return failed(notStarted(made.error.message));
+    return failed(words.notStarted(made.error.message));
   }
   let printed = "";
   const ran = await env.exec(
@@ -64,10 +59,10 @@ export async function runCheck(env: ExecutionEnv | undefined, errors: string, ch
     return read.ok ? read.value : "";
   };
   if (!ran.ok) {
-    if (ran.error.code === "timeout") return failed(`it did not finish in ${check.timeout}, so it was stopped`, await printedOnError());
-    return failed(notStarted(ran.error.message));
+    if (ran.error.code === "timeout") return failed(words.timedOut(check.timeout), await printedOnError());
+    return failed(words.notStarted(ran.error.message));
   }
-  if (ran.value.exitCode !== 0) return failed(`it exited with status ${String(ran.value.exitCode)}`, await printedOnError());
+  if (ran.value.exitCode !== 0) return failed(words.exitedWith(ran.value.exitCode), await printedOnError());
   return cutText(printed.trim(), OUTPUT_LIMIT);
 }
 
@@ -83,9 +78,6 @@ export function isNews(when: Check["when"], output: string, last: string | undef
   return output !== last;
 }
 
-/** What an occurrence says when its check found news, which it wrote to the trigger's breadcrumb. */
-export const notedIn = (trigger: string): string => `Its check printed news, which it wrote to breadcrumbs/${trigger}.md.`;
-
 /**
  * What a trigger's breadcrumb says: the trigger's prompt, when it has one, which
  * says what the fact is and how to look closer, above what its check printed.
@@ -95,9 +87,6 @@ export const noteOf = (prompt: string, output: string): string => `${prompt === 
 
 /** The line a failed check has for its output: what went wrong, and the end of what it printed on standard error. */
 function failed(what: string, standardError = ""): string {
-  const end = cutStart(singleSpaced(standardError), ERROR_END);
-  return `The check failed: ${withoutPeriod(what.trimEnd())}.${end === "" ? "" : ` The end of what it printed on standard error: ${end}`}`;
+  return words.checkFailed(what, cutStart(singleSpaced(standardError), ERROR_END));
 }
 
-/** Why a check failed when it could not be started. */
-const notStarted = (why: string): string => `it could not be started: ${why}`;

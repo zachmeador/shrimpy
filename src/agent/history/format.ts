@@ -1,7 +1,9 @@
 import { type Channel, type Message, roomLabel, type SearchHit } from "../../contracts/chat/index.ts";
 import { snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
+import { THIS_THREAD } from "../chat-tools/index.ts";
 import { formatEntryRef, formatMessageRef } from "./refs.ts";
+import * as words from "./words.ts";
 
 /** Fields needed to render one session search hit (plain, engine-free). */
 export interface SessionHitSummary {
@@ -18,7 +20,7 @@ export interface SessionHitSummary {
 export function formatSessionHit(hit: SessionHitSummary, currentThreadId: string | undefined): string {
   const ref = formatEntryRef(hit.entryId, hit.threadId, currentThreadId);
   const when = hit.at === undefined ? "" : ` ${localTime(hit.at)}`;
-  const pre = hit.preCompaction ? " [pre-compaction]" : "";
+  const pre = hit.preCompaction ? words.PRE_COMPACTION : "";
   const where = hit.threadId === currentThreadId ? "" : ` · ${hit.label}`;
   return `- [${ref}]${when}${where} · ${hit.kind}${pre}: ${hit.snippet}`;
 }
@@ -46,12 +48,12 @@ function chatPlaceLabel(
   selfId: string,
   currentThreadId: string | undefined,
 ): string {
-  if (message.threadId === currentThreadId) return "this thread";
+  if (message.threadId === currentThreadId) return THIS_THREAD;
   const channel = channels.find((ch) => ch.id === message.channelId);
   const named = threadName === null ? "" : ` / ${threadName}`;
   if (channel === undefined) return `${message.threadId}${named}`;
   if (channel.kind === "room") return `${roomLabel(channel.name)}${named} (${message.threadId})`;
   const isSelfIn = channel.members.some((m) => m.id === selfId);
-  if (isSelfIn) return `DM with @${channel.name}${named} (${message.threadId})`;
-  return `DM (${channel.name})${named} (${message.threadId})`;
+  if (isSelfIn) return words.dmPlace(channel.name, named, message.threadId);
+  return words.othersDmPlace(channel.name, named, message.threadId);
 }
