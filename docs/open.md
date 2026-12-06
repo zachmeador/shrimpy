@@ -9,6 +9,7 @@ Active gaps, bugs, and open UX work. Remove an item when it's fixed or dropped, 
 - **Wake lines as messages:** A wake line travels as a `Message` whose other fields are empty, and every reader has to check for it. A kind of its own would change `Thread`, `Chat`, and the store.
 - **Chat re-checks argument types:** Chat's operations take every argument as `unknown` and check its type after Chord has checked it against the contract, so those checks never run. The agent and the gateway take the contract's types. Doing the same in chat, with only limits left in `chat/input/`, goes against what `chat/input/check.ts` says it is for.
 - **Tools described twice:** Each tool is described to the model in the base system prompt and again in its own description, and the two have drifted: the prompt leaves out `overlap` and `timeout` for `trigger`.
+- **Three readers of Pi's transcript:** The session view, `history`, and the request view read Pi's entries through `agent/transcript/` now, and still disagree in two places. The session view marks the tool calls of an interrupted answer as not run, where `history` lists them like any other call. And it keeps a stop reason the agent has no word for in the detail, where the request view drops it. Settling either changes what a client or an agent is shown.
 
 ## Mockups vs built
 
@@ -28,7 +29,6 @@ UX differences where the built web and terminal clients lag behind [web-client-m
 
 - **`END` over-deliberation:** The instruction to end silent turns with `END` causes small models to burn long reasoning chains over simple one-word replies.
 - **`getAvailable()` vs. startup model check mismatch:** `Agent.models` and `Agent.setModel` use Pi's `getAvailable()`, which runs stricter provider filters than agent startup (`requireUsable`). An agent's own configured model can be missing from `shrimpy models` and rejected by `setModel`.
-- **Three readers of Pi's transcript:** `sessions/`, `history/`, and `requests/` each walk Pi's entries their own way, and already disagree on the tool calls of an interrupted answer and on a stop reason they don't know. A Pi upgrade, or a new kind of entry, has to be made in all three.
 - **Shared mount hiccups:** If a shared filesystem (e.g. virtiofs) drops briefly, every agent's workspace context is wiped until it returns, and `shrimpy up` restarts every agent because it treats an unreadable `agent.json` as a removed home.
 - **Silent auto-updates:** When a remote agent auto-updates to match its gateway, it doesn't post anything in threads, and turns paused by the restart aren't told why.
 
