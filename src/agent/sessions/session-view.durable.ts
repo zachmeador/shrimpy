@@ -100,7 +100,7 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
         items.push(assistantItem(read.message, entry.id, false));
         for (const tool of toolItems(read.message, entry.id, live)) {
           // Only an answer that stopped to use tools runs its calls.
-          if (read.message.stopReason !== "toolUse") {
+          if (answerEnding(read.message.stopReason) !== "called_tools") {
             tool.status = "error";
             tool.output = "Not run: the answer was interrupted.";
           }

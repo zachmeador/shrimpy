@@ -1,6 +1,6 @@
 import { AgentDoc, type ConversationId, type Cursor, type Tx } from "@earendil-works/pi-durable";
 import type { ModelChange } from "../inputs/index.ts";
-import { readEntry } from "../transcript/durable.ts";
+import { answerEnding, readEntry } from "../transcript/durable.ts";
 
 /** How many entries of a session are read at a time, newest first, while looking for its last answer. */
 const PAGE = 20;
@@ -25,7 +25,7 @@ export async function modelChangeOf(tx: Tx, conversationId: ConversationId): Pro
     const page = await tx.scanEntries({ conversationId }, PAGE, cursor);
     for (const entry of page.items) {
       const read = readEntry(entry);
-      if (read?.kind !== "assistant" || read.message.stopReason === "error") continue;
+      if (read?.kind !== "assistant" || answerEnding(read.message.stopReason) === "failed") continue;
       const answer = read.message;
       if (answer.provider === now.provider && answer.model === now.modelId) return undefined;
       return { was: { provider: answer.provider, id: answer.model }, now: { provider: now.provider, id: now.modelId } };

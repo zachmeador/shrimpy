@@ -3,7 +3,7 @@ import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import type { Cursor, EntryId, EntryQuery, EntryRecord, Page, RunFailure, SettledSubmissionRecord } from "@earendil-works/pi-durable";
 import { failureWords } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
-import { answerText, readEntry } from "../transcript/durable.ts";
+import { answerEnding, answerText, readEntry } from "../transcript/durable.ts";
 import { failureOf } from "./failure.durable.ts";
 
 /**
@@ -56,7 +56,7 @@ export async function forReply(answer: EntryId, entries: ReadEntries, context: C
     const page = await entries({ maxEntryId: (answer - 1) as EntryId, order: "descending" }, 100, cursor, context);
     for (const entry of page.items) {
       const read = readEntry(entry);
-      const answered = read?.kind === "assistant" && read.message.stopReason !== "toolUse";
+      const answered = read?.kind === "assistant" && answerEnding(read.message.stopReason) !== "called_tools";
       if (answered || read?.kind === "reset" || read?.kind === "compaction") return found.flat();
       if (read?.kind === "tool_result") found.unshift(filesIn(read.message));
     }
