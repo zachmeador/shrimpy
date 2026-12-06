@@ -1,7 +1,7 @@
 import type { Context } from "@earendil-works/chord/context";
 import { defineTool, type Harness, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
-import type { SearchHit } from "../../contracts/chat/index.ts";
+import { MAX_SEARCH_QUERY_LENGTH, MAX_SEARCH_TERMS, type SearchHit } from "../../contracts/chat/index.ts";
 import { parseSearchTerms } from "../../lib/text/index.ts";
 import { type ChatToolsOptions, reactorNames } from "../chat-tools/durable.ts";
 import { filesOfMessages } from "../chat/index.ts";
@@ -26,8 +26,6 @@ import {
 const DEFAULT_SEARCH_LIMIT = 15;
 const DEFAULT_READ_LIMIT = 12;
 const MAX_LIMIT = 50;
-const MAX_QUERY_LENGTH = 500;
-const MAX_QUERY_TERMS = 12;
 
 const HISTORY_DESCRIPTION =
   "Search and read past conversation history, including pre-compaction session entries (messages, tool calls, and tool outputs) and chat history across rooms and DMs. " +
@@ -71,10 +69,10 @@ async function runSearch(
 ) {
   const rawQuery = args.query?.trim() ?? "";
   if (rawQuery === "") return failure("Give `query` to search history.");
-  if (rawQuery.length > MAX_QUERY_LENGTH) return failure(`Search query holds at most ${String(MAX_QUERY_LENGTH)} characters.`);
+  if (rawQuery.length > MAX_SEARCH_QUERY_LENGTH) return failure(`Search query holds at most ${String(MAX_SEARCH_QUERY_LENGTH)} characters.`);
   const terms = parseSearchTerms(rawQuery);
   if (terms.length === 0) return failure("Give `query` to search history.");
-  if (terms.length > MAX_QUERY_TERMS) return failure(`Search query takes at most ${String(MAX_QUERY_TERMS)} terms.`);
+  if (terms.length > MAX_SEARCH_TERMS) return failure(`Search query takes at most ${String(MAX_SEARCH_TERMS)} terms.`);
   if (args.all === true && args.in !== undefined && args.in.trim() !== "") {
     return failure("Pass either `all: true` or `in`, not both.");
   }

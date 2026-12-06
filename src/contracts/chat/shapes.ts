@@ -29,6 +29,12 @@ export const MAX_MESSAGE_LENGTH = 400_000;
  */
 export const MAX_RECEIPT_DETAIL_LENGTH = 500;
 
+/** Characters in one search query. */
+export const MAX_SEARCH_QUERY_LENGTH = 500;
+
+/** Distinct terms in one search query. */
+export const MAX_SEARCH_TERMS = 12;
+
 const StatusSchema = oneOf("answered", "silent", "stopped", "skipped", "failed");
 
 /** What one agent did with an event, left when its turn for that event ended. */

@@ -1,4 +1,4 @@
-import { agentCommandIn, type Thread } from "../../contracts/chat/index.ts";
+import { agentCommandIn, type Thread, THREAD_ID_PREFIX } from "../../contracts/chat/index.ts";
 import { newId } from "../../lib/ids/index.ts";
 import type { ReportChange } from "./changes.ts";
 import type { Sql } from "./sql.ts";
@@ -56,7 +56,7 @@ export interface ThreadOperations {
 
 /** Create a thread's row, pinned at `pinned` or not. A room's first thread is made with the room. */
 export function insertThread(sql: Sql, thread: { channelId: string; name: string | null; pinned: number | null; now: number }): string {
-  const id = newId("th");
+  const id = newId(THREAD_ID_PREFIX);
   sql.run(
     "INSERT INTO threads (id, channel_id, name, pinned, updated_at) VALUES (?, ?, ?, ?, ?)",
     id,

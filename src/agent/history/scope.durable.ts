@@ -1,8 +1,8 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { ToolExecutionApi } from "@earendil-works/pi-durable";
+import { isThreadId } from "../../contracts/chat/index.ts";
 import { type ChatToolsOptions, resolveChannel, resolveThread } from "../chat-tools/durable.ts";
 import { callSignal, type LiveChat } from "../links/index.ts";
-import { isThreadId } from "./refs.ts";
 
 /** Where a `history({ action: "search" })` call looks. */
 export type SearchScope =

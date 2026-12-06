@@ -20,7 +20,8 @@
  * how a text is told to be one, so that a client shows what an agent acts on
  * and for whom, and everyone reads a text the same way; how an agent acts is its
  * own. What a receipt says to a person is here too, what a thread and a
- * channel are called, members' names in order, how a room is written for the
+ * channel are called, what a thread's ID looks like, members' names in order,
+ * how a room is written for the
  * command that adds a member to it, why a DM can't be joined, why chat takes
  * someone for nobody, and that whoever reads has not talked to a member yet, so
  * that every client and chat's own refusals say them the same way; and finding
@@ -34,6 +35,7 @@ export { Channel } from "./channel.ts";
 export { Chat } from "./chat.ts";
 export { AGENT_COMMANDS, type AgentCommand, agentCommandIn } from "./commands.ts";
 export { fetchFile, type FileSender, type FileToSend, sendFile } from "./files.ts";
+export { isThreadId, THREAD_ID_PREFIX } from "./ids.ts";
 export { findDm, findMember, findRoom, namer } from "./lookups.ts";
 export { mentions, mentionsOf } from "./mentions.ts";
 export { ChatPresence } from "./presence.ts";
@@ -46,6 +48,8 @@ export {
   MAX_ATTACHMENTS,
   MAX_MESSAGE_LENGTH,
   MAX_RECEIPT_DETAIL_LENGTH,
+  MAX_SEARCH_QUERY_LENGTH,
+  MAX_SEARCH_TERMS,
   MAX_WAKE_LINE_LENGTH,
   type Member,
   type Message,

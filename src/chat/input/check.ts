@@ -1,8 +1,16 @@
-import { MAX_ATTACHED_BYTES, MAX_ATTACHMENTS, PIECE_BYTES, type Receipt, type WakeLineInput } from "../../contracts/chat/index.ts";
+import {
+  MAX_ATTACHED_BYTES,
+  MAX_ATTACHMENTS,
+  MAX_SEARCH_QUERY_LENGTH,
+  MAX_SEARCH_TERMS,
+  PIECE_BYTES,
+  type Receipt,
+  type WakeLineInput,
+} from "../../contracts/chat/index.ts";
 import { fitName, NAME_RULE } from "../../contracts/gateway/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { parseSearchTerms, sizeWords } from "../../lib/text/index.ts";
-import { MAX_DETAIL, MAX_ID, MAX_LINE, MAX_QUERY, MAX_SEARCH_TERMS, MAX_TEXT } from "./limits.ts";
+import { MAX_DETAIL, MAX_ID, MAX_LINE, MAX_TEXT } from "./limits.ts";
 
 // Arguments arrive off the wire, so their TypeScript types promise nothing. Each
 // check refuses with a message that names the argument as `what`.
@@ -82,8 +90,8 @@ export function piece(value: unknown): Uint8Array {
 /** A search query off the wire, split into lowercase terms (quoted phrases kept together). */
 export function searchQuery(value: unknown): string[] {
   if (typeof value !== "string" || value.trim() === "") refuse("A search query needs some text.");
-  if (value.length > MAX_QUERY) {
-    refuse(`A search query holds at most ${MAX_QUERY} characters, and this one has ${value.length}.`);
+  if (value.length > MAX_SEARCH_QUERY_LENGTH) {
+    refuse(`A search query holds at most ${MAX_SEARCH_QUERY_LENGTH} characters, and this one has ${value.length}.`);
   }
   const terms = parseSearchTerms(value);
   if (terms.length === 0) refuse("A search query needs some text.");

@@ -5,6 +5,7 @@ import { asError } from "../../lib/errors/index.ts";
 import { codeOf, isMarkdown, why, whyUnseen } from "../../lib/files/index.ts";
 import { listFolder, readText } from "../../lib/files/node.ts";
 import { listed } from "../../lib/text/index.ts";
+import { isThreadId } from "../chat/index.ts";
 import { isName, NAME_RULE } from "./agent-config.ts";
 import { frontmatterAndBody, NO_FRONTMATTER } from "./frontmatter.ts";
 import type { HomePaths } from "./layout.node.ts";
@@ -55,7 +56,6 @@ export class TriggerFileError extends Error {
 }
 
 const KEYS = ["every", "cron", "timezone", "thread", "enabled", "overlap", "check", "when", "then", "timeout"] as const;
-const THREAD = /^th_[0-9a-z]{12}$/;
 const EXAMPLE_THREAD = "th_4k9x2m7q0b3d";
 /** How long a check may run when its file says nothing, and the shortest and longest it may be given. */
 const DEFAULT_TIMEOUT = "1m";
@@ -105,7 +105,7 @@ export function parseTrigger(name: string, text: string, check: TriggerCheck = {
 
   const schedule = scheduleOf(values, check);
   const thread = values.get("thread");
-  if (thread !== undefined && !THREAD.test(thread)) {
+  if (thread !== undefined && !isThreadId(thread)) {
     throw new TriggerFileError(`thread: ${thread} should be the ID of a thread, such as ${EXAMPLE_THREAD}`);
   }
   const checked = checkOf(values);

@@ -55,7 +55,7 @@ Enforced by `lint/boundaries.js` during `npm run check`.
 | Area | Allowed imports |
 |---|---|
 | `src/lib/` | Nothing else in `src/` |
-| `src/contracts/` | `lib/`. Within `contracts/`: `gateway/` imports no other contract; `chat/` and `agent/` import `gateway/`; `agent/` imports `roomLabel` from `chat/` |
+| `src/contracts/` | `lib/`. Within `contracts/`: `gateway/` imports no other contract; `chat/` and `agent/` import `gateway/`; `agent/` imports `roomLabel` and `isThreadId` from `chat/` |
 | `src/agent/`, `src/chat/`, `src/gateway/` | Own code, `contracts/`, and `lib/` |
 | `src/clients/{look,network,state,view}/` | `contracts/`, `lib/`, and earlier directories in that exact order (`look` → `network` → `state` → `view`). Never a client or `pi-tui` |
 | `src/clients/console/`, `src/clients/web/` | Own code, `contracts/`, `lib/`, and the four shared client modules. Never each other |

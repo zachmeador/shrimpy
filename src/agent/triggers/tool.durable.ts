@@ -2,6 +2,7 @@ import type { Context } from "@earendil-works/chord/context";
 import { defineExtension, defineTool, type Extension, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { describeSchedule, type OnceTrigger, type TriggerSummary } from "../../contracts/agent/index.ts";
+import { isThreadId } from "../../contracts/chat/index.ts";
 import {
   draftTrigger,
   NoTriggerError,
@@ -23,7 +24,6 @@ import { readWhen } from "./when.ts";
 
 /** Maximum characters in a one-shot trigger's prompt. */
 const MAX_ONCE_PROMPT = 4_000;
-const THREAD_ID = /^th_[0-9a-z]{12}$/;
 
 const TRIGGER_DESCRIPTION =
   "Schedule, list, pause, resume, or remove triggers. " +
@@ -161,7 +161,7 @@ async function handleAdd(
       target = current;
     } else {
       const wanted = args.thread.trim();
-      if (!THREAD_ID.test(wanted)) return failure(`thread: ${wanted} should be a thread ID such as th_4k9x2m7q0b3d.`);
+      if (!isThreadId(wanted)) return failure(`thread: ${wanted} should be a thread ID such as th_4k9x2m7q0b3d.`);
       const found = await runtime.channelOf(wanted, context.abortSignal ?? new AbortController().signal);
       if ("problem" in found) return failure(found.problem);
       target = { threadId: wanted, channelId: found.channelId, ...(found.place === undefined ? {} : { place: found.place }) };

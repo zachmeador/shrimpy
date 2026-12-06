@@ -1,12 +1,10 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { DocumentReader } from "@earendil-works/pi-durable";
-import { type Channel, findDm, findRoom, type Member, type Message, namer, notInRoom, roomLabel, type Thread } from "../../contracts/chat/index.ts";
+import { type Channel, findDm, findRoom, isThreadId, type Member, type Message, namer, notInRoom, roomLabel, type Thread } from "../../contracts/chat/index.ts";
 import { nameKey, type RosterEntry } from "../../contracts/gateway/index.ts";
 import { type ChatCalls, type Named, nameOnRoster, readableChannels } from "../links/index.ts";
 import { threadOfSession } from "../records/durable.ts";
 import * as words from "./words.ts";
-
-const THREAD_ID = /^th_[0-9a-z]{12}$/;
 
 /** A resolved thread target, with metadata needed for posting, watches, renaming, and archiving. */
 export interface ResolvedThread {
@@ -85,7 +83,7 @@ export async function resolveThread(opts: ResolveThreadOptions): Promise<Resolve
   }
 
   const written = value.trim();
-  if (THREAD_ID.test(written)) {
+  if (isThreadId(written)) {
     const found = await findThreadById(chat, written, self.id, opts.signal, undefined, opts.includeReadOnly);
     if (found === undefined) return { problem: words.threadNotFound(written) };
     return { ...found, here: found.threadId === current?.threadId };
