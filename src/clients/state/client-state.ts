@@ -211,10 +211,10 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   const readingOutputs = new Set<string>();
   let outputTimer: ReturnType<typeof setInterval> | undefined;
 
-  /** Hold what is open, and let go of what was held for what was open before. */
+  /** Hold the agents and what is open, and let go of what was held for what was open before. */
   function holdOpen(model: Model): void {
     const { item } = model.open;
-    held.useAgent(agentOfList(model.open));
+    held.followAgents(agentOfList(model.open));
     held.useThread(item?.thread);
     const sessions = sessionsOpen(model);
     held.useSessions(sessions?.address, sessions?.agents ?? new Set());
@@ -242,16 +242,9 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     }, failed);
   }
 
-  /** Find a held handle for `agentId`, either as the open list's agent or from roll call. */
-  function callsFor(agentId: string): AgentCalls | undefined {
-    const selected = held.agent();
-    if (selected?.id === agentId) return selected.held.calls;
-    return held.rollCall().get(agentId)?.calls;
-  }
-
   /** Ask an agent `agentId` for something through its held handle. */
   async function askById<T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<Fetched<T>> {
-    const calls = callsFor(agentId);
+    const calls = held.agents().get(agentId)?.calls;
     try {
       if (calls === undefined) throw new Down({ kind: "not-linked" });
       const answer = await ask(calls, AbortSignal.timeout(ASKING_MS));
@@ -263,12 +256,14 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
 
   /** Ask the agent whose list is open for something: what it shows, or why it could not. */
   async function askAgent<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<Fetched<T>> {
-    const agent = held.agent();
-    const status = store.model().agent;
+    const model = store.model();
+    const id = agentOfList(model.open);
+    const agent = id === undefined ? undefined : held.agents().get(id);
+    const status = model.agent;
     try {
       if (agent === undefined || status === undefined) throw new Down({ kind: "not-linked" });
       if (status.state === "down" && status.why.kind !== "connecting") throw new Down(status.why);
-      const answer = await ask(agent.held.calls, AbortSignal.timeout(ASKING_MS));
+      const answer = await ask(agent.calls, AbortSignal.timeout(ASKING_MS));
       return answer.kind === "done" ? { value: answer.value } : { problem: { said: answer.words } };
     } catch (error) {
       return { problem: problemOf(error) };
@@ -374,9 +369,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
       store.say({ kind: "not-opened", problem: { said: refusal.words } });
     }
     markRead();
-    const entries = agentEntries(store.model());
-    moves.land(entries);
-    held.callRoll(new Set(entries.filter((entry) => entry.running).map((entry) => entry.id)));
+    moves.land(agentEntries(store.model()));
     readBack(held, store.model().open, () => store.changed());
   }
 

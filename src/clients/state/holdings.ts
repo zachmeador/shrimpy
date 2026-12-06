@@ -51,31 +51,21 @@ export interface HeldSession {
   reading: number | undefined;
 }
 
-/** An agent held through the link, by its member ID. */
-export interface HeldAgent {
-  readonly id: string;
-  readonly held: Holding<AgentShown, AgentCalls>;
-}
-
 /** Everything a client holds through its link, each followed until it is let go of. */
 export interface Holdings {
   readonly roster: Holding<RosterShown, RosterCalls>;
   readonly chat: Holding<ChatShown, ChatCalls>;
   /** The channel `id`, held for its threads while chat lists it to the person. */
   channel(id: string): Holding<ChannelShown> | undefined;
-  /** The agent whose list is open. */
-  agent(): HeldAgent | undefined;
-  /** Each running agent, by its member ID, held for what it is working in. */
-  rollCall(): ReadonlyMap<string, Holding<AgentShown, AgentCalls>>;
+  /** Each agent held, by its member ID. */
+  agents(): ReadonlyMap<string, Holding<AgentShown, AgentCalls>>;
   thread(): OpenThread | undefined;
   /** The sessions held, all at one address, by the member ID of each one's agent. */
   sessions(): ReadonlyMap<string, HeldSession>;
   /** Hold the channels chat lists to the person, and let go of those it no longer lists. */
   followChannels(): void;
-  /** Hold each agent in `ids` for what it is working in, and let go of every other. */
-  callRoll(ids: ReadonlySet<string>): void;
-  /** Hold the agent with member ID `id`, and let go of any other, or of every one with none. */
-  useAgent(id: string | undefined): void;
+  /** Hold each agent the gateway lists as linked, and the agent with member ID `open`, whose list is open, and let go of every other. */
+  followAgents(open: string | undefined): void;
   /** Hold the thread `id`, and let go of any other, or of every one with none. */
   useThread(id: string | undefined): void;
   /** Hold the session at `address` of each agent in `agents`, by member ID, and let go of every other, or of every one with no address. */
@@ -99,16 +89,14 @@ export function createHoldings(link: GatewayLink, changed: () => void): Holdings
   const roster = holdRoster(link, changed);
   const chat = holdChat(link, changed);
   const channels = new Map<string, Holding<ChannelShown>>();
-  const rollCall = new Map<string, Holding<AgentShown, AgentCalls>>();
+  const agents = new Map<string, Holding<AgentShown, AgentCalls>>();
   const sessions = new Map<string, HeldSession>();
-  let selected: HeldAgent | undefined;
   let thread: OpenThread | undefined;
   return {
     roster,
     chat,
     channel: (id) => channels.get(id),
-    agent: () => selected,
-    rollCall: () => rollCall,
+    agents: () => agents,
     thread: () => thread,
     sessions: () => sessions,
     followChannels() {
@@ -117,11 +105,12 @@ export function createHoldings(link: GatewayLink, changed: () => void): Holdings
       const wanted = new Set([...shown.channels, ...shown.readOnlyChannels].map((channel) => channel.id));
       keepOnly(channels, wanted, (id) => holdChannel(link, id, changed));
     },
-    callRoll: (ids) => keepOnly(rollCall, ids, (id) => holdAgent(link, id, changed)),
-    useAgent(id) {
-      if (selected?.id === id) return;
-      selected?.held.release();
-      selected = id === undefined ? undefined : { id, held: holdAgent(link, id, changed) };
+    followAgents(open) {
+      const wanted = new Set(open === undefined ? [] : [open]);
+      for (const program of roster.shown()?.programs ?? []) {
+        if (program.kind === "agent" && program.member !== null) wanted.add(program.member);
+      }
+      keepOnly(agents, wanted, (id) => holdAgent(link, id, changed));
     },
     useThread(id) {
       if (thread?.id === id) return;
@@ -140,10 +129,9 @@ export function createHoldings(link: GatewayLink, changed: () => void): Holdings
       }
     },
     release() {
-      for (const held of rollCall.values()) held.release();
+      for (const held of agents.values()) held.release();
       for (const held of channels.values()) held.release();
       for (const each of sessions.values()) each.held.release();
-      selected?.held.release();
       thread?.held.release();
       chat.release();
       roster.release();

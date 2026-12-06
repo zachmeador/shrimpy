@@ -44,7 +44,7 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
       const model = store.model();
       const { item } = model.open;
       if (item === undefined) return;
-      const asking = item.place.kind === "agent" && held.agent() !== undefined && model.agent?.state === "up";
+      const asking = item.place.kind === "agent" && held.agents().has(item.place.id) && model.agent?.state === "up";
       store.set({ status: statusOf(model, asking ? model.sessions : undefined, clock()) });
     },
 
@@ -88,20 +88,19 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
     async models() {
       const model = store.model();
       const { item } = model.open;
-      const asking = held.agent();
-      if (item === undefined || item.place.kind !== "agent" || asking === undefined || model.agent?.state !== "up") return undefined;
-      return modelsOf(asking.id, asking.held);
+      if (item === undefined || item.place.kind !== "agent" || model.agent?.state !== "up") return undefined;
+      const asking = held.agents().get(item.place.id);
+      return asking === undefined ? undefined : modelsOf(item.place.id, asking);
     },
 
     showModel() {
       const model = store.model();
       const { item } = model.open;
-      const asking = held.agent();
       // A room's thread has no one agent whose model this could be, even when it was opened from an agent's list.
-      if (item === undefined || item.place.kind !== "agent" || asking === undefined) return;
+      if (item === undefined || item.place.kind !== "agent" || !held.agents().has(item.place.id)) return;
       const status = model.agent;
       if (status?.state === "down") return store.say({ kind: "model-not-shown", problem: { down: status.why } });
-      const view = item.thread === undefined ? undefined : model.behind[asking.id];
+      const view = item.thread === undefined ? undefined : model.behind[item.place.id];
       if (view === undefined) return store.say({ kind: "model-unstarted", defaultModel: model.defaultModel });
       const { model: used, ownModel } = view.status;
       // The default is worth saying when the thread's model is not it.

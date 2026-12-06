@@ -493,7 +493,7 @@ function uniqueById<T extends { id: string }>(items: readonly T[]): T[] {
   return out;
 }
 
-/** Running background processes of `agentId`, combining roll call and any reached open session behind a thread. */
+/** Running background processes of `agentId`, combining what the agent lists and any reached open session behind a thread. */
 export function processesOf(model: Pick<Model, "processesByAgent" | "behind">, agentId: string): ProcessSummary[] {
   const fromRoll = model.processesByAgent[agentId] ?? [];
   const behind = model.behind[agentId];
@@ -501,7 +501,7 @@ export function processesOf(model: Pick<Model, "processesByAgent" | "behind">, a
   return uniqueById([...fromRoll, ...fromBehind]);
 }
 
-/** Open watches held by `agentId`, combining roll call and any reached open session behind a thread. */
+/** Open watches held by `agentId`, combining what the agent lists and any reached open session behind a thread. */
 export function watchesOf(model: Pick<Model, "watchesByAgent" | "behind">, agentId: string): WatchSummary[] {
   const fromRoll = model.watchesByAgent[agentId] ?? [];
   const behind = model.behind[agentId];
@@ -509,7 +509,7 @@ export function watchesOf(model: Pick<Model, "watchesByAgent" | "behind">, agent
   return uniqueById([...fromRoll, ...fromBehind]);
 }
 
-/** Pending one-shot triggers of `agentId`, soonest first, combining roll call and any reached open session behind a thread. */
+/** Pending one-shot triggers of `agentId`, soonest first, combining what the agent lists and any reached open session behind a thread. */
 export function onceTriggersOf(model: Pick<Model, "onceTriggersByAgent" | "behind">, agentId: string): OnceTrigger[] {
   const fromRoll = model.onceTriggersByAgent[agentId] ?? [];
   const behind = model.behind[agentId];

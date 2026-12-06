@@ -3,6 +3,7 @@ import { channelsOf } from "./channels.ts";
 import type { HeldSession, Holdings, OpenThread } from "./holdings.ts";
 import {
   agentEntries,
+  agentOfList,
   type ChannelThreads,
   type Model,
   type Open,
@@ -16,9 +17,9 @@ import {
  * The model with what the held objects show worked in: what the gateway
  * lists, the person's channels and their threads, the agent whose list is open
  * and its sessions, the open thread and the sessions behind it, and what each
- * running agent of the roll call is working on, running in the background,
- * waiting on, or has scheduled. A room the person joins while reading it is
- * theirs from then on.
+ * agent that is held is working on, running in the background, waiting on, or
+ * has scheduled. A room the person joins while reading it is theirs from then
+ * on.
  */
 export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
   const shownRoster = held.roster.shown();
@@ -35,8 +36,9 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     agentEntries({ ...model, listing }),
   );
   const open = joined(model.open, rooms);
-  const agent = held.agent();
-  const agentShown = agent?.held.shown();
+  const selected = agentOfList(open);
+  const agent = selected === undefined ? undefined : held.agents().get(selected);
+  const agentShown = agent?.shown();
   const { item } = open;
   const reached = (session: HeldSession): boolean => session.held.status(linked("agent", session.agent)).state === "up";
   const behind: Model["behind"] = {};
@@ -62,11 +64,8 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     if (shown.onceTriggers.length > 0) onceTriggersByAgent[id] = shown.onceTriggers;
     triggersByAgent[id] = shown.triggers;
   };
-  for (const [id, each] of held.rollCall()) {
+  for (const [id, each] of held.agents()) {
     ingest(id, each.shown(), each.status(linked("agent", id)).state === "up");
-  }
-  if (agent !== undefined) {
-    ingest(agent.id, agentShown, agent.held.status(linked("agent", agent.id)).state === "up");
   }
   // Drop cached process outputs for processes that are no longer running.
   const activeProcs = new Set<string>();
@@ -84,11 +83,11 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     ...channels.map((channel) => held.channel(channel.id)?.status(linked("chat"))),
   ]);
   const agentStatus =
-    agent === undefined
+    agent === undefined || selected === undefined
       ? undefined
       : waiting(
-          agent.held.status(linked("agent", agent.id)),
-          [...held.sessions().values()].filter((session) => session.agent === agent.id).map((session) => session.held.status(linked("agent", agent.id))),
+          agent.status(linked("agent", selected)),
+          [...held.sessions().values()].filter((session) => session.agent === selected).map((session) => session.held.status(linked("agent", selected))),
         );
   return {
     ...model,
