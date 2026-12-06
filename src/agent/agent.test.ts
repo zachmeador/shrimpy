@@ -10,6 +10,7 @@ import {
   answered,
   assistantItems,
   attachThread,
+  callingTools,
   releaseGate,
   type SessionView,
   startAgentRig,
@@ -203,4 +204,22 @@ test("a client pages back through a session's whole history with read", { timeou
   assert.deepEqual(asked([...earlier, ...window.items]), Array.from({ length: 40 }, (_, index) => `number ${String(index)}`));
   const entries = [...earlier, ...window.items].flatMap((item) => (item.type === "user" ? [item.entry] : []));
   assert.deepEqual(entries, entries.toSorted((a, b) => (a ?? 0) - (b ?? 0)), "in the order of their entries");
+});
+
+test("a command's output is shown whole where it holds a <harness> tag of its own, in the session and by history", { timeout }, async (t) => {
+  const printed = "before\n<harness>\nnot the engine\n</harness>\nafter\n";
+  const model = callingTools([
+    [{ name: "bash", args: { command: "printf 'before\\n<harness>\\nnot the engine\\n</harness>\\nafter\\n'; exit 3" } }],
+    [{ name: "history", args: { action: "read" } }],
+  ]);
+  const rig = await startAgentRig(t, { tokensPerSecond: 1_000_000, script: model.script });
+
+  await rig.receiptOn(await rig.say("run it"));
+  const { session } = await rig.attach();
+  const [tool] = toolItems(await waitForView(session, answered));
+  assert.equal(tool?.output, printed);
+  assert.equal(tool.notes.length, 1, "the command failed, so the engine ended its result with a block of its own, which is a note here");
+
+  await rig.receiptOn(await rig.say("look back"));
+  assert.ok(model.answers.at(-1)?.text.includes(printed.trim()), "history reads the output whole too");
 });

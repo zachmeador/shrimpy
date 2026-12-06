@@ -11,7 +11,7 @@ import type {
   SessionStatus,
   WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf, withoutHarness } from "../transcript/durable.ts";
+import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf } from "../transcript/durable.ts";
 import { failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
@@ -175,8 +175,8 @@ function toolItems(message: AssistantMessage, entry: number | null, live: LiveSt
  * <harness> block, and the same facts as structured diagnostics. The view
  * uses the structured form: `interrupted` marks a call recovery did not rerun.
  */
-function finishTool(tool: ToolItem, entry: EntryRecord, { message, diagnostics }: ReadToolResult, omitted: boolean): void {
-  tool.output = withoutHarness(textOf(message.content));
+function finishTool(tool: ToolItem, entry: EntryRecord, { message, diagnostics, output }: ReadToolResult, omitted: boolean): void {
+  tool.output = textOf(output);
   tool.images = imagesOf(entry, omitted);
   tool.notes = diagnostics.map((diagnostic) => diagnostic.message);
   if (!message.isError) tool.status = "done";

@@ -40,7 +40,12 @@ const KINDS = new Map<string, EntryKind>([
 
 export const kindOf = (entry: EntryRecord): EntryKind | undefined => KINDS.get(entry.kind);
 
-export type ReadToolResult = { readonly kind: "tool_result"; readonly message: ToolResultMessage; readonly diagnostics: readonly ToolDiagnostic[] };
+export type ReadToolResult = {
+  readonly kind: "tool_result";
+  readonly message: ToolResultMessage;
+  readonly diagnostics: readonly ToolDiagnostic[];
+  readonly output: ToolResultMessage["content"];
+};
 
 export type ReadEntry =
   | { readonly kind: "user" | "heard"; readonly message: UserMessage }
@@ -60,7 +65,8 @@ export function readEntry(entry: EntryRecord): ReadEntry | undefined {
     case "tool_result": {
       if (message?.role !== "toolResult") return undefined;
       const data = entry.data as { diagnostics?: readonly ToolDiagnostic[] } | undefined;
-      return { kind, message, diagnostics: data?.diagnostics ?? [] };
+      const diagnostics = data?.diagnostics ?? [];
+      return { kind, message, diagnostics, output: outputOf(message.content, diagnostics) };
     }
     case "compaction":
     case "reset":
@@ -68,6 +74,12 @@ export function readEntry(entry: EntryRecord): ReadEntry | undefined {
     default:
       return undefined;
   }
+}
+
+function outputOf(content: ToolResultMessage["content"], diagnostics: readonly ToolDiagnostic[]): ToolResultMessage["content"] {
+  const last = content.at(-1);
+  const harness = diagnostics.length > 0 && last?.type === "text" && last.text.startsWith("<harness>\n") && last.text.endsWith("\n</harness>");
+  return harness ? content.slice(0, -1) : content;
 }
 
 export function imagesIn(entry: EntryRecord): ImageContent[] {

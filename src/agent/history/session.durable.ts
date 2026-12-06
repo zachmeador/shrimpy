@@ -6,7 +6,7 @@ import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { THIS_THREAD } from "../chat-tools/index.ts";
 import { type SessionRecord, SessionsDoc } from "../records/durable.ts";
-import { kindOf, type ReadEntry, readEntry, textOf, withoutHarness } from "../transcript/durable.ts";
+import { kindOf, type ReadEntry, readEntry, textOf } from "../transcript/durable.ts";
 import { formatEntryRef } from "./refs.ts";
 import * as words from "./words.ts";
 
@@ -263,7 +263,7 @@ function extractSearchable(read: ReadEntry): { kind: string; at: number | undefi
     }
     case "tool_result": {
       if (read.message.toolName === "history") return undefined;
-      const text = withoutHarness(contentText(read.message.content)).trim();
+      const text = contentText(read.output).trim();
       return text === "" ? undefined : { kind: words.toolKind(read.message.toolName), at: read.message.timestamp, text };
     }
     default:
@@ -286,7 +286,7 @@ function renderEntry({ entry, read }: Readable): RenderedEntry {
       return { id, at: read.message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };
     }
     case "tool_result": {
-      const raw = withoutHarness(contentText(read.message.content)).trim();
+      const raw = contentText(read.output).trim();
       return { id, at: read.message.timestamp, kind: words.toolResultKind(read.message.toolName, read.message.isError), body: bound(raw) };
     }
   }
