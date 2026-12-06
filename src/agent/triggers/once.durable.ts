@@ -16,7 +16,7 @@ import { learnPlace, openSession, type SessionDefaults } from "../records/durabl
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 
 /** The durable task that sleeps until a one-shot trigger fires, then takes it up as an `OccurrenceInput`. */
-export const ONCE_TRIGGER_TASK = "shrimpy.trigger-once";
+const ONCE_TRIGGER_TASK = "shrimpy.trigger-once";
 
 /** How many pending one-shot triggers a thread may hold at once. */
 export const MAX_ONCE_PER_THREAD = 20;

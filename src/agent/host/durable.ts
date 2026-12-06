@@ -4,7 +4,7 @@
  * storage a newer release wrote, or one from before the move to Pi 1.5.2, and
  * builds the model runtime from the home's files and the folder's. It tells
  * whoever asks after a commit they care about, reads the engine's
- * tasks of a kind, ends a session's, has what a task ends with when it is done
+ * tasks of a kind, has what a task ends with when it is done
  * or aborted, and ends one that failed, for the modules that keep tasks there,
  * fits a picture from the home to what a model takes,
  * and says what a tool answers and what names a request a tool call makes.
@@ -28,5 +28,5 @@ export {
   type WayToSignIn,
 } from "./sign-in.ts";
 export { AGENT_STORAGE, checkStorageVersion, type StorageVersion } from "./storage.ts";
-export { ABORTED, COMPLETED, endTasks, failTask, type TaskScanner, tasksOfKind } from "./tasks.durable.ts";
+export { ABORTED, COMPLETED, failTask, type TaskScanner, tasksOfKind } from "./tasks.durable.ts";
 export { answer, cutsOutput, failure, FULL_OUTPUT, toolRequestId } from "./tools.durable.ts";

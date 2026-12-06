@@ -82,7 +82,7 @@ export interface HomeParts {
   wakes: Pick<Wakes, "replace">;
   sessions: Pick<Sessions, "defaults" | "fromHome" | "followModel">;
   /** Where the sigil and the pigment the home names are kept. */
-  look: Pick<KeptLook, "now" | "take">;
+  look: Pick<KeptLook, "take">;
   /** Read again the model the home starts with and the model servers its files declare. Without it, both stay as they are. */
   reloadModels?: () => Promise<ModelReload>;
   /** Told of the files that can't be used, as `keepLeftOut` says. */

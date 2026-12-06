@@ -14,8 +14,6 @@ export interface Look {
 export interface KeptLook {
   readonly sigil: FollowAttach<string[] | null>;
   readonly pigment: FollowAttach<Pigment | null>;
-  /** What it has now. */
-  now(): Look;
   /** Keep what a reading of the home found. Whoever follows the sigil or the pigment hears what changed. */
   take(look: Look): void;
 }
@@ -28,7 +26,6 @@ export function keepLook(onError: (error: Error) => void): KeptLook {
   return {
     sigil: follow({ read: () => kept.sigil, watch }),
     pigment: follow({ read: () => kept.pigment, watch }),
-    now: () => kept,
     take(look) {
       kept = look;
       changes.notify(undefined);

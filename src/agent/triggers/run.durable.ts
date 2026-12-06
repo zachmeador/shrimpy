@@ -94,6 +94,3 @@ export function runTask(options: TriggerTaskOptions) {
     },
   });
 }
-
-/** The task that runs a trigger's check by hand, to create one when someone fires a trigger that has a check. */
-export type RunTask = ReturnType<typeof runTask>;

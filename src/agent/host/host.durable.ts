@@ -4,12 +4,11 @@ import { createRegistry, defineExtension, type Extension, Harness, type HarnessS
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createEditTool, createReadTool, createWriteTool } from "@earendil-works/pi-durable/tools";
-import type { StoreFormat } from "../../lib/migration/node.ts";
 import { homePaths } from "../home/index.ts";
 import { shellWithShrimpy } from "./launcher.ts";
 import { openPictures, type Pictures } from "./pictures.durable.ts";
 import { takeOwnerLock } from "./owner-lock.ts";
-import { AGENT_STORAGE, prepareStorage, type StorageVersion } from "./storage.ts";
+import { AGENT_STORAGE, prepareStorage } from "./storage.ts";
 
 export interface HostOptions {
   home: string;
@@ -69,12 +68,12 @@ const fileTools = (pictures: Pictures) =>
  * Take ownership of a home and open its storage and engine, with Pi's file
  * tools (`read`, `write`, `edit`) installed.
  */
-export async function openHost(options: HostOptions, storage: StoreFormat<StorageVersion> = AGENT_STORAGE): Promise<Host> {
+export async function openHost(options: HostOptions): Promise<Host> {
   const { home } = options;
   const { database } = homePaths(home);
   const lock = takeOwnerLock(home);
   try {
-    prepareStorage(database, storage);
+    prepareStorage(database, AGENT_STORAGE);
     const shell = options.shrimpy === undefined ? undefined : shellWithShrimpy(home, options.shrimpy);
     const registry = createRegistry();
     const pictures = await openPictures(home);

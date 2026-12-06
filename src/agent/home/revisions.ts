@@ -43,7 +43,6 @@ export function revisionOf(
   text: string,
   origin: SourceOrigin,
   mtimeMs: number | null,
-  carriedOver = false,
 ): SourceRevision {
   return {
     path,
@@ -51,6 +50,6 @@ export function revisionOf(
     bytes: Buffer.byteLength(text, "utf8"),
     mtimeMs,
     origin,
-    carriedOver,
+    carriedOver: false,
   };
 }

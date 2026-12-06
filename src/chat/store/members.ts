@@ -16,8 +16,6 @@ export interface MemberOperations {
   member(id: string): Member | undefined;
   /** Record a member, or give one already on record its new name. */
   saveMember(member: Member): void;
-  /** Record a member the store has not seen yet, and leave one on record as it is. */
-  addMember(member: Member): void;
 }
 
 export function memberOperations(sql: Sql, report: ReportChange): MemberOperations {
@@ -46,14 +44,6 @@ export function memberOperations(sql: Sql, report: ReportChange): MemberOperatio
       ) as { id: string; channel_id: string }[];
       for (const channelId of new Set(threads.map((thread) => thread.channel_id))) report({ kind: "channel", channelId });
       for (const thread of threads) report({ kind: "thread", channelId: thread.channel_id, threadId: thread.id });
-    },
-    addMember(member) {
-      sql.run(
-        "INSERT OR IGNORE INTO members (id, kind, name) VALUES (?, ?, ?)",
-        member.id,
-        member.kind,
-        member.name,
-      );
     },
   };
 }
