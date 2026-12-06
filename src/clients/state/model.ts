@@ -481,40 +481,19 @@ export interface Model {
   homes: HomeLookup | undefined;
 }
 
-/** Deduplicate items by `id`, preserving first-seen order. */
-function uniqueById<T extends { id: string }>(items: readonly T[]): T[] {
-  const seen = new Set<string>();
-  const out: T[] = [];
-  for (const item of items) {
-    if (seen.has(item.id)) continue;
-    seen.add(item.id);
-    out.push(item);
-  }
-  return out;
+/** Running background processes of `agentId`. */
+export function processesOf(model: Pick<Model, "processesByAgent">, agentId: string): ProcessSummary[] {
+  return model.processesByAgent[agentId] ?? [];
 }
 
-/** Running background processes of `agentId`, combining what the agent lists and any reached open session behind a thread. */
-export function processesOf(model: Pick<Model, "processesByAgent" | "behind">, agentId: string): ProcessSummary[] {
-  const fromRoll = model.processesByAgent[agentId] ?? [];
-  const behind = model.behind[agentId];
-  const fromBehind = behind?.reached === true ? behind.status.processes : [];
-  return uniqueById([...fromRoll, ...fromBehind]);
+/** Open watches held by `agentId`. */
+export function watchesOf(model: Pick<Model, "watchesByAgent">, agentId: string): WatchSummary[] {
+  return model.watchesByAgent[agentId] ?? [];
 }
 
-/** Open watches held by `agentId`, combining what the agent lists and any reached open session behind a thread. */
-export function watchesOf(model: Pick<Model, "watchesByAgent" | "behind">, agentId: string): WatchSummary[] {
-  const fromRoll = model.watchesByAgent[agentId] ?? [];
-  const behind = model.behind[agentId];
-  const fromBehind = behind?.reached === true ? behind.status.watches : [];
-  return uniqueById([...fromRoll, ...fromBehind]);
-}
-
-/** Pending one-shot triggers of `agentId`, soonest first, combining what the agent lists and any reached open session behind a thread. */
-export function onceTriggersOf(model: Pick<Model, "onceTriggersByAgent" | "behind">, agentId: string): OnceTrigger[] {
-  const fromRoll = model.onceTriggersByAgent[agentId] ?? [];
-  const behind = model.behind[agentId];
-  const fromBehind = behind?.reached === true ? behind.status.onceTriggers : [];
-  return uniqueById([...fromRoll, ...fromBehind]).sort((a, b) => a.due - b.due);
+/** Pending one-shot triggers of `agentId`, soonest first. */
+export function onceTriggersOf(model: Pick<Model, "onceTriggersByAgent">, agentId: string): OnceTrigger[] {
+  return model.onceTriggersByAgent[agentId] ?? [];
 }
 
 /** Standing triggers of `agentId`, in order of name. */
@@ -525,16 +504,15 @@ export function triggersOf(model: Pick<Model, "triggersByAgent" | "triggers" | "
   return [];
 }
 
-/** All member IDs that currently have data in any per-agent map or open session. */
+/** All member IDs that currently have data in any per-agent map. */
 function knownAgentIds(
-  model: Pick<Model, "processesByAgent" | "watchesByAgent" | "onceTriggersByAgent" | "triggersByAgent" | "behind" | "open" | "triggers">,
+  model: Pick<Model, "processesByAgent" | "watchesByAgent" | "onceTriggersByAgent" | "triggersByAgent" | "open" | "triggers">,
 ): string[] {
   const ids = new Set<string>([
     ...Object.keys(model.processesByAgent),
     ...Object.keys(model.watchesByAgent),
     ...Object.keys(model.onceTriggersByAgent),
     ...Object.keys(model.triggersByAgent),
-    ...Object.keys(model.behind),
   ]);
   const selected = agentOfList(model.open);
   if (selected !== undefined && model.triggers !== undefined) ids.add(selected);
@@ -542,40 +520,36 @@ function knownAgentIds(
 }
 
 /** All running background processes belonging to `threadId`, across agents, oldest first. */
-export function processesIn(model: Pick<Model, "processesByAgent" | "behind">, threadId: string): { agent: string; process: ProcessSummary }[] {
-  const ids = new Set([...Object.keys(model.processesByAgent), ...Object.keys(model.behind)]);
-  return [...ids]
+export function processesIn(model: Pick<Model, "processesByAgent">, threadId: string): { agent: string; process: ProcessSummary }[] {
+  return Object.keys(model.processesByAgent)
     .flatMap((agent) => processesOf(model, agent).filter((p) => p.threadId === threadId).map((process) => ({ agent, process })))
     .sort((a, b) => a.process.startedAt - b.process.startedAt);
 }
 
 /** All open watches started from `threadId`, across agents, oldest first. */
-export function watchesIn(model: Pick<Model, "watchesByAgent" | "behind">, threadId: string): { agent: string; watch: WatchSummary }[] {
-  const ids = new Set([...Object.keys(model.watchesByAgent), ...Object.keys(model.behind)]);
-  return [...ids]
+export function watchesIn(model: Pick<Model, "watchesByAgent">, threadId: string): { agent: string; watch: WatchSummary }[] {
+  return Object.keys(model.watchesByAgent)
     .flatMap((agent) => watchesOf(model, agent).filter((w) => w.fromThread === threadId).map((watch) => ({ agent, watch })))
     .sort((a, b) => a.watch.startedAt - b.watch.startedAt);
 }
 
 /** All open watches waiting on `threadId` (reverse watches), across agents, oldest first. */
-export function waitsOnThread(model: Pick<Model, "watchesByAgent" | "behind">, threadId: string): { agent: string; watch: WatchSummary }[] {
-  const ids = new Set([...Object.keys(model.watchesByAgent), ...Object.keys(model.behind)]);
-  return [...ids]
+export function waitsOnThread(model: Pick<Model, "watchesByAgent">, threadId: string): { agent: string; watch: WatchSummary }[] {
+  return Object.keys(model.watchesByAgent)
     .flatMap((agent) => watchesOf(model, agent).filter((w) => w.toThread === threadId).map((watch) => ({ agent, watch })))
     .sort((a, b) => a.watch.startedAt - b.watch.startedAt);
 }
 
 /** All pending one-shot triggers targeting `threadId`, across agents, soonest first. */
-export function onceTriggersIn(model: Pick<Model, "onceTriggersByAgent" | "behind">, threadId: string): { agent: string; trigger: OnceTrigger }[] {
-  const ids = new Set([...Object.keys(model.onceTriggersByAgent), ...Object.keys(model.behind)]);
-  return [...ids]
+export function onceTriggersIn(model: Pick<Model, "onceTriggersByAgent">, threadId: string): { agent: string; trigger: OnceTrigger }[] {
+  return Object.keys(model.onceTriggersByAgent)
     .flatMap((agent) => onceTriggersOf(model, agent).filter((t) => t.threadId === threadId).map((trigger) => ({ agent, trigger })))
     .sort((a, b) => a.trigger.due - b.trigger.due);
 }
 
 /** All standing triggers targeting `threadId`, across agents. */
 export function standingTriggersIn(
-  model: Pick<Model, "triggersByAgent" | "triggers" | "open" | "processesByAgent" | "watchesByAgent" | "onceTriggersByAgent" | "behind">,
+  model: Pick<Model, "triggersByAgent" | "triggers" | "open" | "processesByAgent" | "watchesByAgent" | "onceTriggersByAgent">,
   threadId: string,
 ): { agent: string; trigger: TriggerSummary }[] {
   return knownAgentIds(model)
@@ -706,7 +680,7 @@ export function agentRuns(model: Pick<Model, "listing">, id: string): boolean {
  * waits on through open watches.
  */
 export function agentEntries(
-  model: Pick<Model, "listing" | "dms" | "rooms" | "readOnly" | "workingSessions" | "processesByAgent" | "watchesByAgent" | "behind">,
+  model: Pick<Model, "listing" | "dms" | "rooms" | "readOnly" | "workingSessions" | "processesByAgent" | "watchesByAgent">,
 ): AgentEntry[] {
   const running = new Map<string, Program>();
   for (const program of model.listing?.programs ?? []) {
@@ -759,7 +733,7 @@ export interface RoomEntry {
 }
 
 /** The rooms the person is in, by name. */
-export function roomEntries(model: Pick<Model, "me" | "rooms" | "processesByAgent" | "behind">): RoomEntry[] {
+export function roomEntries(model: Pick<Model, "me" | "rooms" | "processesByAgent">): RoomEntry[] {
   return Object.values(model.rooms)
     .map((room) => ({
       id: room.channel.id,
@@ -784,7 +758,7 @@ export interface ReadOnlyEntry {
  * The rooms the person only reads, in alphabetical order of their names. A DM
  * between two agents is not here: it is on the list of each of them.
  */
-export function readOnlyEntries(model: Pick<Model, "readOnly" | "processesByAgent" | "behind">): ReadOnlyEntry[] {
+export function readOnlyEntries(model: Pick<Model, "readOnly" | "processesByAgent">): ReadOnlyEntry[] {
   return Object.values(model.readOnly)
     .filter(({ channel }) => channel.kind === "room")
     .map((room) => ({
