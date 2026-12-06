@@ -6,6 +6,10 @@ export const answer = (text: string): ToolExecutionResult => ({ output: [{ type:
 /** A tool's answer when it did not do what was asked: just these words, marked as an error. */
 export const failure = (text: string): ToolExecutionResult => ({ isError: true, output: [{ type: "text", text }] });
 
+export const FULL_OUTPUT = "full_output";
+
+export const cutsOutput = (code: string | undefined): boolean => code === "truncated" || code === FULL_OUTPUT;
+
 /**
  * What names a request that the tool call in `api` makes of another program,
  * which carries out a request of one ID once, so that a call that runs again

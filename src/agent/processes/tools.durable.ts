@@ -2,7 +2,7 @@ import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool, type Extension } from "@earendil-works/pi-durable";
 import { oneLine } from "../../lib/plain/index.ts";
 import { howLong } from "../../lib/time/index.ts";
-import { answer, failure } from "../host/durable.ts";
+import { answer, failure, FULL_OUTPUT } from "../host/durable.ts";
 import { CAN_END_TURN } from "../inputs/index.ts";
 import type { ProcessRuntime } from "./manager.durable.ts";
 
@@ -46,7 +46,7 @@ export function processTools(runtime: ProcessRuntime): Extension {
       const diagnostics =
         result.logPath === undefined
           ? []
-          : [{ severity: "info" as const, code: "full_output", message: `Full output: ${result.logPath}` }];
+          : [{ severity: "info" as const, code: FULL_OUTPUT, message: `Full output: ${result.logPath}` }];
       if (result.exitCode === 0) {
         return {
           output: [{ type: "text", text: result.output }],

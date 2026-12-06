@@ -134,10 +134,10 @@ async function captureBeforeRequest(
     }
   }
 
-  const homeLeftOut: StoredHomeOmission[] = options.context.leftOut().map(({ file, reason }) => ({
+  const homeLeftOut: StoredHomeOmission[] = options.context.leftOut().map(({ file, reason, kept }) => ({
     file,
     reason,
-    carriedOver: reason.includes("what was last read of it is kept"),
+    carriedOver: kept === true,
   }));
 
   const offeredTools = getCurrentTools(messages);

@@ -22,6 +22,7 @@ import type {
   RequestTool,
   RequestUsage,
 } from "../../contracts/agent/index.ts";
+import { cutsOutput } from "../host/durable.ts";
 import { HeardEntry, type StoredHookDelta } from "../records/durable.ts";
 
 /** Compute the minimal delta between Pi's derived context messages and the post-hook messages sent to the model. */
@@ -311,11 +312,7 @@ function appendToolTruncationOmissions(entry: EntryRecord, omissions: RequestOmi
   const toolResult = entry.model?.[0] as ToolResultMessage | undefined;
   const label = toolResult?.toolName ?? "tool";
   for (const diagnostic of data?.diagnostics ?? []) {
-    const isTruncated =
-      diagnostic.code === "truncated" ||
-      diagnostic.code === "output_truncated" ||
-      /\btruncat|\bcut\b|\bspill/i.test(diagnostic.message);
-    if (isTruncated) {
+    if (cutsOutput(diagnostic.code)) {
       omissions.push({
         kind: "output_truncated",
         entry: entry.id,

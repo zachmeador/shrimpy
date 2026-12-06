@@ -6,13 +6,14 @@ export interface LeftOut {
   readonly file: string;
   /** Short, so that "<file> was left out: <reason>." reads as a sentence. */
   readonly reason: string;
+  readonly kept?: true;
 }
 
 /** A left-out file as a sentence, which is how its reader says it to a person. */
 export const leftOutSentence = ({ file, reason }: LeftOut): string => `${file} was left out: ${reason}.`;
 
 /** A left-out file whose reader goes on with what it last read of it, saying so in its reason. */
-export const stillKept = ({ file, reason }: LeftOut): LeftOut => ({ file, reason: `${reason}, so what was last read of it is kept` });
+export const stillKept = ({ file, reason }: LeftOut): LeftOut => ({ file, reason: `${reason}, so what was last read of it is kept`, kept: true });
 
 /** A Markdown file as a reader read it. */
 export interface MarkdownFile {

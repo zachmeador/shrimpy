@@ -37,6 +37,6 @@ export function reportOf(snapshot: HomeSnapshot): ContextReport {
     workspace: snapshot.workspace.length,
     files: snapshot.files.length,
     skills: snapshot.skills.length,
-    leftOut: [...snapshot.leftOut],
+    leftOut: snapshot.leftOut.map(({ file, reason }) => ({ file, reason })),
   };
 }

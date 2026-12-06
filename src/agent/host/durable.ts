@@ -27,4 +27,4 @@ export {
 } from "./sign-in.ts";
 export { AGENT_STORAGE, checkStorageVersion, type StorageVersion } from "./storage.ts";
 export { ABORTED, COMPLETED, endTasks, failTask, type TaskScanner, tasksOfKind } from "./tasks.durable.ts";
-export { answer, failure, toolRequestId } from "./tools.durable.ts";
+export { answer, cutsOutput, failure, FULL_OUTPUT, toolRequestId } from "./tools.durable.ts";
