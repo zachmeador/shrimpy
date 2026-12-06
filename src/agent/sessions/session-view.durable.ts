@@ -1,18 +1,5 @@
-import type { AssistantMessage, Message, ToolResultMessage } from "@earendil-works/pi-ai";
-import {
-  AssistantEntry,
-  CompactionEntry,
-  type ConversationView,
-  type EntryRecord,
-  type InboxState,
-  type LiveState,
-  type ModelRef,
-  ResetEntry,
-  type ToolDiagnostic,
-  ToolResultEntry,
-  type UsageState,
-  UserEntry,
-} from "@earendil-works/pi-durable";
+import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
+import type { ConversationView, EntryRecord, InboxState, LiveState, ModelRef, UsageState } from "@earendil-works/pi-durable";
 import type {
   OnceTrigger,
   ProcessSummary,
@@ -24,8 +11,7 @@ import type {
   SessionStatus,
   WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { HeardEntry } from "../records/durable.ts";
-import { answerEnding, withoutHarness } from "../transcript/durable.ts";
+import { answerEnding, HeardEntry, readEntry, type ReadToolResult, withoutHarness } from "../transcript/durable.ts";
 import { assistantText, failureOf } from "../turns/durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
@@ -68,9 +54,10 @@ export function pageOf(entries: readonly EntryRecord[], before: number | null, l
   const open = new Map(items.flatMap((item) => (item.type === "tool" && item.status === "pending" ? [[item.id, item] as const] : [])));
   const blind = blindAfter([...entries, ...later], takesPictures);
   for (const entry of later) {
-    const result = ToolResultEntry.is(entry) ? (entry.model?.[0] as ToolResultMessage | undefined) : undefined;
-    const tool = result === undefined ? undefined : open.get(result.toolCallId);
-    if (tool !== undefined && result !== undefined) finishTool(tool, entry, result, blind.has(entry.id));
+    const read = readEntry(entry);
+    if (read?.kind !== "tool_result") continue;
+    const tool = open.get(read.message.toolCallId);
+    if (tool !== undefined) finishTool(tool, entry, read, blind.has(entry.id));
   }
   return { items, before };
 }
@@ -89,8 +76,8 @@ function blindAfter(entries: readonly EntryRecord[], takesPictures: TakesPicture
   const blind = new Set<number>();
   let answeredBy: AssistantMessage | undefined;
   for (const entry of entries.toReversed()) {
-    const message = entry.model?.[0];
-    if (AssistantEntry.is(entry) && message?.role === "assistant") answeredBy = message;
+    const read = readEntry(entry);
+    if (read?.kind === "assistant") answeredBy = read.message;
     else if (answeredBy !== undefined && !takesPictures(answeredBy.provider, answeredBy.model)) blind.add(entry.id);
   }
   return blind;
@@ -101,28 +88,34 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
   const tools = new Map<string, ToolItem>();
   const blind = blindAfter(entries, takesPictures);
   for (const entry of entries) {
-    const message = entry.model?.[0];
-    if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
-      const images = imagesOf(message.content, entry.id, blind.has(entry.id));
-      items.push({ type: "user", entry: entry.id, at: message.timestamp, text: wordsOf(message.content), images });
-    } else if (AssistantEntry.is(entry) && message?.role === "assistant") {
-      items.push(assistantItem(message, entry.id, false));
-      for (const tool of toolItems(message, entry.id, live)) {
-        // Only an answer that stopped to use tools runs its calls.
-        if (message.stopReason !== "toolUse") {
-          tool.status = "error";
-          tool.output = "Not run: the answer was interrupted.";
-        }
-        tools.set(tool.id, tool);
-        items.push(tool);
+    const read = readEntry(entry);
+    switch (read?.kind) {
+      case "user":
+      case "heard": {
+        const images = imagesOf(read.message.content, entry.id, blind.has(entry.id));
+        items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: wordsOf(read.message.content), images });
+        break;
       }
-    } else if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
-      const tool = tools.get(message.toolCallId);
-      if (tool !== undefined) finishTool(tool, entry, message, blind.has(entry.id));
-    } else if (ResetEntry.is(entry)) {
-      items.push({ type: "marker", entry: entry.id, at: message?.timestamp ?? null, marker: "reset" });
-    } else if (CompactionEntry.is(entry)) {
-      items.push({ type: "marker", entry: entry.id, at: message?.timestamp ?? null, marker: "compaction" });
+      case "assistant":
+        items.push(assistantItem(read.message, entry.id, false));
+        for (const tool of toolItems(read.message, entry.id, live)) {
+          // Only an answer that stopped to use tools runs its calls.
+          if (read.message.stopReason !== "toolUse") {
+            tool.status = "error";
+            tool.output = "Not run: the answer was interrupted.";
+          }
+          tools.set(tool.id, tool);
+          items.push(tool);
+        }
+        break;
+      case "tool_result": {
+        const tool = tools.get(read.message.toolCallId);
+        if (tool !== undefined) finishTool(tool, entry, read, blind.has(entry.id));
+        break;
+      }
+      case "compaction":
+      case "reset":
+        items.push({ type: "marker", entry: entry.id, at: read.at ?? null, marker: read.kind });
     }
   }
   return items;
@@ -182,13 +175,11 @@ function toolItems(message: AssistantMessage, entry: number | null, live: LiveSt
  * <harness> block, and the same facts as structured diagnostics. The view
  * uses the structured form: `interrupted` marks a call recovery did not rerun.
  */
-function finishTool(tool: ToolItem, entry: EntryRecord, result: ToolResultMessage, omitted: boolean): void {
-  const data = entry.data as { diagnostics?: ToolDiagnostic[] } | undefined;
-  const diagnostics = data?.diagnostics ?? [];
-  tool.output = withoutHarness(textOf(result.content));
-  tool.images = imagesOf(result.content, entry.id, omitted);
+function finishTool(tool: ToolItem, entry: EntryRecord, { message, diagnostics }: ReadToolResult, omitted: boolean): void {
+  tool.output = withoutHarness(textOf(message.content));
+  tool.images = imagesOf(message.content, entry.id, omitted);
   tool.notes = diagnostics.map((diagnostic) => diagnostic.message);
-  if (!result.isError) tool.status = "done";
+  if (!message.isError) tool.status = "done";
   else if (diagnostics.some((diagnostic) => diagnostic.code === "interrupted")) {
     tool.status = "interrupted";
   } else tool.status = "error";

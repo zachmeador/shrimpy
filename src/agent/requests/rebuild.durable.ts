@@ -1,17 +1,7 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
 import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
-import {
-  AssistantEntry,
-  CompactionEntry,
-  type Conversation,
-  type ConversationId,
-  type EntryId,
-  type EntryRecord,
-  type Harness,
-  ResetEntry,
-  UserEntry,
-} from "@earendil-works/pi-durable";
+import { CompactionEntry, type Conversation, type ConversationId, type EntryId, type EntryRecord, type Harness } from "@earendil-works/pi-durable";
 import type {
   RequestInputBudget,
   RequestOmission,
@@ -34,7 +24,7 @@ import {
   type StoredSectionRevision,
 } from "../records/durable.ts";
 import { noSessionYet } from "../sessions/durable.ts";
-import { answerEnding } from "../transcript/durable.ts";
+import { answerEnding, kindOf, readEntry } from "../transcript/durable.ts";
 import {
   applyHookDeltas,
   buildRawEntriesAndOmissions,
@@ -82,19 +72,13 @@ export async function inspectSessionRequest(
   let chosen: RequestSummary | undefined;
   if (options.entry !== undefined) {
     chosen = all.find((item) => item.assistantEntry === options.entry);
-    if (chosen === undefined) {
-      const found = await entryById(conversation, options.entry as EntryId, ctx);
-      if (found === undefined || !AssistantEntry.is(found)) return null;
-      return rebuildUnrecorded(harness, conversationId, conversation, found, ctx);
-    }
+    if (chosen === undefined) return rebuildUnrecorded(harness, conversationId, conversation, options.entry, ctx);
   } else if (options.id !== undefined) {
     chosen = all.find((item) => item.id === options.id);
     if (chosen === undefined && options.id.startsWith(ENTRY_ID_PREFIX)) {
       const parsed = Number(options.id.slice(ENTRY_ID_PREFIX.length));
       if (!Number.isInteger(parsed) || parsed < 0) return null;
-      const found = await entryById(conversation, parsed as EntryId, ctx);
-      if (found === undefined || !AssistantEntry.is(found)) return null;
-      return rebuildUnrecorded(harness, conversationId, conversation, found, ctx);
+      return rebuildUnrecorded(harness, conversationId, conversation, parsed, ctx);
     }
   } else {
     chosen = all[0];
@@ -103,17 +87,13 @@ export async function inspectSessionRequest(
   if (chosen === undefined) return null;
   if (!chosen.captured) {
     if (chosen.assistantEntry === null) return null;
-    const found = await entryById(conversation, chosen.assistantEntry as EntryId, ctx);
-    if (found === undefined || !AssistantEntry.is(found)) return null;
-    return rebuildUnrecorded(harness, conversationId, conversation, found, ctx);
+    return rebuildUnrecorded(harness, conversationId, conversation, chosen.assistantEntry, ctx);
   }
 
   const detail = await harness.snapshot(RequestDetailDoc, conversationId, chosen.id, ctx);
   if (detail === undefined) {
     if (chosen.assistantEntry === null) return null;
-    const found = await entryById(conversation, chosen.assistantEntry as EntryId, ctx);
-    if (found === undefined || !AssistantEntry.is(found)) return null;
-    return rebuildUnrecorded(harness, conversationId, conversation, found, ctx);
+    return rebuildUnrecorded(harness, conversationId, conversation, chosen.assistantEntry, ctx);
   }
   return rebuildCaptured(harness, conversationId, conversation, detail, chosen.assistantEntry, ctx);
 }
@@ -193,8 +173,9 @@ async function mergedSummaries(
   // Surface any assistant entries that have no captured record (pre-upgrade turns or failed captures).
   for (const entry of assistants) {
     if (matchedEntries.has(entry.id)) continue;
-    const message = entry.model?.[0];
-    if (message?.role !== "assistant") continue;
+    const read = readEntry(entry);
+    if (read?.kind !== "assistant") continue;
+    const { message } = read;
     summaries.push({
       id: `${ENTRY_ID_PREFIX}${String(entry.id)}`,
       captured: false,
@@ -307,11 +288,13 @@ async function rebuildUnrecorded(
   harness: Harness,
   conversationId: ConversationId,
   conversation: Conversation,
-  assistant: EntryRecord,
+  entry: number,
   ctx: Context,
 ): Promise<SessionRequest | null> {
-  const message = assistant.model?.[0];
-  if (message?.role !== "assistant") return null;
+  const assistant = await entryById(conversation, entry as EntryId, ctx);
+  const read = assistant === undefined ? undefined : readEntry(assistant);
+  if (assistant === undefined || read?.kind !== "assistant") return null;
+  const { message } = read;
 
   const previous = (await conversation.entries({ maxEntryId: (assistant.id - 1) as EntryId }, 1, undefined, ctx)).items[0];
   const cutoff = previous?.id ?? (0 as EntryId);
@@ -416,7 +399,7 @@ function inputBudgetsAndOmissions(
   const inputs: RequestInputBudget[] = [];
   const omissions: RequestOmission[] = [];
   for (const entry of entries) {
-    if (!UserEntry.is(entry)) continue;
+    if (kindOf(entry) !== "user") continue;
     const key = String(entry.id);
     const fact = byEntry !== undefined && Object.hasOwn(byEntry, key) ? byEntry[key] : undefined;
     if (fact === undefined) {
@@ -493,17 +476,11 @@ async function beforeHeadOmission(
       cursor = page.next;
     } while (cursor !== undefined);
   }
-  const headKind: "compaction" | "reset" = CompactionEntry.is(head)
-    ? "compaction"
-    : ResetEntry.is(head)
-      ? "reset"
-      : "compaction";
-  const reason = CompactionEntry.is(head) ? head.data.reason : null;
   return {
     kind: "before_head",
     headEntry: head.id,
-    headKind,
-    reason,
+    headKind: kindOf(head) === "reset" ? "reset" : "compaction",
+    reason: CompactionEntry.is(head) ? head.data.reason : null,
     omittedEntries,
   };
 }
@@ -514,7 +491,7 @@ async function scanAssistantEntries(conversation: Conversation, ctx: Context): P
   do {
     const page = await conversation.entries({ order: "ascending" }, SCAN_PAGE, cursor, ctx);
     for (const entry of page.items) {
-      if (AssistantEntry.is(entry)) entries.push(entry);
+      if (kindOf(entry) === "assistant") entries.push(entry);
     }
     cursor = page.next;
   } while (cursor !== undefined);

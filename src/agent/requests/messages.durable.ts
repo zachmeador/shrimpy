@@ -1,18 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { copyJson, type JsonValue } from "@earendil-works/chord/json";
-import type { AssistantMessage, Message, SystemMessage, Tool, ToolResultMessage, Usage } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Message, SystemMessage, Tool, Usage } from "@earendil-works/pi-ai";
 import { calculateContextTokens, estimateMessageTokens } from "@earendil-works/pi-ai/utils/estimate";
-import {
-  AssistantEntry,
-  CompactionEntry,
-  type ContextView,
-  type EntryRecord,
-  ResetEntry,
-  SystemEntry,
-  type ToolDiagnostic,
-  ToolResultEntry,
-  UserEntry,
-} from "@earendil-works/pi-durable";
+import type { ContextView } from "@earendil-works/pi-durable";
 import type {
   RequestContentBlock,
   RequestMessage,
@@ -22,7 +12,8 @@ import type {
   RequestUsage,
 } from "../../contracts/agent/index.ts";
 import { cutsOutput } from "../host/durable.ts";
-import { HeardEntry, type StoredHookDelta } from "../records/durable.ts";
+import type { StoredHookDelta } from "../records/durable.ts";
+import { kindOf, readEntry, type ReadToolResult } from "../transcript/durable.ts";
 
 /** Compute the minimal delta between Pi's derived context messages and the post-hook messages sent to the model. */
 export function diffHookMessages(base: readonly Message[], actual: readonly Message[]): StoredHookDelta | undefined {
@@ -225,7 +216,7 @@ export function buildRawEntriesAndOmissions(
     let status: RequestRawEntry["status"];
     let statusDetail: string | null = null;
 
-    const kind = entryKindOf(entry);
+    const kind = kindOf(entry) ?? entry.kind;
 
     if (edit?.action === "omit") {
       status = "omitted_by_edit";
@@ -257,9 +248,8 @@ export function buildRawEntriesAndOmissions(
       contributedCount: contributed.length,
     });
 
-    if (status === "included" && ToolResultEntry.is(entry)) {
-      appendToolTruncationOmissions(entry, omissions);
-    }
+    const read = status === "included" ? readEntry(entry) : undefined;
+    if (read?.kind === "tool_result") appendToolTruncationOmissions(entry.id, read, omissions);
   }
 
   for (const message of effectiveMessages) {
@@ -271,34 +261,19 @@ export function buildRawEntriesAndOmissions(
   return { rawEntries, omissions };
 }
 
-/** Map Pi's internal entry kinds to Shrimpy's own contract names so clients never depend on Pi's identifiers. */
-function entryKindOf(entry: EntryRecord): string {
-  if (UserEntry.is(entry)) return "user";
-  if (HeardEntry.is(entry)) return "heard";
-  if (AssistantEntry.is(entry)) return "assistant";
-  if (SystemEntry.is(entry)) return "system";
-  if (ToolResultEntry.is(entry)) return "tool_result";
-  if (CompactionEntry.is(entry)) return "compaction";
-  if (ResetEntry.is(entry)) return "reset";
-  return entry.kind;
-}
-
 function excludedStopReason(messages: readonly Message[]): string {
   const assistant = messages.find((message): message is AssistantMessage => message.role === "assistant");
   return assistant?.stopReason ?? "excluded";
 }
 
-function appendToolTruncationOmissions(entry: EntryRecord, omissions: RequestOmission[]): void {
-  const data = entry.data as { diagnostics?: readonly ToolDiagnostic[] } | undefined;
-  const toolResult = entry.model?.[0] as ToolResultMessage | undefined;
-  const label = toolResult?.toolName ?? "tool";
-  for (const diagnostic of data?.diagnostics ?? []) {
+function appendToolTruncationOmissions(entry: number, { message, diagnostics }: ReadToolResult, omissions: RequestOmission[]): void {
+  for (const diagnostic of diagnostics) {
     if (cutsOutput(diagnostic.code)) {
       omissions.push({
         kind: "output_truncated",
-        entry: entry.id,
+        entry,
         source: "tool_result",
-        label,
+        label: message.toolName,
         reason: diagnostic.message,
       });
     }

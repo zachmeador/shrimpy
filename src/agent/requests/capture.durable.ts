@@ -18,7 +18,6 @@ import {
   type ModelRef,
   type TaskId,
   type Tx,
-  UserEntry,
 } from "@earendil-works/pi-durable";
 import type { RequestCompactionBudget, RequestOutcome } from "../../contracts/agent/index.ts";
 import type { HomeContext } from "../context/durable.ts";
@@ -37,7 +36,7 @@ import {
   type StoredSectionRevision,
 } from "../records/durable.ts";
 import type { HomeModel } from "../sessions/durable.ts";
-import { answerEnding } from "../transcript/durable.ts";
+import { answerEnding, kindOf } from "../transcript/durable.ts";
 import {
   buildRawEntriesAndOmissions,
   diffHookMessages,
@@ -187,7 +186,7 @@ async function captureBeforeRequest(
     outcome: { kind: "in_flight" },
   };
 
-  const activeUserIds = view.entries.filter((entry) => UserEntry.is(entry)).map((entry) => String(entry.id));
+  const activeUserIds = view.entries.filter((entry) => kindOf(entry) === "user").map((entry) => String(entry.id));
 
   await harness.commit(async (tx) => {
     const facts = await tx.doc(InputFactsDoc, api.conversationId);

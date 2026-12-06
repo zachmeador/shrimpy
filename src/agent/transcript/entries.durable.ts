@@ -1,0 +1,67 @@
+import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
+import {
+  AssistantEntry,
+  CompactionEntry,
+  defineEntry,
+  type EntryRecord,
+  ResetEntry,
+  SystemEntry,
+  type ToolDiagnostic,
+  ToolResultEntry,
+  UserEntry,
+} from "@earendil-works/pi-durable";
+
+/**
+ * A non-waking message posted or edited in a thread while this session was
+ * mid-turn. Submitted as a passive Pi `write` entry so the model sees it at
+ * the next tool boundary without starting a new turn if the current one ends.
+ */
+export const HeardEntry = defineEntry<{
+  eventId: string;
+  seq: number;
+  clipped?: true;
+}>("shrimpy.heard");
+
+type EntryKind = "user" | "heard" | "assistant" | "system" | "tool_result" | "compaction" | "reset";
+
+const KINDS = new Map<string, EntryKind>([
+  [UserEntry.kind, "user"],
+  [HeardEntry.kind, "heard"],
+  [AssistantEntry.kind, "assistant"],
+  [SystemEntry.kind, "system"],
+  [ToolResultEntry.kind, "tool_result"],
+  [CompactionEntry.kind, "compaction"],
+  [ResetEntry.kind, "reset"],
+]);
+
+export const kindOf = (entry: EntryRecord): EntryKind | undefined => KINDS.get(entry.kind);
+
+export type ReadToolResult = { readonly kind: "tool_result"; readonly message: ToolResultMessage; readonly diagnostics: readonly ToolDiagnostic[] };
+
+export type ReadEntry =
+  | { readonly kind: "user" | "heard"; readonly message: UserMessage }
+  | { readonly kind: "assistant"; readonly message: AssistantMessage }
+  | ReadToolResult
+  | { readonly kind: "compaction" | "reset"; readonly at: number | undefined };
+
+export function readEntry(entry: EntryRecord): ReadEntry | undefined {
+  const kind = kindOf(entry);
+  const message = entry.model?.[0];
+  switch (kind) {
+    case "user":
+    case "heard":
+      return message?.role === "user" ? { kind, message } : undefined;
+    case "assistant":
+      return message?.role === "assistant" ? { kind, message } : undefined;
+    case "tool_result": {
+      if (message?.role !== "toolResult") return undefined;
+      const data = entry.data as { diagnostics?: readonly ToolDiagnostic[] } | undefined;
+      return { kind, message, diagnostics: data?.diagnostics ?? [] };
+    }
+    case "compaction":
+    case "reset":
+      return { kind, at: message?.timestamp };
+    default:
+      return undefined;
+  }
+}

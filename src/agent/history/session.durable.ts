@@ -1,23 +1,12 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { AssistantMessage, Message, ToolResultMessage } from "@earendil-works/pi-ai";
-import {
-  AssistantEntry,
-  CompactionEntry,
-  type Conversation,
-  type EntryId,
-  type EntryQuery,
-  type EntryRecord,
-  type Harness,
-  ResetEntry,
-  ToolResultEntry,
-  UserEntry,
-} from "@earendil-works/pi-durable";
+import type { Conversation, EntryId, EntryQuery, EntryRecord, Harness } from "@earendil-works/pi-durable";
 import { oneLine } from "../../lib/plain/index.ts";
 import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { THIS_THREAD } from "../chat-tools/index.ts";
-import { HeardEntry, type SessionRecord, SessionsDoc } from "../records/durable.ts";
-import { withoutHarness } from "../transcript/durable.ts";
+import { type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { kindOf, type ReadEntry, readEntry, withoutHarness } from "../transcript/durable.ts";
 import { formatEntryRef } from "./refs.ts";
 import * as words from "./words.ts";
 
@@ -91,11 +80,12 @@ export async function searchConversation(
     const page = await conversation.entries({ order: "descending" }, SCAN_PAGE, cursor, context);
     for (const entry of page.items) {
       scanned += 1;
-      if (CompactionEntry.is(entry)) {
+      const read = readEntry(entry);
+      if (read?.kind === "compaction") {
         if (compactionHead === undefined && entry.head !== undefined) compactionHead = entry.head;
         continue;
       }
-      const extracted = extractSearchable(entry);
+      const extracted = read === undefined ? undefined : extractSearchable(read);
       if (extracted === undefined) continue;
       if (!matchesTerms(extracted.text, terms)) continue;
       hits.push({
@@ -123,7 +113,7 @@ export async function latestCompactionHead(conversation: Conversation, context: 
     const page = await conversation.entries({ order: "descending" }, SCAN_PAGE, cursor, context);
     for (const entry of page.items) {
       scanned += 1;
-      if (CompactionEntry.is(entry) && entry.head !== undefined) return entry.head;
+      if (kindOf(entry) === "compaction" && entry.head !== undefined) return entry.head;
     }
     if (page.next === undefined || page.items.length === 0) break;
     cursor = page.next;
@@ -185,10 +175,10 @@ export async function readSessionWindow(
   let combined = [...beforeEntries, ...after.entries];
   let hasEarlier = upTo.hasMore;
   const oldest = beforeEntries[0];
-  if (combined.length < limit && hasEarlier && oldest !== undefined && oldest.id > 1) {
+  if (combined.length < limit && hasEarlier && oldest !== undefined && oldest.entry.id > 1) {
     const extra = await collectReadable(
       conversation,
-      { maxEntryId: (oldest.id - 1) as EntryId, order: "descending" },
+      { maxEntryId: (oldest.entry.id - 1) as EntryId, order: "descending" },
       limit - combined.length,
       context,
     );
@@ -226,13 +216,15 @@ export function formatRenderedEntries(
     .join("\n\n");
 }
 
+type Readable = { readonly entry: EntryRecord; readonly read: ReadEntry };
+
 async function collectReadable(
   conversation: Conversation,
   query: Omit<EntryQuery, "conversationId">,
   want: number,
   context: Context,
-): Promise<{ entries: EntryRecord[]; hasMore: boolean }> {
-  const entries: EntryRecord[] = [];
+): Promise<{ entries: Readable[]; hasMore: boolean }> {
+  const entries: Readable[] = [];
   let cursor;
   let scanned = 0;
   const pageSize = Math.min(Math.max(want * 2, 25), SCAN_PAGE);
@@ -242,9 +234,10 @@ async function collectReadable(
     const page = await conversation.entries(query, pageSize, cursor, context);
     for (const entry of page.items) {
       scanned += 1;
-      if (!isReadableEntry(entry)) continue;
+      const read = readEntry(entry);
+      if (read === undefined) continue;
       if (entries.length < want) {
-        entries.push(entry);
+        entries.push({ entry, read });
       } else {
         hasMore = true;
         break;
@@ -256,52 +249,47 @@ async function collectReadable(
   return { entries, hasMore };
 }
 
-function isReadableEntry(entry: EntryRecord): boolean {
-  if (UserEntry.is(entry) || HeardEntry.is(entry)) return entry.model?.[0]?.role === "user";
-  if (AssistantEntry.is(entry)) return entry.model?.[0]?.role === "assistant";
-  if (ToolResultEntry.is(entry)) return entry.model?.[0]?.role === "toolResult";
-  return CompactionEntry.is(entry) || ResetEntry.is(entry);
+function extractSearchable(read: ReadEntry): { kind: string; at: number | undefined; text: string } | undefined {
+  switch (read.kind) {
+    case "user":
+    case "heard": {
+      const text = contentText(read.message.content).trim();
+      return text === "" ? undefined : { kind: read.kind === "heard" ? words.HEARD : words.INPUT, at: read.message.timestamp, text };
+    }
+    case "assistant": {
+      // Skip `history` tool calls so a search never matches itself or earlier history lookups.
+      const { text, hasReply } = assistantSearchText(read.message, true);
+      return text === "" ? undefined : { kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, at: read.message.timestamp, text };
+    }
+    case "tool_result": {
+      if (read.message.toolName === "history") return undefined;
+      const text = withoutHarness(contentText(read.message.content)).trim();
+      return text === "" ? undefined : { kind: words.toolKind(read.message.toolName), at: read.message.timestamp, text };
+    }
+    default:
+      return undefined;
+  }
 }
 
-function extractSearchable(entry: EntryRecord): { kind: string; at: number | undefined; text: string } | undefined {
-  const message = entry.model?.[0];
-  if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
-    const text = contentText(message.content).trim();
-    return text === "" ? undefined : { kind: HeardEntry.is(entry) ? words.HEARD : words.INPUT, at: message.timestamp, text };
+function renderEntry({ entry, read }: Readable): RenderedEntry {
+  const { id } = entry;
+  switch (read.kind) {
+    case "compaction":
+      return { id, at: read.at, kind: words.COMPACTION, body: words.compacted(entry.head) };
+    case "reset":
+      return { id, at: read.at, kind: words.RESET, body: words.SESSION_RESET };
+    case "user":
+    case "heard":
+      return { id, at: read.message.timestamp, kind: read.kind === "heard" ? words.HEARD : words.INPUT, body: bound(contentText(read.message.content).trim()) };
+    case "assistant": {
+      const { text, hasReply } = assistantSearchText(read.message);
+      return { id, at: read.message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };
+    }
+    case "tool_result": {
+      const raw = withoutHarness(contentText(read.message.content)).trim();
+      return { id, at: read.message.timestamp, kind: words.toolResultKind(read.message.toolName, read.message.isError), body: bound(raw) };
+    }
   }
-  if (AssistantEntry.is(entry) && message?.role === "assistant") {
-    // Skip `history` tool calls so a search never matches itself or earlier history lookups.
-    const { text, hasReply } = assistantSearchText(message, true);
-    return text === "" ? undefined : { kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, at: message.timestamp, text };
-  }
-  if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
-    if (message.toolName === "history") return undefined;
-    const text = withoutHarness(contentText(message.content)).trim();
-    return text === "" ? undefined : { kind: words.toolKind(message.toolName), at: message.timestamp, text };
-  }
-  return undefined;
-}
-
-function renderEntry(entry: EntryRecord): RenderedEntry {
-  const message = entry.model?.[0];
-  if (CompactionEntry.is(entry)) {
-    return { id: entry.id, at: message?.timestamp, kind: words.COMPACTION, body: words.compacted(entry.head) };
-  }
-  if (ResetEntry.is(entry)) {
-    return { id: entry.id, at: message?.timestamp, kind: words.RESET, body: words.SESSION_RESET };
-  }
-  if ((UserEntry.is(entry) || HeardEntry.is(entry)) && message?.role === "user") {
-    return { id: entry.id, at: message.timestamp, kind: HeardEntry.is(entry) ? words.HEARD : words.INPUT, body: bound(contentText(message.content).trim()) };
-  }
-  if (AssistantEntry.is(entry) && message?.role === "assistant") {
-    const { text, hasReply } = assistantSearchText(message);
-    return { id: entry.id, at: message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };
-  }
-  if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
-    const raw = withoutHarness(contentText(message.content)).trim();
-    return { id: entry.id, at: message.timestamp, kind: words.toolResultKind(message.toolName, message.isError), body: bound(raw) };
-  }
-  return { id: entry.id, at: message?.timestamp, kind: entry.kind, body: "" };
 }
 
 function assistantSearchText(message: AssistantMessage, excludeHistory = false): { text: string; hasReply: boolean } {

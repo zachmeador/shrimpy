@@ -1,5 +1,6 @@
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { EntryRecord } from "@earendil-works/pi-durable";
+import { readEntry } from "../transcript/durable.ts";
 
 /** The words of an answer, without thinking or tool calls. */
 export function assistantText(message: AssistantMessage): string {
@@ -12,6 +13,6 @@ export function assistantText(message: AssistantMessage): string {
 
 /** The words of an answer entry, or nothing if the entry holds no answer. */
 export function answerText(answer: EntryRecord | undefined): string {
-  const message = answer?.model?.[0];
-  return message?.role === "assistant" ? assistantText(message) : "";
+  const read = answer === undefined ? undefined : readEntry(answer);
+  return read?.kind === "assistant" ? assistantText(read.message) : "";
 }

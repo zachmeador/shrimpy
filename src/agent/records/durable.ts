@@ -19,7 +19,6 @@ export {
   TriggersDoc,
   WatchesDoc,
 } from "./documents.durable.ts";
-export { HeardEntry } from "./entries.durable.ts";
 export {
   carrying,
   keepSkipped,

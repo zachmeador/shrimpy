@@ -1,20 +1,9 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
-import {
-  AssistantEntry,
-  CompactionEntry,
-  type Cursor,
-  type EntryId,
-  type EntryQuery,
-  type EntryRecord,
-  type Page,
-  ResetEntry,
-  type RunFailure,
-  type SettledSubmissionRecord,
-  ToolResultEntry,
-} from "@earendil-works/pi-durable";
+import type { Cursor, EntryId, EntryQuery, EntryRecord, Page, RunFailure, SettledSubmissionRecord } from "@earendil-works/pi-durable";
 import { failureWords } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
+import { readEntry } from "../transcript/durable.ts";
 import { answerText } from "./answer.durable.ts";
 import { failureOf } from "./failure.durable.ts";
 
@@ -67,10 +56,10 @@ export async function forReply(answer: EntryId, entries: ReadEntries, context: C
   for (;;) {
     const page = await entries({ maxEntryId: (answer - 1) as EntryId, order: "descending" }, 100, cursor, context);
     for (const entry of page.items) {
-      const message = entry.model?.[0];
-      const answered = AssistantEntry.is(entry) && message?.role === "assistant" && message.stopReason !== "toolUse";
-      if (answered || ResetEntry.is(entry) || CompactionEntry.is(entry)) return found.flat();
-      if (ToolResultEntry.is(entry) && message?.role === "toolResult") found.unshift(filesIn(message));
+      const read = readEntry(entry);
+      const answered = read?.kind === "assistant" && read.message.stopReason !== "toolUse";
+      if (answered || read?.kind === "reset" || read?.kind === "compaction") return found.flat();
+      if (read?.kind === "tool_result") found.unshift(filesIn(read.message));
     }
     if (page.next === undefined) return found.flat();
     cursor = page.next;

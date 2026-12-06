@@ -10,7 +10,8 @@ import {
 } from "@earendil-works/pi-durable";
 import type { ModelId } from "../../contracts/agent/index.ts";
 import { type Breadcrumb, fitHeard, HEARD_BUDGET } from "../inputs/index.ts";
-import { FeedDoc, HeardEntry, learnPlace, openSession, type SessionDefaults, sessionIn, sessionOfThread, SessionsDoc, WatchesDoc } from "../records/durable.ts";
+import { FeedDoc, learnPlace, openSession, type SessionDefaults, sessionIn, sessionOfThread, SessionsDoc, WatchesDoc } from "../records/durable.ts";
+import { HeardEntry } from "../transcript/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 import { settleWatch as settleInCommit } from "../watches/durable.ts";
 import type { Admissions } from "./admissions.ts";
