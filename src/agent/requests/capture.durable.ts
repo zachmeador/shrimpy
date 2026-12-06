@@ -35,7 +35,7 @@ import {
   type StoredRequestSummary,
   type StoredSectionRevision,
 } from "../records/durable.ts";
-import type { HomeModel } from "../sessions/durable.ts";
+import { type HomeModel, isOwnModel } from "../sessions/durable.ts";
 import { answerEnding, kindOf } from "../transcript/durable.ts";
 import {
   buildRawEntriesAndOmissions,
@@ -330,9 +330,7 @@ function resolveModelSource(
   agentModel: ModelRef | undefined,
   home: HomeModel,
 ): "session" | "home" | "folder" | "unknown" {
-  if (agentModel !== undefined && (agentModel.provider !== home.model.provider || agentModel.modelId !== home.model.modelId)) {
-    return "session";
-  }
+  if (isOwnModel(agentModel, home.model)) return "session";
   return home.fromHome ? "home" : "folder";
 }
 

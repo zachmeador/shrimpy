@@ -6,6 +6,9 @@ import { compare } from "../../lib/files/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { upTo } from "../../lib/text/index.ts";
 
+export const isOwnModel = (model: ModelRef | undefined, home: ModelRef): boolean =>
+  model !== undefined && (model.provider !== home.provider || model.modelId !== home.modelId);
+
 /** What went wrong, with the cause under it when there is one. */
 function why(thrown: unknown): string {
   const error = asError(thrown);

@@ -14,6 +14,6 @@
  * must not know how an input is taken up, followed or told to its source, who may
  * ask, or how a client reaches the agent.
  */
-export { requireModel } from "./models.durable.ts";
+export { isOwnModel, requireModel } from "./models.durable.ts";
 export { stopWork } from "./service.durable.ts";
 export { createSessions, type HomeModel, noSessionYet, type Sessions, shownOf } from "./sessions.durable.ts";

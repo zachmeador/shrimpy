@@ -13,6 +13,7 @@ import type {
 } from "../../contracts/agent/index.ts";
 import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf, withoutHarness } from "../transcript/durable.ts";
 import { failureOf } from "../turns/durable.ts";
+import { isOwnModel } from "./models.durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
 type ToolItem = Extract<SessionItem, { type: "tool" }>;
@@ -216,7 +217,7 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
       .filter((item) => !(item.mode === "write" && item.entry.kind === HeardEntry.kind))
       .map(toQueued),
     model: agent.model ? { provider: agent.model.provider, id: agent.model.modelId } : null,
-    ownModel: agent.model !== undefined && (agent.model.provider !== home.provider || agent.model.modelId !== home.modelId),
+    ownModel: isOwnModel(agent.model, home),
     usage,
     processes: [...extras.processes],
     watches: [...extras.watches],
