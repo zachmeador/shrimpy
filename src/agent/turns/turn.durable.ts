@@ -3,8 +3,7 @@ import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import type { Cursor, EntryId, EntryQuery, EntryRecord, Page, RunFailure, SettledSubmissionRecord } from "@earendil-works/pi-durable";
 import { failureWords } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
-import { readEntry } from "../transcript/durable.ts";
-import { answerText } from "./answer.durable.ts";
+import { answerText, readEntry } from "../transcript/durable.ts";
 import { failureOf } from "./failure.durable.ts";
 
 /**

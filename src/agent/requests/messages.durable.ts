@@ -13,7 +13,7 @@ import type {
 } from "../../contracts/agent/index.ts";
 import { cutsOutput } from "../host/durable.ts";
 import type { StoredHookDelta } from "../records/durable.ts";
-import { kindOf, readEntry, type ReadToolResult } from "../transcript/durable.ts";
+import { kindOf, readEntry, type ReadToolResult, textOf } from "../transcript/durable.ts";
 
 /** Compute the minimal delta between Pi's derived context messages and the post-hook messages sent to the model. */
 export function diffHookMessages(base: readonly Message[], actual: readonly Message[]): StoredHookDelta | undefined {
@@ -154,11 +154,10 @@ function systemMessageOf(message: SystemMessage, modifiedByHook: boolean): Extra
       : Object.entries(message.sections).map(([key, value]) => ({ key, value }));
   const toolsAdded = (message.toolsAdded ?? []).map((tool) => tool.name);
   const toolsRemoved = (message.toolsRemoved ?? []).map((tool) => tool.name);
-  const content = typeof message.content === "string" ? message.content : message.content.map((block) => block.text).join("");
   return {
     role: "system",
     timestamp: message.timestamp,
-    content,
+    content: textOf(message.content),
     sections,
     toolsAdded,
     toolsRemoved,

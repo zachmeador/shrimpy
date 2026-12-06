@@ -1,12 +1,12 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { AssistantMessage, Message, ToolResultMessage } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import type { Conversation, EntryId, EntryQuery, EntryRecord, Harness } from "@earendil-works/pi-durable";
 import { oneLine } from "../../lib/plain/index.ts";
 import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { THIS_THREAD } from "../chat-tools/index.ts";
 import { type SessionRecord, SessionsDoc } from "../records/durable.ts";
-import { kindOf, type ReadEntry, readEntry, withoutHarness } from "../transcript/durable.ts";
+import { kindOf, type ReadEntry, readEntry, textOf, withoutHarness } from "../transcript/durable.ts";
 import { formatEntryRef } from "./refs.ts";
 import * as words from "./words.ts";
 
@@ -307,12 +307,7 @@ function assistantSearchText(message: AssistantMessage, excludeHistory = false):
   return { text: parts.join("\n"), hasReply: replies.length > 0 };
 }
 
-function contentText(content: Message["content"] | ToolResultMessage["content"]): string {
-  if (typeof content === "string") return content;
-  return content
-    .flatMap((block) => (block.type === "text" ? [block.text] : block.type === "image" ? [words.IMAGE] : []))
-    .join("\n");
-}
+const contentText = (content: Message["content"]): string => textOf(content, { between: "\n", image: words.IMAGE });
 
 function bound(text: string): string {
   if (text.length <= MAX_ENTRY_CHARS) return text;

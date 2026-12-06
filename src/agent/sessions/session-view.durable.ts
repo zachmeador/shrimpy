@@ -11,8 +11,8 @@ import type {
   SessionStatus,
   WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { answerEnding, HeardEntry, readEntry, type ReadToolResult, withoutHarness } from "../transcript/durable.ts";
-import { assistantText, failureOf } from "../turns/durable.ts";
+import { answerEnding, HeardEntry, readEntry, type ReadToolResult, textOf, withoutHarness } from "../transcript/durable.ts";
+import { failureOf } from "../turns/durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
 type ToolItem = Extract<SessionItem, { type: "tool" }>;
@@ -93,7 +93,7 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
       case "user":
       case "heard": {
         const images = imagesOf(read.message.content, entry.id, blind.has(entry.id));
-        items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: wordsOf(read.message.content), images });
+        items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: textOf(read.message.content, { between: "\n\n" }), images });
         break;
       }
       case "assistant":
@@ -130,7 +130,7 @@ function assistantItem(message: AssistantMessage, entry: number | null, streamin
     type: "assistant",
     entry,
     at: message.timestamp,
-    text: assistantText(message),
+    text: textOf(message.content),
     thinking,
     streaming,
     ended: streaming ? null : endedOf(message),
@@ -257,20 +257,7 @@ function toQueued(item: InboxState["items"][number]): QueuedInput {
 }
 
 /** The words of an input, with a mark for each image. */
-const inputText = (content: Message["content"]): string =>
-  typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "[image]")).join("");
-
-/** The text of a message's content, without its images, which `imagesOf` names. */
-function textOf(content: Content): string {
-  if (typeof content === "string") return content;
-  return content.map((block) => (block.type === "text" ? (block.text ?? "") : "")).join("");
-}
-
-/** The words of what a session was shown, each block of them apart from the next, as a picture stood between them. */
-function wordsOf(content: Content): string {
-  if (typeof content === "string") return content;
-  return content.flatMap((block) => (block.type === "text" ? [block.text ?? ""] : [])).join("\n\n");
-}
+const inputText = (content: Message["content"]): string => textOf(content, { image: "[image]" });
 
 /** The images in the content of the entry `entry`, by their media types, in order, with where each is kept. */
 function imagesOf(content: Content, entry: number, omitted: boolean): SessionImage[] {

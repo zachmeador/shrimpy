@@ -9,7 +9,8 @@ import type {
 } from "@earendil-works/pi-durable";
 import type { Settlement } from "../../contracts/agent/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { answerText, failureOf } from "../turns/durable.ts";
+import { answerText } from "../transcript/durable.ts";
+import { failureOf } from "../turns/durable.ts";
 
 /** Wait for a submission of `conversation` to end, and say how it ended. */
 export async function waitForSettlement(

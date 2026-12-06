@@ -11,7 +11,6 @@
  * not know chat, how a reply is posted or a thread is marked as working, or
  * what a session shows a client.
  */
-export { answerText, assistantText } from "./answer.durable.ts";
 export { failureOf } from "./failure.durable.ts";
 export { takeUp } from "./take-up.durable.ts";
 export { TURN_TASK, type TurnTask, turnTask, withdrawUnhanded } from "./turn-task.durable.ts";

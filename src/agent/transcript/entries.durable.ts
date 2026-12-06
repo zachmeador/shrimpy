@@ -10,6 +10,7 @@ import {
   ToolResultEntry,
   UserEntry,
 } from "@earendil-works/pi-durable";
+import { textOf } from "./content.ts";
 
 /**
  * A non-waking message posted or edited in a thread while this session was
@@ -64,4 +65,10 @@ export function readEntry(entry: EntryRecord): ReadEntry | undefined {
     default:
       return undefined;
   }
+}
+
+/** The words of an answer entry, or nothing if the entry holds no answer. */
+export function answerText(answer: EntryRecord | undefined): string {
+  const read = answer === undefined ? undefined : readEntry(answer);
+  return read?.kind === "assistant" ? textOf(read.message.content) : "";
 }
