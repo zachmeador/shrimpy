@@ -2,6 +2,14 @@
 
 Active gaps, bugs, and open UX work. Remove an item when it's fixed or dropped, and add new gaps in the change that finds them. Decisions waiting on the owner go under `## Waiting on the owner`. Earlier low-priority items are preserved in git at `c041ebda`.
 
+## Waiting on the owner
+
+- **Lists served twice:** `Agent` and `Session` both serve an agent's running commands, watches, and one-time triggers, so clients hold both and merge them. `SessionSummary` also carries its ID twice, and whether a session is working is said three ways (`busy`, `activity`, `working`). Dropping a repeat needs a new contract version with a mapping for each older one.
+- **Request records only grow:** Every model request is recorded for `Session.requests`, and nothing removes a record. After a compaction each record also stores the summary again, because the reminder added to it counts as a change. How many to keep changes what a home stores.
+- **Wake lines as messages:** A wake line travels as a `Message` whose other fields are empty, and every reader has to check for it. A kind of its own would change `Thread`, `Chat`, and the store.
+- **Chat re-checks argument types:** Chat's operations take every argument as `unknown` and check its type after Chord has checked it against the contract, so those checks never run. The agent and the gateway take the contract's types. Doing the same in chat, with only limits left in `chat/input/`, goes against what `chat/input/check.ts` says it is for.
+- **Tools described twice:** Each tool is described to the model in the base system prompt and again in its own description, and the two have drifted: the prompt leaves out `overlap` and `timeout` for `trigger`.
+
 ## Mockups vs built
 
 UX differences where the built web and terminal clients lag behind [web-client-mockup.html](web-client-mockup.html) and [terminal-mockup.html](terminal-mockup.html), or where a backend capability still needs to be designed in the mockups and wired up:
@@ -20,6 +28,7 @@ UX differences where the built web and terminal clients lag behind [web-client-m
 
 - **`END` over-deliberation:** The instruction to end silent turns with `END` causes small models to burn long reasoning chains over simple one-word replies.
 - **`getAvailable()` vs. startup model check mismatch:** `Agent.models` and `Agent.setModel` use Pi's `getAvailable()`, which runs stricter provider filters than agent startup (`requireUsable`). An agent's own configured model can be missing from `shrimpy models` and rejected by `setModel`.
+- **Three readers of Pi's transcript:** `sessions/`, `history/`, and `requests/` each walk Pi's entries their own way, and already disagree on the tool calls of an interrupted answer and on a stop reason they don't know. A Pi upgrade, or a new kind of entry, has to be made in all three.
 - **Shared mount hiccups:** If a shared filesystem (e.g. virtiofs) drops briefly, every agent's workspace context is wiped until it returns, and `shrimpy up` restarts every agent because it treats an unreadable `agent.json` as a removed home.
 - **Silent auto-updates:** When a remote agent auto-updates to match its gateway, it doesn't post anything in threads, and turns paused by the restart aren't told why.
 
@@ -39,6 +48,9 @@ UX differences where the built web and terminal clients lag behind [web-client-m
 - **Terminal auth management:** No `/login` or `/logout` commands in the terminal client, and no CLI command to inspect active folder sign-ins (today you edit `providers/auth.json` by hand to log out).
 - **Room CLI gaps:** No way to post to a room from the shell or delete a room.
 - **Memory notes:** Agent-authored memory notes with memory breadcrumbs and a search index aren't built yet.
+- **Client state shape:** The clients keep the open agent's facts in one set of fields and every running agent's in another. What stands in a thread's place (an agent's page, a home file, the archived fold) lives in each client alone, and the two already behave differently. One record per agent and one open item in `clients/state/` would take most of what `client-state.ts`, `model.ts`, the terminal's `ui.ts`, and the page's `app.tsx` carry.
+- **Drafts and a new thread's first message:** Text typed while a new thread's first message is being sent is kept for the next new thread in that place, in both clients.
+- **Notes on narrow screens (read from the code, untested):** Under 1100px a lost gateway, a notice, and the reload offer can show in no pane, because the web client decides which panes are on show in its CSS and again in its code.
 - **Native client:** Eventual native desktop client.
 
 ## Tests
