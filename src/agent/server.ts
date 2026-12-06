@@ -3,19 +3,7 @@ import { createHost, type Facet, type Host } from "@earendil-works/chord";
 import { nodeCompression } from "@earendil-works/chord/compression";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type AgentEndpoint, endpointFile, HOME_AGENT } from "../contracts/agent/index.ts";
-import {
-  agent,
-  notAHello,
-  otherRelease,
-  type Principal,
-  readHello,
-  readVersions,
-  type Revocation,
-  revokedBy,
-  turnAway,
-  unservedHello,
-  welcome,
-} from "../contracts/gateway/index.ts";
+import { agent, type Principal, type Revocation, revokedBy, takeHello, turnAway, welcome } from "../contracts/gateway/index.ts";
 import { thisMachine } from "../contracts/gateway/node.ts";
 import { asError } from "../lib/errors/index.ts";
 import { saveFile } from "../lib/files/node.ts";
@@ -26,7 +14,7 @@ import { socketPathFor } from "../lib/runtime/node.ts";
 const context = BACKGROUND_CONTEXT;
 
 /** What answers a hello on the home's socket, for the words that tell another release what to run where. */
-const ANSWERING = { who: "The agent", where: "where the agent runs" };
+const ANSWERING = { who: "The agent", where: "where the agent runs", self: "this agent" };
 
 /** The home's own socket server, at `agent({ id: HOME_AGENT })`, apart from any gateway. */
 export interface AgentServer {
@@ -76,19 +64,14 @@ export async function createAgentHost(
 /**
  * What the home's socket answers a hello with: a client that shows no token is
  * let in and stamped `home`, since whoever may open the socket is whoever the
- * agent runs as. The versions are compared first, so a client of another
- * release is told what to run where, whatever else its hello says.
+ * agent runs as.
  */
 function greeter(host: Host<Principal, Revocation>): (raw: unknown) => Greeted {
   const machine = thisMachine();
   return (raw) => {
-    const versions = readVersions(raw);
-    if (versions === undefined) return { answer: turnAway(notAHello("this agent")) };
-    const other = otherRelease(versions, ANSWERING);
-    if (other !== undefined) return { answer: turnAway(other) };
-    const hello = readHello(raw);
-    if (hello === undefined) return { answer: turnAway(unservedHello(versions, ANSWERING)) };
-    if (hello.who.kind !== "client" || hello.who.token !== null) {
+    const said = takeHello(raw, ANSWERING);
+    if (!("hello" in said)) return { answer: turnAway(said.away) };
+    if (said.hello.who.kind !== "client" || said.hello.who.token !== null) {
       return { answer: turnAway("An agent's own socket takes a client that shows no token. Anything else links to the gateway.") };
     }
     return { answer: welcome(null, null, machine), take: (linked) => host.accept(linked.link, { principal: { kind: "home" } }, context) };

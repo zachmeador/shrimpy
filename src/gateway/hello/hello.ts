@@ -7,17 +7,13 @@ import {
   type Machine,
   type Member,
   nameKey,
-  notAHello,
-  otherRelease,
   type Principal,
   type Reason,
-  readHello,
   type Refused,
-  readVersions,
   refused,
   type Revocation,
+  takeHello,
   turnAway,
-  unservedHello,
   welcome as welcomed,
   type Welcome,
   type Who,
@@ -62,7 +58,7 @@ export interface HelloDeps {
   readonly context: Context;
 }
 
-const ANSWERING = { who: "The gateway", where: "on the gateway's machine" };
+const ANSWERING = { who: "The gateway", where: "on the gateway's machine", self: "this gateway" };
 
 const CODE_USED = "That invitation was used already. An invitation is good once, so ask for a new one.";
 
@@ -260,18 +256,14 @@ export function greeter(deps: HelloDeps): Greeter {
    * something that isn't Shrimpy.
    */
   const read = (raw: unknown, door: Door | "page"): { hello: Hello } | { greeted: Greeted } => {
-    // The versions come first, so a program of another release is told what to run where, whatever else its hello says.
-    const versions = readVersions(raw);
-    if (versions === undefined) return { greeted: away(notAHello("this gateway")) };
-    const other = otherRelease(versions, ANSWERING);
-    if (other === undefined) {
-      const hello = readHello(raw);
-      return hello === undefined ? { greeted: away(unservedHello(versions, ANSWERING)) } : { hello };
+    const said = takeHello(raw, ANSWERING);
+    if ("hello" in said) return said;
+    if (said.apart !== undefined) {
+      const program = programIn(raw, door);
+      if (program?.kind === "agent") programs.turnAway({ kind: "agent", name: program.member.name, member: program.member.id, ...said.apart });
+      if (program?.kind === "chat") programs.turnAway({ kind: "chat", name: "chat", member: null, ...said.apart });
     }
-    const program = programIn(raw, door);
-    if (program?.kind === "agent") programs.turnAway({ kind: "agent", name: program.member.name, member: program.member.id, ...versions });
-    if (program?.kind === "chat") programs.turnAway({ kind: "chat", name: "chat", member: null, ...versions });
-    return { greeted: away(other) };
+    return { greeted: away(said.away) };
   };
 
   return {

@@ -102,7 +102,7 @@ export function turnAway(words: string, reason: Reason | null = null): TurnedAwa
 }
 
 /** A hello from `value`, which arrived as JSON from anyone, or undefined when it isn't one. */
-export function readHello(value: unknown): Hello | undefined {
+function readHello(value: unknown): Hello | undefined {
   return checkHello(value) ? (value as Hello) : undefined;
 }
 
@@ -119,7 +119,7 @@ export type Versions = { shrimpy: string; pi: PiPackages };
  * fields this code doesn't know, so that a program of another release can
  * still be told what to run where. Undefined when it names none.
  */
-export function readVersions(value: unknown): Versions | undefined {
+function readVersions(value: unknown): Versions | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const { shrimpy, pi } = value as Record<string, unknown>;
   if (typeof shrimpy !== "string" || typeof pi !== "object" || pi === null || Array.isArray(pi)) return undefined;
@@ -202,11 +202,11 @@ export function linksWith(theirs: Versions): boolean {
 }
 
 /** What whoever answers says to a hello it can't read: `answerer` is what it calls itself, such as "this gateway". */
-export const notAHello = (answerer: string): string =>
+const notAHello = (answerer: string): string =>
   `That isn't a hello ${answerer} knows, so the other end may be another version of Shrimpy, or not Shrimpy at all.`;
 
-/** Who answers a hello and where it runs, as the words for a caller of another release name them: "The gateway", "on the gateway's machine". */
-export type Answering = { who: string; where: string };
+/** Who answers a hello, where it runs and what it calls itself, as the words for a caller name them: "The gateway", "on the gateway's machine", "this gateway". */
+export type Answering = { who: string; where: string; self: string };
 
 /**
  * What whoever answers says to a caller that links with it, runs `caller`, and
@@ -214,7 +214,7 @@ export type Answering = { who: string; where: string };
  * release of the major, such as a new kind of caller. The words say which side
  * to update, and to what.
  */
-export function unservedHello(caller: Versions, answering: Answering): string {
+function unservedHello(caller: Versions, answering: Answering): string {
   const theirs = oneLine(caller.shrimpy);
   const order = compareShrimpy(caller.shrimpy, SHRIMPY_VERSION);
   const what =
@@ -231,8 +231,23 @@ export function unservedHello(caller: Versions, answering: Answering): string {
  * link with it, or undefined when it can. They say which side to update, and
  * to what, when the versions tell.
  */
-export function otherRelease(caller: Versions, answering: Answering): string | undefined {
+function otherRelease(caller: Versions, answering: Answering): string | undefined {
   return apart({ name: answering.who, where: answering.where, versions: OURS }, { name: "this", where: "here", versions: caller });
+}
+
+/**
+ * The hello in `raw`, or what whoever answers says to one it can't take, as
+ * `away`. The versions come first, so a caller of another release is told what
+ * to run where, whatever else its hello says, and `apart` is what that caller
+ * runs.
+ */
+export function takeHello(raw: unknown, answering: Answering): { hello: Hello } | { away: string; apart?: Versions } {
+  const versions = readVersions(raw);
+  if (versions === undefined) return { away: notAHello(answering.self) };
+  const other = otherRelease(versions, answering);
+  if (other !== undefined) return { away: other, apart: versions };
+  const hello = readHello(raw);
+  return hello === undefined ? { away: unservedHello(versions, answering) } : { hello };
 }
 
 /**
