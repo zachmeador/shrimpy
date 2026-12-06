@@ -1,10 +1,11 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
-import type { CommitPublication, ConversationId, Harness, ToolExecutionApi, Tx } from "@earendil-works/pi-durable";
+import type { CommitPublication, Harness, ToolExecutionApi, Tx } from "@earendil-works/pi-durable";
 import type { WatchSummary } from "../../contracts/agent/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
+import { onCommits } from "../host/durable.ts";
 import type { Breadcrumb, PendingWatch, Watch, WatchResult } from "../inputs/index.ts";
-import { copyOf, SessionsDoc, WatchesDoc } from "../records/durable.ts";
+import { copyOf, sessionIn, SessionsDoc, WatchesDoc } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 
 const context = BACKGROUND_CONTEXT;
@@ -49,15 +50,7 @@ export function createWatches(harness: Harness): Watches {
 
     listed: follow({
       read: list,
-      watch(changed) {
-        const observation = harness.observeCommits({
-          advance(publication) {
-            if (changesWatches(publication)) setImmediate(changed);
-          },
-          end: () => undefined,
-        });
-        return () => observation.detach();
-      },
+      watch: (changed) => onCommits(harness, changesWatches, changed),
     }),
 
     async open(api, watch, at) {
@@ -112,8 +105,7 @@ export async function settleWatch(
   const remaining = without(doc.open, id);
   doc.open = remaining;
 
-  const sessions = (await tx.doc(SessionsDoc)).sessions;
-  const session = Object.hasOwn(sessions, watch.fromThread) ? sessions[watch.fromThread] : undefined;
+  const session = sessionIn((await tx.doc(SessionsDoc)).sessions, watch.fromThread);
   if (session === undefined) return true;
 
   const pending: PendingWatch[] = Object.values(remaining)
@@ -124,7 +116,7 @@ export async function settleWatch(
   await takeUp(
     tx,
     turn,
-    session.conversationId as ConversationId,
+    session.conversationId,
     {
       settled: {
         watch: {

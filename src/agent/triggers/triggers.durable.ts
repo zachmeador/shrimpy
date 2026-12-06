@@ -6,8 +6,9 @@ import { compare, type LeftOut } from "../../lib/files/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
+import { onCommits } from "../host/durable.ts";
 import { type Breadcrumb, isOccurrence, type Outstanding, type Place } from "../inputs/index.ts";
-import { copyOf, type SessionDefaults, SessionsDoc, type StoredTrigger, TriggersDoc } from "../records/durable.ts";
+import { copyOf, type SessionDefaults, sessionOfThread, type StoredTrigger, TriggersDoc } from "../records/durable.ts";
 import { TURN_TASK, type TurnTask } from "../turns/durable.ts";
 import { reconcile } from "./follow.durable.ts";
 import { fire, ownerOf, type Where } from "./occurrence.durable.ts";
@@ -54,8 +55,7 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
     const found = await stored(name);
     const thread = found?.definition.thread ?? null;
     if (thread === null || (found?.definition.check !== undefined && !afterCheck)) return undefined;
-    const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-    if (Object.hasOwn(sessions, thread)) return undefined;
+    if ((await sessionOfThread(harness, thread, context)) !== undefined) return undefined;
     return { thread, ...(await options.channelOf(thread, signal)) };
   }
 
@@ -113,30 +113,14 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
 
     listed: follow({
       read: list,
-      watch(changed) {
-        const observation = harness.observeCommits({
-          advance(publication) {
-            if (changesTriggers(publication)) setImmediate(changed);
-          },
-          end: () => undefined,
-        });
-        return () => observation.detach();
-      },
+      watch: (changed) => onCommits(harness, changesTriggers, changed),
     }),
 
     onceList,
 
     onceListed: follow({
       read: onceList,
-      watch(changed) {
-        const observation = harness.observeCommits({
-          advance(publication) {
-            if (touchesOnce(publication)) setImmediate(changed);
-          },
-          end: () => undefined,
-        });
-        return () => observation.detach();
-      },
+      watch: (changed) => onCommits(harness, touchesOnce, changed),
     }),
 
     reload: async () => reconcile(harness, task, await options.read()),

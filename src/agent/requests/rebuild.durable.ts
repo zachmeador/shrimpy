@@ -28,7 +28,7 @@ import {
   InputFactsDoc,
   RequestDetailDoc,
   RequestsIndexDoc,
-  SessionsDoc,
+  sessionOfThread,
   type StoredRequestDetail,
   type StoredRequestSummary,
   type StoredSectionRevision,
@@ -123,9 +123,7 @@ async function openSessionConversation(
   address: string,
   ctx: Context,
 ): Promise<{ conversationId: ConversationId; conversation: Conversation }> {
-  const sessions = (await harness.snapshot(SessionsDoc, ctx))?.sessions ?? {};
-  const record = Object.hasOwn(sessions, address) ? sessions[address] : undefined;
-  const conversationId = record?.conversationId as ConversationId | undefined;
+  const conversationId = (await sessionOfThread(harness, address, ctx))?.conversationId;
   const conversation = conversationId === undefined ? undefined : await harness.conversation(conversationId, ctx);
   if (conversationId === undefined || conversation === undefined) refuse(noSessionYet(address));
   return { conversationId, conversation };

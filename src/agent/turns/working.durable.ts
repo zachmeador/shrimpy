@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/context";
 import type { CommitChange, Harness } from "@earendil-works/pi-durable";
+import { onCommits } from "../host/durable.ts";
 import { type Outstanding, threadOf } from "../inputs/index.ts";
 import { phaseOf, TURN_TASK } from "./turn-task.durable.ts";
 import type { Working } from "./working.ts";
@@ -35,16 +36,7 @@ export function createWorking(harness: Harness): Working {
       return new Set((await followed()).flatMap(({ threadId }) => (threadId === undefined ? [] : [threadId])));
     },
 
-    onChange(listener) {
-      const observation = harness.observeCommits({
-        advance({ changes }) {
-          // Told outside the commit, so the listener may ask the engine again.
-          if (changes.some(startsOrEndsATurn)) setImmediate(listener);
-        },
-        end: () => undefined,
-      });
-      return () => observation.detach();
-    },
+    onChange: (listener) => onCommits(harness, ({ changes }) => changes.some(startsOrEndsATurn), listener),
 
     async untilTold(signal) {
       // Read through a function: it changes while the wait goes on.

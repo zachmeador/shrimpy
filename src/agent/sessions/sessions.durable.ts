@@ -4,7 +4,6 @@ import type { Models } from "@earendil-works/pi-ai";
 import {
   type CommitPublication,
   type Conversation,
-  type ConversationId,
   type ConversationView,
   configure,
   type EntryId,
@@ -28,7 +27,8 @@ import type {
 } from "../../contracts/agent/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { type SessionDefaults, type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { onCommits } from "../host/durable.ts";
+import { type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
 import { listModels } from "./models.durable.ts";
 import { stopWork } from "./service.durable.ts";
 import { pageOf, type SessionExtras, statusOf, type TakesPictures, unfinishedCalls, windowOf } from "./session-view.durable.ts";
@@ -98,31 +98,18 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
   const homeChanged = new Set<() => void>();
   const records = async (): Promise<Record<string, SessionRecord>> =>
     (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-  const recordOf = async (address: string): Promise<SessionRecord | undefined> => {
-    const all = await records();
-    return Object.hasOwn(all, address) ? all[address] : undefined;
-  };
   const conversationOf = async (address: string, at: Context): Promise<Conversation> => {
-    const session = await recordOf(address);
-    const conversation = session === undefined ? undefined : await harness.conversation(session.conversationId as ConversationId, at);
+    const session = await sessionOfThread(harness, address, context);
+    const conversation = session === undefined ? undefined : await harness.conversation(session.conversationId, at);
     if (conversation === undefined) refuse(noSessionYet(address));
     return conversation;
-  };
-  const onCommits = (relevant: (publication: CommitPublication) => boolean, changed: () => void): (() => void) => {
-    const observation = harness.observeCommits({
-      advance(publication) {
-        if (relevant(publication)) setImmediate(changed);
-      },
-      end: () => undefined,
-    });
-    return () => observation.detach();
   };
 
   const applyDefaults = async (): Promise<void> => {
     await harness.commit(async (tx) => {
       const sessions = (await tx.doc(SessionsDoc)).sessions;
       for (const session of Object.values(sessions)) {
-        await configure(tx, session.conversationId as ConversationId, defaults);
+        await configure(tx, session.conversationId, defaults);
       }
     }, context);
   };
@@ -144,11 +131,11 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
   return {
     list,
 
-    listed: follow({ read: list, watch: (changed) => onCommits(changesList, changed) }),
+    listed: follow({ read: list, watch: (changed) => onCommits(harness, changesList, changed) }),
 
     view: (address) => async (observer, at) => {
-      const made = await recordOf(address);
-      if (made !== undefined) return harness.observeConversation(made.conversationId as ConversationId, observer, at);
+      const made = await sessionOfThread(harness, address, context);
+      if (made !== undefined) return harness.observeConversation(made.conversationId, observer, at);
       const state = { over: false, attaching: false };
       const over = (): boolean => state.over;
       const attaching = (): boolean => state.attaching;
@@ -162,14 +149,14 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
       };
       const attach = async (): Promise<void> => {
         if (attaching() || over()) return;
-        const session = await recordOf(address);
+        const session = await sessionOfThread(harness, address, context);
         if (session === undefined || attaching() || over()) return;
         state.attaching = true;
         stopWaiting();
         const early: WatchCall<ConversationView>[] = [];
         const forwarding: { now: boolean } = { now: false };
         const observed = await harness.observeConversation(
-          session.conversationId as ConversationId,
+          session.conversationId,
           {
             advance(call, called) {
               if (forwarding.now) observer.advance(call, called);
@@ -187,7 +174,7 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
         for (const call of early) observer.advance(call, context);
       };
       const failed = (error: unknown): void => end({ kind: "failed", error });
-      const stopWaiting = onCommits(changesSessions, () => {
+      const stopWaiting = onCommits(harness, changesSessions, () => {
         attach().catch(failed);
       });
       attach().catch(failed);

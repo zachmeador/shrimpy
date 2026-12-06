@@ -9,7 +9,7 @@ import type { KeptFiles } from "../home/index.ts";
 import { answer, failure } from "../host/durable.ts";
 import { standing } from "../inputs/index.ts";
 import { callSignal, chatFailure, type LiveChat, readableChannels } from "../links/index.ts";
-import { type SessionRecord, threadOfSession } from "../records/durable.ts";
+import { sessionIn, sessionOfThread, type SessionRecord, threadOfSession } from "../records/durable.ts";
 import { formatChatHit, formatSessionHit } from "./format.ts";
 import { formatEntryRef, formatMessageRef, parseHistoryRef } from "./refs.ts";
 import { resolveReadTarget, resolveSearchScope, type SearchScope } from "./scope.durable.ts";
@@ -160,8 +160,7 @@ async function runRead(
     return readChatSlice(live, options.files, target.threadId, target.label ?? target.threadId, parsed.seq, args.before !== undefined, limit, context);
   }
 
-  const sessions = await allSessions(harness, context);
-  const record = Object.hasOwn(sessions, target.threadId) ? sessions[target.threadId] : undefined;
+  const record = await sessionOfThread(harness, target.threadId, context);
   const conversation = await openConversation(harness, record, context);
   if (conversation === undefined) {
     return failure(
@@ -252,7 +251,7 @@ async function searchSessionsForScope(
 ): Promise<SessionHit[]> {
   let candidates: [string, SessionRecord][];
   if (scope.kind === "thread") {
-    const one = Object.hasOwn(sessions, scope.threadId) ? sessions[scope.threadId] : undefined;
+    const one = sessionIn(sessions, scope.threadId);
     candidates = one === undefined ? [] : [[scope.threadId, one]];
   } else if (scope.kind === "channel") {
     candidates = Object.entries(sessions)

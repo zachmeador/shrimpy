@@ -17,6 +17,7 @@ import {
   learnPlace,
   openSession,
   type SessionDefaults,
+  sessionIn,
   type SessionRecord,
   SessionsDoc,
   type StoredTrigger,
@@ -93,8 +94,7 @@ export async function fire(
     return leave(tx, parts.turn, occurrence, { outcome: "failed", reason: "The trigger has no thread to run in." });
   }
   const threadId = definition.thread;
-  const sessions = (await tx.doc(SessionsDoc)).sessions;
-  const session = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
+  const session = sessionIn((await tx.doc(SessionsDoc)).sessions, threadId);
 
   const found = session === undefined && where?.thread === threadId ? where : undefined;
   let unrun: Unrun | undefined;
@@ -113,7 +113,7 @@ export async function fire(
   const channelId = session === undefined ? (found as { channelId: string }).channelId : session.channelId;
   const opened = await openSession(tx, parts.defaults, { threadId, channelId });
   if (found !== undefined && "place" in found && found.place !== undefined) learnPlace(opened, found.place);
-  await takeUp(tx, parts.turn, opened.conversationId as ConversationId, { occurrence, threadId, channelId }, parts.breadcrumbs);
+  await takeUp(tx, parts.turn, opened.conversationId, { occurrence, threadId, channelId }, parts.breadcrumbs);
   return { id: occurrence.id, due: occurrence.due, firedAt: occurrence.firedAt, byHand: occurrence.byHand, ended: null, reason: null };
 }
 
@@ -146,7 +146,7 @@ export async function recordInterrupted(tx: Tx, turn: TurnTask, trigger: StoredT
 }
 
 async function goingOn(tx: Tx, session: SessionRecord, trigger: string): Promise<boolean> {
-  const live = await tasksOfKind(tx, TURN_TASK, { conversationId: session.conversationId as ConversationId, live: true });
+  const live = await tasksOfKind(tx, TURN_TASK, { conversationId: session.conversationId, live: true });
   return live.some((record) => {
     const input = record.input as Outstanding;
     return isOccurrence(input) && input.occurrence.trigger === trigger && input.unrun === undefined;

@@ -3,7 +3,6 @@ import {
   AgentDoc,
   configure,
   type Conversation,
-  type ConversationId,
   type Harness,
   LiveDoc,
   type ModelRef,
@@ -11,7 +10,7 @@ import {
 } from "@earendil-works/pi-durable";
 import type { ModelId } from "../../contracts/agent/index.ts";
 import { type Breadcrumb, fitHeard, HEARD_BUDGET } from "../inputs/index.ts";
-import { FeedDoc, HeardEntry, learnPlace, openSession, type SessionDefaults, SessionsDoc, WatchesDoc } from "../records/durable.ts";
+import { FeedDoc, HeardEntry, learnPlace, openSession, type SessionDefaults, sessionIn, sessionOfThread, SessionsDoc, WatchesDoc } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 import { settleWatch as settleInCommit } from "../watches/durable.ts";
 import type { Admissions } from "./admissions.ts";
@@ -65,35 +64,28 @@ export function createAdmissions(
     },
 
     async looked(threadId) {
-      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
-      return known?.looked;
+      return (await sessionOfThread(harness, threadId, context))?.looked;
     },
 
     async heardSeqs(threadId) {
-      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
-      return known?.heardSeqs ?? [];
+      return (await sessionOfThread(harness, threadId, context))?.heardSeqs ?? [];
     },
 
     async isBusy(threadId) {
-      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
+      const known = await sessionOfThread(harness, threadId, context);
       if (known === undefined) return false;
-      const live = await harness.snapshot(LiveDoc, known.conversationId as ConversationId, context);
+      const live = await harness.snapshot(LiveDoc, known.conversationId, context);
       return live?.run !== undefined && live.run.afterRun === undefined;
     },
 
     async hear(draft, position = draft.event.seq) {
-      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-      const known = Object.hasOwn(sessions, draft.threadId) ? sessions[draft.threadId] : undefined;
+      const known = await sessionOfThread(harness, draft.threadId, context);
       if (known === undefined) return false;
-      const conversationId = known.conversationId as ConversationId;
+      const { conversationId } = known;
       const conversation = await harness.conversation(conversationId, context);
       if (conversation === undefined) return false;
       return harness.commit(async (tx) => {
-        const all = (await tx.doc(SessionsDoc)).sessions;
-        const session = Object.hasOwn(all, draft.threadId) ? all[draft.threadId] : undefined;
+        const session = sessionIn((await tx.doc(SessionsDoc)).sessions, draft.threadId);
         if (session === undefined) return false;
         const live = await tx.doc(LiveDoc, conversationId);
         const run = live.run;
@@ -123,19 +115,17 @@ export function createAdmissions(
     },
 
     async stopWork(threadId) {
-      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
+      const known = await sessionOfThread(harness, threadId, context);
       if (known === undefined) return;
-      const conversation = await harness.conversation(known.conversationId as ConversationId, context);
+      const conversation = await harness.conversation(known.conversationId, context);
       if (conversation !== undefined) await acts.stopWork(harness, conversation, context);
     },
 
     async modelOf(threadId) {
-      const sessions = (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
-      const known = Object.hasOwn(sessions, threadId) ? sessions[threadId] : undefined;
+      const known = await sessionOfThread(harness, threadId, context);
       const home = idOf(defaults.model);
       if (known === undefined) return { used: home, home };
-      const own = (await harness.snapshot(AgentDoc, known.conversationId as ConversationId, context))?.model;
+      const own = (await harness.snapshot(AgentDoc, known.conversationId, context))?.model;
       return { used: own === undefined ? home : idOf(own), home };
     },
 
@@ -144,7 +134,7 @@ export function createAdmissions(
       if (model !== null) await acts.requireModel(wanted);
       return harness.commit(async (tx) => {
         const session = await openSession(tx, defaults, { threadId, channelId });
-        const conversationId = session.conversationId as ConversationId;
+        const { conversationId } = session;
         const had = (await tx.doc(AgentDoc, conversationId)).model;
         const before = had === undefined ? idOf(defaults.model) : idOf(had);
         await configure(tx, conversationId, { model: wanted });
@@ -167,7 +157,7 @@ export function createAdmissions(
             else session.heardSeqs = remaining;
           }
         }
-        await takeUp(tx, turn, session.conversationId as ConversationId, draft, crumbs);
+        await takeUp(tx, turn, session.conversationId, draft, crumbs);
       }, context);
     },
 

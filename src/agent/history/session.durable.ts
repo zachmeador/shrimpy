@@ -4,7 +4,6 @@ import {
   AssistantEntry,
   CompactionEntry,
   type Conversation,
-  type ConversationId,
   type EntryId,
   type EntryQuery,
   type EntryRecord,
@@ -203,7 +202,7 @@ export async function openConversation(
   context: Context,
 ): Promise<Conversation | undefined> {
   if (session === undefined) return undefined;
-  return harness.conversation(session.conversationId as ConversationId, context);
+  return harness.conversation(session.conversationId, context);
 }
 
 /** Format a list of rendered session entries for the `history` tool output. */

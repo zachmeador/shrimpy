@@ -1,4 +1,4 @@
-import { defineDoc } from "@earendil-works/pi-durable";
+import { type ConversationId, defineDoc } from "@earendil-works/pi-durable";
 import type { TriggerDefinition } from "../../contracts/agent/node.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { type Missed, type Outstanding, type Place, type Snapshot, threadOf, type Watch } from "../inputs/index.ts";
@@ -25,7 +25,7 @@ export const RecordsDoc = defineDoc<{ id: string }>({
  */
 export type SessionRecord = {
   /** The engine's ID for the session. */
-  conversationId: number;
+  conversationId: ConversationId;
   channelId: string;
   /** Events skipped when work was stopped: shown with the next event in the thread. Oldest first. */
   unacted: Snapshot[];
@@ -56,7 +56,7 @@ export const SessionsDoc = defineDoc<{ sessions: Record<string, SessionRecord> }
       for (const [address, record] of Object.entries(raw)) {
         if (typeof record.channelId !== "string" || typeof record.conversationId !== "number") continue;
         sessions[address] = {
-          conversationId: record.conversationId,
+          conversationId: record.conversationId as ConversationId,
           channelId: record.channelId,
           unacted: Array.isArray(record.unacted) ? (record.unacted as Snapshot[]) : [],
           missed: [],

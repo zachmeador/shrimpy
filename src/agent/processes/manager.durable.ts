@@ -3,15 +3,16 @@ import { closeSync, existsSync } from "node:fs";
 import { uptime } from "node:os";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
-import type { CommitPublication, ConversationId, Extension, Harness, ToolExecutionApi } from "@earendil-works/pi-durable";
+import type { CommitPublication, Extension, Harness, ToolExecutionApi } from "@earendil-works/pi-durable";
 import type { ProcessOutput, ProcessSummary } from "../../contracts/agent/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { homePaths } from "../home/index.ts";
+import { onCommits } from "../host/durable.ts";
 import type { Breadcrumb, ProcessEvent } from "../inputs/index.ts";
-import { copyOf, ProcessesDoc, SessionsDoc, type StoredProcess, threadOfSession } from "../records/durable.ts";
+import { copyOf, ProcessesDoc, sessionIn, SessionsDoc, type StoredProcess, threadOfSession } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 import {
   DEFAULT_TAIL_LINES,
@@ -166,13 +167,12 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
         doc.running[proc.id]!.checkedIn = true;
       }
       if (remove) doc.running = without(doc.running, proc.id);
-      const sessions = (await tx.doc(SessionsDoc)).sessions;
-      const session = Object.hasOwn(sessions, proc.threadId) ? sessions[proc.threadId] : undefined;
+      const session = sessionIn((await tx.doc(SessionsDoc)).sessions, proc.threadId);
       if (session === undefined) return;
       await takeUp(
         tx,
         options.turn,
-        session.conversationId as ConversationId,
+        session.conversationId,
         {
           process: event,
           threadId: proc.threadId,
@@ -456,15 +456,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
 
     listed: follow({
       read: list,
-      watch(changed) {
-        const observation = harness.observeCommits({
-          advance(publication) {
-            if (changesProcesses(publication)) setImmediate(changed);
-          },
-          end: () => undefined,
-        });
-        return () => observation.detach();
-      },
+      watch: (changed) => onCommits(harness, changesProcesses, changed),
     }),
 
     async output(id, lines) {

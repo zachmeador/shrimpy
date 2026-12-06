@@ -43,4 +43,5 @@ export {
 } from "./request-docs.durable.ts";
 export { openSession } from "./open-session.durable.ts";
 export { openRecords } from "./records.durable.ts";
+export { sessionIn, sessionOfThread } from "./session-of.durable.ts";
 export { type SessionThread, threadOfSession } from "./thread-of.durable.ts";

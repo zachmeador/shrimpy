@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { type ConversationId, configure, LiveDoc } from "@earendil-works/pi-durable";
+import { configure, LiveDoc } from "@earendil-works/pi-durable";
 import { stopAfter, tempDir } from "../../lib/testing/index.ts";
 import { openHost } from "../host/durable.ts";
 import { openSession } from "../records/durable.ts";
@@ -21,7 +21,7 @@ test("a reason the engine gives that the agent has no word for reaches a client 
   // The engine ends a run at a session's limit of rounds of tools, which the agent sets for no session and has no word for.
   const conversationId = await host.harness.commit(async (tx) => {
     const session = await openSession(tx, defaults, { threadId: "th_1", channelId: "ch_1" });
-    const id = session.conversationId as ConversationId;
+    const id = session.conversationId;
     await configure(tx, id, { maxTurns: 1 });
     return id;
   }, context);

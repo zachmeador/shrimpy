@@ -2,7 +2,8 @@
  * The owner of a home: takes the home's lock, then opens its storage and
  * engine, copying storage an older release wrote aside first and refusing
  * storage a newer release wrote, or one from before the move to Pi 1.5.2, and
- * builds the model runtime from the home's files and the folder's. It reads the engine's
+ * builds the model runtime from the home's files and the folder's. It tells
+ * whoever asks after a commit they care about, reads the engine's
  * tasks of a kind, ends a session's, has what a task ends with when it is done
  * or aborted, and ends one that failed, for the modules that keep tasks there,
  * fits a picture from the home to what a model takes,
@@ -12,6 +13,7 @@
  * home's storage. It must not know about clients, chat or how the agent is
  * reached, or what a person's terminal looks like.
  */
+export { onCommits } from "./commits.durable.ts";
 export { type Host, HOST_SETTINGS, type HostOptions, openHost } from "./host.durable.ts";
 export type { Pictures, Shown } from "./pictures.durable.ts";
 export { buildModels, type ModelReload, type ModelRuntimeOptions, ModelSetupError } from "./models.durable.ts";

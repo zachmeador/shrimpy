@@ -2,7 +2,6 @@ import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context"
 import type { JsonValue } from "@earendil-works/chord/json";
 import {
   type CommitPublication,
-  type ConversationId,
   defineTask,
   type Harness,
   type TaskRecord,
@@ -106,7 +105,7 @@ export async function scheduleOnce(
   return api.commit(async (tx): Promise<OnceScheduled> => {
     const session = await openSession(tx, defaults, { threadId: target.threadId, channelId: target.channelId });
     if (target.place !== undefined) learnPlace(session, target.place);
-    const targetConv = session.conversationId as ConversationId;
+    const targetConv = session.conversationId;
     let waiting = 0;
     for (const record of await tasksOfKind(tx, ONCE_TRIGGER_TASK, { conversationId: targetConv })) {
       const existing = record.input as OnceWaiting;

@@ -38,7 +38,7 @@ import {
   unshownPicture,
 } from "../inputs/index.ts";
 import { ABORTED, type Pictures, tasksOfKind } from "../host/durable.ts";
-import { keepSkipped, sessionAddress, SessionsDoc } from "../records/durable.ts";
+import { keepSkipped, sessionAddress, sessionIn, SessionsDoc } from "../records/durable.ts";
 import { chatPause, type Delivery } from "./delivery.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
 import { CUT_OFF, forReply, toOutcome } from "./turn.durable.ts";
@@ -431,8 +431,7 @@ async function finish(
 ): Promise<NextTaskState<TurnState, Ending>> {
   const address = sessionAddress(input);
   if (outcome.kind === "skipped" && address !== undefined) {
-    const sessions = (await tx.doc(SessionsDoc)).sessions;
-    const session = Object.hasOwn(sessions, address) ? sessions[address] : undefined;
+    const session = sessionIn((await tx.doc(SessionsDoc)).sessions, address);
     if (session !== undefined) keepSkipped(session, input);
   }
   const result = endingOf(input, outcome);

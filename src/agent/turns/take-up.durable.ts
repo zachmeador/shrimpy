@@ -6,6 +6,7 @@ import {
   InputFactsDoc,
   keptPlace,
   sessionAddress,
+  sessionIn,
   SessionsDoc,
   takeBreadcrumbs,
   takeEvents,
@@ -30,7 +31,7 @@ export async function takeUp(
 ): Promise<void> {
   const sessions = (await tx.doc(SessionsDoc)).sessions;
   const address = sessionAddress(input as Outstanding);
-  const session = address !== undefined && Object.hasOwn(sessions, address) ? sessions[address] : undefined;
+  const session = address === undefined ? undefined : sessionIn(sessions, address);
   const missed = session === undefined ? [] : takeMissed(session);
   const crumbs = session === undefined ? undefined : takeBreadcrumbs(session, breadcrumbs);
   const carried = carrying(missed, crumbs);
