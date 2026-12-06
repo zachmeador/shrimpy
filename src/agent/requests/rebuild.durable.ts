@@ -24,7 +24,7 @@ import {
   type StoredSectionRevision,
 } from "../records/durable.ts";
 import { noSessionYet } from "../sessions/durable.ts";
-import { answerEnding, kindOf, readEntry } from "../transcript/durable.ts";
+import { answerEnding, entryById, kindOf, readEntry } from "../transcript/durable.ts";
 import {
   applyHookDeltas,
   buildRawEntriesAndOmissions,
@@ -291,7 +291,7 @@ async function rebuildUnrecorded(
   entry: number,
   ctx: Context,
 ): Promise<SessionRequest | null> {
-  const assistant = await entryById(conversation, entry as EntryId, ctx);
+  const assistant = await entryById(conversation, entry, ctx);
   const read = assistant === undefined ? undefined : readEntry(assistant);
   if (assistant === undefined || read?.kind !== "assistant") return null;
   const { message } = read;
@@ -496,9 +496,4 @@ async function scanAssistantEntries(conversation: Conversation, ctx: Context): P
     cursor = page.next;
   } while (cursor !== undefined);
   return entries;
-}
-
-async function entryById(conversation: Conversation, id: EntryId, ctx: Context): Promise<EntryRecord | undefined> {
-  const page = await conversation.entries({ minEntryId: id, maxEntryId: id }, 1, undefined, ctx);
-  return page.items[0];
 }

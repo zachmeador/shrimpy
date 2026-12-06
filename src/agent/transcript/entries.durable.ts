@@ -1,8 +1,11 @@
+import type { Context } from "@earendil-works/chord/context";
 import type { AssistantMessage, ImageContent, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import {
   AssistantEntry,
   CompactionEntry,
+  type Conversation,
   defineEntry,
+  type EntryId,
   type EntryRecord,
   ResetEntry,
   SystemEntry,
@@ -76,4 +79,9 @@ export function imagesIn(entry: EntryRecord): ImageContent[] {
 export function answerText(answer: EntryRecord | undefined): string {
   const read = answer === undefined ? undefined : readEntry(answer);
   return read?.kind === "assistant" ? textOf(read.message.content) : "";
+}
+
+export async function entryById(conversation: Conversation, id: number, context: Context): Promise<EntryRecord | undefined> {
+  const page = await conversation.entries({ minEntryId: id as EntryId, maxEntryId: id as EntryId }, 1, undefined, context);
+  return page.items[0];
 }

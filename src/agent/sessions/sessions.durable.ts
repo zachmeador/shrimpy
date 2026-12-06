@@ -29,7 +29,7 @@ import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { onCommits } from "../host/durable.ts";
 import { type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
-import { imagesIn } from "../transcript/durable.ts";
+import { entryById, imagesIn } from "../transcript/durable.ts";
 import { listModels } from "./models.durable.ts";
 import { stopWork } from "./service.durable.ts";
 import { pageOf, type SessionExtras, statusOf, type TakesPictures, unfinishedCalls, windowOf } from "./session-view.durable.ts";
@@ -220,7 +220,7 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
 
     async image(address, entry, index, at) {
       const conversation = await conversationOf(address, at);
-      const [found] = (await conversation.entries({ minEntryId: entry as EntryId, maxEntryId: entry as EntryId }, 1, undefined, at)).items;
+      const found = await entryById(conversation, entry, at);
       const image = found === undefined ? undefined : imagesIn(found)[index];
       if (image === undefined) refuse(noSuchImage(address, entry, index));
       return { mediaType: image.mimeType, data: Uint8Array.from(Buffer.from(image.data, "base64")) };

@@ -1,15 +1,8 @@
 import type { Context } from "@earendil-works/chord/context";
-import type {
-  Conversation,
-  EntryId,
-  EntryRecord,
-  Harness,
-  SettledSubmissionRecord,
-  SubmissionId,
-} from "@earendil-works/pi-durable";
+import type { Conversation, EntryRecord, Harness, SettledSubmissionRecord, SubmissionId } from "@earendil-works/pi-durable";
 import type { Settlement } from "../../contracts/agent/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { answerText } from "../transcript/durable.ts";
+import { answerText, entryById } from "../transcript/durable.ts";
 import { failureOf } from "../turns/durable.ts";
 
 /** Wait for a submission of `conversation` to end, and say how it ended. */
@@ -25,19 +18,8 @@ export async function waitForSettlement(
     refuse(`Unknown submission: ${submissionId}`);
   }
   const settled = await submission.wait(context);
-  if (settled.status !== "done") return toSettlement(settled, undefined);
-  return toSettlement(settled, await answerEntry(conversation, settled.answer, context));
-}
-
-/** The entry a `done` submission points to as its answer. */
-async function answerEntry(
-  conversation: Conversation,
-  answer: EntryId | undefined,
-  context: Context,
-): Promise<EntryRecord | undefined> {
-  if (answer === undefined) return undefined;
-  const found = await conversation.entries({ minEntryId: answer, maxEntryId: answer }, 1, undefined, context);
-  return found.items[0];
+  if (settled.status !== "done" || settled.answer === undefined) return toSettlement(settled, undefined);
+  return toSettlement(settled, await entryById(conversation, settled.answer, context));
 }
 
 /** `answer` is the entry a `done` submission points to. */
