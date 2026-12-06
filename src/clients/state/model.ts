@@ -1,10 +1,8 @@
 import type {
-  DefaultModel,
   HomeEntry,
   HomeFile,
   ModelId,
   OnceTrigger,
-  Pigment,
   ProcessOutput,
   ProcessSummary,
   SessionActivity,
@@ -30,6 +28,7 @@ import {
 } from "../../contracts/gateway/index.ts";
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import type { LinkStatus, Problem } from "../network/index.ts";
+import { type AgentView, processesIn, processesOf, watchesIn, watchesOf, workingSessionsOf } from "./agents.ts";
 
 /**
  * The open thread as it now stands: its newest messages, how many come before
@@ -423,8 +422,6 @@ export interface Model {
     | undefined;
   /** The chat server, where threads live. */
   chat: LinkStatus;
-  /** The agent whose list is open, once one is. */
-  agent: LinkStatus | undefined;
   /** The person's DM with each agent that they have talked to, by the agent's member ID. */
   dms: Record<string, ChannelThreads>;
   /** The rooms the person is in, by their channels' IDs. */
@@ -439,144 +436,17 @@ export interface Model {
    * member ID, once the agent has one there.
    */
   behind: Record<string, SessionView>;
-  /** The sessions of the agent whose list is open, as it lists them now and in its order. Undefined until it has. */
-  sessions: SessionSummary[] | undefined;
-  /** The triggers of the agent whose list is open, in order of name, as it runs them now. Undefined until it has said. */
-  triggers: TriggerSummary[] | undefined;
-  /** The model the agent whose list is open follows by default, as it last said. Undefined until it has, or while it refuses the person. */
-  defaultModel: DefaultModel | undefined;
+  /** Each agent that is held, by its member ID: where its link stands, and what it last said of itself. */
+  agents: Record<string, AgentView>;
   /** What was read of the home of the agent whose list is open, as its page asked. What another agent's list read is gone once this one opens. */
   home: HomeRead;
-  /**
-   * How each agent that is held shows itself, by its member ID: each agent that
-   * is running, and the agent whose list is open. Its sigil and pigment are
-   * null where it shows none.
-   */
-  looks: Record<string, { sigil: string[] | null; pigment: Pigment | null }>;
-  /**
-   * The sessions each running agent is working in, by the agent's member ID,
-   * as it lists them now. Only an agent that is reached and is working in some
-   * session has an entry here.
-   */
-  workingSessions: Record<string, SessionSummary[]>;
-  /** Running background processes for each reached agent, by the agent's member ID. */
-  processesByAgent: Record<string, ProcessSummary[]>;
-  /** Live watches on other agents for each reached agent, by the agent's member ID. */
-  watchesByAgent: Record<string, WatchSummary[]>;
-  /** Pending one-shot triggers for each reached agent, by the agent's member ID. */
-  onceTriggersByAgent: Record<string, OnceTrigger[]>;
-  /** Standing triggers for each reached agent, by the agent's member ID. */
-  triggersByAgent: Record<string, TriggerSummary[]>;
   /** Fetched output tails for background processes, keyed by `processOutputKey(agentId, procId)`. */
   processOutputs: Record<string, Fetched<ProcessOutput>>;
-  /**
-   * What the agent whose list is open said when it would not list its
-   * sessions: its words, which stay until it says yes or another list is open.
-   */
-  refusal: string | undefined;
   notice: Notice | undefined;
   /** What the person last asked of `/status` in the thread they are in. */
   status: Status | undefined;
   /** What this machine has homes for, when the client was told. It never changes. */
   homes: HomeLookup | undefined;
-}
-
-/** Running background processes of `agentId`. */
-export function processesOf(model: Pick<Model, "processesByAgent">, agentId: string): ProcessSummary[] {
-  return model.processesByAgent[agentId] ?? [];
-}
-
-/** Open watches held by `agentId`. */
-export function watchesOf(model: Pick<Model, "watchesByAgent">, agentId: string): WatchSummary[] {
-  return model.watchesByAgent[agentId] ?? [];
-}
-
-/** Pending one-shot triggers of `agentId`, soonest first. */
-export function onceTriggersOf(model: Pick<Model, "onceTriggersByAgent">, agentId: string): OnceTrigger[] {
-  return model.onceTriggersByAgent[agentId] ?? [];
-}
-
-/** Standing triggers of `agentId`, in order of name. */
-export function triggersOf(model: Pick<Model, "triggersByAgent" | "triggers" | "open">, agentId: string): TriggerSummary[] {
-  const fromRoll = model.triggersByAgent[agentId];
-  if (fromRoll !== undefined) return fromRoll;
-  if (agentOfList(model.open) === agentId && model.triggers !== undefined) return model.triggers;
-  return [];
-}
-
-/** All member IDs that currently have data in any per-agent map. */
-function knownAgentIds(
-  model: Pick<Model, "processesByAgent" | "watchesByAgent" | "onceTriggersByAgent" | "triggersByAgent" | "open" | "triggers">,
-): string[] {
-  const ids = new Set<string>([
-    ...Object.keys(model.processesByAgent),
-    ...Object.keys(model.watchesByAgent),
-    ...Object.keys(model.onceTriggersByAgent),
-    ...Object.keys(model.triggersByAgent),
-  ]);
-  const selected = agentOfList(model.open);
-  if (selected !== undefined && model.triggers !== undefined) ids.add(selected);
-  return [...ids];
-}
-
-/** All running background processes belonging to `threadId`, across agents, oldest first. */
-export function processesIn(model: Pick<Model, "processesByAgent">, threadId: string): { agent: string; process: ProcessSummary }[] {
-  return Object.keys(model.processesByAgent)
-    .flatMap((agent) => processesOf(model, agent).filter((p) => p.threadId === threadId).map((process) => ({ agent, process })))
-    .sort((a, b) => a.process.startedAt - b.process.startedAt);
-}
-
-/** All open watches started from `threadId`, across agents, oldest first. */
-export function watchesIn(model: Pick<Model, "watchesByAgent">, threadId: string): { agent: string; watch: WatchSummary }[] {
-  return Object.keys(model.watchesByAgent)
-    .flatMap((agent) => watchesOf(model, agent).filter((w) => w.fromThread === threadId).map((watch) => ({ agent, watch })))
-    .sort((a, b) => a.watch.startedAt - b.watch.startedAt);
-}
-
-/** All open watches waiting on `threadId` (reverse watches), across agents, oldest first. */
-export function waitsOnThread(model: Pick<Model, "watchesByAgent">, threadId: string): { agent: string; watch: WatchSummary }[] {
-  return Object.keys(model.watchesByAgent)
-    .flatMap((agent) => watchesOf(model, agent).filter((w) => w.toThread === threadId).map((watch) => ({ agent, watch })))
-    .sort((a, b) => a.watch.startedAt - b.watch.startedAt);
-}
-
-/** All pending one-shot triggers targeting `threadId`, across agents, soonest first. */
-export function onceTriggersIn(model: Pick<Model, "onceTriggersByAgent">, threadId: string): { agent: string; trigger: OnceTrigger }[] {
-  return Object.keys(model.onceTriggersByAgent)
-    .flatMap((agent) => onceTriggersOf(model, agent).filter((t) => t.threadId === threadId).map((trigger) => ({ agent, trigger })))
-    .sort((a, b) => a.trigger.due - b.trigger.due);
-}
-
-/** All standing triggers targeting `threadId`, across agents. */
-export function standingTriggersIn(
-  model: Pick<Model, "triggersByAgent" | "triggers" | "open" | "processesByAgent" | "watchesByAgent" | "onceTriggersByAgent">,
-  threadId: string,
-): { agent: string; trigger: TriggerSummary }[] {
-  return knownAgentIds(model)
-    .flatMap((agent) => triggersOf(model, agent).filter((t) => t.thread === threadId).map((trigger) => ({ agent, trigger })))
-    .sort((a, b) => a.trigger.name.localeCompare(b.trigger.name));
-}
-
-/** Which thread-control client commands have something to act on in a thread. */
-export interface StillFlags {
-  kill: boolean;
-  drop: boolean;
-  cancel: boolean;
-  pause: boolean;
-  resume: boolean;
-}
-
-/** Which thread-control commands are relevant in the open thread (or all false if none is open). */
-export function stillFlagsIn(model: Model, threadId: string | undefined): StillFlags {
-  if (threadId === undefined) return { kill: false, drop: false, cancel: false, pause: false, resume: false };
-  const standing = standingTriggersIn(model, threadId);
-  return {
-    kill: processesIn(model, threadId).length > 0,
-    drop: watchesIn(model, threadId).length > 0,
-    cancel: onceTriggersIn(model, threadId).length > 0,
-    pause: standing.some((each) => each.trigger.on),
-    resume: standing.some((each) => !each.trigger.on),
-  };
 }
 
 /** An agent as the list of agents shows it. */
@@ -623,7 +493,7 @@ export function findChannelThread(
 
 /** How a thread is labelled from `viewer`'s perspective: `your DM · title`, `#ops · title`, or `DM with maya · title`. */
 export function threadReferenceLabel(
-  model: Pick<Model, "dms" | "rooms" | "readOnly" | "sessions" | "me">,
+  model: Pick<Model, "dms" | "rooms" | "readOnly" | "agents" | "me">,
   viewer: string,
   threadId: string,
 ): string {
@@ -633,7 +503,7 @@ export function threadReferenceLabel(
     const where = isYours(place) ? YOUR_DM : placeLabel(place, model.me?.name);
     return `${where} · ${titleOf(found.thread)}`;
   }
-  const session = model.sessions?.find((each) => each.threadId === threadId);
+  const session = model.agents[viewer]?.sessions?.find((each) => each.threadId === threadId);
   if (session?.place !== null && session?.place !== undefined) {
     const where = isYours(session.place) ? YOUR_DM : placeLabel(session.place, model.me?.name);
     const title = session.place.thread.name ?? threadId;
@@ -680,7 +550,7 @@ export function agentRuns(model: Pick<Model, "listing">, id: string): boolean {
  * waits on through open watches.
  */
 export function agentEntries(
-  model: Pick<Model, "listing" | "dms" | "rooms" | "readOnly" | "workingSessions" | "processesByAgent" | "watchesByAgent">,
+  model: Pick<Model, "listing" | "dms" | "rooms" | "readOnly" | "agents">,
 ): AgentEntry[] {
   const running = new Map<string, Program>();
   for (const program of model.listing?.programs ?? []) {
@@ -694,7 +564,7 @@ export function agentEntries(
     .filter((member) => member.kind === "agent")
     .map((member) => {
       const dm = model.dms[member.id];
-      const said = model.workingSessions[member.id] ?? [];
+      const said = workingSessionsOf(model, member.id);
       const procs = processesOf(model, member.id);
       const watches = watchesOf(model, member.id);
       const working = new Set([
@@ -733,7 +603,7 @@ export interface RoomEntry {
 }
 
 /** The rooms the person is in, by name. */
-export function roomEntries(model: Pick<Model, "me" | "rooms" | "processesByAgent">): RoomEntry[] {
+export function roomEntries(model: Pick<Model, "me" | "rooms" | "agents">): RoomEntry[] {
   return Object.values(model.rooms)
     .map((room) => ({
       id: room.channel.id,
@@ -758,7 +628,7 @@ export interface ReadOnlyEntry {
  * The rooms the person only reads, in alphabetical order of their names. A DM
  * between two agents is not here: it is on the list of each of them.
  */
-export function readOnlyEntries(model: Pick<Model, "readOnly" | "processesByAgent">): ReadOnlyEntry[] {
+export function readOnlyEntries(model: Pick<Model, "readOnly" | "agents">): ReadOnlyEntry[] {
   return Object.values(model.readOnly)
     .filter(({ channel }) => channel.kind === "room")
     .map((room) => ({
@@ -810,8 +680,9 @@ const isYours = (place: SessionPlace | null): boolean => place?.kind === "dm" &&
  */
 export function partsOf(model: Model, agentId: string): Part[] {
   const dm = model.dms[agentId];
-  const reached = model.agent?.state === "up";
-  const listed = model.sessions ?? [];
+  const agent = model.agents[agentId];
+  const reached = agent?.link.state === "up";
+  const listed = agent?.sessions ?? [];
   const sessionBehind = new Map<string, SessionSummary>();
   for (const session of listed) sessionBehind.set(session.threadId, session);
   const procThreads = new Set(processesOf(model, agentId).map((proc) => proc.threadId));
@@ -901,7 +772,7 @@ export function farewellOf(model: Model): Farewell | undefined {
     if (active !== undefined) return { agent: entry.name, thread: active.id };
     const firstProc = processesOf(model, entry.id)[0];
     if (firstProc !== undefined) return { agent: entry.name, thread: firstProc.threadId };
-    const other = model.workingSessions[entry.id]?.[0];
+    const [other] = workingSessionsOf(model, entry.id);
     if (other !== undefined) return { agent: entry.name, thread: other.threadId };
   }
   return undefined;

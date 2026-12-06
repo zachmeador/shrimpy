@@ -140,7 +140,8 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
     const gateways = gateway !== undefined && gateway.host === machine.host;
     facts.push({ label: FACTS.machine, value: oneLine(machine.host), sub: machineLine(machine, gateways, lastLinked), working: false });
   }
-  if (running && model.defaultModel !== undefined) facts.push({ label: FACTS.model, value: modelWords(model.defaultModel), sub: undefined, working: false });
+  const defaultModel = model.agents[id]?.defaultModel;
+  if (running && defaultModel !== undefined) facts.push({ label: FACTS.model, value: modelWords(defaultModel), sub: undefined, working: false });
   const version = running ? entry.version : away?.shrimpy;
   if (version !== undefined) facts.push({ label: FACTS.version, value: oneLine(version), sub: undefined, working: false });
   if (where !== null) facts.push({ label: FACTS.home, value: oneLine(where.home), sub: undefined, working: false });
@@ -183,7 +184,7 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
     facts,
     note,
     processes,
-    triggers: running ? model.triggers?.map((trigger) => card(model, id, trigger, options.now, name, options.self)) : undefined,
+    triggers: running ? model.agents[id]?.triggers?.map((trigger) => card(model, id, trigger, options.now, name, options.self)) : undefined,
     once,
     noTriggers: noTriggers(name, admins.sort((a, b) => a.localeCompare(b))),
     home: running ? tree(model, name, options) : [],

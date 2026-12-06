@@ -13,7 +13,7 @@ import { type Child, runChild, startChild, tempDir } from "../../lib/testing/ind
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import { CONNECTING } from "../network/index.ts";
 import type { Model } from "../state/index.ts";
-import { aChatServer, aDm, agentMember, aListing, aModel, anAgent, aRoom, aSession, aThread, type Rig, startRig } from "../state/testing/index.ts";
+import { aChatServer, aDm, agentMember, agentView, aListing, aModel, anAgent, aRoom, aSession, aThread, type Rig, startRig } from "../state/testing/index.ts";
 import { agentsLevel, listLevel, type ListLevel, type Look, pageLevel, type Row, threadLevel, withMentions } from "./index.ts";
 import { TURNED_AWAY } from "./words.ts";
 
@@ -229,8 +229,12 @@ test("renaming and archiving are the client's own, posting nothing, and an archi
 test("an agent's list that waits on another version of it names the agent and the Shrimpy it runs", { timeout: 30_000 }, async (t) => {
   const rig = await startRig(t, { agents: [] });
   await linkTestAgent(t, "scout", { serving: servingAnotherAgent });
+  const scout = await rig.member("scout");
 
-  const waiting = await rig.until((model) => model.agent?.state === "down" && model.agent.why.kind === "other-version", "scout's list to wait on its version");
+  const waiting = await rig.until((model) => {
+    const link = model.open.list?.id === scout.id ? model.agents[scout.id]?.link : undefined;
+    return link?.state === "down" && link.why.kind === "other-version";
+  }, "scout's list to wait on its version");
   const notes = listLevel(waiting, at)?.notes ?? [];
   assert.ok(notes.some((note) => note.includes("scout") && note.includes(SHRIMPY_VERSION)), notes.join("\n"));
 });
@@ -333,7 +337,7 @@ test("a pinned thread is tagged so, in a room's list and on an agent's", () => {
   const ofScout = aModel({
     listing: aListing([anAgent("scout"), aChatServer()]),
     rooms: { ch_2: room },
-    sessions: [aSession("th_1", { place: { kind: "room", room: "ops", thread: { name: null } } })],
+    agents: { [scout.id]: agentView({ sessions: [aSession("th_1", { place: { kind: "room", room: "ops", thread: { name: null } } })] }) },
     open: { list: { kind: "agent", id: scout.id }, item: undefined },
   });
   assert.deepEqual(listLevel(ofScout, { ...at, tab: "observe" })?.rows.map((row) => [row.id, row.tags]), [["th_1", [PINNED]]]);

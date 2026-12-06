@@ -12,6 +12,18 @@
  * client's link, as objects it holds. It must not know how any of this is shown
  * or drawn, or what a key does.
  */
+export {
+  type AgentView,
+  onceTriggersIn,
+  onceTriggersOf,
+  processesIn,
+  processesOf,
+  standingTriggersIn,
+  type StillFlags,
+  stillFlagsIn,
+  waitsOnThread,
+  watchesIn,
+} from "./agents.ts";
 export { type ClientState, createClientState } from "./client-state.ts";
 export { SHOWN_ITEMS } from "./history.ts";
 export { notAttachable } from "./sending.ts";
@@ -34,8 +46,6 @@ export {
   type Model,
   NOTHING_READ,
   type Notice,
-  onceTriggersIn,
-  onceTriggersOf,
   type Open,
   openThreadOf,
   type Part,
@@ -43,8 +53,6 @@ export {
   type Place,
   placeKey,
   placeOfThread,
-  processesIn,
-  processesOf,
   processOutputKey,
   readOnlyEntries,
   roomEntries,
@@ -52,19 +60,12 @@ export {
   sessionPictureKey,
   type SessionView,
   sidesOf,
-  standingTriggersIn,
   type Status,
   type StatusWatch,
-  type StillFlags,
-  stillFlagsIn,
   threadReferenceLabel,
   type ThreadView,
   triggerFile,
-  triggersOf,
   turnedAwayBehind,
   unreadOf,
-  waitsOnThread,
-  watchesIn,
-  watchesOf,
 } from "./model.ts";
 export { type ClientCommand, CLIENT_COMMANDS, commandNames, type Standing, standingOf, type Written, writtenInOpen } from "./written.ts";

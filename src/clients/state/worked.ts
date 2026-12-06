@@ -1,9 +1,9 @@
 import type { AgentShown, GatewayLink, LinkStatus } from "../network/index.ts";
+import { type AgentView, processesOf } from "./agents.ts";
 import { channelsOf } from "./channels.ts";
 import type { HeldSession, Holdings, OpenThread } from "./holdings.ts";
 import {
   agentEntries,
-  agentOfList,
   type ChannelThreads,
   type Model,
   type Open,
@@ -15,11 +15,9 @@ import {
 
 /**
  * The model with what the held objects show worked in: what the gateway
- * lists, the person's channels and their threads, the agent whose list is open
- * and its sessions, the open thread and the sessions behind it, and what each
- * agent that is held is working on, running in the background, waiting on, or
- * has scheduled. A room the person joins while reading it is theirs from then
- * on.
+ * lists, the person's channels and their threads, the open thread and the
+ * sessions behind it, and what each agent that is held says of itself. A room
+ * the person joins while reading it is theirs from then on.
  */
 export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
   const shownRoster = held.roster.shown();
@@ -36,9 +34,6 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     agentEntries({ ...model, listing }),
   );
   const open = joined(model.open, rooms);
-  const selected = agentOfList(open);
-  const agent = selected === undefined ? undefined : held.agents().get(selected);
-  const agentShown = agent?.shown();
   const { item } = open;
   const reached = (session: HeldSession): boolean => session.held.status(linked("agent", session.agent)).state === "up";
   const behind: Model["behind"] = {};
@@ -48,29 +43,15 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
       if (view !== undefined) behind[id] = view;
     }
   }
-  const workingSessions: Model["workingSessions"] = {};
-  const processesByAgent: Model["processesByAgent"] = {};
-  const watchesByAgent: Model["watchesByAgent"] = {};
-  const onceTriggersByAgent: Model["onceTriggersByAgent"] = {};
-  const triggersByAgent: Model["triggersByAgent"] = {};
-  const looks: Model["looks"] = {};
-  const ingest = (id: string, shown: AgentShown | undefined, isUp: boolean): void => {
-    if (shown !== undefined) looks[id] = { sigil: shown.sigil, pigment: shown.pigment };
-    if (!isUp || shown === undefined || shown.refusal !== null) return;
-    const working = shown.sessions.filter((each) => each.working);
-    if (working.length > 0) workingSessions[id] = working;
-    if (shown.processes.length > 0) processesByAgent[id] = shown.processes;
-    if (shown.watches.length > 0) watchesByAgent[id] = shown.watches;
-    if (shown.onceTriggers.length > 0) onceTriggersByAgent[id] = shown.onceTriggers;
-    triggersByAgent[id] = shown.triggers;
-  };
+  const agents: Model["agents"] = {};
   for (const [id, each] of held.agents()) {
-    ingest(id, each.shown(), each.status(linked("agent", id)).state === "up");
+    const own = each.status(linked("agent", id));
+    agents[id] = agentViewOf(each.shown(), waiting(own, [held.sessions().get(id)?.held.status(linked("agent", id))]), own.state === "up");
   }
   // Drop cached process outputs for processes that are no longer running.
   const activeProcs = new Set<string>();
-  for (const [id, procs] of Object.entries(processesByAgent)) {
-    for (const proc of procs) activeProcs.add(processOutputKey(id, proc.id));
+  for (const id of Object.keys(agents)) {
+    for (const proc of processesOf({ agents }, id)) activeProcs.add(processOutputKey(id, proc.id));
   }
   let processOutputs = model.processOutputs;
   if (Object.keys(processOutputs).some((key) => !activeProcs.has(key))) {
@@ -82,13 +63,6 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     held.thread()?.held.status(linked("chat")),
     ...channels.map((channel) => held.channel(channel.id)?.status(linked("chat"))),
   ]);
-  const agentStatus =
-    agent === undefined || selected === undefined
-      ? undefined
-      : waiting(
-          agent.status(linked("agent", selected)),
-          [...held.sessions().values()].filter((session) => session.agent === selected).map((session) => session.held.status(linked("agent", selected))),
-        );
   return {
     ...model,
     listing,
@@ -99,20 +73,27 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     dms,
     rooms,
     readOnly,
-    agent: agentStatus,
-    sessions: agentShown === undefined || agentShown.refusal !== null ? undefined : agentShown.sessions,
-    triggers: agentShown === undefined || agentShown.refusal !== null ? undefined : agentShown.triggers,
-    defaultModel: agentShown?.model ?? undefined,
-    refusal: agentShown?.refusal?.words,
     thread: threadViewOf(held.thread()),
     behind,
-    workingSessions,
-    processesByAgent,
-    watchesByAgent,
-    onceTriggersByAgent,
-    triggersByAgent,
+    agents,
     processOutputs,
-    looks,
+  };
+}
+
+function agentViewOf(shown: AgentShown | undefined, link: LinkStatus, live: boolean): AgentView {
+  const said = shown?.refusal === null ? shown : undefined;
+  return {
+    link,
+    live,
+    sigil: shown?.sigil ?? null,
+    pigment: shown?.pigment ?? null,
+    refusal: shown?.refusal?.words,
+    defaultModel: shown?.model ?? undefined,
+    sessions: said?.sessions,
+    triggers: said?.triggers,
+    onceTriggers: said?.onceTriggers ?? [],
+    processes: said?.processes ?? [],
+    watches: said?.watches ?? [],
   };
 }
 

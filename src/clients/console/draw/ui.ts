@@ -254,7 +254,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
         const { item } = model.open;
         if (item?.place.kind !== "agent") return undefined;
         const models = await state.models();
-        const { defaultModel } = state.model();
+        const defaultModel = state.model().agents[item.place.id]?.defaultModel;
         return models === undefined || defaultModel === undefined ? undefined : modelLines(models, defaultModel, agentNameOf(model, item.place.id));
       },
     }),
@@ -545,7 +545,8 @@ export function startDrawing(options: DrawingOptions): Drawing {
 
     const itemOnShow = onShow(frame.width(), frame.folded, frame.front).includes("item");
     const pageOn = pageShown(model) && page !== undefined && !page.off && itemOnShow;
-    const reading = pageOn ? [listKey, model.agent?.state, ...(model.triggers ?? []).map((each) => each.name)].join("\n") : undefined;
+    const said = pageOn ? model.agents[page.agent] : undefined;
+    const reading = pageOn ? [listKey, said?.link.state, ...(said?.triggers ?? []).map((each) => each.name)].join("\n") : undefined;
     if (reading !== pageRead) {
       pageRead = reading;
       if (reading !== undefined) state.readPage(home.opened);

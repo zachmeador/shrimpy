@@ -42,10 +42,8 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
   return {
     readStatus() {
       const model = store.model();
-      const { item } = model.open;
-      if (item === undefined) return;
-      const asking = item.place.kind === "agent" && held.agents().has(item.place.id) && model.agent?.state === "up";
-      store.set({ status: statusOf(model, asking ? model.sessions : undefined, clock()) });
+      if (model.open.item === undefined) return;
+      store.set({ status: statusOf(model, clock()) });
     },
 
     readDevices() {
@@ -88,7 +86,7 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
     async models() {
       const model = store.model();
       const { item } = model.open;
-      if (item === undefined || item.place.kind !== "agent" || model.agent?.state !== "up") return undefined;
+      if (item === undefined || item.place.kind !== "agent" || model.agents[item.place.id]?.link.state !== "up") return undefined;
       const asking = held.agents().get(item.place.id);
       return asking === undefined ? undefined : modelsOf(item.place.id, asking);
     },
@@ -97,14 +95,14 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
       const model = store.model();
       const { item } = model.open;
       // A room's thread has no one agent whose model this could be, even when it was opened from an agent's list.
-      if (item === undefined || item.place.kind !== "agent" || !held.agents().has(item.place.id)) return;
-      const status = model.agent;
-      if (status?.state === "down") return store.say({ kind: "model-not-shown", problem: { down: status.why } });
+      const agent = item?.place.kind === "agent" ? model.agents[item.place.id] : undefined;
+      if (item === undefined || agent === undefined) return;
+      if (agent.link.state === "down") return store.say({ kind: "model-not-shown", problem: { down: agent.link.why } });
       const view = item.thread === undefined ? undefined : model.behind[item.place.id];
-      if (view === undefined) return store.say({ kind: "model-unstarted", defaultModel: model.defaultModel });
+      if (view === undefined) return store.say({ kind: "model-unstarted", defaultModel: agent.defaultModel });
       const { model: used, ownModel } = view.status;
       // The default is worth saying when the thread's model is not it.
-      store.say({ kind: "model-is", model: used, own: ownModel, defaultModel: ownModel ? model.defaultModel : undefined });
+      store.say({ kind: "model-is", model: used, own: ownModel, defaultModel: ownModel ? agent.defaultModel : undefined });
     },
   };
 }

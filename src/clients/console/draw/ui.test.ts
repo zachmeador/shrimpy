@@ -13,10 +13,11 @@ import { eventually, FakeTerminal, stopAfter, until, within } from "../../../lib
 import { sizeWords } from "../../../lib/text/index.ts";
 import { localTime } from "../../../lib/time/index.ts";
 import { SHRIMPY_RELEASE_NAME } from "../../../lib/version/index.ts";
-import { processOutputKey, type Model, type Notice, type Place, type Status } from "../../state/index.ts";
+import { type AgentView, processOutputKey, type Model, type Notice, type Place, type Status } from "../../state/index.ts";
 import {
   aChatServer,
   agentMember,
+  agentView,
   aListing,
   aDm,
   aMessage,
@@ -44,6 +45,7 @@ const visible = (lines: string[]): string[] => lines.map((line) => stripTerminal
 
 const scout = agentMember("scout");
 const mechanic = agentMember("mechanic");
+const scoutSays = (said: Partial<AgentView> = {}): Pick<Model, "agents"> => ({ agents: { [scout.id]: agentView(said) } });
 const at = (hour: number, minute: number): number => new Date(2026, 9, 3, hour, minute).getTime();
 const now = at(15, 0);
 
@@ -123,7 +125,7 @@ const scoutsList = (parts: Partial<Model> = {}): Model =>
   aModel({
     open: { list: { kind: "agent", id: scout.id }, item: undefined },
     listing: aListing([anAgent("scout"), aChatServer()]),
-    agent: { state: "up" },
+    ...scoutSays(),
     dms: { [scout.id]: aDm("scout", [second, open]) },
     ...parts,
   });
@@ -206,7 +208,7 @@ test("Esc goes back from a thread whatever is typed, and what was typed is there
 test("Tab is the other view of where you are: chat or observe on an agent's list, and in a thread each agent's view in turn", (t) => {
   const rooms = { ch_2: aRoom("ops", ["scout", "mechanic"], [aThread("th_9", { preview: "the bench", channelId: "ch_2" })]) };
   const elsewhere = aSession("th_9", { place: { kind: "room", room: "ops", thread: { name: "the bench" } } });
-  const { terminal, state, lines, screen } = start(t, scoutsList({ rooms, sessions: [elsewhere] }), { columns: 100 });
+  const { terminal, state, lines, screen } = start(t, scoutsList({ rooms, ...scoutSays({ sessions: [elsewhere] }) }), { columns: 100 });
   const drawn = (): string => lines().join("\n");
   assert.ok(!drawn().includes("the bench") && drawn().includes("Rotate the logs"), "the person's threads with the agent");
   terminal.type(TAB);
@@ -219,7 +221,7 @@ test("Tab is the other view of where you are: chat or observe on an agent's list
   const behind = { [scout.id]: sessionView({ items: [userItem("scout was shown this")] }), [mechanic.id]: sessionView({ items: [userItem("mechanic was shown this")] }) };
   const listing = aListing([anAgent("scout"), anAgent("mechanic"), aChatServer()]);
   const side = (agent: string | undefined): Model =>
-    aModel({ listing, rooms, behind, agent: { state: "up" }, open: { list: room, item: { kind: "thread", place: room, thread: "th_9", side: agent } } });
+    aModel({ listing, rooms, behind, open: { list: room, item: { kind: "thread", place: room, thread: "th_9", side: agent } } });
   const tabSays = (at: number): string => turnHint(2, at).join(" ");
   state.show(side(undefined));
   assert.equal(screen()?.kind, "thread");
@@ -388,7 +390,7 @@ test("/status shows a block for the person alone, which goes once a message is s
 const SMALL = { provider: "local", id: "small-model" };
 const BIG = { provider: "local", id: "big-model" };
 const TWO_MODELS = [{ ...BIG, name: "Big Model" }, { ...SMALL, name: "Small Model" }];
-const ON_SMALL = { defaultModel: { ...SMALL, fromHome: true } };
+const ON_SMALL = scoutSays({ defaultModel: { ...SMALL, fromHome: true } });
 
 test("/model and a space lists default and the agent's models, and choosing one posts the command", async (t) => {
   const { terminal, state, drawn } = start(t, { ...conversation(), ...ON_SMALL });
@@ -608,19 +610,22 @@ test("nothing drawn is wider than the terminal, however narrow or wide, whatever
   const sessions = [aSession("th_2", { place, working: true })];
   const agent = { kind: "agent" as const, id: scout.id };
   const busy30: Partial<Model> = {
-    processesByAgent: { [scout.id]: [{ id: "proc_1", threadId: "th_1", command: "curl " + "x".repeat(120), startedAt: at(14, 40) }] },
-    watchesByAgent: { [scout.id]: [{ id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: "mechanic", toThread: "th_2", startedAt: at(14, 50) }] },
-    onceTriggersByAgent: { [scout.id]: [{ id: "once_1", threadId: "th_1", askedAt: at(14, 0), due: at(17, 0), prompt: "日本語 ".repeat(20) }] },
-    triggers: [{ name: "nightly", schedule: { cron: "0 3 * * *", timezone: "UTC" }, thread: "th_1", on: false, next: null, last: null, lastCheck: null }],
+    ...scoutSays({
+      sessions,
+      processes: [{ id: "proc_1", threadId: "th_1", command: "curl " + "x".repeat(120), startedAt: at(14, 40) }],
+      watches: [{ id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: "mechanic", toThread: "th_2", startedAt: at(14, 50) }],
+      onceTriggers: [{ id: "once_1", threadId: "th_1", askedAt: at(14, 0), due: at(17, 0), prompt: "日本語 ".repeat(20) }],
+      triggers: [{ name: "nightly", schedule: { cron: "0 3 * * *", timezone: "UTC" }, thread: "th_1", on: false, next: null, last: null, lastCheck: null }],
+    }),
     processOutputs: { [processOutputKey(scout.id, "proc_1")]: { value: { output: "out ".repeat(50), truncated: false } } },
   };
-  state.show({ ...model, ...busy30, open: { list: agent, item: undefined }, sessions });
+  state.show({ ...model, ...busy30, open: { list: agent, item: undefined } });
   fits();
   terminal.type(TAB);
   fits();
-  state.show({ ...model, ...busy30, open: { list: agent, item: { kind: "thread", place: agent, thread: "th_1", side: undefined } }, sessions });
+  state.show({ ...model, ...busy30, open: { list: agent, item: { kind: "thread", place: agent, thread: "th_1", side: undefined } } });
   fits();
-  state.show({ ...model, ...busy30, open: { list: agent, item: { kind: "thread", place: agent, thread: "th_1", side: scout.id } }, sessions });
+  state.show({ ...model, ...busy30, open: { list: agent, item: { kind: "thread", place: agent, thread: "th_1", side: scout.id } } });
   fits();
   terminal.type(CTRL_O);
   terminal.type(CTRL_T);
@@ -647,6 +652,13 @@ test("text from other members and from tools can't reach the terminal, wherever 
     { kind: "tool", name: `tool${hostile}` },
   );
   work.status.queued.push({ when: "next_step", text: `queued${hostile}` });
+  const said: Partial<AgentView> = {
+    sessions,
+    processes: [{ id: `proc${hostile}`, threadId: "th_1", command: `bg${hostile}`, startedAt: now }],
+    watches: [{ id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: `watched${hostile}`, toThread: "th_9", startedAt: now }],
+    onceTriggers: [{ id: "once_1", threadId: "th_1", askedAt: now, due: now, prompt: `once${hostile}` }],
+    refusal: `refused${hostile}`,
+  };
   const model = onThread(
     "scout",
     thread,
@@ -662,12 +674,7 @@ test("text from other members and from tools can't reach the terminal, wherever 
     {
       me: { ...zach, name: `zach${hostile}` },
       behind: { [scout.id]: work },
-      sessions,
-      workingSessions: { [scout.id]: sessions.filter((each) => each.working) },
-      processesByAgent: { [scout.id]: [{ id: `proc${hostile}`, threadId: "th_1", command: `bg${hostile}`, startedAt: now }] },
-      watchesByAgent: { [scout.id]: [{ id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: `watched${hostile}`, toThread: "th_9", startedAt: now }] },
-      onceTriggersByAgent: { [scout.id]: [{ id: "once_1", threadId: "th_1", askedAt: now, due: now, prompt: `once${hostile}` }] },
-      refusal: `refused${hostile}`,
+      ...scoutSays(said),
       listing: aListing([anAgent("scout", `1.0${hostile}`), aChatServer(`3.0${hostile}`)], `2.0${hostile}`),
       rooms: { ch_2: aRoom(`ops${hostile}`, ["scout"], [thread]) },
       readOnly: {
@@ -746,12 +753,12 @@ test("text from other members and from tools can't reach the terminal, wherever 
   show({
     ...model,
     chat: { state: "down", why: { kind: "unreachable", message: `chat${hostile}` } },
-    agent: { state: "down", why: { kind: "unreachable", message: `gone${hostile}` } },
+    ...scoutSays({ ...said, link: { state: "down", why: { kind: "unreachable", message: `gone${hostile}` } } }),
     behind: { [scout.id]: { ...work, reached: false } },
   });
   for (const notice of notices) show({ ...model, notice });
   // The list `/model` opens has what the agent calls its models.
-  show({ ...model, notice: undefined, defaultModel: { ...used, fromHome: false } });
+  show({ ...model, notice: undefined, ...scoutSays({ ...said, defaultModel: { ...used, fromHome: false } }) });
   state.answers.models = [{ ...used, name: `Gemma${hostile}` }];
   terminal.type("/model ");
   await until(() => visible(drawing.render()).join("\n").includes("Gemma"), "the list of models");
@@ -790,7 +797,7 @@ test("the draft in the editor survives losing chat and the agent, and finding th
   const { terminal, state, lines } = start(t, conversation());
   terminal.type("half a thought");
 
-  state.show({ ...conversation(), chat: { state: "down", why: { kind: "lost" } }, agent: { state: "down", why: { kind: "lost" } } });
+  state.show({ ...conversation(), chat: { state: "down", why: { kind: "lost" } }, ...scoutSays({ link: { state: "down", why: { kind: "lost" } } }) });
   assert.ok(!shows(lines(), "half a thought"), "the input goes while chat is lost");
   state.show(conversation());
 
@@ -990,7 +997,7 @@ test("an agent's DM thread with another agent is in what its list observes", (t)
   const list = aModel({
     open: { list: { kind: "agent", id: scout.id }, item: undefined },
     listing: aListing([anAgent("scout"), anAgent("maya"), aChatServer()]),
-    agent: { state: "up" },
+    ...scoutSays(),
     dms: { [scout.id]: aDm("scout", [disk]) },
     readOnly: {
       ch_dm: {
@@ -1250,9 +1257,7 @@ test("a room the person joins while reading it takes their input from then on", 
 test("a background process lights the lantern, shows in the dock, and fetches output once on Ctrl+O", (t) => {
   const proc = { id: "proc_1", threadId: "th_1", command: "curl -fLo thing.tar https://example.com/thing.tar", startedAt: at(14, 48) };
   const secondProc = { id: "proc_2", threadId: "th_1", command: "sleep 300", startedAt: at(14, 55) };
-  const base = onThread("scout", open, aThreadView(open, [aMessage("msg_1", zach, "download it", { sentAt: at(14, 48) })]), {
-    processesByAgent: { [scout.id]: [proc] },
-  });
+  const base = onThread("scout", open, aThreadView(open, [aMessage("msg_1", zach, "download it", { sentAt: at(14, 48) })]), scoutSays({ processes: [proc] }));
   const { terminal, state, lines, drawn } = start(t, base, { columns: 140, rows: 30 });
 
   const railScout = lines().find((line) => line.split("│")[0]?.includes("scout") ?? false) ?? "";
@@ -1290,7 +1295,7 @@ test("a background process lights the lantern, shows in the dock, and fetches ou
   // Multiple background commands summarize the rest in /status, and a running background bash tool call shows ▪ + background.
   state.show({
     ...withOutput,
-    processesByAgent: { [scout.id]: [proc, secondProc] },
+    ...scoutSays({ processes: [proc, secondProc] }),
     behind: {
       [scout.id]: workingView([userItem("download it"), toolItem("bash", { args: { command: "sleep 300", background: true }, status: "running" })], {
         kind: "tool",
@@ -1319,7 +1324,7 @@ test("waiting shows plain words with no lantern, names /drop for offline agents,
   const waitingModel = onThread("scout", open, aThreadView(open, [aMessage("msg_1", zach, "update all", { sentAt: at(14, 58) })]), {
     listing,
     readOnly: { ch_between: betweenChannel },
-    watchesByAgent: { [scout.id]: watches },
+    ...scoutSays({ watches }),
   });
   const { terminal, state, lines, drawn } = start(t, waitingModel, { columns: 140, rows: 30 });
 
@@ -1410,12 +1415,17 @@ test("dock triggers, thread-control commands in autocomplete, and /stop still-go
   const pausedTrigger = { name: "nightly", schedule: { cron: "0 3 * * *", timezone: "UTC" }, thread: "th_1", on: false, next: null, last: null, lastCheck: null };
   const activeTrigger = { ...pausedTrigger, name: "hourly", on: true, next: at(16, 0) };
   const onceTrigger = { id: "once_1", threadId: "th_1", askedAt: at(14, 0), due: at(17, 0), prompt: "Check deploy" };
-  const base = onThread("scout", open, aThreadView(open, [aMessage("msg_1", zach, "hi", { sentAt: at(14, 5) })]), {
-    processesByAgent: { [scout.id]: [{ id: "proc_1", threadId: "th_1", command: "sleep 60", startedAt: at(14, 50) }] },
-    watchesByAgent: { [scout.id]: [{ id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: "mechanic", toThread: "th_dm", startedAt: at(14, 50) }] },
-    onceTriggersByAgent: { [scout.id]: [onceTrigger] },
-    triggersByAgent: { [scout.id]: [activeTrigger, pausedTrigger] },
-  });
+  const going: Partial<AgentView> = {
+    processes: [{ id: "proc_1", threadId: "th_1", command: "sleep 60", startedAt: at(14, 50) }],
+    watches: [{ id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: "mechanic", toThread: "th_dm", startedAt: at(14, 50) }],
+    onceTriggers: [onceTrigger],
+  };
+  const base = onThread(
+    "scout",
+    open,
+    aThreadView(open, [aMessage("msg_1", zach, "hi", { sentAt: at(14, 5) })]),
+    scoutSays({ ...going, triggers: [activeTrigger, pausedTrigger] }),
+  );
   const { terminal, state, lines, drawn } = start(t, base, { columns: 100, rows: 35 });
 
   // Multiple triggers show the first plus count in /status.
@@ -1428,11 +1438,11 @@ test("dock triggers, thread-control commands in autocomplete, and /stop still-go
   terminal.type(CTRL_C);
 
   // Single triggers show their own command hint on the right: /cancel, /pause, /resume.
-  state.show({ ...base, triggersByAgent: {} });
+  state.show({ ...base, ...scoutSays(going) });
   assert.ok(drawn().includes("◷ once at") && drawn().includes("/cancel"), drawn());
-  state.show({ ...base, onceTriggersByAgent: {}, triggersByAgent: { [scout.id]: [activeTrigger] } });
+  state.show({ ...base, ...scoutSays({ ...going, onceTriggers: [], triggers: [activeTrigger] }) });
   assert.ok(drawn().includes("◷ trigger hourly") && drawn().includes("/pause"), drawn());
-  state.show({ ...base, onceTriggersByAgent: {}, triggersByAgent: { [scout.id]: [pausedTrigger] } });
+  state.show({ ...base, ...scoutSays({ ...going, onceTriggers: [], triggers: [pausedTrigger] }) });
   assert.ok(drawn().includes("◷ trigger nightly") && drawn().includes("paused") && drawn().includes("/resume"), drawn());
 
   // Writing the commands forwards them to state.write, and a stop-still-going notice renders in the dock.
@@ -1457,11 +1467,9 @@ test("an agent's page shows processes, triggers, and once triggers, fetches outp
   const threadTrigger = { name: "nightly", schedule: { cron: "0 3 * * *", timezone: "UTC" }, thread: "th_1", on: true, next: at(16, 0), last: null, lastCheck: null };
   const noteTrigger = { name: "disk", schedule: { every: "1h" }, thread: null, on: false, next: null, last: null, lastCheck: null };
   const onceTrigger = { id: "once_1", threadId: "th_2", askedAt: at(14, 0), due: at(17, 0), prompt: "Check logs" };
-  const pageModel = (parts: Partial<Model> = {}): Model =>
+  const pageModel = (said: Partial<AgentView> = {}, parts: Partial<Model> = {}): Model =>
     scoutsList({
-      processesByAgent: { [scout.id]: [proc] },
-      triggers: [threadTrigger, noteTrigger],
-      onceTriggersByAgent: { [scout.id]: [onceTrigger] },
+      ...scoutSays({ processes: [proc], triggers: [threadTrigger, noteTrigger], onceTriggers: [onceTrigger], ...said }),
       home: { folders: { "": top }, files: {} },
       ...parts,
     });
@@ -1486,11 +1494,7 @@ test("an agent's page shows processes, triggers, and once triggers, fetches outp
     state.calls.filter((call) => call.startsWith("process output ")),
     [`process output ${scout.id} proc_1`],
   );
-  state.show(
-    pageModel({
-      processOutputs: { [processOutputKey(scout.id, "proc_1")]: { value: { output: "synced 12 files", truncated: false } } },
-    }),
-  );
+  state.show(pageModel({}, { processOutputs: { [processOutputKey(scout.id, "proc_1")]: { value: { output: "synced 12 files", truncated: false } } } }));
   assert.ok(drawn().includes("▏ synced 12 files"), drawn());
 
   // Arrows walk process -> thread trigger -> breadcrumb trigger -> once trigger -> home entries.
@@ -1513,8 +1517,8 @@ test("an agent's page shows processes, triggers, and once triggers, fetches outp
   terminal.type(LEFT);
 
   // noTriggers is hidden while once has entries, and shown only when both standing and once are empty.
-  state.show(pageModel({ processesByAgent: {}, triggers: [], onceTriggersByAgent: { [scout.id]: [onceTrigger] } }));
+  state.show(pageModel({ processes: [], triggers: [] }));
   assert.ok(!drawn().includes("has no triggers"), "hidden while once triggers exist");
-  state.show(pageModel({ processesByAgent: {}, triggers: [], onceTriggersByAgent: {} }));
+  state.show(pageModel({ processes: [], triggers: [], onceTriggers: [] }));
   assert.ok(drawn().includes("has no triggers"), "shown when both standing and once triggers are empty");
 });

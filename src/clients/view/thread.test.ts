@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activityWords, modelWords, type SessionActivity } from "../../contracts/agent/index.ts";
 import type { Model } from "../state/index.ts";
-import { aChatServer, aDm, agentMember, aListing, aModel, anAgent, aRoom, aThread, aThreadView, onThread, sessionView, workingView } from "../state/testing/index.ts";
+import { aChatServer, aDm, agentMember, agentView, aListing, aModel, anAgent, aRoom, aSession, aThread, aThreadView, onThread, sessionView, workingView } from "../state/testing/index.ts";
 import { agentsLevel, listLevel, pageLevel, threadLevel } from "./index.ts";
 
 /*
@@ -69,7 +69,7 @@ test("background commands light the working lantern while waiting alone does not
   const waitingOnly = aModel({
     listing: aListing([anAgent("scout"), aChatServer()]),
     dms: { [scout.id]: dm },
-    watchesByAgent: { [scout.id]: [watch] },
+    agents: { [scout.id]: agentView({ watches: [watch] }) },
     open: { list: { kind: "agent", id: scout.id }, item: { kind: "thread", place: { kind: "agent", id: scout.id }, thread: open.id, side: undefined } },
     thread: aThreadView(open, []),
   });
@@ -87,10 +87,7 @@ test("background commands light the working lantern while waiting alone does not
   // Running background command + watch + triggers: lantern lights, page lists processes & once, commands match.
   const active = {
     ...waitingOnly,
-    processesByAgent: { [scout.id]: [proc] },
-    onceTriggersByAgent: { [scout.id]: [once] },
-    triggersByAgent: { [scout.id]: [standing] },
-    triggers: [standing],
+    agents: { [scout.id]: agentView({ watches: [watch], processes: [proc], onceTriggers: [once], triggers: [standing] }) },
   };
   assert.equal(agentsLevel(active, at).rows.find((row) => row.id === scout.id)?.working, true, "a background command lights the lantern");
   assert.equal(listLevel(active, at)?.rows.find((row) => row.id === open.id)?.working, true);
@@ -116,7 +113,7 @@ test("background commands light the working lantern while waiting alone does not
   const reverse = aModel({
     listing: aListing([anAgent("scout"), anAgent("mechanic"), aChatServer()]),
     dms: { [scout.id]: dm },
-    watchesByAgent: { [scout.id]: [watch] },
+    agents: { [scout.id]: agentView({ watches: [watch] }) },
     open: { list: { kind: "agent", id: scout.id }, item: { kind: "thread", place: { kind: "read-only", id: "ch_dm_2" }, thread: watchedThread.id, side: undefined } },
     thread: aThreadView(watchedThread, []),
   });
@@ -126,4 +123,23 @@ test("background commands light the working lantern while waiting alone does not
   assert.ok(rev);
   assert.equal(rev.byName, "scout");
   assert.equal(rev.fromThread, open.id);
+});
+
+test("the thread an agent waits from is named as that agent's sessions have it, whichever agent's list is open", () => {
+  const waited = aThread("th_dm_mech");
+  const model = aModel({
+    listing: aListing([anAgent("scout"), anAgent("mechanic"), aChatServer()]),
+    agents: {
+      [scout.id]: agentView({
+        watches: [{ id: "w_1", fromThread: "th_ops", toThread: waited.id, onAgent: mechanic.id, onAgentName: "mechanic", startedAt: at.now }],
+        sessions: [aSession("th_ops", { place: { kind: "room", room: "ops", thread: { name: "deploys" } } })],
+      }),
+      [mechanic.id]: agentView({ sessions: [] }),
+    },
+    open: { list: { kind: "agent", id: mechanic.id }, item: { kind: "thread", place: { kind: "read-only", id: "ch_dm_2" }, thread: waited.id, side: undefined } },
+    thread: aThreadView(waited, []),
+  });
+
+  const [waiting] = threadLevel(model, at)?.still.waitedBy ?? [];
+  assert.match(waiting?.fromLabel ?? "", /deploys/);
 });

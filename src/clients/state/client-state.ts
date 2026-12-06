@@ -3,6 +3,7 @@ import { agentCommandIn, type Attachment, fetchFile, type FileToSend, type Messa
 import { type Answer, nameKey, valueOf } from "../../contracts/gateway/index.ts";
 import type { Backoff } from "../../lib/retry/index.ts";
 import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, problemOf } from "../network/index.ts";
+import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
 import { createAsking } from "./asking.ts";
 import { readBack } from "./history.ts";
 import { createHoldings } from "./holdings.ts";
@@ -19,15 +20,11 @@ import {
   type Model,
   NOTHING_READ,
   type Notice,
-  onceTriggersIn,
   openThreadOf,
   type Place,
-  processesIn,
   processOutputKey,
   sessionsOpen,
-  standingTriggersIn,
   triggerFile,
-  watchesIn,
 } from "./model.ts";
 import { createMoves } from "./moves.ts";
 import { createRenaming } from "./renaming.ts";
@@ -147,24 +144,14 @@ const startingModel = (homes: HomeLookup | undefined): Model => ({
   gateway: CONNECTING,
   listing: undefined,
   chat: CONNECTING,
-  agent: undefined,
   dms: {},
   rooms: {},
   readOnly: {},
   thread: undefined,
   behind: {},
-  sessions: undefined,
-  triggers: undefined,
-  defaultModel: undefined,
+  agents: {},
   home: NOTHING_READ,
-  looks: {},
-  workingSessions: {},
-  processesByAgent: {},
-  watchesByAgent: {},
-  onceTriggersByAgent: {},
-  triggersByAgent: {},
   processOutputs: {},
-  refusal: undefined,
   notice: undefined,
   status: undefined,
   homes,
@@ -259,7 +246,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     const model = store.model();
     const id = agentOfList(model.open);
     const agent = id === undefined ? undefined : held.agents().get(id);
-    const status = model.agent;
+    const status = id === undefined ? undefined : model.agents[id]?.link;
     try {
       if (agent === undefined || status === undefined) throw new Down({ kind: "not-linked" });
       if (status.state === "down" && status.why.kind !== "connecting") throw new Down(status.why);
@@ -564,7 +551,10 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     readFile,
     readPage(folders) {
       for (const path of new Set(["", ...folders])) readFolder(path);
-      for (const trigger of store.model().triggers ?? []) readFile(triggerFile(trigger.name));
+      const model = store.model();
+      const agent = agentOfList(model.open);
+      if (agent === undefined) return;
+      for (const trigger of model.agents[agent]?.triggers ?? []) readFile(triggerFile(trigger.name));
     },
     followProcessOutput,
     killProcess,

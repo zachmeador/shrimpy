@@ -25,8 +25,8 @@ const fromId = (id: string): Look => {
  * what is no sigil or no pigment, or the agent isn't running, the one that
  * `lookFromId` works out from its member ID.
  */
-export function lookOf(model: Pick<Model, "listing" | "looks">, id: string): Look {
-  const shown = agentRuns(model, id) ? model.looks[id] : undefined;
+export function lookOf(model: Pick<Model, "listing" | "agents">, id: string): Look {
+  const shown = agentRuns(model, id) ? model.agents[id] : undefined;
   const sigil = parseSigil(shown?.sigil);
   const pigment = PIGMENTS.find((each) => each === shown?.pigment);
   return { sigil: sigil ?? fromId(id).sigil, pigment: pigment ?? fromId(id).pigment };

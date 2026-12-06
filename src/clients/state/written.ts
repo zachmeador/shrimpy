@@ -1,7 +1,8 @@
 import { AGENT_COMMANDS, type AgentCommand, agentCommandIn, mentions } from "../../contracts/chat/index.ts";
 import { MAX_NAME } from "../../contracts/gateway/index.ts";
 import { cutEnd, singleSpaced } from "../../lib/text/index.ts";
-import { type Model, type Notice, openThreadOf, type StillFlags, stillFlagsIn } from "./model.ts";
+import { type StillFlags, stillFlagsIn } from "./agents.ts";
+import { type Model, type Notice, openThreadOf } from "./model.ts";
 
 /** The commands a client acts on itself and posts nowhere, by name, in a DM with an agent and in a room alike. */
 export const CLIENT_COMMANDS = ["archive", "cancel", "devices", "drop", "kill", "pause", "rename", "resume", "status", "unarchive", "update"] as const;

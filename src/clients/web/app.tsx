@@ -623,7 +623,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
         ? undefined
         : async () => {
             const found = await state.models();
-            const { defaultModel } = state.model();
+            const defaultModel = state.model().agents[dmAgent]?.defaultModel;
             return found === undefined || defaultModel === undefined ? undefined : modelLines(found, defaultModel, agentNameOf(state.model(), dmAgent));
           },
     [state, dmAgent],
@@ -645,9 +645,10 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     setPage((before) => ({ ...before, opened: { agent: listAgent, folders: next } }));
   };
 
+  const reached = listAgent !== undefined && model.agents[listAgent]?.link.state === "up";
   let pane;
   if (shownFile !== undefined) {
-    pane = <FileView key={`${listAgent ?? ""}\n${shownFile.path}`} state={state} file={shownFile} reached={model.agent?.state === "up"} back={back} />;
+    pane = <FileView key={`${listAgent ?? ""}\n${shownFile.path}`} state={state} file={shownFile} reached={reached} back={back} />;
   } else if (shownPage !== undefined) {
     pane = (
       <PageView
@@ -657,7 +658,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
         opened={folders}
         startable={listView?.startable === true}
         small={layout === "phone"}
-        reached={model.agent?.state === "up"}
+        reached={reached}
         retry={retryLine}
         back={back}
         start={startThread}

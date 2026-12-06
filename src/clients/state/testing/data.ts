@@ -3,7 +3,7 @@ import { sessionStatus } from "../../../contracts/agent/testing/index.ts";
 import type { Channel, Member, Message, Receipt, Thread } from "../../../contracts/chat/index.ts";
 import type { Program, RosterEntry } from "../../../contracts/gateway/index.ts";
 import { PI_PACKAGES, SHRIMPY_VERSION } from "../../../lib/version/index.ts";
-import { type ChannelThreads, type Model, NOTHING_READ, type SessionView, type ThreadView } from "../index.ts";
+import { type AgentView, type ChannelThreads, type Model, NOTHING_READ, type SessionView, type ThreadView } from "../index.ts";
 
 /** The person, as the roster would have them. */
 export const zach: Member = { id: "mem_1", kind: "person", name: "zach" };
@@ -37,27 +37,35 @@ export function aModel(parts: Partial<Model> = {}): Model {
     gateway: { state: "up" },
     listing: { programs: [], members: [{ ...zach, admin: true, reachable: false, where: null, lastLinked: null }], ways: [], turnedAway: [], versions: GATEWAY, machine: MACHINE },
     chat: { state: "up" },
-    agent: undefined,
     dms: {},
     rooms: {},
     readOnly: {},
     thread: undefined,
     behind: {},
-    sessions: undefined,
-    triggers: undefined,
-    defaultModel: undefined,
+    agents: {},
     home: NOTHING_READ,
-    looks: {},
-    workingSessions: {},
-    processesByAgent: {},
-    watchesByAgent: {},
-    onceTriggersByAgent: {},
-    triggersByAgent: {},
     processOutputs: {},
-    refusal: undefined,
     notice: undefined,
     status: undefined,
     homes: undefined,
+    ...parts,
+  };
+}
+
+export function agentView(parts: Partial<AgentView> = {}): AgentView {
+  const link = parts.link ?? { state: "up" };
+  return {
+    link,
+    live: link.state === "up",
+    sigil: null,
+    pigment: null,
+    refusal: undefined,
+    defaultModel: undefined,
+    sessions: undefined,
+    triggers: undefined,
+    onceTriggers: [],
+    processes: [],
+    watches: [],
     ...parts,
   };
 }
@@ -176,7 +184,7 @@ export function onThread(agent: string, thread: Thread, view: ThreadView | undef
       versions: GATEWAY,
       machine: MACHINE,
     },
-    agent: { state: "up" },
+    agents: { [member.id]: agentView() },
     dms: { [member.id]: aDm(agent, [thread]) },
     thread: view,
     ...parts,

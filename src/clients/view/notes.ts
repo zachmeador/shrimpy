@@ -51,8 +51,9 @@ export function notesOf(model: Model, about: About, self: string): string[] {
   if (!about.watching && model.chat.state === "down" && !(gatewayDown && model.chat.why.kind === "not-linked")) {
     warn(release(model.chat.why, "chat") ?? chatNote(model.chat.why));
   }
-  if (about.looking !== undefined && agent !== undefined && model.agent?.state === "down" && !(gatewayDown && model.agent.why.kind === "not-linked")) {
-    warn(release(model.agent.why, "agent") ?? agentNote(oneLine(agent), model.agent.why, about.looking, model.homes?.(agent)));
+  const link = agentId === undefined ? undefined : model.agents[agentId]?.link;
+  if (about.looking !== undefined && agent !== undefined && link?.state === "down" && !(gatewayDown && link.why.kind === "not-linked")) {
+    warn(release(link.why, "agent") ?? agentNote(oneLine(agent), link.why, about.looking, model.homes?.(agent)));
   }
   if (about.refused !== undefined && agent !== undefined) warn(refusalNote(agent, about.refused));
 

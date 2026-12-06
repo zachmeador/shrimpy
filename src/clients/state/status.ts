@@ -1,26 +1,13 @@
-import type { SessionActivity, SessionSummary } from "../../contracts/agent/index.ts";
-import {
-  agentEntries,
-  agentNameOf,
-  agentRuns,
-  type DevicesStatus,
-  type Model,
-  onceTriggersIn,
-  openThreadOf,
-  processesIn,
-  standingTriggersIn,
-  type Status,
-  watchesIn,
-  workingIn,
-} from "./model.ts";
+import type { SessionActivity } from "../../contracts/agent/index.ts";
+import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
+import { agentEntries, agentNameOf, agentRuns, type DevicesStatus, type Model, openThreadOf, type Status, workingIn } from "./model.ts";
 
 /**
  * What `/status` finds out about the thread the person is in, as it stands in
- * the model now, with `sessions` as the agent listed them when it was asked, if
- * it could be: the agent in a DM, or the agents of a room. Nothing is found out
+ * the model now: the agent in a DM, or the agents of a room. Nothing is found out
  * for a person who is in no thread, or in a thread of a channel they only read.
  */
-export function statusOf(model: Model, sessions: SessionSummary[] | undefined, at: number): Status | undefined {
+export function statusOf(model: Model, at: number): Status | undefined {
   const { item } = model.open;
   if (item === undefined) return undefined;
   const { place } = item;
@@ -54,7 +41,8 @@ export function statusOf(model: Model, sessions: SessionSummary[] | undefined, a
   const { id } = place;
   const entry = entries.find((each) => each.id === id);
   const name = agentNameOf(model, id);
-  const reached = model.agent?.state === "up";
+  const agent = model.agents[id];
+  const reached = agent?.link.state === "up";
   // A session seen before the agent went away says nothing about now.
   const view = reached ? model.behind[id] : undefined;
   const sessionBusy = view?.status.busy === true;
@@ -87,7 +75,7 @@ export function statusOf(model: Model, sessions: SessionSummary[] | undefined, a
               queued: view.status.queued.length,
               model: view.status.model,
               own: view.status.ownModel,
-              defaultModel: model.defaultModel,
+              defaultModel: agent?.defaultModel,
               usage: view.status.usage,
               failure: view.status.failure,
               onceTriggers,
@@ -95,7 +83,7 @@ export function statusOf(model: Model, sessions: SessionSummary[] | undefined, a
       processes,
       watches,
       standingTriggers,
-      othersWorking: sessions?.filter((each) => each.working && each.id !== item.thread).length,
+      othersWorking: reached ? agent.sessions?.filter((each) => each.working && each.id !== item.thread).length : undefined,
     },
   };
 }

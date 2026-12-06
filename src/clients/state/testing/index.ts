@@ -10,6 +10,7 @@ export {
   aChatServer,
   aDm,
   agentMember,
+  agentView,
   aListing,
   aMessage,
   aModel,

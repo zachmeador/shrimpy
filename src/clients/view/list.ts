@@ -104,8 +104,9 @@ function channelList(model: Model, place: Exclude<Place, { kind: "agent" }>, opt
 function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOptions): ListLevel {
   const name = agentNameOf(model, agentId);
   const parts = partsOf(model, agentId);
-  const said = model.sessions !== undefined;
-  const stale = model.chat.state === "down" || (model.agent?.state === "down" && said);
+  const agent = model.agents[agentId];
+  const said = agent?.sessions !== undefined;
+  const stale = model.chat.state === "down" || (agent?.link.state === "down" && said);
   const shown = parts.filter((part) => part.yours === (tab === "chat"));
   const listed = shown.map((part) => ({
     archived: part.thread?.archived === true,
@@ -128,7 +129,7 @@ function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOp
     off: !running,
     settled: said,
     startable: running,
-    notes: notesOf(model, { agent: agentId, watching: false, looking: running ? "sessions" : undefined, refused: model.refusal, notice: false }, options.self),
+    notes: notesOf(model, { agent: agentId, watching: false, looking: running ? "sessions" : undefined, refused: agent?.refusal, notice: false }, options.self),
   };
 }
 
