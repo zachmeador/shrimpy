@@ -37,12 +37,12 @@ import {
   type StoredSectionRevision,
 } from "../records/durable.ts";
 import type { HomeModel } from "../sessions/durable.ts";
+import { answerEnding } from "../transcript/durable.ts";
 import {
   buildRawEntriesAndOmissions,
   diffHookMessages,
   estimateContext,
   replaySectionMap,
-  toAnswerEnding,
   toRequestMessage,
   toRequestUsage,
 } from "./messages.durable.ts";
@@ -248,7 +248,7 @@ async function captureAfterResponse(
   const outcome: RequestOutcome = {
     kind: "ended",
     at: Date.now(),
-    how: toAnswerEnding(message.stopReason),
+    how: answerEnding(message.stopReason),
     detail: message.errorMessage ?? null,
     usage: toRequestUsage(message.usage),
   };

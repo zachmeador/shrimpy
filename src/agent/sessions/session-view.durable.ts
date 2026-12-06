@@ -25,6 +25,7 @@ import type {
   WatchSummary,
 } from "../../contracts/agent/index.ts";
 import { HeardEntry } from "../records/durable.ts";
+import { answerEnding } from "../transcript/durable.ts";
 import { assistantText, failureOf } from "../turns/durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
@@ -139,7 +140,7 @@ function assistantItem(message: AssistantMessage, entry: number | null, streamin
     text: assistantText(message),
     thinking,
     streaming,
-    ended: streaming ? null : endingOf(message),
+    ended: streaming ? null : endedOf(message),
   };
 }
 
@@ -148,22 +149,11 @@ function assistantItem(message: AssistantMessage, entry: number | null, streamin
  * engine said about it. A stop reason the agent has no word for is `other`,
  * with the engine's own word, so no client sees it as a value.
  */
-function endingOf(message: AssistantMessage): AnswerItem["ended"] {
+function endedOf(message: AssistantMessage): AnswerItem["ended"] {
+  const how = answerEnding(message.stopReason);
   const said = message.errorMessage ?? null;
-  switch (message.stopReason) {
-    case "stop":
-      return { how: "finished", detail: said };
-    case "toolUse":
-      return { how: "called_tools", detail: said };
-    case "length":
-      return { how: "too_long", detail: said };
-    case "error":
-      return { how: "failed", detail: said };
-    case "aborted":
-      return { how: "interrupted", detail: said };
-    default:
-      return { how: "other", detail: said === null ? message.stopReason : `${message.stopReason}: ${said}` };
-  }
+  if (how !== "other") return { how, detail: said };
+  return { how, detail: said === null ? message.stopReason : `${message.stopReason}: ${said}` };
 }
 
 function toolItems(message: AssistantMessage, entry: number | null, live: LiveState): ToolItem[] {

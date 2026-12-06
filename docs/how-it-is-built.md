@@ -65,13 +65,13 @@ Additional boundaries enforced by the linter:
 
 - **Module entry points:** Every module exposes `index.ts` (opening with a short doc comment stating what it owns and must not know). External callers import only `index.ts` (or `node.ts` / `durable.ts` where applicable), never internal files. Grouping directories (`src/`, `contracts/`, `lib/`, `clients/`) have no `index.ts`.
 - **Browser vs. Node split:** Node-only code lives in `*.node.ts` behind a `node.ts` entry point so browser-safe code (`clients/web/`, `contracts/*/index.ts`, `lib/*/index.ts`, and shared `clients/*/index.ts`) can't pull in Node built-ins.
-- **Pi runtime isolation:** Only `src/agent/` imports `@earendil-works/pi-durable` and `@earendil-works/pi-ai`. Inside `agent/`, only `*.durable.ts` files and `durable.ts` entry points may import `pi-durable`, and plain files cannot import `*.durable.ts` files in their module. `agent/sessions/` translates Pi records into client session views; `agent/requests/` captures and reconstructs per-request inspection views.
+- **Pi runtime isolation:** Only `src/agent/` imports `@earendil-works/pi-durable` and `@earendil-works/pi-ai`. Inside `agent/`, only `*.durable.ts` files and `durable.ts` entry points may import `pi-durable`, and plain files cannot import `*.durable.ts` files in their module. `agent/sessions/` translates Pi records into client session views; `agent/requests/` captures and reconstructs per-request inspection views. Readings of Pi's entries and messages that more than one module needs go in `agent/transcript/`, so a change in Pi is taken up once.
 - **Chord containment:** Direct `@earendil-works/chord` imports are restricted to `contracts/`, top-level program files, `lib/link/`, `lib/follow/`, and the specific host/serving/network modules listed in `CHORD_MODULES` (plus `/context`, `/json`, `/delta` wherever `pi-durable` is allowed).
 - **TUI containment:** Only `src/clients/console/draw/` imports `@earendil-works/pi-tui`, and only from the package root (no deep imports).
 - **Shared client logic:** Client-specific keybinding/gesture wording lives in each client; all shared state, formatting, and copy lives in `clients/state/` and `clients/view/`.
 - **One-way tiers inside `src/agent/`:** Modules may only import from earlier tiers:
   1. `inputs`, `home`, `access`
-  2. `links`, `host`, `records`
+  2. `links`, `host`, `records`, `transcript`
   3. `turns`
   4. `watches`
   5. `processes`, `triggers`, `chat`

@@ -15,7 +15,7 @@ const GROUPS = [".", "contracts", "lib", "clients"];
 /** The agent's modules in tiers. A module imports only from the tiers before its own, so imports point one way. */
 const AGENT_TIERS = [
   ["inputs", "home", "access"],
-  ["links", "host", "records"],
+  ["links", "host", "records", "transcript"],
   ["turns"],
   ["watches"],
   ["processes", "triggers", "chat"],

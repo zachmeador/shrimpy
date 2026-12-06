@@ -14,7 +14,6 @@ import {
   UserEntry,
 } from "@earendil-works/pi-durable";
 import type {
-  AnswerEnding,
   RequestContentBlock,
   RequestMessage,
   RequestOmission,
@@ -94,24 +93,6 @@ export function replaySectionMap(messages: readonly Message[]): Map<string, stri
     }
   }
   return active;
-}
-
-/** Convert Pi's provider stop reason to Shrimpy's `AnswerEnding`. */
-export function toAnswerEnding(stopReason: string): AnswerEnding {
-  switch (stopReason) {
-    case "stop":
-      return "finished";
-    case "toolUse":
-      return "called_tools";
-    case "length":
-      return "too_long";
-    case "error":
-      return "failed";
-    case "aborted":
-      return "interrupted";
-    default:
-      return "other";
-  }
 }
 
 /** Convert Pi's usage struct to Shrimpy's `RequestUsage`. */

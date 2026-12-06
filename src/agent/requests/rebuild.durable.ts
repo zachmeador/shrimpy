@@ -34,12 +34,12 @@ import {
   type StoredSectionRevision,
 } from "../records/durable.ts";
 import { noSessionYet } from "../sessions/durable.ts";
+import { answerEnding } from "../transcript/durable.ts";
 import {
   applyHookDeltas,
   buildRawEntriesAndOmissions,
   estimateContext,
   replaySectionMap,
-  toAnswerEnding,
   toRequestMessage,
   toRequestTool,
   toRequestUsage,
@@ -210,7 +210,7 @@ async function mergedSummaries(
       outcome: {
         kind: "ended",
         at: message.timestamp,
-        how: toAnswerEnding(message.stopReason),
+        how: answerEnding(message.stopReason),
         detail: message.errorMessage ?? null,
         usage: toRequestUsage(message.usage),
       },
@@ -352,7 +352,7 @@ async function rebuildUnrecorded(
       outcome: {
         kind: "ended",
         at: message.timestamp,
-        how: toAnswerEnding(message.stopReason),
+        how: answerEnding(message.stopReason),
         detail: message.errorMessage ?? null,
         usage,
       },
