@@ -5,7 +5,7 @@ import type { Holdings } from "./holdings.ts";
 import { type Open, wholeSession } from "./model.ts";
 
 /** The most items of a session shown at once, which are its newest: a watch reads back from where the window starts to as many. */
-const SHOWN_ITEMS = 200;
+export const SHOWN_ITEMS = 200;
 
 /**
  * Read the session on show whole back from where its window starts, page after

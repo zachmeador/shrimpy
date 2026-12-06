@@ -185,6 +185,12 @@ function saidLines(paint: Paint, prose: Prose, row: MessageRow, width: number): 
   return wrap(paint, mentionRuns(row.text, row.mentions, "ink"), width);
 }
 
+function broughtLines(paint: Paint, brought: string, width: number, inFull: InFull): ThreadLine[] {
+  if (!inFull.toolCalls || brought === "") return [];
+  const bar = paint.text("▏ ", "line2");
+  return wrap(paint, brought, Math.max(1, width - 4), "ink3").map((line) => ({ text: `  ${bar}${line}` }));
+}
+
 /**
  * The line left by what woke an agent without a message: a trigger that fired,
  * a background command that ended or checked in, or a watched agent that
@@ -213,22 +219,12 @@ function wakeLines(
     }
     case "trigger": {
       const head: Run[] = [["◷ ", "ink3"], [wake.label, { tone: role("busy"), bold: true }], [` ${FIRED}  ${row.when}`, "ink3"]];
-      const lines: ThreadLine[] = [{ text: oneOf(paint, head, width) }];
-      if (inFull.toolCalls && wake.brought !== "") {
-        const bar = paint.text("▏ ", "line2");
-        for (const line of wrap(paint, wake.brought, Math.max(1, width - 4), "ink3")) lines.push({ text: `  ${bar}${line}` });
-      }
-      return lines;
+      return [{ text: oneOf(paint, head, width) }, ...broughtLines(paint, wake.brought, width, inFull)];
     }
     case "process": {
       const left: Run[] = [["$ ", "ink3"], [wake.command, role("code")]];
       const right: Run[] = [[wake.how, wake.failed ? role("bad") : "ink3"], [`  ${row.when}`, "ink3"]];
-      const lines: ThreadLine[] = [{ text: spread(paint, left, right, width + 1) }];
-      if (inFull.toolCalls && wake.brought !== "") {
-        const bar = paint.text("▏ ", "line2");
-        for (const line of wrap(paint, wake.brought, Math.max(1, width - 4), "ink3")) lines.push({ text: `  ${bar}${line}` });
-      }
-      return lines;
+      return [{ text: spread(paint, left, right, width + 1) }, ...broughtLines(paint, wake.brought, width, inFull)];
     }
   }
 }
@@ -311,7 +307,7 @@ function textLines(
  * it was shown or where it was reset. Thinking and a tool call take one line
  * each while brief, and as many as they need in full.
  */
-export function stepLines(paint: Paint, prose: Prose, step: Step, width: number, inFull: InFull): string[] {
+function stepLines(paint: Paint, prose: Prose, step: Step, width: number, inFull: InFull): string[] {
   switch (step.kind) {
     case "shown":
       return shownLines(paint, step, width, undefined).map((line) => line.text);

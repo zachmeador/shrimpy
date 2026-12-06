@@ -222,7 +222,7 @@ function Words({ row }: { row: MessageRow }) {
       </div>
     );
   }
-  return row.agent ? <Prose text={row.text} breaks mentions={row.mentions} /> : <Plain text={row.text} mentions={row.mentions} />;
+  return row.agent ? <Prose text={row.text} mentions={row.mentions} /> : <Plain text={row.text} mentions={row.mentions} />;
 }
 
 /** A message, after a line of its own where it is the first that was new, or a wake line. */
@@ -645,18 +645,16 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
               <span>{line}</span>
             </p>
           ))}
-          {!props.stale && (
-            <Still
-              still={thread.still}
-              open={props.stillOpen}
-              toggle={props.toggleStill}
-              jump={props.jump}
-              killProcess={props.killProcess}
-              cancelWatch={props.cancelWatch}
-              cancelTrigger={props.cancelTrigger}
-              switchTrigger={props.switchTrigger}
-            />
-          )}
+          <Still
+            still={thread.still}
+            open={props.stillOpen}
+            toggle={props.toggleStill}
+            jump={props.jump}
+            killProcess={props.killProcess}
+            cancelWatch={props.cancelWatch}
+            cancelTrigger={props.cancelTrigger}
+            switchTrigger={props.switchTrigger}
+          />
           {thread.writable ? (
             <Composer {...props.composer} commands={thread.commands} busy={thread.working !== undefined} placeholder={props.placeholder} />
           ) : (

@@ -42,7 +42,7 @@ function StepItem({ step, agent, thread, view }: { step: Step; agent: string; th
       return (
         <li class="step said">
           {step.earlier !== undefined && <p class="step note">{step.earlier}</p>}
-          {step.text !== "" && <Prose text={step.text} breaks streaming={step.streaming} />}
+          {step.text !== "" && <Prose text={step.text} streaming={step.streaming} />}
           {view !== undefined && <Pictures pictures={step.pictures} open={view} />}
           <FileCards files={step.files} />
           {step.note !== undefined && <p class="step note">{step.note}</p>}

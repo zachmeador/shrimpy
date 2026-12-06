@@ -45,14 +45,12 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
       const { item } = model.open;
       if (item === undefined) return;
       const asking = item.place.kind === "agent" && held.agent() !== undefined && model.agent?.state === "up";
-      store.readingStatus();
       store.set({ status: statusOf(model, asking ? model.sessions : undefined, clock()) });
     },
 
     readDevices() {
       const model = store.model();
       if (model.open.item === undefined) return;
-      store.readingStatus();
       store.set({ status: { at: clock(), about: { kind: "devices", devices: devicesOf(model) } } });
     },
 

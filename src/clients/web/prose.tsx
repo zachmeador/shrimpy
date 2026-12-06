@@ -25,14 +25,14 @@ function draw(node: Md, key: number): ComponentChild {
 
 const NONE: readonly Mention[] = [];
 
-/** Markdown, drawn. `breaks` breaks a line where the text does, as a chat message does. */
-export function Prose({ text, breaks, streaming = false, mentions = NONE }: { text: string; breaks: boolean; streaming?: boolean; mentions?: readonly Mention[] }) {
-  const drawn = useMemo(() => markdown(text, { breaks, mentions }).map(draw), [text, breaks, mentions]);
+/** Markdown, drawn, with a line break wherever the text has one, as in a chat message. */
+export function Prose({ text, streaming = false, mentions = NONE }: { text: string; streaming?: boolean; mentions?: readonly Mention[] }) {
+  const drawn = useMemo(() => markdown(text, { mentions }).map(draw), [text, mentions]);
   return <div class={streaming ? "prose streaming" : "prose"}>{drawn}</div>;
 }
 
 /** Text as it was written, line breaks and all. */
-export function Plain({ text, cls, mentions = NONE }: { text: string; cls?: string; mentions?: readonly Mention[] }) {
+export function Plain({ text, mentions = NONE }: { text: string; mentions?: readonly Mention[] }) {
   const said = withMentions(text, mentions).map((part, at) =>
     typeof part === "string" ? (
       part
@@ -42,5 +42,5 @@ export function Plain({ text, cls, mentions = NONE }: { text: string; cls?: stri
       </span>
     ),
   );
-  return <div class={["prose", "plain", cls].filter((each) => each !== undefined).join(" ")}>{said}</div>;
+  return <div class="prose plain">{said}</div>;
 }

@@ -2,7 +2,7 @@ import { imageWords, markerWords, type ProcessOutput, type SessionImage, type Se
 import type { Message } from "../../contracts/chat/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import { cutEnd } from "../../lib/text/index.ts";
-import type { AgentRead, SessionView } from "../state/index.ts";
+import { type Fetched, type SessionView, SHOWN_ITEMS } from "../state/index.ts";
 import { countLines, lastCharacters, lastLines, shortLine } from "./cut.ts";
 import { type FileRow, splitFiles } from "./files.ts";
 import { whenOf } from "./time.ts";
@@ -143,9 +143,6 @@ export function workOf(session: SessionView | undefined, shown: Shown): Work | u
   return { steps: latest, earlier: left > 0 ? hiddenSteps(left) : undefined };
 }
 
-/** The most items of a session shown at once, which are its newest. */
-const MAX_ITEMS = 200;
-
 /** A session being watched: its newest items as steps, oldest first, and whether items come before them. */
 export interface Watched {
   steps: Step[];
@@ -160,7 +157,7 @@ export interface Watched {
  */
 export function watchOf(session: SessionView, shown: Shown, replies: readonly Message[] = []): Watched {
   const attached = replyFilesOf(session.items, session.before, replies);
-  const start = Math.max(0, session.items.length - MAX_ITEMS);
+  const start = Math.max(0, session.items.length - SHOWN_ITEMS);
   const newest = session.items.slice(start);
   return {
     steps: newest.flatMap((item, offset) => stepsOf(item, shown, true, attached.get(start + offset))),
@@ -257,7 +254,7 @@ function toolStep(item: Extract<SessionItem, { type: "tool" }>, whole: boolean, 
 
 export type OutputShown = string[] | { note: string };
 
-export function outputShown(read: AgentRead<ProcessOutput> | undefined, agent: string, self: string): OutputShown | undefined {
+export function outputShown(read: Fetched<ProcessOutput> | undefined, agent: string, self: string): OutputShown | undefined {
   if (read === undefined) return undefined;
   if ("problem" in read) return { note: processOutputNote(agent, read.problem, self) };
   const text = plain(read.value.output).trimEnd();

@@ -10,24 +10,24 @@ import { GLYPHS, type GlyphName } from "./glyphs.ts";
 import { STITCH } from "./stitches.ts";
 
 /** A bitmap, `scale` pixels to each of its own, its rows as one path. */
-function Bitmap({ rows, cls, scale = STITCH }: { rows: readonly string[]; cls: string; scale?: number }) {
+function Bitmap({ rows, scale = STITCH }: { rows: readonly string[]; scale?: number }) {
   const w = widthOf(rows);
   const h = rows.length;
   return (
-    <svg class={cls} width={w * scale} height={h * scale} viewBox={`0 0 ${String(w)} ${String(h)}`} shape-rendering="crispEdges" aria-hidden="true">
+    <svg class="px" width={w * scale} height={h * scale} viewBox={`0 0 ${String(w)} ${String(h)}`} shape-rendering="crispEdges" aria-hidden="true">
       <path d={path(rows)} />
     </svg>
   );
 }
 
 export function Glyph({ name }: { name: GlyphName }) {
-  return <Bitmap rows={GLYPHS[name]} cls="px" />;
+  return <Bitmap rows={GLYPHS[name]} />;
 }
 
 export function Wordmark({ label }: { label: string }) {
   return (
     <span role="img" aria-label={label}>
-      <Bitmap rows={WORDMARK} cls="px" scale={STITCH * 1.2} />
+      <Bitmap rows={WORDMARK} scale={STITCH * 1.2} />
     </span>
   );
 }

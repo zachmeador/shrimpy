@@ -246,13 +246,13 @@ export function openThreadOf(model: Model): Thread | undefined {
  */
 export type HomeLookup = (agent: string) => { found: boolean; where: string };
 
-/** What was read of an agent, such as a file of its home: its value, or why it could not be read. */
-export type AgentRead<T> = { value: T } | { problem: Problem };
+/** What was read, such as a file of an agent's home or of a message: its value, or why it could not be read. */
+export type Fetched<T> = { value: T } | { problem: Problem };
 
 /** What was read of an agent's home, each by its path there: the entries of each folder, and each file. */
 export interface HomeRead {
-  folders: Record<string, AgentRead<HomeEntry[]>>;
-  files: Record<string, AgentRead<HomeFile>>;
+  folders: Record<string, Fetched<HomeEntry[]>>;
+  files: Record<string, Fetched<HomeFile>>;
 }
 
 /** Nothing read of a home yet. */
@@ -468,7 +468,7 @@ export interface Model {
   /** Standing triggers for each reached agent, by the agent's member ID. */
   triggersByAgent: Record<string, TriggerSummary[]>;
   /** Fetched output tails for background processes, keyed by `processOutputKey(agentId, procId)`. */
-  processOutputs: Record<string, AgentRead<ProcessOutput>>;
+  processOutputs: Record<string, Fetched<ProcessOutput>>;
   /**
    * What the agent whose list is open said when it would not list its
    * sessions: its words, which stay until it says yes or another list is open.

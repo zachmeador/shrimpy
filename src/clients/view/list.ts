@@ -111,7 +111,6 @@ function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOp
     archived: part.thread?.archived === true,
     row: partRow(part, model.me?.name, options.now, stale, readOnly(model, part)),
   }));
-  const refused = model.refusal === undefined ? undefined : { what: "sessions" as const, words: model.refusal };
   const entry = agentEntries(model).find((each) => each.id === agentId);
   const running = entry?.running === true;
   const none = tab === "chat" ? notTalkedTo(name) : running ? nothingElse(name) : notRunning(name);
@@ -129,7 +128,7 @@ function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOp
     off: !running,
     settled: said,
     startable: running,
-    notes: notesOf(model, { agent: agentId, watching: false, looking: running ? "sessions" : undefined, refused, notice: false }, options.self),
+    notes: notesOf(model, { agent: agentId, watching: false, looking: running ? "sessions" : undefined, refused: model.refusal, notice: false }, options.self),
   };
 }
 

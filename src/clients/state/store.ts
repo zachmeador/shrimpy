@@ -17,9 +17,7 @@ export interface Store {
   changed(): void;
   /** Tell the person something in a notice that goes away by itself, or take the notice away. */
   say(notice: Notice | undefined): void;
-  /** Begin reading what `/status` or `/devices` shows, and drop a reading still on its way. The answer says whether this one is still the latest. */
-  readingStatus(): () => boolean;
-  /** End what `/status` read, and drop a reading still on its way, as a message that is sent does. */
+  /** End what `/status` read, as a message that is sent does. */
   endStatus(): void;
   /** Tell nobody anything more. */
   close(): void;
@@ -38,8 +36,6 @@ export function createStore(initial: Model, options: StoreOptions): Store {
   const listeners = createListeners<Model>(() => undefined);
   let model = initial;
   let closed = false;
-  // Counts the readings of `/status` that were asked for or dropped, so that one still on its way when the person moves on or sends a message is not shown.
-  let statusReads = 0;
   // What changed in the objects held is worked into the model once for all the changes of one turn of the event loop.
   let scheduled = false;
   // A change made while the model is worked out, as landing on the only agent is, is worked in before anyone is told.
@@ -73,7 +69,6 @@ export function createStore(initial: Model, options: StoreOptions): Store {
     set(patch) {
       if (closed) return;
       const moved = patch.open !== undefined;
-      if (moved) statusReads += 1;
       model = { ...model, ...(moved ? { status: undefined } : {}), ...patch };
       refresh();
     },
@@ -89,13 +84,7 @@ export function createStore(initial: Model, options: StoreOptions): Store {
       store.set({ notice });
       if (notice !== undefined) noticeTimer = setTimeout(() => store.set({ notice: undefined }), options.noticeMs);
     },
-    readingStatus() {
-      statusReads += 1;
-      const read = statusReads;
-      return () => read === statusReads;
-    },
     endStatus() {
-      statusReads += 1;
       if (model.status !== undefined) store.set({ status: undefined });
     },
     close() {

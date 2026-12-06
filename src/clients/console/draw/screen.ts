@@ -1,4 +1,4 @@
-import { agentEntries, type Item, type Model, type Open, type Place, placeKey, sidesOf } from "../../state/index.ts";
+import { agentEntries, type Item, type Model, type Open, sidesOf } from "../../state/index.ts";
 import {
   type AgentsLevel,
   agentsLevel,
@@ -172,10 +172,6 @@ export const pageShown = (model: Pick<Model, "open">): boolean => model.open.lis
  * row of the agents and rooms has the key the state gives the place it opens.
  */
 export const rowKey = (row: Pick<Row, "kind" | "id">): string => `${row.kind} ${row.id}`;
-
-/** The row of the agents and rooms that opens `place`, as the views have it: its name, how it stands and how it looks. */
-export const placeRow = (frame: Pick<Frame, "levels">, place: Place): Row | undefined =>
-  frame.levels.agents.rows.find((each) => rowKey(each) === placeKey(place));
 
 /** The key of the row of the open list that `item` was opened from, if it has one: a thread not started yet has none. */
 export function openedKey(item: Item | undefined): string | undefined {

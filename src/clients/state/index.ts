@@ -12,19 +12,20 @@
  * client's link, as objects it holds. It must not know how any of this is shown
  * or drawn, or what a key does.
  */
-export { type ClientState, createClientState, type Fetched } from "./client-state.ts";
+export { type ClientState, createClientState } from "./client-state.ts";
+export { SHOWN_ITEMS } from "./history.ts";
 export { notAttachable } from "./sending.ts";
 export {
   type AgentEntry,
   agentEntries,
   agentNameOf,
   agentOfList,
-  type AgentRead,
   agentRuns,
   type AgentStatus,
   type ChannelThreads,
   type DevicesStatus,
   type Farewell,
+  type Fetched,
   findChannelThread,
   gatewayAhead,
   type HomeLookup,

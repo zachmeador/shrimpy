@@ -136,9 +136,8 @@ export function agentNote(
 
 const saidAsReason = (said: string): string => withoutPeriod(oneLine(said));
 
-export function refusalNote(looking: "sessions" | "session", agent: string, said: string): string {
-  const reason = saidAsReason(said);
-  return looking === "sessions" ? `Could not list the sessions of ${oneLine(agent)}: ${reason}.` : `Could not watch the session: ${reason}.`;
+export function refusalNote(agent: string, said: string): string {
+  return `Could not list the sessions of ${oneLine(agent)}: ${saidAsReason(said)}.`;
 }
 
 export function newerNote(what: { kind: "self"; self: string } | Exclude<Program, { kind: "gateway" }>, version: string, gateway: string): string | undefined {

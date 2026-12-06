@@ -2,7 +2,7 @@ import type { AgentModel, SessionPicture } from "../../contracts/agent/index.ts"
 import { agentCommandIn, type Attachment, fetchFile, type FileToSend, type Message } from "../../contracts/chat/index.ts";
 import { type Answer, nameKey, valueOf } from "../../contracts/gateway/index.ts";
 import type { Backoff } from "../../lib/retry/index.ts";
-import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, type Problem, problemOf } from "../network/index.ts";
+import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, problemOf } from "../network/index.ts";
 import { createAsking } from "./asking.ts";
 import { readBack } from "./history.ts";
 import { createHoldings } from "./holdings.ts";
@@ -10,9 +10,9 @@ import {
   agentEntries,
   agentNameOf,
   agentOfList,
-  type AgentRead,
   type Farewell,
   farewellOf,
+  type Fetched,
   gatewayAhead,
   type HomeLookup,
   type HomeRead,
@@ -35,9 +35,6 @@ import { createSending } from "./sending.ts";
 import { createStore } from "./store.ts";
 import { worked } from "./worked.ts";
 import { writtenInOpen } from "./written.ts";
-
-/** What was read, or why it wasn't. */
-export type Fetched<T> = { value: T } | { problem: Problem };
 
 export interface ClientStateOptions {
   /** How to dial the gateway, which the client hands it: from Node, at its own socket on this machine or at its entry. */
@@ -108,16 +105,8 @@ export interface ClientState {
   archive(archived: boolean): Promise<void>;
   /** Tell the person something that came of what they wrote, in a note that goes away by itself. */
   note(notice: Notice): void;
-  /** Read what `/status` shows for the open thread. */
-  readStatus(): void;
-  /** Read what `/devices` shows. */
-  readDevices(): void;
-  /** Take back the person's device that `written` names. */
-  takeBack(written: string): Promise<void>;
   /** The models the agent of the open DM thread can use now. */
   models(): Promise<AgentModel[] | undefined>;
-  /** `/model` with nothing after it in the open DM thread. */
-  showModel(): void;
   /** Read the entries of a folder of the home of the agent whose list is open. */
   readFolder(path: string): void;
   /** Read a file of the home of the agent whose list is open. */
@@ -261,7 +250,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   }
 
   /** Ask an agent `agentId` for something through its held handle. */
-  async function askById<T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<AgentRead<T>> {
+  async function askById<T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<Fetched<T>> {
     const calls = callsFor(agentId);
     try {
       if (calls === undefined) throw new Down({ kind: "not-linked" });
@@ -273,7 +262,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   }
 
   /** Ask the agent whose list is open for something: what it shows, or why it could not. */
-  async function askAgent<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<AgentRead<T>> {
+  async function askAgent<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<Fetched<T>> {
     const agent = held.agent();
     const status = store.model().agent;
     try {
@@ -286,7 +275,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     }
   }
 
-  function readHome<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, keep: (home: HomeRead, read: AgentRead<T>) => HomeRead): void {
+  function readHome<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, keep: (home: HomeRead, read: Fetched<T>) => HomeRead): void {
     const agent = agentOfList(store.model().open);
     void askAgent(ask).then((read) => {
       if (agentOfList(store.model().open) !== agent) return;
@@ -577,11 +566,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     rename: (typed) => renaming.rename(typed),
     archive: (archived) => renaming.archive(archived),
     note: (notice) => store.say(notice),
-    readStatus: () => asking.readStatus(),
-    readDevices: () => asking.readDevices(),
-    takeBack: (written) => asking.takeBack(written),
     models: () => asking.models(),
-    showModel: () => asking.showModel(),
     readFolder,
     readFile,
     readPage(folders) {

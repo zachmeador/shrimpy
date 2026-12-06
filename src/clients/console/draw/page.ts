@@ -4,6 +4,7 @@ import { EMPTY, type Fact, type FileLevel, LABELS } from "../../view/index.ts";
 import { role, type Run, type Style, type Tone } from "./paint.ts";
 import { hint, lamp, type Line, marking, spread } from "./rows.ts";
 import { type Frame, homeTargetKey, onceTargetKey, type PageTarget, processTargetKey, triggerTargetKey } from "./screen.ts";
+import { wrap } from "./steps.ts";
 import { NEW_THREAD } from "./words.ts";
 
 /** A line of the page: a line of a pane, with the bar that marks a chosen row of the home, which stands in the margin before it. */
@@ -44,9 +45,6 @@ const rule = (frame: Frame, text: string, width: number): Line => ({
   text: spread(frame.paint, [[text, "ink3"], [` ${"┈".repeat(Math.max(0, width - visibleWidth(text) - 1))}`, "line2"]], [], width + 1),
 });
 
-/** Runs wrapped to `width`, each line painted. */
-const wrapRuns = (frame: Frame, runs: readonly Run[], width: number): string[] => wrapTextWithAnsi(frame.paint.runs(runs), Math.max(1, width));
-
 /**
  * An agent's page as lines, `width` cells wide at most, from its top: its
  * sigil pressed into the pane beside how it stands, where the page is wide
@@ -68,7 +66,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
   }
   lines.push({ text: "" });
   if (page.note !== undefined) {
-    for (const line of wrapRuns(frame, [[page.note, role("caution")]], width)) lines.push({ text: line });
+    for (const line of wrap(frame.paint, [[page.note, role("caution")]], width)) lines.push({ text: line });
     return lines;
   }
 
@@ -97,7 +95,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
         if (Array.isArray(proc.output)) {
           for (const line of proc.output.slice(-4)) lines.push({ text: spread(paint, [bar, [line, "ink3"]], [], width + 1) });
         } else {
-          for (const line of wrapRuns(frame, [[proc.output.note, role("caution")]], Math.max(1, width - 2))) {
+          for (const line of wrap(frame.paint, [[proc.output.note, role("caution")]], Math.max(1, width - 2))) {
             lines.push({ text: `${paint.runs([bar])}${line}` });
           }
         }
@@ -109,7 +107,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
 
   lines.push(rule(frame, LABELS.triggers, width));
   if (page.triggers?.length === 0 && page.once.length === 0) {
-    for (const line of wrapRuns(frame, [[page.noTriggers, "ink3"]], width)) lines.push({ text: line });
+    for (const line of wrap(frame.paint, [[page.noTriggers, "ink3"]], width)) lines.push({ text: line });
     lines.push({ text: "" });
   }
   for (const card of page.triggers ?? []) {
@@ -121,10 +119,10 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
     lines.push({ text: spread(paint, title, [[card.when, "ink3"]], width + 1), on, bar: start[0], go, key });
     const { file } = card;
     if (file !== undefined && "note" in file) {
-      for (const line of wrapRuns(frame, [[file.note, role("caution")]], Math.max(1, width - 2))) lines.push({ text: `${paint.runs([bar])}${line}` });
+      for (const line of wrap(frame.paint, [[file.note, role("caution")]], Math.max(1, width - 2))) lines.push({ text: `${paint.runs([bar])}${line}` });
     } else if (file !== undefined) {
       for (const line of file.front ?? []) lines.push({ text: spread(paint, [bar, [line, "ink3"]], [], width + 1) });
-      if (file.body !== "") for (const line of wrapRuns(frame, [[file.body, "ink2"]], Math.max(1, width - 2))) lines.push({ text: `${paint.runs([bar])}${line}` });
+      if (file.body !== "") for (const line of wrap(frame.paint, [[file.body, "ink2"]], Math.max(1, width - 2))) lines.push({ text: `${paint.runs([bar])}${line}` });
     }
     lines.push(leads(card.target.kind === "thread" ? card.target.label : card.target.path, go), { text: "" });
   }
@@ -155,7 +153,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
       continue;
     }
     if (row.kind === "note") {
-      for (const line of wrapRuns(frame, [[row.name, role("caution")]], Math.max(1, width - indent.length))) lines.push({ text: `${indent}${line}` });
+      for (const line of wrap(frame.paint, [[row.name, role("caution")]], Math.max(1, width - indent.length))) lines.push({ text: `${indent}${line}` });
       continue;
     }
     const key = homeTargetKey(row.path);
@@ -176,14 +174,14 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
  * line under it, if it has one, under what it is, each wrapped to `room`.
  */
 function factRuns(frame: Frame, fact: Fact, room: number): Run[][] {
-  const wrap = (text: string): string[] => wrapTextWithAnsi(text, Math.max(1, room));
-  const [first = "", ...more] = wrap(fact.value);
+  const lines = (text: string): string[] => wrapTextWithAnsi(text, Math.max(1, room));
+  const [first = "", ...more] = lines(fact.value);
   const value: Run[] = fact.working ? [[first, role("busy")], ["  ", "ink"], ["▪", lamp(frame.tick)]] : [[first, "ink"]];
   const pad: Run = [" ".repeat(LABEL), "ink"];
   return [
     [[fact.label.padEnd(LABEL), "ink3"], ...value],
     ...more.map((line): Run[] => [pad, [line, fact.working ? role("busy") : "ink"]]),
-    ...(fact.sub === undefined ? [] : wrap(fact.sub).map((line): Run[] => [pad, [line, "ink3"]])),
+    ...(fact.sub === undefined ? [] : lines(fact.sub).map((line): Run[] => [pad, [line, "ink3"]])),
   ];
 }
 
@@ -193,9 +191,9 @@ export function fileLines(frame: Frame, file: FileLevel, width: number): Line[] 
   const { shown } = file;
   const lines: Line[] = [{ text: "" }];
   if (shown === undefined) return lines;
-  if (shown.kind === "text") for (const line of shown.text.split("\n")) for (const each of wrapRuns(frame, [[line, "ink2"]], width)) lines.push({ text: each });
+  if (shown.kind === "text") for (const line of shown.text.split("\n")) for (const each of wrap(frame.paint, [[line, "ink2"]], width)) lines.push({ text: each });
   else if (shown.kind === "empty") lines.push({ text: paint.text(EMPTY, "ink3") });
   else if (shown.kind === "image") lines.push({ text: paint.runs([["▣ ", "ink3"], [file.path.split("/").at(-1) ?? file.path, "ink"], [`  ${file.size ?? ""}`, "ink3"]]) });
-  else for (const line of wrapRuns(frame, [[shown.note, role("caution")]], width)) lines.push({ text: line });
+  else for (const line of wrap(frame.paint, [[shown.note, role("caution")]], width)) lines.push({ text: line });
   return lines;
 }

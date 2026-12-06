@@ -49,14 +49,12 @@ interface MdElement {
 export type Md = string | MdElement;
 
 interface MarkdownOptions {
-  /** A line break in a paragraph breaks the line, as it does in a chat message. In a file it is a space. */
-  breaks: boolean;
   /** The agents a message mentions, each marked where its text says `@name`. */
   mentions?: readonly Mention[];
 }
 
 /** `text`, Markdown, as elements. */
-export function markdown(text: string, options: MarkdownOptions): Md[] {
+export function markdown(text: string, options: MarkdownOptions = {}): Md[] {
   return blocks(lexer(text), options);
 }
 
@@ -88,9 +86,9 @@ function decoded(text: string): string {
   });
 }
 
-/** Text, with each line break a break where `options` says so, and each mention of an agent marked. */
+/** Text, with each line break a break, as in a chat message, and each mention of an agent marked. */
 function lines(text: string, options: MarkdownOptions): Md[] {
-  const parts = !options.breaks || !text.includes("\n") ? [text] : text.split("\n").flatMap((line, at) => (at === 0 ? [line] : [el("br", []), line]));
+  const parts = !text.includes("\n") ? [text] : text.split("\n").flatMap((line, at) => (at === 0 ? [line] : [el("br", []), line]));
   const { mentions } = options;
   if (mentions === undefined || mentions.length === 0) return parts;
   return parts.flatMap((part) =>

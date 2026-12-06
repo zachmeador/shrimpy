@@ -18,7 +18,7 @@ test("Markdown from an agent can't put a script on the page, or have it fetch an
     "######## too deep",
     "[a page](https://example.com/page) and <mailto:me@example.com>",
   ].join("\n\n");
-  const drawn = markdown(written, { breaks: true });
+  const drawn = markdown(written);
   const all = elements(drawn);
 
   assert.deepEqual(all.map((each) => each.tag).filter((tag) => !DRAWN.has(tag)), [], "only Markdown's own elements are drawn");

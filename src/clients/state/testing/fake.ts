@@ -65,14 +65,7 @@ export function fakeState(initial: Model): FakeState {
       return Promise.resolve();
     },
     note: (notice) => void calls.push(`note ${notice.kind}`),
-    readStatus: () => void calls.push("status"),
-    readDevices: () => void calls.push("devices"),
-    takeBack(written) {
-      calls.push(`take back ${written}`);
-      return Promise.resolve();
-    },
     models: () => Promise.resolve(answers.models),
-    showModel: () => void calls.push("model"),
     readFolder: (path) => void calls.push(`folder ${path}`),
     readFile: (path) => void calls.push(`file ${path}`),
     readPage: (folders) => void calls.push(`page ${[...folders].join(" ")}`.trimEnd()),

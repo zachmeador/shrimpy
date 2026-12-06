@@ -13,8 +13,8 @@ export interface About {
   watching: boolean;
   /** What of the agent is on show, for what to say when it is not reached: its work beside a thread, or its sessions. */
   looking: "work" | "sessions" | undefined;
-  /** What the agent said when it would not show what is on show: its sessions, or the session. */
-  refused: { what: "sessions" | "session"; words: string } | undefined;
+  /** What the agent said when it would not list its sessions. */
+  refused: string | undefined;
   /** What just happened is said here: it is where the person writes, or what is open in place of it. */
   notice: boolean;
 }
@@ -54,7 +54,7 @@ export function notesOf(model: Model, about: About, self: string): string[] {
   if (about.looking !== undefined && agent !== undefined && model.agent?.state === "down" && !(gatewayDown && model.agent.why.kind === "not-linked")) {
     warn(release(model.agent.why, "agent") ?? agentNote(oneLine(agent), model.agent.why, about.looking, model.homes?.(agent)));
   }
-  if (about.refused !== undefined && agent !== undefined) warn(refusalNote(about.refused.what, agent, about.refused.words));
+  if (about.refused !== undefined && agent !== undefined) warn(refusalNote(agent, about.refused));
 
   const gateway = model.listing?.versions?.shrimpy;
   if (gateway !== undefined) {
