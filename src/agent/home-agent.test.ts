@@ -278,20 +278,16 @@ test("an agent apart is given the workspace context through the gateway, and a c
   await startAt(t, paths.root);
   await untilCopied(paths.root, "Alex owns the release.");
   const talk = await talkToAgent(t, "scout");
-  await talk.ask("hi");
-  const told = (): string => String(requests.at(-1)?.body.messages[0]?.content);
-  assert.equal(told(), await previewed(paths.root), "the model is shown the workspace context as the preview shows it");
-  assert.ok(told().includes(join(gateway.folder, "context", "team.md")), "each file under its path on the gateway's machine");
+  const toldNow = async (): Promise<string> => {
+    await talk.ask("and now?");
+    return String(requests.at(-1)?.body.messages[0]?.content);
+  };
+  const first = await eventually(toldNow, (text) => text.includes("Alex owns the release."), { what: "the workspace context to reach the session" });
+  assert.equal(first, await previewed(paths.root), "the model is shown the workspace context as the preview shows it");
+  assert.ok(first.includes(join(gateway.folder, "context", "team.md")), "each file under its path on the gateway's machine");
 
   writeShared(gateway, "team.md", "Sam owns the release.\n");
-  const now = await eventually(
-    async () => {
-      await talk.ask("and now?");
-      return told();
-    },
-    (text) => text.includes("Sam owns the release."),
-    { what: "the change to reach the session" },
-  );
+  const now = await eventually(toldNow, (text) => text.includes("Sam owns the release."), { what: "the change to reach the session" });
   assert.doesNotMatch(now, /Alex owns the release\./);
 });
 
