@@ -1,4 +1,4 @@
-import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
+import type { AssistantMessage, ImageContent, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import {
   AssistantEntry,
   CompactionEntry,
@@ -65,6 +65,11 @@ export function readEntry(entry: EntryRecord): ReadEntry | undefined {
     default:
       return undefined;
   }
+}
+
+export function imagesIn(entry: EntryRecord): ImageContent[] {
+  const content = entry.model?.[0]?.content;
+  return Array.isArray(content) ? content.filter((block): block is ImageContent => block.type === "image") : [];
 }
 
 /** The words of an answer entry, or nothing if the entry holds no answer. */

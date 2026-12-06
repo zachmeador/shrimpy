@@ -3,12 +3,12 @@
  * every module that shows, searches or follows a session: which kind an entry
  * is, under a name of Shrimpy's own that clients see, and the message it holds,
  * the kind Shrimpy adds for a message heard in the middle of a turn, the text
- * of a message's content and of an answer's entry, how an answer ended, from
- * its stop reason, and a tool result's text without the `<harness>` block the
- * engine ends it with. It must not know what any of them makes of it: what a
- * client is shown, what the `history` tool answers or what a request's view
- * lists.
+ * of a message's content and of an answer's entry, the images of an entry in
+ * their order, how an answer ended, from its stop reason, and a tool result's
+ * text without the `<harness>` block the engine ends it with. It must not know
+ * what any of them makes of it: what a client is shown, what the `history` tool
+ * answers or what a request's view lists.
  */
 export { textOf, withoutHarness } from "./content.ts";
 export { answerEnding } from "./ending.ts";
-export { answerText, HeardEntry, kindOf, type ReadEntry, readEntry, type ReadToolResult } from "./entries.durable.ts";
+export { answerText, HeardEntry, imagesIn, kindOf, type ReadEntry, readEntry, type ReadToolResult } from "./entries.durable.ts";

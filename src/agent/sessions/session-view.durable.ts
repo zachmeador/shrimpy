@@ -11,12 +11,11 @@ import type {
   SessionStatus,
   WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { answerEnding, HeardEntry, readEntry, type ReadToolResult, textOf, withoutHarness } from "../transcript/durable.ts";
+import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf, withoutHarness } from "../transcript/durable.ts";
 import { failureOf } from "../turns/durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
 type ToolItem = Extract<SessionItem, { type: "tool" }>;
-type Content = string | readonly { type: string; text?: string; mimeType?: string }[];
 
 /**
  * The newest stretch of a session, as clients see it, from the engine's view of
@@ -92,7 +91,7 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
     switch (read?.kind) {
       case "user":
       case "heard": {
-        const images = imagesOf(read.message.content, entry.id, blind.has(entry.id));
+        const images = imagesOf(entry, blind.has(entry.id));
         items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: textOf(read.message.content, { between: "\n\n" }), images });
         break;
       }
@@ -177,7 +176,7 @@ function toolItems(message: AssistantMessage, entry: number | null, live: LiveSt
  */
 function finishTool(tool: ToolItem, entry: EntryRecord, { message, diagnostics }: ReadToolResult, omitted: boolean): void {
   tool.output = withoutHarness(textOf(message.content));
-  tool.images = imagesOf(message.content, entry.id, omitted);
+  tool.images = imagesOf(entry, omitted);
   tool.notes = diagnostics.map((diagnostic) => diagnostic.message);
   if (!message.isError) tool.status = "done";
   else if (diagnostics.some((diagnostic) => diagnostic.code === "interrupted")) {
@@ -260,9 +259,6 @@ function toQueued(item: InboxState["items"][number]): QueuedInput {
 const inputText = (content: Message["content"]): string => textOf(content, { image: "[image]" });
 
 /** The images in the content of the entry `entry`, by their media types, in order, with where each is kept. */
-function imagesOf(content: Content, entry: number, omitted: boolean): SessionImage[] {
-  if (typeof content === "string") return [];
-  return content
-    .filter((block) => block.type === "image")
-    .map((block, index) => ({ mimeType: block.mimeType ?? "image", entry, index, omitted }));
+function imagesOf(entry: EntryRecord, omitted: boolean): SessionImage[] {
+  return imagesIn(entry).map((image, index) => ({ mimeType: image.mimeType, entry: entry.id, index, omitted }));
 }
