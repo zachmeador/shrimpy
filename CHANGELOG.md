@@ -17,6 +17,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Watch view in the web and terminal clients shows pictures and files attached to an agent's reply directly under its text.
 - The page showed a picture from another thread in an agent's view of a session, where the two sessions' pictures had the same place. Each thread now shows its own.
 - A tool's output with `<harness>` in it was cut off at that word in Watch view, `shrimpy sessions read` and an agent's `history`, when the command failed or its output was shortened. It is shown whole now.
+- `/kill`, `/drop`, `/cancel`, `/pause` and `/resume` say why at once when the agent can't be reached. They waited ten seconds first.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

@@ -1,7 +1,8 @@
 import type { AgentModel } from "../../contracts/agent/index.ts";
-import { nameKey, valueOf } from "../../contracts/gateway/index.ts";
-import { type AgentCalls, type AgentShown, Down, type Holding, problemOf } from "../network/index.ts";
+import { type Answer, nameKey, valueOf } from "../../contracts/gateway/index.ts";
+import { type AgentCalls, Down, problemOf } from "../network/index.ts";
 import type { Holdings } from "./holdings.ts";
+import type { Fetched } from "./model.ts";
 import { devicesOf, statusOf } from "./status.ts";
 import type { Store } from "./store.ts";
 
@@ -21,22 +22,23 @@ export interface Asking {
   showModel(): void;
 }
 
-export function createAsking(store: Store, held: Holdings, clock: () => number): Asking {
+type AskAgent = <T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, ms?: number) => Promise<Fetched<T>>;
+
+export function createAsking(store: Store, held: Holdings, clock: () => number, askAgent: AskAgent): Asking {
   // The models an agent said it can use, and when. A clock that only goes forward keeps them, so a changed system time cannot.
   let kept: { agent: string; at: number; models: AgentModel[] } | undefined;
 
   /**
-   * The models the agent held as `agent` can use: what it said in the last few
-   * seconds, or else what it says when asked. Undefined when it says nothing
-   * in time, or refuses; that is not kept, so the next key asks again.
+   * The models the agent with member ID `agent` can use: what it said in the
+   * last few seconds, or else what it says when asked. Undefined when it says
+   * nothing in time, or refuses; that is not kept, so the next key asks again.
    */
-  async function modelsOf(name: string, agent: Holding<AgentShown, AgentCalls>): Promise<AgentModel[] | undefined> {
-    if (kept?.agent === name && performance.now() - kept.at < MODELS_KEPT_MS) return kept.models;
-    const waiting = AbortSignal.timeout(MODELS_WAIT_MS);
-    const answer = await agent.calls.models(waiting).catch(() => undefined);
-    if (answer?.kind !== "done") return undefined;
-    kept = { agent: name, at: performance.now(), models: answer.value };
-    return answer.value;
+  async function modelsOf(agent: string): Promise<AgentModel[] | undefined> {
+    if (kept?.agent === agent && performance.now() - kept.at < MODELS_KEPT_MS) return kept.models;
+    const read = await askAgent(agent, (calls, signal) => calls.models(signal), MODELS_WAIT_MS);
+    if ("problem" in read) return undefined;
+    kept = { agent, at: performance.now(), models: read.value };
+    return read.value;
   }
 
   return {
@@ -87,8 +89,7 @@ export function createAsking(store: Store, held: Holdings, clock: () => number):
       const model = store.model();
       const { item } = model.open;
       if (item === undefined || item.place.kind !== "agent" || model.agents[item.place.id]?.link.state !== "up") return undefined;
-      const asking = held.agents().get(item.place.id);
-      return asking === undefined ? undefined : modelsOf(item.place.id, asking);
+      return modelsOf(item.place.id);
     },
 
     showModel() {

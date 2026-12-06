@@ -11,6 +11,7 @@ import {
   agentEntries,
   agentNameOf,
   agentOfList,
+  agentRuns,
   type Farewell,
   farewellOf,
   type Fetched,
@@ -191,7 +192,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   const moves = createMoves(store, held, options.startOnLanding === true);
   const sending = createSending(store, held, moves, options.sendMs ?? SEND_MS);
   const renaming = createRenaming(store, held, options.sendMs ?? SEND_MS);
-  const asking = createAsking(store, held, options.now ?? Date.now);
+  const asking = createAsking(store, held, options.now ?? Date.now, askAgent);
   let closed = false;
   let looking = false;
   const followedOutputs = new Map<string, { agent: string; id: string; count: number }>();
@@ -229,28 +230,14 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     }, failed);
   }
 
-  /** Ask an agent `agentId` for something through its held handle. */
-  async function askById<T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<Fetched<T>> {
-    const calls = held.agents().get(agentId)?.calls;
+  /** Ask the agent with member ID `agentId` for something: what it shows, or why it could not. */
+  async function askAgent<T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, ms = ASKING_MS): Promise<Fetched<T>> {
+    const agent = held.agents().get(agentId);
     try {
-      if (calls === undefined) throw new Down({ kind: "not-linked" });
-      const answer = await ask(calls, AbortSignal.timeout(ASKING_MS));
-      return answer.kind === "done" ? { value: answer.value } : { problem: { said: answer.words } };
-    } catch (error) {
-      return { problem: problemOf(error) };
-    }
-  }
-
-  /** Ask the agent whose list is open for something: what it shows, or why it could not. */
-  async function askAgent<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>): Promise<Fetched<T>> {
-    const model = store.model();
-    const id = agentOfList(model.open);
-    const agent = id === undefined ? undefined : held.agents().get(id);
-    const status = id === undefined ? undefined : model.agents[id]?.link;
-    try {
-      if (agent === undefined || status === undefined) throw new Down({ kind: "not-linked" });
+      if (agent === undefined) throw new Down({ kind: "not-linked" });
+      const status = agent.status(agentRuns(store.model(), agentId));
       if (status.state === "down" && status.why.kind !== "connecting") throw new Down(status.why);
-      const answer = await ask(agent.calls, AbortSignal.timeout(ASKING_MS));
+      const answer = await ask(agent.calls, AbortSignal.timeout(ms));
       return answer.kind === "done" ? { value: answer.value } : { problem: { said: answer.words } };
     } catch (error) {
       return { problem: problemOf(error) };
@@ -259,7 +246,8 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
 
   function readHome<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, keep: (home: HomeRead, read: Fetched<T>) => HomeRead): void {
     const agent = agentOfList(store.model().open);
-    void askAgent(ask).then((read) => {
+    if (agent === undefined) return;
+    void askAgent(agent, ask).then((read) => {
       if (agentOfList(store.model().open) !== agent) return;
       store.set({ home: keep(store.model().home, read) });
     });
@@ -280,7 +268,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     const key = processOutputKey(agentId, procId);
     if (readingOutputs.has(key)) return;
     readingOutputs.add(key);
-    void askById(agentId, (calls, signal) => calls.processOutput(procId, undefined, signal)).then((read) => {
+    void askAgent(agentId, (calls, signal) => calls.processOutput(procId, undefined, signal)).then((read) => {
       readingOutputs.delete(key);
       if (!closed) store.set({ processOutputs: { ...store.model().processOutputs, [key]: read } });
     });
@@ -317,7 +305,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     agentId: string,
     ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<unknown>>,
   ): Promise<void> {
-    const read = await askById(agentId, ask);
+    const read = await askAgent(agentId, ask);
     if ("problem" in read) {
       store.say({ kind: "action-failed", what, agent: agentNameOf(store.model(), agentId), problem: read.problem });
     }
