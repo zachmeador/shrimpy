@@ -25,7 +25,7 @@ import type {
   WatchSummary,
 } from "../../contracts/agent/index.ts";
 import { HeardEntry } from "../records/durable.ts";
-import { answerEnding } from "../transcript/durable.ts";
+import { answerEnding, withoutHarness } from "../transcript/durable.ts";
 import { assistantText, failureOf } from "../turns/durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
@@ -185,7 +185,7 @@ function toolItems(message: AssistantMessage, entry: number | null, live: LiveSt
 function finishTool(tool: ToolItem, entry: EntryRecord, result: ToolResultMessage, omitted: boolean): void {
   const data = entry.data as { diagnostics?: ToolDiagnostic[] } | undefined;
   const diagnostics = data?.diagnostics ?? [];
-  tool.output = textOf(result.content).replace(/\n?<harness>[\s\S]*<\/harness>\s*$/, "");
+  tool.output = withoutHarness(textOf(result.content));
   tool.images = imagesOf(result.content, entry.id, omitted);
   tool.notes = diagnostics.map((diagnostic) => diagnostic.message);
   if (!result.isError) tool.status = "done";

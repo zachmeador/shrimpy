@@ -17,6 +17,7 @@ import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { THIS_THREAD } from "../chat-tools/index.ts";
 import { HeardEntry, type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { withoutHarness } from "../transcript/durable.ts";
 import { formatEntryRef } from "./refs.ts";
 import * as words from "./words.ts";
 
@@ -275,7 +276,7 @@ function extractSearchable(entry: EntryRecord): { kind: string; at: number | und
   }
   if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
     if (message.toolName === "history") return undefined;
-    const text = stripHarness(contentText(message.content)).trim();
+    const text = withoutHarness(contentText(message.content)).trim();
     return text === "" ? undefined : { kind: words.toolKind(message.toolName), at: message.timestamp, text };
   }
   return undefined;
@@ -297,7 +298,7 @@ function renderEntry(entry: EntryRecord): RenderedEntry {
     return { id: entry.id, at: message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };
   }
   if (ToolResultEntry.is(entry) && message?.role === "toolResult") {
-    const raw = stripHarness(contentText(message.content)).trim();
+    const raw = withoutHarness(contentText(message.content)).trim();
     return { id: entry.id, at: message.timestamp, kind: words.toolResultKind(message.toolName, message.isError), body: bound(raw) };
   }
   return { id: entry.id, at: message?.timestamp, kind: entry.kind, body: "" };
@@ -323,10 +324,6 @@ function contentText(content: Message["content"] | ToolResultMessage["content"])
   return content
     .flatMap((block) => (block.type === "text" ? [block.text] : block.type === "image" ? [words.IMAGE] : []))
     .join("\n");
-}
-
-function stripHarness(text: string): string {
-  return text.replace(/\n?<harness>[\s\S]*<\/harness>\s*$/, "");
 }
 
 function bound(text: string): string {
