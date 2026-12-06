@@ -25,12 +25,13 @@
  * This door is safe for browsers; `node.ts` adds the parts that need Node.
  */
 export { Agent, MAX_IMAGE_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
-export { checkAgentName, parseModelChoice, sameModel } from "./agent-config.ts";
+export { checkAgentName, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
 export { AGENT_RUNTIME_DIR, type AgentEndpoint, endpointFile, HOME_AGENT } from "./endpoint.ts";
 export { failureWords } from "./failures.ts";
-export { frontmatter, NO_FRONTMATTER } from "./frontmatter.ts";
+export { frontmatter, frontmatterBlock, NO_FRONTMATTER } from "./frontmatter.ts";
 export {
   AGENT_HOME_VARIABLE,
+  hasJoined,
   type JoiningMembership,
   type Membership,
   membershipFile,

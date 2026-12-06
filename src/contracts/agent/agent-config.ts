@@ -105,13 +105,22 @@ export function formatAgentConfig(config: object): string {
   return `${JSON.stringify(config, null, 2)}\n`;
 }
 
-/** Read `provider/id`, like `anthropic/claude-sonnet-4-5`. Everything after the first slash is the ID. */
-export function parseModelChoice(text: string): ModelId {
+/**
+ * `provider/id`, like `anthropic/claude-sonnet-4-5`, as a model, or undefined
+ * when the text has no provider or no ID. An ID may have slashes of its own, as
+ * a model of a router has, and a provider has none, so the first slash divides
+ * them.
+ */
+export function modelChoiceIn(text: string): ModelId | undefined {
   const slash = text.indexOf("/");
-  if (slash < 1 || slash === text.length - 1) {
-    throw new Error(`Model "${text}" should be provider/id, such as anthropic/claude-sonnet-4-5.`);
-  }
-  return { provider: text.slice(0, slash), id: text.slice(slash + 1) };
+  return slash < 1 || slash === text.length - 1 ? undefined : { provider: text.slice(0, slash), id: text.slice(slash + 1) };
+}
+
+/** Read `provider/id`, for a model that comes from outside a file, such as a command line. */
+export function parseModelChoice(text: string): ModelId {
+  const choice = modelChoiceIn(text);
+  if (choice === undefined) throw new Error(`Model "${text}" should be provider/id, such as anthropic/claude-sonnet-4-5.`);
+  return choice;
 }
 
 /** Whether `a` and `b` are one model: the same provider and the same ID. */

@@ -1,4 +1,4 @@
-import type { Membership } from "../../contracts/agent/index.ts";
+import { hasJoined, type Membership } from "../../contracts/agent/index.ts";
 import { loadHome, readMembership, saveMembership } from "../../contracts/agent/node.ts";
 import { type Entry, HelloRefusedError, nameKey, readLink } from "../../contracts/gateway/index.ts";
 import { newToken, UnprovenGatewayError } from "../../contracts/gateway/node.ts";
@@ -40,7 +40,7 @@ export async function joinHome(home: string, link: string, options: JoinHomeOpti
   }
   const gateway: Entry = { ...invitation.address, fingerprint: invitation.fingerprint };
   const saved = readMembership(paths.root);
-  const existing = saved !== undefined && (saved.memberId !== undefined || saved.gateway !== undefined);
+  const existing = saved !== undefined && hasJoined(saved);
   const reuse = saved?.joining !== undefined && sameEntry(saved.joining.gateway, gateway);
   const token = reuse ? saved.joining!.token : newToken();
   if (!reuse) {

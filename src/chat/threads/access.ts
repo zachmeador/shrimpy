@@ -137,6 +137,5 @@ export function visibleEvent(tx: Transaction, deps: ChatDeps, caller: Member, ev
  * sentence.
  */
 export function requireAdmin(deps: ChatDeps, caller: Member, what: string): void {
-  const admins = deps.identity.admins();
-  if (!admins.some((admin) => admin.id === caller.id)) refuse(needsAdmin(what, caller, admins).words);
+  if (!isAdmin(deps, caller)) refuse(needsAdmin(what, caller, deps.identity.admins()).words);
 }

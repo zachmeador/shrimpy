@@ -51,6 +51,8 @@ export interface Membership {
   removed?: Removal;
 }
 
+export const hasJoined = (membership: Membership): boolean => membership.memberId !== undefined || membership.gateway !== undefined;
+
 /** When the gateway turned the agent away as removed, in milliseconds since the epoch, and the gateway's words. */
 export interface Removal {
   at: number;

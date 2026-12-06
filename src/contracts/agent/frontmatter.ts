@@ -18,12 +18,18 @@ export function frontmatter(text: string): Map<string, string> | undefined {
   return frontmatterAndBody(text)?.values;
 }
 
-/** The front matter of a Markdown file as `frontmatter` reads it, and the text after its closing line. */
-export function frontmatterAndBody(text: string): { values: Map<string, string>; body: string } | undefined {
+export function frontmatterBlock(text: string): { lines: string[]; body: string } | undefined {
   const lines = text.replace(/^﻿/, "").split(/\r?\n/);
   if (lines[0]?.trimEnd() !== "---") return undefined;
   const end = lines.findIndex((line, index) => index > 0 && line.trimEnd() === "---");
   if (end === -1) return undefined;
+  return { lines: lines.slice(1, end), body: lines.slice(end + 1).join("\n") };
+}
+
+/** The front matter of a Markdown file as `frontmatter` reads it, and the text after its closing line. */
+export function frontmatterAndBody(text: string): { values: Map<string, string>; body: string } | undefined {
+  const block = frontmatterBlock(text);
+  if (block === undefined) return undefined;
 
   const values = new Map<string, string>();
   let key: string | undefined;
@@ -32,7 +38,7 @@ export function frontmatterAndBody(text: string): { values: Map<string, string>;
   const finish = (): void => {
     if (key !== undefined) values.set(key, singleSpaced(value(first, more)));
   };
-  for (const line of lines.slice(1, end)) {
+  for (const line of block.lines) {
     if (line.trimStart().startsWith("#")) continue;
     const match = KEY.exec(line);
     if (match !== null) {
@@ -45,7 +51,7 @@ export function frontmatterAndBody(text: string): { values: Map<string, string>;
     }
   }
   finish();
-  return { values, body: lines.slice(end + 1).join("\n") };
+  return { values, body: block.body };
 }
 
 function value(first: string, more: string[]): string {

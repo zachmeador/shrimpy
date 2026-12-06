@@ -1,4 +1,4 @@
-import { type ModelId, modelWords, sameModel } from "../../contracts/agent/index.ts";
+import { modelChoiceIn, type ModelId, modelWords, sameModel } from "../../contracts/agent/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import type { Admissions } from "./admissions.ts";
 
@@ -16,17 +16,12 @@ export type ModelAsk =
 /** What `/model` is written with to have a thread follow the agent's default model again. */
 const DEFAULT = "default";
 
-/**
- * What the words after `/model` ask for. An ID may have slashes of its own, as
- * a model of a router has, and a provider has none, so the first slash divides
- * them.
- */
+/** What the words after `/model` ask for. A model is one word. */
 function modelAskOf(words: string): ModelAsk {
   if (words === "") return { kind: "show" };
   if (words.toLowerCase() === DEFAULT) return { kind: "default" };
-  const slash = words.indexOf("/");
-  if (/\s/.test(words) || slash <= 0 || slash === words.length - 1) return { kind: "unclear" };
-  return { kind: "use", model: { provider: words.slice(0, slash), id: words.slice(slash + 1) } };
+  const model = /\s/.test(words) ? undefined : modelChoiceIn(words);
+  return model === undefined ? { kind: "unclear" } : { kind: "use", model };
 }
 
 const UNCLEAR =

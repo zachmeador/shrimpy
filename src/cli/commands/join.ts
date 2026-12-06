@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { checkAgentName } from "../../contracts/agent/index.ts";
+import { checkAgentName, hasJoined } from "../../contracts/agent/index.ts";
 import { initHome, providerPaths, readMembership } from "../../contracts/agent/node.ts";
 import { type Link, readLink } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
@@ -73,7 +73,7 @@ async function joinAsAgent(io: Io, text: string, { name, address }: Link & { nam
   checking(() => checkAgentName(name));
   const { home, exists } = homeInFolder(name);
   const previous = exists ? readMembership(home) : undefined;
-  const replacing = previous !== undefined && (previous.memberId !== undefined || previous.gateway !== undefined);
+  const replacing = previous !== undefined && hasJoined(previous);
   if (!exists) initHome(home, { name });
   const where = formatAddress(address);
   const joined = await joining({

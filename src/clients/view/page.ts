@@ -1,4 +1,4 @@
-import { type HomeEntry, modelWords, onceTriggerPrompt, placeLabel, type TriggerSummary, YOUR_DM } from "../../contracts/agent/index.ts";
+import { frontmatterBlock, type HomeEntry, modelWords, onceTriggerPrompt, placeLabel, type TriggerSummary, YOUR_DM } from "../../contracts/agent/index.ts";
 import { howToStartAgent, whyTurnedAway } from "../../contracts/gateway/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import { sizeWords } from "../../lib/text/index.ts";
@@ -224,10 +224,8 @@ function card(model: Model, agentId: string, trigger: TriggerSummary, now: numbe
 }
 
 function frontAndBody(text: string): { front: string[] | undefined; body: string } {
-  const lines = text.split("\n");
-  const end = lines.findIndex((line, at) => at > 0 && line.trimEnd() === "---");
-  if (lines[0]?.trimEnd() !== "---" || end === -1) return { front: undefined, body: text.trim() };
-  return { front: lines.slice(1, end), body: lines.slice(end + 1).join("\n").trim() };
+  const block = frontmatterBlock(text);
+  return block === undefined ? { front: undefined, body: text.trim() } : { front: block.lines, body: block.body.trim() };
 }
 
 function tree(model: Model, agent: string, options: PageOptions): HomeRow[] {
