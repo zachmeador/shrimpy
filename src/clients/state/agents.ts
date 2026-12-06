@@ -18,6 +18,14 @@ export interface AgentView {
 
 type Agents = Pick<Model, "agents">;
 
+export function agentsAmong<P extends { kind: string; member: string | null }>(programs: readonly P[]): Map<string, P> {
+  const agents = new Map<string, P>();
+  for (const program of programs) {
+    if (program.kind === "agent" && program.member !== null) agents.set(program.member, program);
+  }
+  return agents;
+}
+
 function liveAgent(model: Agents, agentId: string): AgentView | undefined {
   const agent = model.agents[agentId];
   return agent?.live === true ? agent : undefined;

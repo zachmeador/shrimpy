@@ -28,7 +28,7 @@ import {
 } from "../../contracts/gateway/index.ts";
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import type { LinkStatus, Problem } from "../network/index.ts";
-import { type AgentView, processesIn, processesOf, watchesIn, watchesOf, workingSessionsOf } from "./agents.ts";
+import { agentsAmong, type AgentView, processesIn, processesOf, watchesIn, watchesOf, workingSessionsOf } from "./agents.ts";
 
 /**
  * The open thread as it now stands: its newest messages, how many come before
@@ -552,14 +552,8 @@ export function agentRuns(model: Pick<Model, "listing">, id: string): boolean {
 export function agentEntries(
   model: Pick<Model, "listing" | "dms" | "rooms" | "readOnly" | "agents">,
 ): AgentEntry[] {
-  const running = new Map<string, Program>();
-  for (const program of model.listing?.programs ?? []) {
-    if (program.kind === "agent" && program.member !== null) running.set(program.member, program);
-  }
-  const away = new Map<string, TurnedAwayProgram>();
-  for (const program of model.listing?.turnedAway ?? []) {
-    if (program.kind === "agent" && program.member !== null) away.set(program.member, program);
-  }
+  const running = agentsAmong(model.listing?.programs ?? []);
+  const away = agentsAmong(model.listing?.turnedAway ?? []);
   return (model.listing?.members ?? [])
     .filter((member) => member.kind === "agent")
     .map((member) => {

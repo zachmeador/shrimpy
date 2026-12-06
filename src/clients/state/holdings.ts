@@ -19,6 +19,7 @@ import {
   type SessionShown,
   type ThreadShown,
 } from "../network/index.ts";
+import { agentsAmong } from "./agents.ts";
 
 /**
  * The open thread, held, the refusal it was last said to have, so that it is
@@ -106,10 +107,8 @@ export function createHoldings(link: GatewayLink, changed: () => void): Holdings
       keepOnly(channels, wanted, (id) => holdChannel(link, id, changed));
     },
     followAgents(open) {
-      const wanted = new Set(open === undefined ? [] : [open]);
-      for (const program of roster.shown()?.programs ?? []) {
-        if (program.kind === "agent" && program.member !== null) wanted.add(program.member);
-      }
+      const wanted = new Set(agentsAmong(roster.shown()?.programs ?? []).keys());
+      if (open !== undefined) wanted.add(open);
       keepOnly(agents, wanted, (id) => holdAgent(link, id, changed));
     },
     useThread(id) {
