@@ -48,6 +48,7 @@ export {
   readOnlyEntries,
   roomEntries,
   type RoomStatus,
+  sessionPictureKey,
   type SessionView,
   sidesOf,
   standingTriggersIn,

@@ -6,7 +6,7 @@
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
 import type { Attachment } from "../../contracts/chat/index.ts";
-import type { ClientState } from "../state/index.ts";
+import { type ClientState, sessionPictureKey } from "../state/index.ts";
 import type { FileRow, ImageShown } from "../view/index.ts";
 import { Glyph } from "./marks.tsx";
 import { CONTROLS, openPicture, saveFile } from "./words.ts";
@@ -14,7 +14,7 @@ import { CONTROLS, openPicture, saveFile } from "./words.ts";
 /** Where the page reads a file's bytes: an address for each, made once, or undefined when it can't be read. */
 export interface FileSource {
   file(attachment: Attachment): Promise<string | undefined>;
-  picture(agent: string, entry: number, index: number): Promise<string | undefined>;
+  picture(agent: string, thread: string | undefined, entry: number, index: number): Promise<string | undefined>;
 }
 
 export const Files = createContext<FileSource | undefined>(undefined);
@@ -37,8 +37,8 @@ export function fileSource(state: ClientState): FileSource {
         const fetched = await state.fetchFile(attachment);
         return "value" in fetched ? new Blob([fetched.value as Uint8Array<ArrayBuffer>], { type: attachment.mediaType }) : undefined;
       }),
-    picture: (agent, entry, index) =>
-      once(`${agent} ${String(entry)} ${String(index)}`, async () => {
+    picture: (agent, thread, entry, index) =>
+      once(sessionPictureKey(agent, thread, entry, index), async () => {
         const fetched = await state.sessionImage(agent, entry, index);
         return "value" in fetched ? new Blob([fetched.value.data as Uint8Array<ArrayBuffer>], { type: fetched.value.mediaType }) : undefined;
       }),
@@ -157,10 +157,10 @@ export function Viewer({ row, close }: { row: FileRow; close: () => void }) {
 }
 
 /** A picture the agent's view names, as the model was shown it, or what it says in its place. */
-function SessionPicture({ agent, image }: { agent: string; image: ImageShown }) {
+function SessionPicture({ agent, thread, image }: { agent: string; thread: string | undefined; image: ImageShown }) {
   const { at } = image;
-  const address = useAddress(at === null ? undefined : `${agent} ${String(at.entry)} ${String(at.index)}`, (source) =>
-    at === null ? Promise.resolve(undefined) : source.picture(agent, at.entry, at.index),
+  const address = useAddress(at === null ? undefined : sessionPictureKey(agent, thread, at.entry, at.index), (source) =>
+    at === null ? Promise.resolve(undefined) : source.picture(agent, thread, at.entry, at.index),
   );
   if (typeof address !== "string") return <span class="lbl">{image.words}</span>;
   return (
@@ -171,7 +171,7 @@ function SessionPicture({ agent, image }: { agent: string; image: ImageShown }) 
 }
 
 /** The images a step of the agent's view names: each picture, or Pi's line where the model took none. */
-export function StepImages({ agent, images }: { agent: string; images: ImageShown[] }) {
+export function StepImages({ agent, thread, images }: { agent: string; thread: string | undefined; images: ImageShown[] }) {
   if (images.length === 0) return null;
   const shown = images.filter((image) => image.omitted === undefined);
   return (
@@ -186,7 +186,7 @@ export function StepImages({ agent, images }: { agent: string; images: ImageShow
       {shown.length > 0 && (
         <div class={`pics${shown.length === 1 ? " one" : ""}`} style={{ "--n": String(Math.min(3, shown.length)) }}>
           {shown.map((image, at) => (
-            <SessionPicture key={at} agent={agent} image={image} />
+            <SessionPicture key={at} agent={agent} thread={thread} image={image} />
           ))}
         </div>
       )}

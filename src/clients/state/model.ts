@@ -264,6 +264,9 @@ export const triggerFile = (name: string): string => `triggers/${name}.md`;
 /** Key in `Model.processOutputs` for one background command of one agent. */
 export const processOutputKey = (agentId: string, procId: string): string => `${agentId}\n${procId}`;
 
+export const sessionPictureKey = (agent: string, thread: string | undefined, entry: number, index: number): string =>
+  `session ${agent} ${thread ?? ""} ${String(entry)} ${String(index)}`;
+
 /** Something that happened a moment ago that the person should know, which goes away by itself. */
 export type Notice =
   | { kind: "not-sent"; problem: Problem }

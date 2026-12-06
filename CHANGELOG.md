@@ -15,6 +15,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - From an agent's shell, `shrimpy agent init`, `shrimpy agent serve` and `shrimpy up` require an admin.
 - While an agent is mid-turn in a room, non-waking messages posted in that thread are passively injected at its next tool step (up to 20,000 characters per turn) without starting a new turn.
 - Watch view in the web and terminal clients shows pictures and files attached to an agent's reply directly under its text.
+- The page showed a picture from another thread in an agent's view of a session, where the two sessions' pictures had the same place. Each thread now shows its own.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

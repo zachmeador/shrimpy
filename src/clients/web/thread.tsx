@@ -481,6 +481,7 @@ function Still({
 
 interface ThreadProps {
   thread: ThreadLevel;
+  threadId: string | undefined;
   /** The thread is in the person's DM with an agent. */
   dm: boolean;
   /** What is shown may be out of date: chat is not being reached. */
@@ -605,7 +606,7 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
             })}
             {thread.works.map((each) =>
               each === open ? (
-                <WorkBlock key={each.agent} work={each} named={!dm || thread.works.length > 1} inFull={inFull} toggle={props.toggleFull} />
+                <WorkBlock key={each.agent} work={each} thread={props.threadId} named={!dm || thread.works.length > 1} inFull={inFull} toggle={props.toggleFull} />
               ) : (
                 <WorkRow key={each.agent} work={each} open={() => props.openWork(each.agent)} />
               ),

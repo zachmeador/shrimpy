@@ -672,6 +672,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
       <ThreadView
         key={draftKey}
         thread={{ ...thread, notes: threadNotes }}
+        threadId={item.thread}
         dm={item.place.kind === "agent"}
         stale={model.chat.state === "down"}
         turned={turned}
@@ -809,7 +810,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
             </section>
             <section class="pane watch" onPointerDown={() => setPeek(false)}>
               {watching !== undefined && (
-                <WatchView session={{ ...watching, notes: watchNotes }} close={back} show={(agent) => state.showView(agent)} view={setViewing} retry={retryLine} />
+                <WatchView session={{ ...watching, notes: watchNotes }} thread={item?.thread} close={back} show={(agent) => state.showView(agent)} view={setViewing} retry={retryLine} />
               )}
             </section>
           </div>

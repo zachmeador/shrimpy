@@ -1,6 +1,6 @@
 import { getCapabilities, Image, type ImageProtocol } from "@earendil-works/pi-tui";
 import { pictureOf } from "../../../lib/pictures/index.ts";
-import { agentNameOf, type ClientState } from "../../state/index.ts";
+import { agentNameOf, type ClientState, sessionPictureKey } from "../../state/index.ts";
 import type { FileRow, ImageShown, SessionLevel } from "../../view/index.ts";
 import { nameFor, revealHere } from "./machine.ts";
 import type { FileDrawing, ImageDrawing } from "./steps.ts";
@@ -108,7 +108,7 @@ export function imageDrawing(state: ClientState, pictures: Pictures, session: Se
     lines: (image, width) => {
       const { at } = image;
       if (at === null) return undefined;
-      return pictures.lines(`session ${session.agent} ${threadId ?? ""} ${String(at.entry)} ${String(at.index)}`, IN_A_VIEW, width, () => fetch(at));
+      return pictures.lines(sessionPictureKey(session.agent, threadId, at.entry, at.index), IN_A_VIEW, width, () => fetch(at));
     },
     open: (image) => {
       const { at } = image;

@@ -18,7 +18,7 @@ const MARKS: Record<Exclude<Extract<Step, { kind: "tool" }>["state"], "running">
   interrupted: "bang",
 };
 
-function StepItem({ step, agent, view }: { step: Step; agent: string; view?: (row: FileRow) => void }) {
+function StepItem({ step, agent, thread, view }: { step: Step; agent: string; thread: string | undefined; view?: (row: FileRow) => void }) {
   switch (step.kind) {
     case "shown":
       return (
@@ -28,7 +28,7 @@ function StepItem({ step, agent, view }: { step: Step; agent: string; view?: (ro
           </span>
           {step.earlier !== undefined && <span class="lbl"> · {step.earlier}</span>}
           <pre>{step.text}</pre>
-          <StepImages agent={agent} images={step.images} />
+          <StepImages agent={agent} thread={thread} images={step.images} />
         </li>
       );
     case "thinking":
@@ -60,7 +60,7 @@ function StepItem({ step, agent, view }: { step: Step; agent: string; view?: (ro
           {step.output.length > 0 && <pre class="out">{step.output.join("\n")}</pre>}
           {step.images.length > 0 && (
             <span class="more">
-              <StepImages agent={agent} images={step.images} />
+              <StepImages agent={agent} thread={thread} images={step.images} />
             </span>
           )}
           {step.notes.map((line, at) => (
@@ -75,11 +75,11 @@ function StepItem({ step, agent, view }: { step: Step; agent: string; view?: (ro
   }
 }
 
-export function Steps({ steps, agent, view }: { steps: Step[]; agent: string; view?: (row: FileRow) => void }) {
+export function Steps({ steps, agent, thread, view }: { steps: Step[]; agent: string; thread: string | undefined; view?: (row: FileRow) => void }) {
   return (
     <ol class="steps">
       {steps.map((step, at) => (
-        <StepItem key={at} step={step} agent={agent} view={view} />
+        <StepItem key={at} step={step} agent={agent} thread={thread} view={view} />
       ))}
     </ol>
   );
@@ -87,6 +87,7 @@ export function Steps({ steps, agent, view }: { steps: Step[]; agent: string; vi
 
 interface WorkProps {
   work: AgentWork;
+  thread: string | undefined;
   /** Its agent's name and sigil head it, as they do where more than one agent can work. */
   named: boolean;
   inFull: InFull;
@@ -94,7 +95,7 @@ interface WorkProps {
 }
 
 /** One agent's work beside a thread, open. */
-export function WorkBlock({ work, named, inFull, toggle }: WorkProps) {
+export function WorkBlock({ work, thread, named, inFull, toggle }: WorkProps) {
   return (
     <section class={`work pg-${work.look.pigment}`} data-stale={String(work.stale)}>
       <header class="work-head">
@@ -109,7 +110,7 @@ export function WorkBlock({ work, named, inFull, toggle }: WorkProps) {
         </button>
       </header>
       {work.work.earlier !== undefined && <p class="step note">{work.work.earlier}</p>}
-      <Steps steps={work.work.steps} agent={work.agent} />
+      <Steps steps={work.work.steps} agent={work.agent} thread={thread} />
     </section>
   );
 }
