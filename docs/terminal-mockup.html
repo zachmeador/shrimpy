@@ -174,6 +174,10 @@ html[data-view="live"] body { overflow: hidden; }
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:shrimpy/thread:sh-roms"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:shrimpy/thread:sh-roms" data-side="1"></div></div>
     </div>
+    <p class="cap">An answer that comes while the agent that asked is mid-turn waits for its next turn. The line that says so names who answered, as the line it will leave in the thread does.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:shrimpy/thread:sh-update" data-mid="game"></div></div>
+    </div>
     <p class="cap">An agent is working while anything of its runs, a turn or a command it left in the background, and one mark says both. An agent that only waits on another says so in words, and is idle only when it waits on no one. The commands that end, cancel, pause or start something are listed only while the thread has something for them.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-quiet="1"></div></div>
@@ -374,6 +378,11 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>It takes the room that is left, up to twelve rows,</b> and is not there where none is left: at 80 by 24 the agents and rooms drawn here fill the screen. The terminal keeps the chosen row in view on a first screen longer than its window, which these sheets don't draw.</li>
           <li><b>No switch narrows it to some agents,</b> as the web's does. An agent's own list is its threads, one → away.</li>
           <li><b>The rest of that note is the web client's on a phone:</b> lower rows, two columns, and the band a folding phone keeps.</li>
+        </ul>
+        <h3 style="margin-top:18px">A thread while an agent works, drawn on 2026-12-13 from your note of 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>An agent's answer that waits for the next turn reads as the line it will leave,</b> "game answered", as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say what that takes. Today the line starts with the thread's IDs.</li>
+          <li><b>Nothing else of that note changes here.</b> A tool's brief output is already a line to each of its lines, the last six, and what waits is already one line. The strip of sigils is the web client's on a folding phone: the terminal has its lists side by side from 96 columns.</li>
         </ul>
       </div>
       <div class="card">
@@ -1561,6 +1570,13 @@ function term(win, o) {
   const db = structuredClone(THREADS), lists = structuredClone(LISTS), rooms = structuredClone(ROOMS), triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
   if (o.quiet) for (const th of Object.values(db)) if (th.place.kind !== 'between') { delete th.work; th.queued = []; }
+  const mid = o.mid ? db[(o.route || '').split('thread:')[1]] : null;
+  if (mid) {
+    mid.messages.push({ who: 'you', at: '16:23', html: `<p>which release was each of them on?</p>` });
+    mid.work = { [mid.place.agent]: { activity: 'running bash', steps: [{ kind: 'tool', name: 'bash', call: 'shrimpy status', status: 'running' }] } };
+    mid.queued = [{ when: 'next_turn', from: o.mid }];
+    mid.watches = mid.watches.filter((w) => w.on !== o.mid);
+  }
   const s = {
     mode: o.mode, cols: o.cols, rows: o.rows, level: 1, place: null, thread: null, cur: [0, 0, 0], tab: 'chat',
     onPage: false, pcur: 0, file: null, dirs: new Set(),
@@ -2157,7 +2173,7 @@ function term(win, o) {
       /* Where no command can be written, the shell's command stops a turn. */
       if (!can) L([['To stop it, run: ', DIM], [`shrimpy sessions stop ${idOf(s.thread)} --agent ${busy[0]}`, CODE]], { one: true });
     }
-    if (!s.stale) for (const q of th.queued || []) L([[`queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.text}`, DIM]], { one: true });
+    if (!s.stale) for (const q of th.queued || []) L([[`queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} answered` : q.text}`, DIM]], { one: true });
     if (!s.stale) out.push(...stillLines(th));
     if (th.place.kind === 'between') L([['Read-only. A DM has two members and takes no more.', DIM]]);
     else if (!can) L([['Read-only. To join: ', DIM], [`shrimpy rooms add "#${th.place.room}" ${ME}`, CODE]], { one: true });
