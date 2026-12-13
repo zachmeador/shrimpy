@@ -253,7 +253,6 @@
 .tide canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .brand { position: absolute; left: 14px; top: calc(14px + var(--safe-top, 0px)); }
 .brand .px { --stitch: 2.4px; color: var(--ink); display: block; }
-.lantern { position: absolute; width: 18px; height: 22px; }
 
 .label {
   display: flex; align-items: center; gap: 8px;
@@ -867,9 +866,16 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet">
     <h2><span>01</span>At a desk</h2>
-    <p class="cap">Agents and rooms, then everything one agent takes part in, then a thread. The lantern by an agent is lit while it works, in the list and on the tide above it.</p>
+    <p class="cap">Agents and rooms, then everything one agent takes part in, then a thread. The lantern by an agent is lit while it works. On the water above them a lighthouse says it of all of them at once: its lamp flickers while any agent works, and its beam turns while something is new to you.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">The lighthouse with nothing running and nothing new, with an agent at work, with something new to you, and with both. It is a sign and not a button: an agent is opened from its row.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="" data-still="1" data-read="1"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="" data-read="1"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="" data-still="1"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="day" data-route=""></div></div>
     </div></div>
     <p class="cap" style="margin-top:44px">Folded, the two lists are a strip of sigils, with each lantern and new mark still on it. The pointer brings the lists back over the thread until it leaves them.</p>
     <div class="fit"><div class="fit-in">
@@ -1100,7 +1106,7 @@ body:not([data-view="live"]) .live { display: none; }
     <div class="grid2" style="margin-top:28px">
       <div class="card" data-follow><div class="wool"></div>
         <h3>Steps</h3>
-        <p>Everything that moves, moves in steps. The tide is redrawn twice a second, the halo of a lantern has three frames, and the shrimp walks at the terminal's 180 ms. Reduced motion stops all of it.</p>
+        <p>Everything that moves, moves in steps. The tide is redrawn twice a second, which is the beat its lighthouse keeps, the halo of a lantern has three frames, and the shrimp walks at the terminal's 180 ms. Reduced motion stops all of it.</p>
         <div class="mats" id="moves"></div>
       </div>
       <div class="card" data-follow><div class="wool"></div>
@@ -1128,7 +1134,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>At a desk the agent's view sits beside the conversation.</b> On a phone it turns the thread over, as Tab does in the terminal.</li>
           <li><b>The two lists fold into a strip of sigils,</b> from a tablet's width up, on the button at the top of the rail or Ctrl+\, the key the terminal mockup folds on. The pointer, a tap or the focus brings them back over the thread, and they go when it leaves or a thread is picked. Each device remembers its own fold.</li>
           <li><b>Each agent has a pigment and a sigil.</b> The terminal draws every agent in one color. A sigil is one bitmap of twelve by twelve that each client draws its own way, as you said on 2026-11-21: "i actually really like this if the sigil is defined once and rendered for cli/web". The <a href="terminal-mockup.html">terminal mockup</a> draws the same ones in dots. It is in the agent's <code>agent.json</code>, made at random when the agent is made, and the agent can change it.</li>
-          <li><b>The tide.</b> One lantern for each agent, lit while it works, above the list of agents.</li>
+          <li><b>The tide.</b> Water above the list of agents, with a lighthouse on it since 2026-12-12 (74 below). Until then it had a lantern for each agent, lit while the agent worked.</li>
           <li><b>An agent's triggers and home are on its page</b> since 2026-11-24 (29 below), where they were tabs beside its threads.</li>
           <li><b>A thread's dock keeps to a line for each kind of thing:</b> who is working, what is queued, and what is still going between turns (34 below). Where several agents work at once, one block of work is open and the others are a line each.</li>
           <li><b>A room you only read has a join button</b> beside the command it stands for.</li>
@@ -1178,6 +1184,16 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b><code>/stop</code> ends a turn and nothing else,</b> and a note says once what is still going. <code>/kill</code>, <code>/drop</code>, <code>/cancel</code>, <code>/pause</code> and <code>/resume</code> do what the buttons do, and are listed only while the thread has something for them. A killed command leaves its line. Pausing or cancelling a trigger leaves none and tells the agent nothing, as the plan decided on 2026-11-26.</li>
           <li><b>An agent's page lists its commands in the background above its triggers,</b> only while it has any. A standing trigger has the thread it comes to, a way to run it now and a switch, and the one-time ones are listed under them with cancel.</li>
           <li><b>A schedule is said as the commands say it,</b> such as <code>cron 0 3 * * *</code>, beside when it comes next. Nothing turns cron into words.</li>
+        </ol>
+        <h3 style="margin-top:18px">The lighthouse on the tide, drawn on 2026-12-12 as you described it, and not built</h3>
+        <ol start="74">
+          <li><b>A lighthouse on a rock stands on the tide,</b> where each agent had a lantern. A lantern opened its agent, which you called pointless: the rows under the tide do that.</li>
+          <li><b>Its lamp flickers while any agent works,</b> in the ochre a lantern has, with its light on the water under it. It says that something runs and not who: the lantern by an agent's row says who.</li>
+          <li><b>Its beam turns while something is new to you,</b> in the coral that marks what is new: out to the left, toward you, out to the right, and then dark for as long again, three seconds a turn. What is new is what the rows count, in the threads you take part in.</li>
+          <li><b>The two are apart, so both can show,</b> and with neither the lighthouse stands dark.</li>
+          <li><b>It is a sign and not a button.</b> Its words are there for a pointer and for a screen reader: how many agents work, and how much is new to you.</li>
+          <li><b>With reduced motion it holds still:</b> lit while anyone works, and its beam out to the left while something is new.</li>
+          <li><b>A view with no connection has it dark,</b> as it had the lanterns.</li>
         </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
@@ -1435,6 +1451,36 @@ const LETTERS = {
   p: ['....', '....', '###.', '#..#', '#..#', '#..#', '###.', '#...', '#...'],
   y: ['....', '....', '#..#', '#..#', '#..#', '#..#', '.###', '...#', '###.'],
 };
+
+/* The lighthouse on its rock, as the tide draws it, a letter to a stitch: r its roof and its gallery, l its lamp, t its tower, b a band round the tower, k rock, and s rock in shade. Its last row stands on the horizon. */
+const BEACON = [
+  '...............r...............',
+  '..............rrr..............',
+  '.............rrrrr.............',
+  '............rrrrrrr............',
+  '.............rlllr.............',
+  '.............rlllr.............',
+  '.............rlllr.............',
+  '............rrrrrrr............',
+  '.............ttttt.............',
+  '.............ttttt.............',
+  '.............bbbbb.............',
+  '.............bbbbb.............',
+  '.............ttttt.............',
+  '............ttttttt............',
+  '............ttttttt............',
+  '............bbbbbbb............',
+  '............bbbbbbb............',
+  '............ttttttt............',
+  '............ttttttt............',
+  '.........kk.ttttttt.kk.........',
+  '.......kkkkkkkkkkkkkkkkk.k.....',
+  '....kkkkskkkkkkkkskkkkkkkkk....',
+  '..kkkkkkkkkskkkkkkkkkkskkkkkk..',
+  'kkkskkkkkkkkkkkkskkkkkkkkkkkskk',
+];
+/* How its beam turns while something is new to you, a step to each half second: out to the left, toward you, out to the right, and then away for as long again. */
+const SWEEP = ['left', 'front', 'right', 'away', 'away', 'away'];
 
 /** A bitmap as an SVG mask, so it stays sharp at any whole size. */
 function bitmapMask(rows) {
@@ -2288,6 +2334,9 @@ function mount(host, kind, mode, route, flags = {}) {
   const triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
   if (flags.quiet) for (const th of Object.values(db)) if (th.place.kind !== 'between') { delete th.work; th.queued = []; }
+  /* A frame can show the water with nothing running, with nothing new to you, or with neither. */
+  if (flags.still) for (const th of Object.values(db)) { delete th.work; delete th.procs; th.queued = []; }
+  if (flags.read) for (const th of Object.values(db)) delete th.unread;
   const s = {
     mode, place: null, level: 1, tab: 'chat', thread: null,
     turned: false, watching: null, stale: Boolean(flags.stale), full: { tools: false, thinking: false },
@@ -2431,6 +2480,8 @@ function mount(host, kind, mode, route, flags = {}) {
     return { text: `working · ${listed(where)}`, busy: true, also: waiting };
   };
   const unreadOf = (a) => live(lists[a].yours).reduce((n, id) => n + (db[id].unread || 0), 0);
+  /** How many messages are new to you in all, in the threads you take part in. */
+  const newToYou = () => Object.values(db).reduce((n, th) => n + (!th.archived && youAreIn(th) ? th.unread || 0 : 0), 0);
   const current = (kind, id) => Boolean(s.place && s.place.kind === kind && s.place.id === id);
 
   /* ---- the rail ---- */
@@ -2451,7 +2502,7 @@ function mount(host, kind, mode, route, flags = {}) {
         <span class="row-end">${lampOf(busy)}</span></button>`;
     }).join('');
     const lost = s.stale ? `<p class="note stepbox">Lost the connection to the gateway. The list of agents may be out of date. Trying again.<span class="retry">next try in 8s</span></p>` : '';
-    return `<div class="tide"><canvas aria-hidden="true"></canvas>
+    return `<div class="tide"><canvas role="img"></canvas>
         <div class="brand"><i class="px bm-wordmark" role="img" aria-label="shrimpy"></i></div>
         <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${s.fold ? 'Unfold the lists' : 'Fold the lists away'} · ctrl+\\" aria-label="${s.fold ? 'Unfold the lists' : 'Fold the lists away'}">${icon('panes')}</button></div>
       ${lost}
@@ -2903,7 +2954,7 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /* ---- drawing ---- */
 
-  function drawTide(place = false) {
+  function drawTide() {
     const cv = rail.querySelector('.tide canvas');
     if (!cv || !cv.clientWidth) return;
     const W = Math.ceil(cv.clientWidth / STITCH), H = Math.ceil(cv.clientHeight / STITCH);
@@ -2916,7 +2967,7 @@ function mount(host, kind, mode, route, flags = {}) {
       g.fillStyle = color;
       g.fillRect(x * PX, y * PX, PX, PX);
     };
-    const [tide, tide2, lit, core, dark] = ['--tide', '--tide-2', '--busy', '--sand', '--line-2'].map((n) => token(s.mode, n));
+    const [tide, tide2, lit, core, hail, ground, ink, ink3] = ['--tide', '--tide-2', '--busy', '--sand', '--fresh', '--ground', '--ink', '--ink-3'].map((n) => token(s.mode, n));
     const hz = H - 15;
     for (let row = 0, y = hz + 2; y < H; row++, y += 2) {
       const depth = (y - hz) / (H - hz);
@@ -2928,40 +2979,48 @@ function mount(host, kind, mode, route, flags = {}) {
         if (u < dash) put(x, y, depth > 0.55 ? tide2 : tide);
       }
     }
-    for (let x = 0; x < W; x += 2) put(x, hz, tide2);
+    /* The lighthouse stands toward the right, clear of the wordmark, and the horizon runs up to its rock on both sides. */
+    const cx = W - 34, left = cx - (BEACON[0].length - 1) / 2, top = hz - (BEACON.length - 1), lamp = top + 5;
+    for (let x = 0; x < W; x += 2) if (x <= left || x >= left + BEACON[0].length - 1) put(x, hz, tide2);
 
-    const gap = 11, right = W - 10;
-    if (place) for (const old of rail.querySelectorAll('.lantern')) old.remove();
-    ORDER.forEach((a, i) => {
-      const cx = right - (ORDER.length - 1 - i) * gap;
-      const d = agentDetail(a);
-      const on = d.busy && !s.stale;
-      const body = on ? lit : dark;
-      const alpha = AGENTS[a].running ? 1 : 0.45;
-      if (on) {
-        const reach = [4.4, 5.4, 4.9][tick % 3];
-        for (let dy = -6; dy <= 0; dy++) for (let dx = -6; dx <= 6; dx++) {
-          const dist = Math.hypot(dx, dy + 2);
-          if (dist < reach && bayer(cx + dx, hz - 2 + dy) < (1 - dist / reach) * 0.7) put(cx + dx, hz - 2 + dy, lit, 0.42);
-        }
-        for (let k = 2; k <= 12; k += 2) {
-          const sway = (k / 2 + tick) % 3 === 0 ? 1 : 0;
-          for (let dx = -1; dx <= (k < 8 ? 1 : 0); dx++) put(cx + dx + sway, hz + k, lit, 1 - k * 0.055);
+    /* What it says of every agent at once: its lamp flickers while any of them works, and its beam turns while something is new to you. */
+    const working = s.stale ? 0 : ORDER.filter((a) => agentDetail(a).busy).length;
+    const fresh = s.stale ? 0 : newToYou();
+    const turn = fresh ? SWEEP[tick % SWEEP.length] : 'away';
+    const said = [working ? `${count(working, 'agent')} working` : '', fresh ? `${fresh} new to you` : ''].filter(Boolean).join(' · ') || 'Nothing is running, and nothing is new to you.';
+    cv.title = said;
+    cv.setAttribute('aria-label', `A lighthouse on the water. ${said}`);
+
+    /** Light that thins out from the lamp, as a dither. */
+    const glow = (color, reach) => {
+      for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+        const dist = Math.hypot(dx, dy);
+        if (dist < reach && bayer(cx + dx, lamp + dy) < (1 - dist / reach) * 0.8) put(cx + dx, lamp + dy, color, 0.5);
+      }
+    };
+    /** The beam out to one side, tilted down to the water and thinning with the distance. To the left it stops short of the wordmark, and so of the strip the lists fold into. */
+    const beam = (side) => {
+      const reach = Math.min(64, side < 0 ? cx - Math.ceil((18 + BITS.wordmark[0].length * 2.4) / STITCH) - 2 : W - cx - 4);
+      for (let d = 3; d <= reach; d++) {
+        for (let y = Math.round(lamp - 1 + d * 0.06); y <= Math.round(lamp + 1 + d * 0.3); y++) {
+          if (y < hz && bayer(cx + side * d, y) < (1 - d / reach) * 0.85) put(cx + side * d, y, hail, 0.8);
         }
       }
-      put(cx, hz - 4, body, alpha);
-      for (let dy = -3; dy <= -1; dy++) for (let dx = -1; dx <= 1; dx++) put(cx + dx, hz + dy, body, alpha);
-      if (on) put(cx, hz - 2, core);
-      if (!place) return;
-      const hot = document.createElement('button');
-      hot.className = 'lantern';
-      hot.dataset.go = `agent:${a}`;
-      hot.title = `${AGENTS[a].name} · ${d.text}`;
-      hot.setAttribute('aria-label', hot.title);
-      hot.style.left = `${cx * STITCH - 8}px`;
-      hot.style.top = `${(hz - 5) * STITCH - 4}px`;
-      cv.parentElement.append(hot);
-    });
+    };
+    if (turn === 'front') glow(hail, 11);
+    if (working) glow(lit, [6.4, 8, 7.2][tick % 3]);
+    if (turn === 'left') beam(-1);
+    if (turn === 'right') beam(1);
+
+    const tones = { t: mix(ground, ink, 0.5), b: mix(ground, ink3, 0.5), r: mix(ground, ink3, 0.5), k: mix(ground, ink3, 0.42), s: mix(ground, ink3, 0.24) };
+    const shining = working ? lit : turn === 'away' ? null : hail;
+    BEACON.forEach((line, dy) => [...line].forEach((c, dx) => { if (c !== '.') put(left + dx, top + dy, c === 'l' ? shining || tones.b : tones[c]); }));
+    if (working) put(cx, lamp - 1 + (tick % 3), core);
+    /* Its light on the water under it, which sways as a lantern's did. */
+    if (shining) for (let k = 2; k <= 12; k += 2) {
+      const sway = (k / 2 + tick) % 3 === 0 ? 1 : 0, half = k < 6 ? 3 : k < 10 ? 2 : 1;
+      for (let dx = -half; dx <= half; dx++) put(cx + dx + sway, hz + k, shining, 1 - k * 0.055);
+    }
   }
 
   function drawReliefs() {
@@ -3024,7 +3083,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const rows = list.querySelector('.scroll');
     if (rows) rows.scrollTop = top;
     renderThread();
-    drawTide(true);
+    drawTide();
   }
 
   /** What waits in the input: the tray drawn again, the picker shut once it has been left, and send ready for either. */
@@ -3440,12 +3499,12 @@ const body = document.body;
 const frames = [];
 
 for (const frame of document.querySelectorAll('.board .frame')) {
-  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away } = frame.dataset;
+  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, still, read } = frame.dataset;
   frame.innerHTML = kind === 'phone'
     ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
     : `<div class="screen host"></div>`;
   const screen = frame.querySelector('.screen');
-  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away });
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, still, read });
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
@@ -3558,7 +3617,7 @@ document.getElementById('live').addEventListener('board', () => { remember('#boa
 
 drawBoard();
 fit();
-addEventListener('resize', () => { fit(); for (const inst of instances) inst.drawTide(true); });
+addEventListener('resize', () => { fit(); for (const inst of instances) inst.drawTide(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); for (const inst of instances) inst.render(); });
 if (location.hash === '#live' || (innerWidth < 720 && location.hash !== '#board')) setView('live');
 
