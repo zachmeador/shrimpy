@@ -1,6 +1,6 @@
 # 🦐 How Shrimpy Is Built
 
-Architecture and codebase conventions for reading or changing the code. For setup and running checks, see [CONTRIBUTING.md](../CONTRIBUTING.md); for active bugs and gaps, see [open.md](open.md).
+Architecture and codebase conventions for reading or changing the code. For setup and running checks, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Three programs
 
