@@ -187,8 +187,8 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>06</span>Renaming and archiving a thread</h2>
-    <p class="cap">Both are commands written in the thread, as <code>/stop</code> and <code>/model</code> are: <code>/rename</code> and a name, and <code>/archive</code>. Neither is posted. An archived thread leaves its list for the row at the foot of it, which → opens.</p>
+    <h2><span>06</span>Renaming, pinning, muting and archiving a thread</h2>
+    <p class="cap">All four are commands written in the thread, as <code>/stop</code> and <code>/model</code> are: <code>/rename</code> and a name, <code>/pin</code>, <code>/mute</code> and <code>/archive</code>. None is posted. An archived thread leaves its list for the row at the foot of it, which → opens.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-disk" data-typed="/rename a fifth drive for the NAS"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse" data-at="arch"></div></div>
@@ -196,6 +196,15 @@ html[data-view="live"] body { overflow: hidden; }
     <p class="cap">Open, an archived thread has a tag by its name and nothing else differs. <code>/unarchive</code> brings it back, and so does a message that lands in it.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="32" data-mode="day" data-route="agent:lighthouse/thread:lh-ups" data-arch="1" data-typed="/un"></div></div>
+    </div>
+    <p class="cap">A pinned thread stands first in its list under its own label, for everyone in its channel, and the arrows reach it first. A muted thread sends nothing to your devices: it still counts what is new, and says muted by its name. <code>/unpin</code> and <code>/unmute</code> are listed only in a thread that is pinned or muted.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse" data-pin="lh-nightly,lh-main" data-mute="lh-iso"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-nightly" data-pin="lh-nightly,lh-main" data-mute="lh-nightly" data-typed="/un"></div></div>
+    </div>
+    <p class="cap">An agent that writes to a room and names no thread goes to the room's first pinned thread. So when a room's last pin goes, a note above the input says what that changes.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="day" data-route="room:house/thread:house-main" data-ran="/unpin"></div></div>
     </div>
   </section>
 
@@ -363,6 +372,13 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>A thread you only read names the shell's command that stops a turn,</b> <code>shrimpy sessions stop</code>, where the web mockup has a button.</li>
           <li><b>On an agent's page → on a command in the background or a trigger opens its thread,</b> and on a trigger that only leaves a note, the note. Nothing on the page ends a command or turns a trigger off: its thread's commands do, and for a trigger with no thread, <code>shrimpy triggers off</code> in a shell.</li>
           <li><b><code>/stop</code> ends a turn and nothing else,</b> and a note says once what is still going.</li>
+        </ul>
+        <h3 style="margin-top:18px">Pinning and muting a thread, drawn on 2026-12-13 from your notes of 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>Pinning and muting are commands, and have no key,</b> as renaming and archiving are: <code>/pin</code>, <code>/unpin</code>, <code>/mute</code> and <code>/unmute</code>. Each is listed only in a thread it applies to. The <a href="web-client-mockup.html">web mockup</a>'s notes say what a pin and a mute do, and who each is for.</li>
+          <li><b>The pinned threads of a channel stand first in its list under their own label,</b> and ↑ ↓ go through them first. That is a room's list and an agent's chat tab. The tag a pinned thread had there is gone. In observe and among the archived it keeps the tag, since its place there doesn't say so.</li>
+          <li><b>A muted thread says so by its name,</b> in the list and at its head, and still counts what is new.</li>
+          <li><b>Unpinning a room's last pinned thread leaves a note above the input,</b> in the words the web mockup has. It is the terminal's, so nothing is posted.</li>
         </ul>
       </div>
       <div class="card">
@@ -1416,6 +1432,10 @@ const fileAt = (a, path) => (path.match(/[^/]+\/?/g) || []).reduce((dir, part) =
 const ARCHIVE = 'Hide this thread from the lists.';
 const RENAME = 'Name this thread: /rename <name>';
 const UNARCHIVE = 'Bring this thread back to the lists.';
+const PIN = 'Keep this thread first in its list, for everyone here.';
+const UNPIN = 'Let this thread go back among the others.';
+const MUTE = 'Send nothing from this thread to your devices.';
+const UNMUTE = 'Let this thread reach your devices again.';
 const KILL = 'End a command this thread runs in the background.';
 const DROP = 'Stop waiting on an agent this thread waits on.';
 const CANCEL = 'Cancel a one-time trigger that comes to this thread.';
@@ -1429,19 +1449,26 @@ const COMMANDS = {
   drop: { dm: DROP, room: DROP },
   kill: { dm: KILL, room: KILL },
   model: { dm: 'Show the model of this thread, or try another one.', room: 'Try another model: name the agent first, as in @scout /model provider/id, or @all for every agent here.' },
+  mute: { dm: MUTE, room: MUTE },
   pause: { dm: PAUSE, room: PAUSE },
+  pin: { dm: PIN, room: PIN },
   rename: { dm: RENAME, room: RENAME },
   resume: { dm: RESUME, room: RESUME },
   status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
   stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
+  unmute: { dm: UNMUTE, room: UNMUTE },
+  unpin: { dm: UNPIN, room: UNPIN },
   update: { dm: UPDATE, room: UPDATE },
 };
 /**
- * The commands that can be written in a thread: archiving one that isn't archived, and bringing back one that is.
+ * The commands that can be written in a thread: archiving, pinning and muting one that isn't, and undoing each for one that is.
  * `has` says which of the commands that end, cancel, pause or start something have something there to act on.
  */
-const commandsIn = (th, has = {}) => Object.keys(COMMANDS).filter((name) => name !== (th.archived ? 'archive' : 'unarchive') && has[name] !== false);
+const commandsIn = (th, has = {}) => {
+  const not = [th.archived ? 'archive' : 'unarchive', th.pinned ? 'pin' : 'unpin', th.muted ? 'mute' : 'unmute'];
+  return Object.keys(COMMANDS).filter((name) => !not.includes(name) && has[name] !== false);
+};
 
 const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf', stl: 'model/stl', md: 'text/markdown' };
 const typeOf = (f) => f.type || TYPES[f.name.split('.').pop().toLowerCase()] || 'application/octet-stream';
@@ -1550,6 +1577,8 @@ function term(win, o) {
   const db = structuredClone(THREADS), lists = structuredClone(LISTS), rooms = structuredClone(ROOMS), triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
   if (o.quiet) for (const th of Object.values(db)) if (th.place.kind !== 'between') { delete th.work; th.queued = []; }
+  for (const id of (o.pin || '').split(',').filter(Boolean)) db[id].pinned = true;
+  for (const id of (o.mute || '').split(',').filter(Boolean)) db[id].muted = true;
   const s = {
     mode: o.mode, cols: o.cols, rows: o.rows, level: 1, place: null, thread: null, cur: [0, 0, 0], tab: 'chat',
     onPage: false, pcur: 0, file: null, dirs: new Set(),
@@ -1700,10 +1729,12 @@ function term(win, o) {
     return s.tab === 'chat' ? lists[p.id].yours : lists[p.id].elsewhere;
   };
   /** The rows the keys move through: an agent's name, which opens its page, the threads, then the row of the archived ones, then those while it is open. */
+  const pinsIn = (ids) => (s.place && (s.place.kind === 'room' || s.tab === 'chat') ? ids.filter((id) => db[id].pinned) : []);
   const listRows = () => {
     const all = inList(), shut = shelved(all), row = (t) => `thread:${t}`;
     const head = s.place && s.place.kind === 'agent' ? ['page'] : [];
-    return [...head, ...live(all).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
+    const pins = pinsIn(live(all));
+    return [...head, ...pins.map(row), ...live(all).filter((t) => !pins.includes(t)).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
   };
   const seat = () => {
     s.cur[1] = Math.max(0, railRows().indexOf(s.place ? `${s.place.kind}:${s.place.id}` : ''));
@@ -1821,7 +1852,10 @@ function term(win, o) {
 
   /* ---- everything one agent, or one room, takes part in ---- */
 
-  function threadRow(x, y, w, id, i, focus, viewer) {
+  const tagsW = (tags) => tags.reduce((n, tag) => n + wd(tag) + 1, 0);
+  const drawTags = (at, y, tags) => tags.reduce((end, tag) => g.text(end + 1, y, tag, { f: 'ink3', bg: 'well' }), at);
+
+  function threadRow(x, y, w, id, i, focus, viewer, grouped = false) {
     const th = db[id], wide = w >= 64, hgt = wide ? 1 : 2;
     const on = s.stale ? [] : [...new Set((th.watches || []).map((watch) => watch.on))];
     /* Nothing in an archived thread counts as new. */
@@ -1829,9 +1863,9 @@ function term(win, o) {
     mark(x, y, w, hgt, focus, s.cur[2] === i, s.thread === id);
     const meta = [viewer ? placeFor(th, viewer) : null, th.when, th.place.kind === 'between' ? 'read-only' : null, on.length ? `waiting on ${listed(on)}` : null].filter(Boolean).join(' · ');
     const end = [...(n ? [[`${n} ▪ `, { f: 'coral' }]] : []), lampSeg(busyIn(th))];
-    const room = w - 5 - segW(end) - (th.pinned ? 9 : 0) - (wide ? wd(meta) + 3 : 0);
-    const at = g.text(x + 2, y, cut(titleOf(th), room), n ? BOLD : INK);
-    if (th.pinned) g.text(at + 1, y, ' pinned ', { f: 'ink3', bg: 'well' });
+    const tags = [th.pinned && !grouped ? ' pinned ' : '', th.muted ? ' muted ' : ''].filter(Boolean);
+    const room = w - 5 - segW(end) - tagsW(tags) - (wide ? wd(meta) + 3 : 0);
+    drawTags(g.text(x + 2, y, cut(titleOf(th), room), n ? BOLD : INK), y, tags);
     right(x, y, w - 1, end);
     if (wide) g.text(x + w - 2 - segW(end) - 2 - wd(meta), y, meta, DIM);
     else g.text(x + 2, y + 1, cut(meta, w - 4), DIM);
@@ -1851,6 +1885,18 @@ function term(win, o) {
     if (s.arch) ids.reduce((at, t, j) => threadRow(x, at, w, t, i + 1 + j, focus, viewer), y + 1);
   }
 
+  function channelRows(x, y, w, ids, i, focus, labelled) {
+    const pins = pinsIn(ids), rest = ids.filter((id) => !pins.includes(id));
+    if (pins.length) {
+      y = label(x, y, w, 'pinned');
+      for (const t of pins) y = threadRow(x, y, w, t, i++, focus, null, true);
+      if (rest.length) y += 1;
+    }
+    if (rest.length && (labelled || pins.length)) y = label(x, y, w, 'threads');
+    for (const t of rest) y = threadRow(x, y, w, t, i++, focus, null);
+    return y;
+  }
+
   function drawList(x, w, h, focus) {
     g.fill(x, 0, w, h, 'list');
     const p = s.place;
@@ -1861,9 +1907,8 @@ function term(win, o) {
       g.text(x + 1, y, `#${p.id}`, BOLD);
       if (mine) right(x, y, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
       g.text(x + 1, y + 1, cut(`${mine ? '' : 'read-only · '}${room.members.map(nameOf).sort().join(', ')}`, w - 2), DIM);
-      y = label(x, y + 3, w, 'threads');
-      for (const t of live(room.threads)) y = threadRow(x, y, w, t, i++, focus, null);
-      shelf(x, y + 1, w, i, focus, shelved(room.threads), null);
+      y = channelRows(x, y + 3, w, live(room.threads), i, focus, true);
+      shelf(x, y + 1, w, live(room.threads).length, focus, shelved(room.threads), null);
       return;
     }
     const a = p.id, A = AGENTS[a], d = agentDetail(a);
@@ -1888,9 +1933,9 @@ function term(win, o) {
       note(x, y, w, [[none, DIM]]);
       return;
     }
-    i = 1;
-    for (const t of live(ids)) y = threadRow(x, y, w, t, i++, focus, viewer);
-    shelf(x, y + 1, w, i, focus, shelved(ids), viewer);
+    if (chat) y = channelRows(x, y, w, live(ids), 1, focus, false);
+    else live(ids).forEach((t, j) => { y = threadRow(x, y, w, t, 1 + j, focus, viewer); });
+    shelf(x, y + 1, w, 1 + live(ids).length, focus, shelved(ids), viewer);
   }
 
   /* ---- a thread: what was said, the work, and the dock ---- */
@@ -2324,9 +2369,8 @@ function term(win, o) {
       g.segs(x + 1, 0, cutSegs([[nameOf(viewing), { f: pig(viewing), b: 1 }], [` · watching ${where}`, INK], ...stale], room), x + w - 1);
     } else {
       const who = p.kind === 'dm' ? [p.agent, { f: pig(p.agent), b: 1 }] : [channelOf(th), BOLD];
-      const tag = th.archived ? ' archived ' : '';
-      const end = g.segs(x + 1, 0, cutSegs([who, [' · ', DIM], [th.messages.length || th.title ? titleOf(th) : 'new thread', INK], ...stale], room - (tag ? wd(tag) + 1 : 0)), x + w - 1);
-      if (tag) g.text(end + 1, 0, tag, { f: 'ink3', bg: 'well' });
+      const tags = [th.muted ? ' muted ' : '', th.archived ? ' archived ' : ''].filter(Boolean);
+      drawTags(g.segs(x + 1, 0, cutSegs([who, [' · ', DIM], [th.messages.length || th.title ? titleOf(th) : 'new thread', INK], ...stale], room - tagsW(tags)), x + w - 1), 0, tags);
       const sub = p.kind === 'dm' ? `your DM${th.model ? ` · ${th.model}` : ''}` : p.kind === 'room' ? rooms[p.room].members.map(nameOf).sort().join(', ') : 'read-only';
       g.text(x + 1, 1, cut(sub, w - 2), DIM);
       top = 3;
@@ -2505,6 +2549,17 @@ function term(win, o) {
       const hide = name === 'archive';
       if (Boolean(th.archived) === hide) s.notice = hide ? 'This thread is archived already. Write /unarchive to bring it back.' : 'This thread is not archived.';
       else th.archived = hide;
+    } else if (name === 'pin' || name === 'unpin') {
+      const on = name === 'pin', room = th.place.kind === 'room' ? th.place.room : null;
+      if (Boolean(th.pinned) === on) s.notice = on ? 'This thread is pinned already. Write /unpin to let it go.' : 'This thread is not pinned.';
+      else {
+        th.pinned = on;
+        if (room && !on && !rooms[room].threads.some((id) => db[id].pinned)) s.notice = `#${room} has no pinned thread now. An agent that writes to #${room} and names no thread is asked which one it means.`;
+      }
+    } else if (name === 'mute' || name === 'unmute') {
+      const on = name === 'mute';
+      if (Boolean(th.muted) === on) s.notice = on ? 'This thread is muted already. Write /unmute to hear from it again.' : 'This thread is not muted.';
+      else th.muted = on;
     } else s.notice = `/${name} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
   }
 
@@ -2744,6 +2799,7 @@ function term(win, o) {
   canvas.addEventListener('drop', (e) => { if (!takes()) return; e.preventDefault(); canvas.focus(); attach([...e.dataTransfer.files]); });
 
   if (o.status && thread()) s.status = statusOf(thread());
+  if (o.ran && thread()) command(thread(), o.ran);
   if (o.slash) { s.input = '/'; s.caret = 1; slash(); }
   if (o.typed) { s.input = o.typed; s.caret = [...s.input].length; slash(); }
   if (draft) {

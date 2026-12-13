@@ -2514,11 +2514,11 @@ function mount(host, kind, mode, route, flags = {}) {
       <span class="t-end">${n ? `<span class="count">${n}</span><i class="fleck"></i>` : ''}${lampOf(busy)}</span></button>`;
   }
 
-  /** The threads of one channel as its list has them: the pinned ones first under their own label, as chat lists them, then the rest. A room's rest always has its label. */
+  /** The threads of one channel as its list has them: the pinned ones first under their own label, as chat lists them, then the rest. A room's rest has its label too. */
   function channelRows(ids, labelled) {
-    const pins = ids.filter((id) => db[id].pinned);
+    const pins = ids.filter((id) => db[id].pinned), rest = ids.filter((id) => !db[id].pinned);
     return `${pins.length ? `<h2 class="label">pinned</h2>${pins.map((id) => threadRow(id, null, true)).join('')}` : ''}
-      ${labelled || pins.length ? '<h2 class="label">threads</h2>' : ''}${ids.filter((id) => !db[id].pinned).map((id) => threadRow(id, null)).join('')}`;
+      ${rest.length && (labelled || pins.length) ? '<h2 class="label">threads</h2>' : ''}${rest.map((id) => threadRow(id, null)).join('')}`;
   }
 
   function agentListHTML(a) {
