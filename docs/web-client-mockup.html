@@ -281,6 +281,26 @@
 
 .me { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 12px calc(9px + var(--safe-bottom, 0px)) 14px; border-top: 1px solid var(--line); }
 .me b { font-weight: 600; }
+.me .ib[aria-pressed="true"] { background: var(--raise); color: var(--ink); }
+
+/* Search: its field and its hits stand where a list does. A hit is a message, with what matched marked, and it opens its thread at that message. */
+.find { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0 10px; --fill: var(--well); --edge: var(--line-2); }
+.find:focus-within { --edge: var(--ink-3); }
+.find .px { color: var(--ink-3); }
+.find input { flex: 1; min-width: 0; height: 34px; padding: 0 0 1px; border: 0; background: transparent; color: var(--ink); font: 400 var(--t-read)/1.3 var(--face); -webkit-appearance: none; appearance: none; }
+.find input::-webkit-search-cancel-button { display: none; }
+.app .find input:focus-visible { outline: 0; }
+.find input::placeholder { color: var(--ink-3); }
+.hits .tally { margin: 0; padding: 8px 14px 4px; font: 400 var(--t-meta)/1.3 var(--mono); color: var(--ink-3); }
+.hrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; width: 100%; padding: 8px 14px 10px; line-height: 1.35; }
+.hrow:hover { background: color-mix(in srgb, var(--raise) 55%, transparent); }
+.hrow[aria-current="true"] { background: var(--raise); }
+.h-who { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; color: var(--who-ink, var(--ink)); }
+.hrow time { align-self: center; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.h-in { grid-column: 1 / -1; font-size: var(--t-small); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-said { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: var(--t-small); color: var(--ink-2); overflow-wrap: anywhere; }
+.app mark { color: inherit; background: color-mix(in srgb, var(--coral) 34%, transparent); }
+.msg.hit { margin: 6px -10px 4px; padding: 8px 10px 7px; background: var(--raise); clip-path: var(--step); }
 
 .note {
   margin: 10px 14px 2px;
@@ -686,6 +706,8 @@ button.srow:hover { color: var(--ink); }
   .label { margin: 18px 18px 4px; }
   .label.fold { width: calc(100% - 36px); min-height: 44px; margin-top: 4px; }
   .menu { right: 8px; min-width: 164px; }
+  .hits .tally { padding-left: 18px; padding-right: 18px; }
+  .hrow { padding: 10px 18px 12px; }
   .menu button { padding: 10px 12px 11px; }
   .row { padding: 6px 18px; gap: 12px; }
   .trow { padding: 8px 18px; }
@@ -1029,8 +1051,22 @@ body:not([data-view="live"]) .live { display: none; }
     </div></div>
   </section>
 
+  <section class="sheet" id="search">
+    <h2><span>10</span>Searching</h2>
+    <p class="cap">Search is a place of its own, opened from the glyph by your name. Its field and what it found stand where a list does: each hit is a message, with who wrote it, where, and its words around what matched. A hit opens its thread at that message, so at a desk the hits stay beside what they found.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="search:all/thread:ops-deploy" data-find="nightly" data-hit="2"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">On a phone the hits are a level, and back returns to them from the thread. A message has to have every word, and words in quotes stay together.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="search:all" data-find='"the squash"'></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="search:all/thread:pa-week" data-find='"the squash"' data-hit="1"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="search:all" data-find="restic offsite sunday"></div></div>
+    </div></div>
+  </section>
+
   <section class="sheet" id="grammar">
-    <h2><span>10</span>What it is made of</h2>
+    <h2><span>11</span>What it is made of</h2>
     <p class="cap">The studio's guardrails, applied to a surface that is read for hours: a warm dark that is never black, pigment that sits close to the ground, and pixels used as a quiet material.</p>
 
     <div class="grid2">
@@ -1118,7 +1154,7 @@ body:not([data-view="live"]) .live { display: none; }
   </section>
 
   <section class="sheet">
-    <h2><span>11</span>What this decided, and what it leaves open</h2>
+    <h2><span>12</span>What this decided, and what it leaves open</h2>
     <p class="cap">You took this page as the reference on 2026-11-21. These are the places where it chose something the plan hadn't said. They stand as drawn until you say otherwise.</p>
     <div class="notes">
       <div class="card" data-follow><div class="wool"></div>
@@ -1179,13 +1215,21 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>An agent's page lists its commands in the background above its triggers,</b> only while it has any. A standing trigger has the thread it comes to, a way to run it now and a switch, and the one-time ones are listed under them with cancel.</li>
           <li><b>A schedule is said as the commands say it,</b> such as <code>cron 0 3 * * *</code>, beside when it comes next. Nothing turns cron into words.</li>
         </ol>
+        <h3 style="margin-top:18px">Searching, drawn on 2026-12-12 from your note of that day, and not built</h3>
+        <ol start="70">
+          <li><b>Search is a place of its own,</b> beside the agents and the rooms, opened from a glyph by your name at the foot of the rail. Its field and its hits stand where a list does, and a hit opens its thread where a thread does. On a phone back returns from the thread to the hits.</li>
+          <li><b>It searches what was said, in every thread you can read,</b> the archived ones and those you only read too, as chat's search does: a message has to have every word, in any case, words in quotes stay together, and the newest come first.</li>
+          <li><b>A hit is a message:</b> who wrote it, when, where it is, and its words around the first match, with what matched marked.</li>
+          <li><b>A hit opens its thread at that message,</b> marked, with the conversation around it.</li>
+        </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
         <h3>Not drawn yet</h3>
         <ul>
           <li>Signing a phone in, and asking for push.</li>
           <li>Reacting, editing and deleting. The marks they leave are drawn, and the ways in are not.</li>
-          <li>Searching.</li>
+          <li>Narrowing a search to one agent, one room or one thread, which chat's search can do. Searching the files of a home, and what an agent did in a session.</li>
+          <li>A key that opens the search.</li>
           <li>A rename or an archive that chat refuses because the thread changed in the meantime.</li>
           <li>The rest of the inspector: context, the request a turn sent, runtime.</li>
           <li>Paging back through a long thread or session.</li>
@@ -1310,6 +1354,7 @@ const BITS = {
   doc: ['####...', '#..##..', '#..#.#.', '#..####', '#.....#', '#.....#', '#.....#', '#.....#', '#######'],
   down: ['...#...', '...#...', '.#.#.#.', '..###..', '...#...', '.......', '#######'],
   prompt: ['.......', '#......', '.#.....', '..#....', '.#.....', '#......', '...####'],
+  find: ['.###...', '#...#..', '#...#..', '#...#..', '.###...', '....##.', '.....##'],
   /* sigils, 12 × 12 */
   shrimp: [
     '............',
@@ -2296,6 +2341,7 @@ function mount(host, kind, mode, route, flags = {}) {
     fold: Boolean(flags.fold), peek: flags.fold === 'peek',
     menu: Boolean(flags.menu), naming: null, arch: Boolean(flags.arch),
     tray: [], pick: false, view: null,
+    query: flags.find || '', hit: null,
   };
   for (const part of route.split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -2319,6 +2365,7 @@ function mount(host, kind, mode, route, flags = {}) {
   }
   if (flags.view && s.thread) s.view = db[s.thread].messages.flatMap((m) => m.files || []).find((f) => f.pic === flags.view) || null;
   if (flags.turned) s.turned = true;
+  if (flags.hit && s.thread) s.hit = { thread: s.thread, at: Number(flags.hit) };
   if (flags.file) {
     s.file = flags.file;
     s.level = 3;
@@ -2461,6 +2508,7 @@ function mount(host, kind, mode, route, flags = {}) {
       </div></div>
       <footer class="me">${sigil('you')}<span class="row-main"><b>${ME}</b><span class="sub">${kind === 'phone' || kind === 'crop' ? 'phone' : 'the Mac'}${s.stale ? ' · out of date' : ''}</span></span>
         ${flags.live ? `<button class="ib" data-go="board" title="Back to the mockup's board" aria-label="Back to the mockup's board">${icon('close')}</button>` : ''}
+        <button class="ib" data-go="search" aria-pressed="${current('search', 'all')}" title="Search" aria-label="Search every thread">${icon('find')}</button>
         <button class="ib" data-go="mode" title="Dusk or day" aria-label="Switch between dusk and day">${icon(s.mode === 'dusk' ? 'moon' : 'sun')}</button></footer>`;
   }
 
@@ -2517,7 +2565,48 @@ function mount(host, kind, mode, route, flags = {}) {
       ${s.arch ? ids.map((id) => threadRow(id, viewer)).join('') : ''}`;
   }
 
-  const listHTML = () => (!s.place ? '' : s.place.kind === 'agent' ? agentListHTML(s.place.id) : roomListHTML(s.place.id));
+  /* ---- search: what was said, in every thread you can read ---- */
+
+  /** What is looked for: each word, in lower case, and the words inside quotes as one. */
+  const termsOf = (query) => [...query.toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g)].map((m) => m[1] ?? m[2]);
+  /** When a message was sent, in minutes, to put the hits of several threads in one order. */
+  const sentAt = (at) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(at); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : 0; };
+  /** The messages that have every term, the newest first, as chat's search answers: none that is deleted, and nothing but what someone wrote. */
+  const hitsOf = (terms) => Object.entries(db).flatMap(([id, th]) => th.messages.map((m, at) => ({ id, at, m })))
+    .filter(({ m }) => m.who && m.html && !m.deleted && terms.every((t) => plain(m.html).toLowerCase().includes(t)))
+    .sort((x, y) => sentAt(y.m.at) - sentAt(x.m.at));
+  /** Text with each term in it marked. */
+  const marked = (text, terms) => (terms.length ? text.replace(new RegExp(terms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi'), '<mark>$&</mark>') : text);
+  /** A message's words around its first match, on a few lines. */
+  function around(text, terms) {
+    const low = text.toLowerCase(), first = Math.min(...terms.map((t) => low.indexOf(t)).filter((n) => n >= 0));
+    const from = Math.max(0, first - 48), cut = text.slice(from, from + 180);
+    return `${from ? '…' : ''}${marked(esc(cut), terms)}${from + 180 < text.length ? '…' : ''}`;
+  }
+
+  function hitsHTML() {
+    const terms = termsOf(s.query);
+    if (!terms.length) return `<p class="hint">Search what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.</p>`;
+    const hits = hitsOf(terms);
+    if (!hits.length) return `<p class="hint">No message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${esc(t)}"`))}.</p>`;
+    return `<p class="tally">${count(hits.length, 'message')} · newest first</p>${hits.map(({ id, at, m }) => {
+      const th = db[id];
+      return `<button class="hrow" data-go="hit:${id}/${at}" aria-current="${Boolean(s.hit && s.hit.thread === id && s.hit.at === at)}">
+        <span class="h-who ${pg(m.who)}">${sigil(m.who, 's12')}<span>${nameOf(m.who)}</span></span><time>${m.at}</time>
+        <span class="h-in">${esc(channelOf(th))}<span class="dot">·</span>${esc(titleOf(th))}${th.archived ? '<span class="tag">archived</span>' : ''}</span>
+        <span class="h-said">${around(plain(m.html), terms)}</span></button>`;
+    }).join('')}`;
+  }
+
+  function searchHTML() {
+    return `<div class="list-top"><header class="head">
+        <button class="ib only-narrow" data-go="back" aria-label="Back to agents and rooms">${icon('back')}</button>
+        <label class="find stepbox">${icon('find')}<input type="search" enterkeyhint="search" autocomplete="off" value="${esc(s.query)}" placeholder="Search every thread" aria-label="Search every thread"></label>
+      </header></div>
+      <div class="body"><div class="scroll hits">${hitsHTML()}</div></div>`;
+  }
+
+  const listHTML = () => (!s.place ? '' : s.place.kind === 'agent' ? agentListHTML(s.place.id) : s.place.kind === 'search' ? searchHTML() : roomListHTML(s.place.id));
 
   /* ---- an agent's home, to look through ---- */
 
@@ -2707,12 +2796,14 @@ function mount(host, kind, mode, route, flags = {}) {
     return `${mark}<details class="trig"><summary>${head}${icon('fold')}</summary><pre>${esc(m.brought)}</pre></details>`;
   }
 
-  function messageHTML(m) {
+  /** A message. One that a search found is marked, with what matched marked in its words. */
+  function messageHTML(m, hit = false) {
     if (m.wake) return wakeHTML(m);
     const reactions = m.reactions ? `<div class="reactions">${m.reactions.map((r) => `<span class="react">${r.emoji}<span>${r.by.join(', ')}</span></span>`).join('')}</div>` : '';
     const receipts = (m.receipts || []).map((r) => `<p class="receipt${r.bad ? ' bad' : ''}">${icon(r.bad ? 'fail' : 'bang')}${esc(r.text)}</p>`).join('');
-    const text = m.deleted ? '<p class="deleted">This message was deleted.</p>' : m.html;
-    return `<article class="msg ${pg(m.who)}${m.cont ? ' cont' : ''}">${m.cont ? '<span></span>' : sigil(m.who)}
+    const said = hit ? m.html.replace(/>([^<]+)/g, (all, words) => `>${marked(words, termsOf(s.query))}`) : m.html;
+    const text = m.deleted ? '<p class="deleted">This message was deleted.</p>' : said;
+    return `<article class="msg ${pg(m.who)}${m.cont ? ' cont' : ''}${hit ? ' hit' : ''}">${m.cont ? '<span></span>' : sigil(m.who)}
       <div>${m.cont ? '' : `<header><b class="who">${nameOf(m.who)}</b><time>${m.at}</time>${m.edited ? `<span class="edited">edited ${m.edited}</span>` : ''}</header>`}
         ${text ? `<div class="prose${m.streaming ? ' streaming' : ''}">${text}</div>` : ''}${m.deleted ? '' : filesHTML(m.files)}${reactions}${receipts}</div></article>`;
   }
@@ -2771,14 +2862,14 @@ function mount(host, kind, mode, route, flags = {}) {
   }
 
   function emptyHTML() {
-    if (s.place) return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>Pick a thread.</p></div>`;
+    if (s.place) return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>${s.place.kind === 'search' ? 'Pick a message to read it where it was said.' : 'Pick a thread.'}</p></div>`;
     return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>Pick an agent or a room.</p></div>`;
   }
 
   function tbodyHTML(th) {
     if (!th) return emptyHTML();
     let out = th.earlier ? `<p class="earlier">${th.earlier} earlier messages are not shown.<button class="btn">show them</button></p>` : '';
-    out += th.messages.map(messageHTML).join('');
+    out += th.messages.map((m, at) => messageHTML(m, Boolean(s.hit && s.hit.thread === s.thread && s.hit.at === at))).join('');
     if (!th.messages.length) out += `<p class="hint" style="padding:8px 0">New thread ${th.place.kind === 'room' ? `in #${th.place.room}` : `with ${th.place.agent}`}. Type below to start it.</p>`;
     const busy = workingIn(th);
     const open = busy.includes(s.work) ? s.work : busy[0];
@@ -2999,7 +3090,9 @@ function mount(host, kind, mode, route, flags = {}) {
     shown.innerHTML = s.view ? viewerHTML(s.view) : '';
     drawReliefs();
     if (follow) {
-      tscroll.scrollTop = file ? 0 : page ? was : tscroll.scrollHeight;
+      /* A thread a search opened shows the message it found, a third of the way down. */
+      const found = tscroll.querySelector('.msg.hit');
+      tscroll.scrollTop = file ? 0 : page ? was : found ? found.offsetTop - tscroll.clientHeight / 3 : tscroll.scrollHeight;
       const ws = watch.querySelector('.scroll');
       if (ws) ws.scrollTop = ws.scrollHeight;
     }
@@ -3019,7 +3112,10 @@ function mount(host, kind, mode, route, flags = {}) {
     const which = s.place ? `${s.place.kind}:${s.place.id}:${s.tab}` : '';
     const was = list.querySelector('.scroll');
     const top = atFoot ? 1e6 : was && which === listOf ? was.scrollTop : 0;
-    list.innerHTML = listHTML();
+    /* While the search field has the focus only its hits are drawn again, so what is typed stays. */
+    const typing = list.querySelector('.find input');
+    if (typing && typing === document.activeElement && which === listOf) list.querySelector('.hits').innerHTML = hitsHTML();
+    else list.innerHTML = listHTML();
     listOf = which;
     const rows = list.querySelector('.scroll');
     if (rows) rows.scrollTop = top;
@@ -3268,7 +3364,7 @@ function mount(host, kind, mode, route, flags = {}) {
   }
 
   function newThread() {
-    if (!s.place) return;
+    if (!s.place || s.place.kind === 'search') return;
     const id = `new-${++s.fresh}`;
     if (s.place.kind === 'agent') { db[id] = { place: { kind: 'dm', agent: s.place.id }, when: 'now', messages: [] }; lists[s.place.id].yours.unshift(id); s.tab = 'chat'; }
     else { db[id] = { place: { kind: 'room', room: s.place.id }, when: 'now', messages: [] }; afterPins(rooms[s.place.id].threads, id); }
@@ -3305,7 +3401,9 @@ function mount(host, kind, mode, route, flags = {}) {
     if (k === 'untray') { s.tray.splice(Number(v), 1); drawTray(); return; }
     if (k === 'view') { s.view = seen[Number(v)] || null; shown.innerHTML = s.view ? viewerHTML(s.view) : ''; return; }
     if (k === 'unview') { s.view = null; shown.innerHTML = ''; return; }
-    if (k === 'agent' || k === 'room') { s.place = { kind: k, id: v }; s.level = 2; s.tab = 'chat'; s.thread = s.file = null; s.dirs = new Set(); s.turned = false; s.notice = s.status = null; s.peek = s.fold; s.arch = false; }
+    if (k === 'agent' || k === 'room') { s.place = { kind: k, id: v }; s.level = 2; s.tab = 'chat'; s.thread = s.file = null; s.dirs = new Set(); s.turned = false; s.notice = s.status = null; s.peek = s.fold; s.arch = false; s.hit = null; }
+    else if (k === 'search') { s.place = { kind: 'search', id: 'all' }; s.level = 2; s.thread = s.file = null; s.hit = null; s.turned = false; s.notice = s.status = null; s.peek = s.fold; }
+    else if (k === 'hit') { const [id, at] = v.split('/'); s.thread = id; s.hit = { thread: id, at: Number(at) }; s.file = null; s.level = 3; s.turned = false; s.open = { proc: false, trig: false, wait: false }; s.peek = false; s.notice = s.status = null; }
     else if (k === 'menu') s.menu = !s.menu;
     else if (k === 'rename') { if (yoursToName(thread())) s.naming = { value: thread().title ?? '' }; }
     else if (k === 'archive') { if (yoursToName(thread())) thread().archived = !thread().archived; }
@@ -3339,6 +3437,7 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'send') { const ta = slot.querySelector('textarea'); if (ta && send(ta.value)) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     render();
     if (k === 'rename') focusName();
+    if (k === 'search') { const box = list.querySelector('.find input'); box.focus(); box.select(); }
     if (k === 'mode') host.dispatchEvent(new CustomEvent('mode', { bubbles: true }));
   }
 
@@ -3370,6 +3469,7 @@ function mount(host, kind, mode, route, flags = {}) {
   app.addEventListener('focusout', (e) => { if (!drawing && s.naming && naming(e)) { s.naming = null; renderThread(false); } });
   app.addEventListener('input', (e) => {
     if (naming(e)) { if (s.naming) s.naming.value = e.target.value; return; }
+    if (e.target.matches('.find input')) { s.query = e.target.value; s.hit = null; list.querySelector('.hits').innerHTML = hitsHTML(); return; }
     if (e.target.tagName !== 'TEXTAREA') return;
     const ta = e.target;
     ta.style.height = '';
@@ -3440,12 +3540,12 @@ const body = document.body;
 const frames = [];
 
 for (const frame of document.querySelectorAll('.board .frame')) {
-  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away } = frame.dataset;
+  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, find, hit } = frame.dataset;
   frame.innerHTML = kind === 'phone'
     ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
     : `<div class="screen host"></div>`;
   const screen = frame.querySelector('.screen');
-  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away });
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, find, hit });
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
@@ -3502,7 +3602,7 @@ function drawBoard() {
     [icon('wait'), 'waiting', '--ink-3'], [icon('done'), 'done', '--moss-ink'],
     [icon('fail'), 'failed', '--red-ink'], [icon('bang'), 'interrupted, not run again', '--red-ink'],
     [icon('clock'), 'a trigger: set, or fired', '--ink-2'], [icon('prompt'), 'a command in the background ended', '--ink-2'], [icon('eye'), 'you are only reading', '--ink-2'], [icon('flip'), `the agent's view`, '--ink-2'],
-    [icon('more'), 'rename or archive', '--ink-2'], [icon('clip'), 'attach', '--ink-2'], [icon('doc'), 'a file', '--ink-3'],
+    [icon('more'), 'rename or archive', '--ink-2'], [icon('clip'), 'attach', '--ink-2'], [icon('doc'), 'a file', '--ink-3'], [icon('find'), 'search', '--ink-2'],
     ['<i class="sigil bm-disc pg-you s12" style="width:12px;height:12px"></i>', 'you', '--ink-2'],
   ].map(([m, word, color]) => `<div><span class="slot" style="color:var(${color})">${m}</span>${word}</div>`).join('');
 
