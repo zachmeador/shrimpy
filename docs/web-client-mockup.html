@@ -375,10 +375,37 @@
 .frow[aria-expanded="true"] .px { transform: rotate(90deg); }
 .frow.dir { color: var(--ink); font-weight: 600; }
 .frow .slot { flex: none; width: 10px; }
-.frow span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frow span:last-of-type { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frow time { flex: none; margin-left: auto; padding-left: 10px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
 .tree .none { padding: 3px 14px 3px calc(26px + var(--depth) * 16px); color: var(--ink-3); }
-/* A file of the home, opened where the page was. */
+/* A file of the home, opened where the page was. Its head is its path, cut at its start where it is too long, and a folder in it shows that folder in the tree. */
 .filetext { margin: 0; font: 400 var(--t-code)/1.6 var(--mono); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.titles h1.path { direction: rtl; text-align: left; }
+.path > span { direction: ltr; unicode-bidi: isolate; }
+.path .rest { font-family: var(--mono); font-size: 13.5px; }
+.path .crumb { color: var(--ink-2); }
+.path .crumb:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.path .sep { padding: 0 0.3em; color: var(--ink-3); }
+/* A Markdown file as it reads. What it has that a message seldom does: headings, a table, its front matter and a picture of the same home. */
+.prose :is(h1, h2, h3, h4, h5, h6) { margin: 0.6em 0 0.3em; font-size: 1em; font-weight: 700; }
+.prose h1 { font-size: 1.2em; }
+.prose h2 { font-size: 1.1em; }
+.prose table { margin: 0.4em 0 0.6em; border-collapse: collapse; font-size: var(--t-small); }
+.prose :is(th, td) { padding: 3px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
+.prose th { font-weight: 600; }
+.note > :first-child { margin-top: 0; }
+.note .front { margin: 0 0 14px; padding: 0 0 0 12px; border-left: 2px solid var(--line); background: none; clip-path: none; color: var(--ink-3); white-space: pre-wrap; }
+.note img { display: block; max-width: min(100%, 420px); margin: 0.6em 0; clip-path: var(--step); }
+.note a[data-go] { text-decoration: underline; text-decoration-thickness: 1px; cursor: pointer; }
+/* Where the pane is wide enough, the tree stays beside the file. */
+.thread { container: pane / inline-size; }
+.browse .side { display: none; }
+@container pane (min-width: 760px) {
+  .browse { display: grid; grid-template-columns: 252px minmax(0, 1fr); align-items: start; }
+  .browse .side { display: block; position: sticky; top: 0; padding: 16px 0 14px 14px; }
+  .browse .side .frow { padding-right: 8px; }
+  .browse > :last-child { margin: 0; }
+}
 
 /* --- The thread ----------------------------------------------------------- */
 
@@ -954,6 +981,17 @@ body:not([data-view="live"]) .live { display: none; }
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:pantry" data-page="1"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:pantry" data-file="lists/saturday.md"></div></div>
     </div></div>
+    <p class="cap" style="margin-top:44px">A Markdown file opens as it reads, with its source a tap away. A link in it to another file of the home opens that file, a picture of the home shows in place, and back returns to the file the link was in. At a desk the tree stays beside the file, so the next one is a click away.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:scout" data-file="vault/screens.md"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">A file's head is its path. A folder in it goes back to the page, with the tree open there, and the tree says when each file changed.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-file="vault/screens.md"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-file="vault/door-screen/life.md"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-tree="vault/door-screen/"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="agent:scout" data-file="vault/screens.md" data-source="1"></div></div>
+    </div></div>
     <p class="cap" style="margin-top:44px">While a command of the agent's runs in the background, the page lists it above the triggers, with the thread that started it, its last output and a way to end it.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="pad frame" data-kind="pad" data-mode="dusk" data-route="agent:scout" data-going="proc"></div></div>
@@ -1179,6 +1217,15 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>An agent's page lists its commands in the background above its triggers,</b> only while it has any. A standing trigger has the thread it comes to, a way to run it now and a switch, and the one-time ones are listed under them with cancel.</li>
           <li><b>A schedule is said as the commands say it,</b> such as <code>cron 0 3 * * *</code>, beside when it comes next. Nothing turns cron into words.</li>
         </ol>
+        <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-12 from your note of that day, and not built</h3>
+        <ol start="52">
+          <li><b>A Markdown file opens as it reads,</b> drawn as a message's Markdown is, with its front matter set apart above it. <code>source</code> in its head shows it as it is written. Any other text file is as before.</li>
+          <li><b>A link in a file to another file of the same home opens that file</b> where this one was, and a picture of the same home shows in place. Back goes to the file the link was in, and from the first one to the page. A link to the web opens in the browser and a picture on the web stays a link, as in a message.</li>
+          <li><b>A file's head is its path,</b> cut at its start where it is too long. A folder in it goes to the page, with the tree open at that folder.</li>
+          <li><b>Where the pane is 760 wide or more, the tree stays beside an open file,</b> with the file marked in it.</li>
+          <li><b>The tree says when each file changed,</b> and so does the file's head. A folder's listing has a name, a kind and a size for each entry today, so this takes a new version of it.</li>
+          <li><b>What a home links to outside itself still only has its name.</b> The agent lists such a link and never opens it. So a vault kept outside every agent's home can't be read here.</li>
+        </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
         <h3>Not drawn yet</h3>
@@ -1186,6 +1233,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li>Signing a phone in, and asking for push.</li>
           <li>Reacting, editing and deleting. The marks they leave are drawn, and the ways in are not.</li>
           <li>Searching.</li>
+          <li>A <code>[[name]]</code> link between notes, as Obsidian writes them. Only a link with a path opens a file.</li>
           <li>A rename or an archive that chat refuses because the thread changed in the meantime.</li>
           <li>The rest of the inspector: context, the request a turn sent, runtime.</li>
           <li>Paging back through a long thread or session.</li>
@@ -2155,12 +2203,13 @@ const HOMES = {
     'context/': {},
     'skills/': {},
     'vault/': {
-      'screens.md': `# Small screens\n\n- Memory LCD, 2.7 inch, 400 x 240, 1-bit. Fast to redraw, holds a picture on almost no power.\n- E-paper, 4.2 inch, 400 x 300, 1-bit or four grays. Slow to redraw, easy to read in sun.\n`,
+      'screens.md': `---\nupdated: 2026-11-21\n---\n# Small screens\n\nTwo kinds would do for the door. The memory LCD is the one to get: it redraws fast, and [two AA cells last it over a year](door-screen/life.md).\n\n| | Memory LCD | E-paper |\n|---|---|---|\n| Size | 2.7 inch, 400 x 240 | 4.2 inch, 400 x 300 |\n| Depth | 1-bit | 1-bit or four grays |\n| Redraw | fast | slow |\n| In the sun | fine | easy to read |\n\n## Where things are\n\n- The shop's module is the 2.7 inch one. Its pins are in the [driver board's datasheet](door-screen/driver-board-datasheet.pdf).\n- The page it will show: [projects/door-status/SPEC.md](../projects/door-status/SPEC.md).\n- The model server and the gateway: [notes/setup.md](notes/setup.md).\n`,
       'notes/': { 'setup.md': `# Setup\n\n- Model server: lan, on the LAN.\n- The gateway listens on 7447.\n- The chat server and the gateway run on the same machine.\n` },
       'inbox/': {},
       'door-screen/': {
         'door-frame-2.stl': { binary: 'a 3D model', size: '1.8 MB' },
         'driver-board-datasheet.pdf': { binary: 'a PDF', size: '1.2 MB' },
+        'life.md': `# How long two AA cells last it\n\nA memory LCD holds its picture on almost no power, so the cells go on redraws.\n\n![Months on two AA cells, by how often it redraws](life.png)\n\nOnce a minute is about fourteen months. \`life.py\` draws the chart. Back to [the two screens](../screens.md).\n`,
         'life.png': { pic: 'life', size: '38 kB' },
         'life.py': `"""Months a memory LCD lasts on a battery, by how often it redraws."""\n`,
       },
@@ -2190,6 +2239,14 @@ const HOMES = {
     'vault/': {},
   },
 };
+
+/* When a file of a home last changed, for those that did since the homes were made on Nov 18. Nothing carries this today. */
+const CHANGED = {
+  lighthouse: { 'context/backups.md': 'Nov 19', 'breadcrumbs/disk-space.md': '16:00', 'vault/backups/2026-11.md': '16:06' },
+  scout: { 'vault/screens.md': '13:20', 'vault/notes/setup.md': 'Nov 20', 'vault/door-screen/door-frame-2.stl': '14:55', 'vault/door-screen/driver-board-datasheet.pdf': '15:02', 'vault/door-screen/life.md': '15:44', 'vault/door-screen/life.png': '15:43', 'vault/door-screen/life.py': '15:43', 'projects/door-status/SPEC.md': '16:10' },
+  pantry: { 'lists/saturday.md': '14:30', 'vault/weeks/2026-11-23.md': '12:11' },
+};
+const changedOf = (a, path) => (CHANGED[a] || {})[path] || (path.startsWith('attachments/') ? '15:41' : 'Nov 18');
 
 /** One agent's home as a tree: what every home has, then its own. */
 function homeOf(a) {
@@ -2296,7 +2353,10 @@ function mount(host, kind, mode, route, flags = {}) {
     fold: Boolean(flags.fold), peek: flags.fold === 'peek',
     menu: Boolean(flags.menu), naming: null, arch: Boolean(flags.arch),
     tray: [], pick: false, view: null,
+    source: Boolean(flags.source), trail: [],
   };
+  /** Opens every folder on the way to a file or a folder of the home, so the tree shows it. */
+  const showDirs = (path) => path.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, '');
   for (const part of route.split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
     if (k === 'thread') { s.thread = v; s.level = 3; } else { s.place = { kind: k, id: v }; s.level = 2; }
@@ -2322,8 +2382,9 @@ function mount(host, kind, mode, route, flags = {}) {
   if (flags.file) {
     s.file = flags.file;
     s.level = 3;
-    flags.file.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, '');
+    showDirs(flags.file);
   }
+  if (flags.tree) { s.level = 3; showDirs(flags.tree); }
 
   host.innerHTML = `<div class="app"><div class="panes">
     <aside class="pane rail"></aside>
@@ -2526,31 +2587,77 @@ function mount(host, kind, mode, route, flags = {}) {
   const fileAt = (a, path) => (path.match(/[^/]+\/?/g) || []).reduce((dir, part) => (dir ? dir[part] : undefined), homeFor(a));
   const sizeOf = (text) => { const n = new TextEncoder().encode(text).length; return n < 1000 ? `${n} B` : `${(n / 1000).toFixed(1)} kB`; };
 
-  function treeHTML(dir, base, depth) {
+  function treeHTML(a, dir, base, depth) {
     const names = Object.keys(dir);
     if (!names.length) return `<p class="none" style="--depth:${depth - 1}">(empty)</p>`;
     return names.map((name) => {
       const path = base + name;
-      if (!name.endsWith('/')) return `<button class="frow" data-go="file:${path}" aria-current="${s.file === path}" style="--depth:${depth}"><span class="slot"></span><span>${name}</span></button>`;
+      if (!name.endsWith('/')) return `<button class="frow" data-go="file:${path}" aria-current="${s.file === path}" style="--depth:${depth}"><span class="slot"></span><span>${name}</span><time>${changedOf(a, path)}</time></button>`;
       const open = s.dirs.has(path);
-      return `<button class="frow dir" data-go="dir:${path}" aria-expanded="${open}" style="--depth:${depth}">${icon('fold')}<span>${name}</span></button>${open ? treeHTML(dir[name], path, depth + 1) : ''}`;
+      return `<button class="frow dir" data-go="dir:${path}" aria-expanded="${open}" style="--depth:${depth}">${icon('fold')}<span>${name}</span></button>${open ? treeHTML(a, dir[name], path, depth + 1) : ''}`;
     }).join('');
+  }
+
+  const isNote = (path, file) => typeof file === 'string' && path.endsWith('.md');
+
+  /** Scrolls the page to a folder of its tree, a third of the way down. */
+  function revealDir(path) {
+    const row = tscroll.querySelector(`[data-go="dir:${path}"]`);
+    if (row) tscroll.scrollTop = row.offsetTop - tscroll.clientHeight / 3;
   }
 
   function fileHeadHTML(a, path) {
     const file = fileAt(a, path);
-    const sub = typeof file === 'string' ? sizeOf(file) : file.size || '';
-    return `<button class="ib" data-go="back" aria-label="Back to ${a}'s page">${icon('back')}</button>
-      <div class="titles ${pg(a)}"><h1><b class="who">${a}</b><span class="dot">·</span><span class="rest" style="font-family:var(--mono);font-size:13.5px">${path}</span></h1>${sub ? `<p class="sub">${sub}</p>` : ''}</div>`;
+    const folders = path.split('/'), name = folders.pop();
+    const crumbs = folders.map((part, i) => `<button class="crumb" data-go="upto:${folders.slice(0, i + 1).join('/')}/" title="Show ${part}/ in the tree">${part}</button><span class="sep">/</span>`).join('');
+    const sub = [typeof file === 'string' ? sizeOf(file) : file.size || '', `changed ${changedOf(a, path)}`].filter(Boolean).join('<span class="dot">·</span>');
+    const from = s.trail.at(-1);
+    return `<button class="ib" data-go="back" aria-label="Back to ${from ? from.split('/').at(-1) : `${a}'s page`}">${icon('back')}</button>
+      <div class="titles ${pg(a)}"><h1 class="path"><span><b class="who">${a}</b><span class="dot">·</span><span class="rest">${crumbs}${name}</span></span></h1><p class="sub">${sub}</p></div>
+      ${isNote(path, file) ? `<div class="acts"><button class="btn" data-go="source" aria-pressed="${s.source}" title="The file as it is written">source</button></div>` : ''}`;
+  }
+
+  /** Where a path written in a file leads, from the folder that file is in. */
+  const pathFrom = (path, to) => [...path.split('/').slice(0, -1), ...to.split('/')].reduce((out, part) => (part === '..' ? out.slice(0, -1) : part === '.' || part === '' ? out : [...out, part]), []).join('/');
+
+  /**
+   * A Markdown file as it reads: its front matter, headings, paragraphs, lists and tables. A link whose path is a file of
+   * the same home opens that file, a picture of the same home shows in place, and anything else is left as written.
+   */
+  function noteHTML(a, path, text) {
+    const said = (t) => esc(t)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (all, label, to) => (/^[a-z]+:/.test(to) ? `<a href="${to}" target="_blank" rel="noopener">${label}</a>` : fileAt(a, pathFrom(path, to)) === undefined ? label : `<a role="link" tabindex="0" data-go="link:${pathFrom(path, to)}">${label}</a>`));
+    const cells = (line) => line.replace(/^\||\|$/g, '').split('|').map((cell) => said(cell.trim()));
+    const front = /^---\n[\s\S]*?\n---\n/.exec(text);
+    const lines = text.slice(front ? front[0].length : 0).split('\n');
+    let out = front ? `<pre class="front">${esc(front[0].trimEnd())}</pre>` : '';
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const run = (test) => { const got = []; while (i < lines.length && test(lines[i])) got.push(lines[i++]); i--; return got; };
+      const head = /^(#{1,3}) (.*)$/.exec(line), shown = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(line);
+      const pic = shown ? fileAt(a, pathFrom(path, shown[2])) : null;
+      if (!line.trim()) continue;
+      if (head) out += `<h${head[1].length}>${said(head[2])}</h${head[1].length}>`;
+      else if (pic && pic.pic) out += `<img src="${PIC[pic.pic]}" alt="${esc(shown[1])}" title="${esc(shown[1])}">`;
+      else if (line.startsWith('|')) { const [top, , ...rows] = run((ln) => ln.startsWith('|')); out += `<table><thead><tr>${cells(top).map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${cells(row).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`; }
+      else if (line.startsWith('- ')) out += `<ul>${run((ln) => ln.startsWith('- ')).map((ln) => `<li>${said(ln.slice(2))}</li>`).join('')}</ul>`;
+      else out += `<p>${said(run((ln) => ln.trim() && !/^(#{1,3} |- |\||!\[)/.test(ln)).join(' '))}</p>`;
+    }
+    return out;
   }
 
   function fileHTML(a, path) {
     const file = fileAt(a, path);
     const name = path.split('/').at(-1);
-    if (file === KEPT) return `<div class="empty"><p>${name} holds ${a}'s token, so it is not shown.</p></div>`;
-    if (file.pic) return `<div class="col"><img src="${PIC[file.pic]}" alt="${esc(name)}" style="display:block;max-width:100%;clip-path:var(--step)"></div>`;
-    if (typeof file !== 'string') return `<div class="empty"><p>${name} is ${file.binary}. It is not shown as text.</p></div>`;
-    return `<div class="col">${file ? `<pre class="filetext">${esc(file)}</pre>` : '<p class="hint" style="padding:0">(empty)</p>'}</div>`;
+    const shown = file === KEPT ? `<div class="empty"><p>${name} holds ${a}'s token, so it is not shown.</p></div>`
+      : file.pic ? `<div class="col"><img src="${PIC[file.pic]}" alt="${esc(name)}" style="display:block;max-width:100%;clip-path:var(--step)"></div>`
+      : typeof file !== 'string' ? `<div class="empty"><p>${name} is ${file.binary}. It is not shown as text.</p></div>`
+      : !file ? '<div class="col"><p class="hint" style="padding:0">(empty)</p></div>'
+      : isNote(path, file) && !s.source ? `<div class="col prose note">${noteHTML(a, path, file)}</div>`
+      : `<div class="col"><pre class="filetext">${esc(file)}</pre></div>`;
+    return `<div class="browse"><nav class="tree side" aria-label="${a}'s home">${treeHTML(a, partsOf(a), '', 0)}</nav>${shown}</div>`;
   }
 
   /* ---- an agent's page, where a thread would be while none is open ---- */
@@ -2609,7 +2716,7 @@ function mount(host, kind, mode, route, flags = {}) {
     return `<div class="col page">${about}
       ${procs ? `<h2 class="label">processes</h2>${procs}` : ''}
       <h2 class="label">triggers</h2>${cards || onces ? cards + onces : none}
-      <h2 class="label">home</h2><div class="tree">${treeHTML(partsOf(a), '', 0)}</div></div>`;
+      <h2 class="label">home</h2><div class="tree">${treeHTML(a, partsOf(a), '', 0)}</div></div>`;
   }
 
   /* ---- a thread ---- */
@@ -3312,7 +3419,13 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'arch') s.arch = !s.arch;
     else if (k === 'thread') { s.thread = v; s.file = null; s.level = 3; s.open = { proc: false, trig: false, wait: false }; s.peek = false; s.notice = s.status = null; if (db[v].unread) db[v].unread = 0; }
     else if (k === 'page') { s.thread = s.file = null; s.level = 3; s.turned = false; s.notice = s.status = null; s.peek = false; }
-    else if (k === 'file') { s.file = v; s.thread = null; s.level = 3; s.turned = false; s.notice = s.status = null; s.peek = false; }
+    else if (k === 'file' || k === 'link') {
+      /* A link in a file remembers the file it was in, so back returns to it. A file picked in the tree starts over. */
+      s.trail = k === 'link' && s.file ? [...s.trail, s.file] : [];
+      s.file = v; s.source = false; showDirs(v); s.thread = null; s.level = 3; s.turned = false; s.notice = s.status = null; s.peek = false;
+    }
+    else if (k === 'upto') { s.file = null; s.trail = []; showDirs(v); }
+    else if (k === 'source') s.source = !s.source;
     else if (k === 'dir') { if (!s.dirs.delete(v)) s.dirs.add(v); }
     else if (k === 'open') s.open[v] = !s.open[v];
     else if (k === 'tail') { if (!s.tails.delete(v)) s.tails.add(v); }
@@ -3326,7 +3439,7 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'work') s.work = v;
     else if (k === 'fold') { s.fold = !s.fold; s.peek = false; }
     else if (k === 'back' && s.fold && s.peek) s.peek = false;
-    else if (k === 'back' && s.file) s.file = null;
+    else if (k === 'back' && s.file) { s.file = s.trail.pop() ?? null; s.source = false; }
     else if (k === 'back') { if (s.level > 1) s.level -= 1; if (s.level < 3) s.turned = false; }
     else if (k === 'turn') s.turned = !s.turned;
     else if (k === 'watch') s.watching = v;
@@ -3338,6 +3451,7 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'board') { host.dispatchEvent(new CustomEvent('board', { bubbles: true })); return; }
     else if (k === 'send') { const ta = slot.querySelector('textarea'); if (ta && send(ta.value)) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     render();
+    if (k === 'upto') revealDir(v);
     if (k === 'rename') focusName();
     if (k === 'mode') host.dispatchEvent(new CustomEvent('mode', { bubbles: true }));
   }
@@ -3421,6 +3535,7 @@ function mount(host, kind, mode, route, flags = {}) {
   const inst = { host, s, render, drawTide, setMode(m) { s.mode = m; render(); } };
   instances.add(inst);
   render();
+  if (flags.tree) revealDir(flags.tree);
   if (flags.slash) {
     const ta = slot.querySelector('textarea');
     if (ta) { command(thread(), 'status', '', '/status'); renderThread(); ta.value = '/'; showSlash('/'); slot.querySelector('.send').disabled = false; }
@@ -3440,12 +3555,12 @@ const body = document.body;
 const frames = [];
 
 for (const frame of document.querySelectorAll('.board .frame')) {
-  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away } = frame.dataset;
+  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, source, tree } = frame.dataset;
   frame.innerHTML = kind === 'phone'
     ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
     : `<div class="screen host"></div>`;
   const screen = frame.querySelector('.screen');
-  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away });
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, source, tree });
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
