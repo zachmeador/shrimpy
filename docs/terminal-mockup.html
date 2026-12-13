@@ -230,8 +230,8 @@ html[data-view="live"] body { overflow: hidden; }
     </div>
     <p class="cap">← from a file moves the keys to the tab. There ↑ ↓ choose, → opens a file, or a folder beside the tree, and ← shuts a folder or goes back. Typing there finds in the whole home: files by name, then the lines that hold the words, and a line opens its file at the words. The row at the top of the tree opens the files that changed last.</p>
     <div class="fit">
-      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-find="bands" data-mark="bands" data-level="2"></div></div>
-      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/makers/" data-recent="1" data-level="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="112" data-rows="34" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-find="bands" data-mark="bands" data-level="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="112" data-rows="34" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/makers/" data-recent="1" data-level="2"></div></div>
     </div>
     <p class="cap">A folder opens as a page: its <code>README.md</code> or <code>index.md</code> as it reads, then what is in it. Pictures that stand together are a grid where the terminal draws pictures, each with its name under it, and a line each where it doesn't.</p>
     <div class="fit">
@@ -2735,7 +2735,7 @@ function term(win, o) {
     }
     /* The files that changed last, the newest first: a row at the top of the tree that opens them in place. */
     const out = [{ go: 'recent', fold: true }];
-    if (s.recent) out.push(...filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path)).slice(0, 8)
+    if (s.recent) out.push(...filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path)).slice(0, 5)
       .map((f) => ({ go: `file:${f.path}`, path: f.path, top: leafOf(f.path), sub: folderOf(f.path), end: f.when, recent: true })), { gap: true });
     const walk = (dir, base, depth) => {
       const names = Object.keys(dir);
@@ -3320,7 +3320,7 @@ function term(win, o) {
   canvas.addEventListener('drop', (e) => { if (!takes()) return; e.preventDefault(); canvas.focus(); attach([...e.dataTransfer.files]); });
 
   if (o.status && thread()) s.status = statusOf(thread());
-  if (onFiles() && !s.q) seatHome();
+  if (onFiles()) { if (s.q) s.tcur = 1; else seatHome(); }
   if (o.asking && inHome()) newThread();
   if (o.slash) { s.input = '/'; s.caret = 1; slash(); }
   if (o.typed) { s.input = o.typed; s.caret = [...s.input].length; slash(); }
