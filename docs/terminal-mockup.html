@@ -224,6 +224,16 @@ html[data-view="live"] body { overflow: hidden; }
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:lighthouse" data-page="1"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:pantry" data-file="lists/saturday.md"></div></div>
     </div>
+    <p class="cap">A Markdown file opens as it reads, and Tab turns it over to its source, as it turns a thread over. ↑ ↓ choose among its links to other files of the home, → opens one where this one was, and ← goes back to the file the link was in, then to the page. A picture of the home shows in place where the terminal draws pictures.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/screens.md"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/door-screen/life.md" data-pics="1"></div></div>
+    </div>
+    <p class="cap">The same file as it is written, and the page, whose tree says when each file changed.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:scout" data-file="vault/screens.md" data-source="1"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="day" data-route="agent:scout" data-page="1" data-open="vault/door-screen/life.py"></div></div>
+    </div>
     <p class="cap">While a command of the agent's runs in the background, the page lists it above the triggers, and → on it opens the thread that started it.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-page="1" data-full="1"></div></div>
@@ -363,6 +373,14 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>A thread you only read names the shell's command that stops a turn,</b> <code>shrimpy sessions stop</code>, where the web mockup has a button.</li>
           <li><b>On an agent's page → on a command in the background or a trigger opens its thread,</b> and on a trigger that only leaves a note, the note. Nothing on the page ends a command or turns a trigger off: its thread's commands do, and for a trigger with no thread, <code>shrimpy triggers off</code> in a shell.</li>
           <li><b><code>/stop</code> ends a turn and nothing else,</b> and a note says once what is still going.</li>
+        </ul>
+        <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-13 from your note of 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>A Markdown file opens as it reads,</b> with its front matter set apart above it, as in the <a href="web-client-mockup.html">web mockup</a>. Tab turns it over to its source, as it turns a thread over to the agent's view. Any other text file is as before.</li>
+          <li><b>↑ ↓ choose among a file's links to other files of the home, and → opens one</b> where this one was. ← goes back to the file the link was in, and from the first one to the page. A click on a link opens it too.</li>
+          <li><b>A picture of the home shows in place</b> where the terminal draws pictures, and is a line with its name and size where it doesn't.</li>
+          <li><b>The tree says when each file changed,</b> and so does the file's head. The web mockup's notes say what that takes.</li>
+          <li><b>The tree doesn't stay beside an open file,</b> as it does on a wide page. The file is where the page was, which is where a thread would be.</li>
         </ul>
       </div>
       <div class="card">
@@ -1383,12 +1401,13 @@ const HOMES = {
       'door-screen/': {
         'door-frame-2.stl': { binary: 'a 3D model', size: '1.8 MB' },
         'driver-board-datasheet.pdf': { binary: 'a PDF', size: '1.2 MB' },
+        'life.md': `# How long two AA cells last it\n\nA memory LCD holds its picture on almost no power, so the cells go on redraws.\n\n![Months on two AA cells, by how often it redraws](life.png)\n\nOnce a minute is about fourteen months. \`life.py\` draws the chart. Back to [the two screens](../screens.md).\n`,
         'life.png': { pic: 'life', size: '38 kB' },
         'life.py': `"""Months a memory LCD lasts on a battery, by how often it redraws."""\n`,
       },
       'inbox/': {},
       'notes/': { 'setup.md': `# Setup\n\n- Model server: lan, on the LAN.\n- The gateway listens on 7447.\n- The chat server and the gateway run on the same machine.\n` },
-      'screens.md': `# Small screens\n\n- Memory LCD, 2.7 inch, 400 x 240, 1-bit. Fast to redraw, holds a picture on almost no power.\n- E-paper, 4.2 inch, 400 x 300, 1-bit or four grays. Slow to redraw, easy to read in sun.\n`,
+      'screens.md': `---\nupdated: 2026-11-21\n---\n# Small screens\n\nTwo kinds would do for the door. The memory LCD is the one to get: it redraws fast, and [two AA cells last it over a year](door-screen/life.md).\n\n| | Memory LCD | E-paper |\n|---|---|---|\n| Size | 2.7 inch, 400 x 240 | 4.2 inch, 400 x 300 |\n| Depth | 1-bit | 1-bit or four grays |\n| Redraw | fast | slow |\n| In the sun | fine | easy to read |\n\n## Where things are\n\n- The shop's module is the 2.7 inch one. Its pins are in the [driver board's datasheet](door-screen/driver-board-datasheet.pdf).\n- The page it will show: [projects/door-status/SPEC.md](../projects/door-status/SPEC.md).\n- The model server and the gateway: [notes/setup.md](notes/setup.md).\n`,
     },
     'projects/': { 'door-status/': { 'SPEC.md': `# A status page for the door screen\n\n- One page, 400 x 240, 1-bit.\n- The time, how full the NAS is, last night's backup and who is working.\n- Redrawn once a minute.\n` } },
     'attachments/': { '2026-11-21/': {
@@ -1412,6 +1431,10 @@ const HOMES = {
 /** The parts of a home an agent's page lists: the ones every home has, then the folders the agent made. */
 const homeParts = (a) => ({ 'SOUL.md': '', 'context/': {}, 'skills/': {}, 'vault/': {}, 'breadcrumbs/': {}, ...(HOMES[a] || {}) });
 const fileAt = (a, path) => (path.match(/[^/]+\/?/g) || []).reduce((dir, part) => (dir ? dir[part] : undefined), homeParts(a));
+const CHANGED = {
+  scout: { 'vault/screens.md': '13:20', 'vault/notes/setup.md': 'Nov 20', 'vault/door-screen/door-frame-2.stl': '14:55', 'vault/door-screen/driver-board-datasheet.pdf': '15:02', 'vault/door-screen/life.md': '15:44', 'vault/door-screen/life.png': '15:43', 'vault/door-screen/life.py': '15:43', 'projects/door-status/SPEC.md': '16:10' },
+};
+const changedOf = (a, path) => (CHANGED[a] || {})[path] || (path.startsWith('attachments/') ? '15:41' : 'Nov 18');
 
 const ARCHIVE = 'Hide this thread from the lists.';
 const RENAME = 'Name this thread: /rename <name>';
@@ -1557,6 +1580,7 @@ function term(win, o) {
     input: '', caret: 0, slash: null, notice: null, status: null, scroll: 0, armed: false, stale: Boolean(o.stale), down: Boolean(o.down || o.refused), clock: 22, made: 0,
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
     pics: Boolean(o.pics), pieces: [],
+    source: Boolean(o.source), lcur: 0, lseek: false, trail: [],
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -1567,8 +1591,10 @@ function term(win, o) {
   if ((o.page || o.file) && s.place) { s.level = 3; s.onPage = true; }
   if (o.file) {
     s.file = o.file;
-    o.file.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, '');
+    openTo(o.file);
   }
+  if (o.open) openTo(o.open);
+  function openTo(path) { path.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, ''); }
   const away = o.away || null;
   const draft = o.draft && s.thread ? DRAFTS[o.draft] : null;
   if (draft) {
@@ -2260,7 +2286,7 @@ function term(win, o) {
     for (const r of homeRows()) {
       if (r.none) { out.push({ s: [[`${'  '.repeat(r.depth)}  (empty)`, DIM]] }); continue; }
       const open = r.dir && s.dirs.has(r.path);
-      out.push({ s: [['  '.repeat(r.depth), {}], [r.dir ? (open ? '▾ ' : '▸ ') : '  ', DIM], [r.name, r.dir ? BOLD : INK2]], sel: base + r.sel, go: r.go, path: r.path, one: true });
+      out.push({ s: [['  '.repeat(r.depth), {}], [r.dir ? (open ? '▾ ' : '▸ ') : '  ', DIM], [r.name, r.dir ? BOLD : INK2]], right: r.dir ? null : [[changedOf(a, r.path), DIM]], sel: base + r.sel, go: r.go, path: r.path, one: true });
     }
     return out;
   }
@@ -2284,27 +2310,86 @@ function term(win, o) {
     });
   }
 
+  const isNote = (path) => path.endsWith('.md') && typeof fileAt(s.place.id, path) === 'string';
+  const pathFrom = (file, to) => to.split('/').reduce((parts, part) => (part === '..' ? parts.slice(0, -1) : part === '.' || part === '' ? parts : [...parts, part]), file.split('/').slice(0, -1)).join('/');
+
+  function inlineOf(text, st, file) {
+    const out = [];
+    let last = 0;
+    for (const m of text.matchAll(/\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*/g)) {
+      if (m.index > last) out.push([text.slice(last, m.index), st]);
+      const to = m[2] === undefined || /^[a-z]+:/.test(m[2]) ? null : pathFrom(file, m[2]);
+      if (m[1] !== undefined) out.push([m[1], { f: 'ink2', u: 1, ...(to && fileAt(s.place.id, to) !== undefined ? { to } : {}) }]);
+      else out.push(m[3] !== undefined ? [m[3], CODE] : [m[4], { ...st, b: 1 }]);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) out.push([text.slice(last), st]);
+    return out;
+  }
+
+  function noteLines(file, text, mx, chosen) {
+    const out = [], L = (segs, more) => out.push({ s: segs, ...more });
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    if (front) for (const ln of front[1].split('\n')) L([['▏ ', { f: 'line2' }], [ln, DIM]], { one: true });
+    const rows = (front ? text.slice(front[0].length) : text).split('\n');
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i], head = /^#+ (.*)$/.exec(row), pic = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(row);
+      if (!row.trim()) continue;
+      if (out.length) L([]);
+      if (head) for (const ln of wrap([[head[1], BOLD]], mx)) L(ln);
+      else if (pic) {
+        const to = pathFrom(file, pic[2]), f = fileAt(s.place.id, to);
+        if (f && f.pic) out.push(...filesLines([{ name: to.split('/').at(-1), size: f.size, pic: f.pic }], mx).map(asLine));
+        for (const ln of wrap([[pic[1], DIM]], mx)) L(ln);
+      } else if (row.startsWith('|')) {
+        const table = [];
+        for (; i < rows.length && rows[i].startsWith('|'); i++) table.push(rows[i].replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()));
+        i -= 1;
+        const [top, , ...rest] = table, wide = top.map((_, c) => Math.max(...[top, ...rest].map((r) => wd(r[c] || ''))));
+        const line = (r, st) => ({ s: r.map((cell, c) => [`${cell}${' '.repeat(wide[c] - wd(cell) + 2)}`, st]), one: true });
+        out.push(line(top, BOLD), { s: [['─'.repeat(wide.reduce((n, each) => n + each + 2, -2)), { f: 'line2' }]], one: true }, ...rest.map((r) => line(r, INK)));
+      } else if (row.startsWith('- ')) {
+        for (; i < rows.length && rows[i].startsWith('- '); i++) wrap(inlineOf(rows[i].slice(2), INK, file), mx - 2).forEach((ln, j) => L([[j ? '  ' : '• ', { f: 'coral' }], ...ln]));
+        i -= 1;
+      } else for (const ln of wrap(inlineOf(row, INK, file), mx)) L(ln);
+    }
+    const links = [...new Set(out.flatMap((ln) => ln.s.map(([, st]) => st).filter((st) => st && st.to)))], lit = links[chosen];
+    if (lit) for (const ln of out) if (ln.s.some(([, st]) => st === lit)) { ln.s = ln.s.map(([t, st]) => [t, st === lit ? { ...st, f: 'ink', b: 1, bg: 'raise' } : st]); ln.chosen = true; }
+    return { lines: out, links: links.map((st) => st.to) };
+  }
+  const fileLinks = () => (s.file && isNote(s.file) && !s.source ? noteLines(s.file, fileAt(s.place.id, s.file), MEASURE, -1).links : []);
+
   /** A file of the home, opened where the page was. */
-  function drawFile(x, w, h) {
+  function drawFile(x, w, h, focus) {
     const a = s.place.id, f = fileAt(a, s.file), name = s.file.split('/').at(-1);
     g.fill(x, 0, w, h, 'pane');
     const mx = Math.min(w - 2, MEASURE);
-    g.segs(x + 1, 0, cutSegs([[a, { f: pig(a), b: 1 }], [' · ', DIM], [s.file, INK]], w - 2), x + w - 1);
+    const turn = isNote(s.file) ? [['tab', INK2], [s.source ? ' as it reads' : ' source', DIM]] : null;
+    g.segs(x + 1, 0, cutSegs([[a, { f: pig(a), b: 1 }], [' · ', DIM], [s.file, INK]], w - 2 - (turn ? segW(turn) + 2 : 0)), x + w - 1);
+    if (turn) { right(x, 0, w, turn); hit(x + w - 1 - segW(turn), 0, segW(turn), 1, 'source'); }
     const size = typeof f === 'string' ? bytes(new TextEncoder().encode(f).length) : f.size;
-    g.text(x + 1, 1, size, DIM);
+    g.text(x + 1, 1, `${size} · changed ${changedOf(a, s.file)}`, DIM);
     g.text(x, 2, '─'.repeat(w), { f: 'line' });
-    const lines = typeof f === 'string' ? [{ s: [] }, ...para(f, INK2, mx).map((ln) => ({ s: ln }))]
+    const lines = turn && !s.source ? [{ s: [] }, ...noteLines(s.file, f, mx, focus ? s.lcur : -1).lines]
+      : typeof f === 'string' ? [{ s: [] }, ...para(f, INK2, mx).map((ln) => ({ s: ln }))]
       : f.pic ? [{ s: [] }, ...filesLines([{ name, size: f.size, pic: f.pic }], mx)]
       : [{ s: [] }, { s: [[`${name} is ${f.binary}. It is not shown as text.`, DIM]] }];
     const fits = h - 3;
-    const start = Math.max(0, Math.min(lines.length - fits, -s.scroll));
+    let start = Math.max(0, Math.min(lines.length - fits, -s.scroll));
+    const at = s.lseek ? lines.findIndex((ln) => ln.chosen) : -1;
+    if (at >= 0) start = at >= start + fits ? at - fits + 1 : Math.min(start, at);
+    s.lseek = false;
     s.scroll = -start;
-    lines.slice(start, start + fits).forEach((ln, i) => blit(x, 3 + i, mx + 2, asLine(ln)));
+    lines.slice(start, start + fits).forEach((ln, i) => {
+      blit(x, 3 + i, mx + 2, asLine(ln));
+      if (ln.chosen) g.text(x, 3 + i, '▎', { f: 'Coral' });
+      (ln.s || []).reduce((cx, [t, st]) => { if (st && st.to) hit(cx, 3 + i, wd(t), 1, `link:${st.to}`); return cx + wd(t); }, x + 1);
+    });
   }
 
   function drawThread(x, w, h, focus) {
     const th = thread();
-    if (!th && s.place && s.place.kind === 'agent') { if (s.file) drawFile(x, w, h); else drawPage(x, w, h, focus); return; }
+    if (!th && s.place && s.place.kind === 'agent') { if (s.file) drawFile(x, w, h, focus); else drawPage(x, w, h, focus); return; }
     const all = th ? viewers(th) : [];
     s.side = Math.min(s.side, all.length);
     const viewing = s.side ? all[s.side - 1] : null;
@@ -2361,6 +2446,7 @@ function term(win, o) {
     const keys = s.keys ? [['esc', 'close']]
       : s.level === 3 && canWrite(th) ? [['enter', 'send'], ['/', 'commands'], [s.input ? 'esc' : '←', 'back']]
       : s.level === 3 && !th && !s.file && s.place && s.place.kind === 'agent' && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], ['←', 'back']]
+      : s.level === 3 && s.file && fileLinks().length ? [['↑↓', 'choose'], ['→', 'open'], ['←', 'back']]
       : s.level === 3 ? [['←', 'back']]
       : s.refused ? [['enter', 'update this machine']]
       : s.down ? []
@@ -2614,10 +2700,15 @@ function term(win, o) {
       seat();
     } else if (k === 'dir' || k === 'file') {
       if (k === 'dir' && !s.dirs.delete(v)) s.dirs.add(v);
-      if (k === 'file') { s.file = v; s.scroll = 0; }
+      if (k === 'file') { s.file = v; s.scroll = 0; s.trail = []; s.lcur = 0; s.source = false; }
       const row = pageLines(s.place.id, 200).find((ln) => ln.path === v);
       s.level = 3; if (row) s.pcur = row.sel;
-    }
+    } else if (k === 'link') {
+      s.trail.push({ file: s.file, lcur: s.lcur, scroll: s.scroll });
+      openTo(v);
+      s.file = v; s.scroll = 0; s.lcur = 0; s.source = false; s.level = 3;
+      s.pcur = (pageLines(s.place.id, 200).find((ln) => ln.path === v) || { sel: s.pcur }).sel;
+    } else if (k === 'source') { s.source = !s.source; s.scroll = 0; }
     else if (k === 'tab') { s.tab = v; s.cur[2] = Math.min(s.cur[2], Math.max(0, listRows().length - 1)); s.level = 2; }
     else if (k === 'side') { const th = thread(); if (th) { s.side = (s.side + 1) % (viewers(th).length + 1); s.scroll = 0; } }
     else if (k === 'end') s.scroll = 0;
@@ -2631,7 +2722,11 @@ function term(win, o) {
   function keep() { if (s.thread) drafts[s.thread] = s.input; }
   /** Back a level: from a file of the home to the agent's page, and from anything else to the level before it. */
   function out() {
-    if (s.file) { s.file = null; s.scroll = 0; return; }
+    if (s.file) {
+      const back = s.trail.pop() || { file: null, lcur: 0, scroll: 0 };
+      Object.assign(s, back, { source: false });
+      return;
+    }
     if (s.level > 1) { s.level -= 1; seat(); }
   }
   function edit(from, count, text = '') {
@@ -2679,7 +2774,15 @@ function term(win, o) {
     if (!th) {
       if (!s.place || s.place.kind !== 'agent') return false;
       if (k === 'ArrowLeft') { out(); return true; }
-      if (s.file || !linkedAgent(s.place.id)) return false;
+      if (s.file) {
+        const links = fileLinks();
+        if (k === 'Tab') { if (isNote(s.file)) go('source'); }
+        else if ((k === 'ArrowDown' || k === 'ArrowUp') && links.length) { s.lcur = Math.max(0, Math.min(links.length - 1, s.lcur + (k === 'ArrowDown' ? 1 : -1))); s.lseek = true; }
+        else if ((k === 'ArrowRight' || k === 'Enter') && links[s.lcur]) go(`link:${links[s.lcur]}`);
+        else return false;
+        return true;
+      }
+      if (!linkedAgent(s.place.id)) return false;
       const rows = pageLines(s.place.id, 200).filter((ln) => ln.sel !== undefined);
       if (k === 'ArrowDown' || k === 'ArrowUp') s.pcur = Math.max(0, Math.min(rows.length - 1, s.pcur + (k === 'ArrowDown' ? 1 : -1)));
       else if (k === 'ArrowRight' || k === 'Enter') { if (rows[s.pcur]) go(rows[s.pcur].go); }
@@ -2744,6 +2847,7 @@ function term(win, o) {
   canvas.addEventListener('drop', (e) => { if (!takes()) return; e.preventDefault(); canvas.focus(); attach([...e.dataTransfer.files]); });
 
   if (o.status && thread()) s.status = statusOf(thread());
+  if (o.open) s.pcur = (pageLines(s.place.id, 200).find((ln) => ln.path === o.open) || { sel: 0 }).sel;
   if (o.slash) { s.input = '/'; s.caret = 1; slash(); }
   if (o.typed) { s.input = o.typed; s.caret = [...s.input].length; slash(); }
   if (draft) {
