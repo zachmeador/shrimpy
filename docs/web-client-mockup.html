@@ -266,6 +266,15 @@
 .label.fold:hover { color: var(--ink-2); }
 .label.fold > i { order: 1; }
 .label.fold[aria-expanded="true"] .px { transform: rotate(90deg); }
+/* A section of the agents' pane shuts at a tap on its label, and opens the same way. Shut, it is that one line: how many it holds, and the marks its rows would carry. */
+.label.sect::after { content: none; }
+.sect > .shut { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; margin: -14px 0 -4px; padding: 14px 0 4px; }
+.sect > .shut::after { content: ""; flex: 1; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+.sect > .shut:hover { color: var(--ink-2); }
+.sect > .shut[aria-expanded="true"] > .px { transform: rotate(90deg); }
+.sect > .shut > :is(.count, .fleck, .lamp) { order: 1; }
+.part[data-shut="true"] > .held { display: none; }
+.part[data-shut="true"] .shut { padding-right: 2px; }
 
 .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--row); padding: 5px 14px; }
 .row:hover, .trow:hover { background: color-mix(in srgb, var(--raise) 55%, transparent); }
@@ -334,6 +343,10 @@ mark.hit { color: inherit; background: color-mix(in srgb, var(--coral) 34%, tran
   /* Its foot keeps the way to search, over your own mark. */
   .me { flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
   .me [data-go="search"] { margin-left: -3px; }
+  .part[data-shut="true"] > .held { display: block; }
+  .sect > .shut { pointer-events: none; }
+  .sect > .shut::after { content: none; }
+  .label :is(.fleck, .lamp) { display: none; }
   .label { position: relative; color: transparent; }
   .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
   .row { position: relative; }
@@ -801,6 +814,7 @@ button.srow:hover { color: var(--ink); }
   .brand { left: 18px; }
   .label { margin: 18px 18px 4px; }
   .label.fold { width: calc(100% - 36px); min-height: 44px; margin-top: 4px; }
+  .sect > .shut { margin-top: -18px; padding-top: 18px; }
   .menu { right: calc(8px + var(--safe-right, 0px)); min-width: 164px; }
   .rail .picker { padding-left: 15px; padding-right: 15px; }
   .rail .picker button { width: 36px; height: 36px; }
@@ -1056,6 +1070,12 @@ body:not([data-view="live"]) .live { display: none; }
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-recent="lighthouse,scout"></div></div>
       <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="day" data-route="" data-crowd="1" data-recent="game,pantry,tutor" data-mute="pa-week"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">A section of the pane shuts at a tap on its label, and opens the same way. Shut, it is one line: how many it holds, with the marks its rows would carry, what is new in it and the lantern while anything in it works. With twelve agents shut, the rooms and recent are in reach. With the rooms shut too, recent has the screen.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-crowd="1" data-shut="agents"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-crowd="1" data-shut="agents,rooms"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="day" data-route="" data-crowd="1" data-shut="agents,rooms,recent"></div></div>
     </div></div>
     <p class="cap" style="margin-top:44px">Open, a folding phone also keeps the strip of sigils beside a list and a thread, so every lantern and new mark stays in sight and another agent is one tap away. A sigil opens that agent's list, and back goes up a level as on any phone. The way to search stays at the strip's foot.</p>
     <div class="fit"><div class="fit-in">
@@ -1499,6 +1519,13 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>Recent says a room with no name by its agents' sigils and names,</b> as that room's own row does (59). A thread that is pinned or muted says so in recent too, since its place there doesn't.</li>
           <li><b>The lighthouse's beam turns for what recent lists:</b> what is new to you in your DMs and in the rooms you are in. A muted thread still turns it, since mute is about your devices (55). The lighthouse stands short of the band a folding phone keeps down its side (48), and a strip has the water without it.</li>
           <li><b>Every entry of a menu is a command too,</b> and the commands are the terminal's. <code>/room</code> and a name names a room, in any of its threads, and <code>/search</code> and words opens the search with them typed.</li>
+        </ol>
+        <h3 style="margin-top:18px">Sections of the agents' pane that shut, drawn on 2026-12-13 from what you said that day, and not built</h3>
+        <ol start="94">
+          <li><b>A section of the agents' pane shuts at a tap on its label, and opens the same way:</b> the agents, the rooms and recent. You asked for it for a network with more agents than fit a screen: "tap on the sections in the left pane to collapse them".</li>
+          <li><b>Shut, a section is one line:</b> how many it holds, and the marks its rows would carry, what is new in it and the lantern while anything in it works. So shutting one hides no work. The control at its label's end, "new" at the rooms and the switch at recent, comes back when it opens.</li>
+          <li><b>The strip of sigils shows every agent and room, shut or not.</b> A sigil there is the way to another agent (49), and the strip has no label to tap.</li>
+          <li><b>Each device remembers which sections it has shut,</b> as it remembers its fold.</li>
         </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
@@ -3030,6 +3057,7 @@ function mount(host, kind, mode, route, flags = {}) {
     menu: Boolean(flags.menu), naming: null, arch: Boolean(flags.arch),
     tray: [], pick: false, view: null,
     only: (flags.recent || '').split(',').filter(Boolean), picking: Boolean(flags.recent), older: false,
+    shut: new Set((flags.shut || '').split(',').filter(Boolean)),
     with: flags.with === undefined ? null : flags.with.split(',').filter(Boolean), made: 0, rmenu: Boolean(flags.rmenu),
     query: '', hit: null,
     source: Boolean(flags.source), trail: [], dir: null, q: '', order: flags.order === 'changed' ? 'changed' : 'tree', sort: 'name', mark: flags.mark || null, at: null, viewAt: 0,
@@ -3207,6 +3235,19 @@ function mount(host, kind, mode, route, flags = {}) {
     return `${rooms[id].name ? '' : agentsOf(id).map((a) => sigil(a, 's12')).join('')}${roomName(id)}`;
   };
 
+  /**
+   * A section of the pane: its label, which shuts it and opens it at a tap, and what it holds. Shut, the label says how
+   * many it holds and carries the marks its rows would: what is new in it, and the lantern while anything in it works.
+   * `end` is the control at the label's end, which comes back when the section opens.
+   */
+  function partHTML(name, { held, n, fresh = 0, busy = false, end = '' }) {
+    const shut = s.shut.has(name);
+    const marks = !shut ? '' : `${fresh ? `<span class="count">${fresh}</span><i class="fleck" title="${fresh} new"></i>` : ''}${lampOf(busy)}`;
+    return `<section class="part ${name}" data-shut="${shut}" aria-label="${name}">
+        <h2 class="label sect"><button class="shut" data-go="shut:${name}" aria-expanded="${!shut}" title="${shut ? 'Open' : 'Shut'} ${name}">${icon('fold')}<span>${name}${shut ? ` · ${n}` : ''}</span>${marks}</button>${shut ? '' : end}</h2>
+        <div class="held">${held}</div></section>`;
+  }
+
   function recentHTML() {
     const picked = s.only.filter((a) => order.includes(a));
     const ids = recentIds().filter((id) => !picked.length || agentsIn(db[id]).some((a) => picked.includes(a)));
@@ -3217,9 +3258,11 @@ function mount(host, kind, mode, route, flags = {}) {
     const rest = ids.slice(RECENT);
     const earlier = !rest.length ? '' : `<button class="label fold" data-go="older" aria-expanded="${s.older}"><span>earlier · ${rest.length}</span>${icon('fold')}</button>${s.older ? rest.map(row).join('') : ''}`;
     const none = picked.length ? `You have no threads with ${listed(picked.map(nameOf))}.` : 'No threads yet.';
-    return `<section class="recent" aria-label="Recent threads">
-        <h2 class="label">recent<button class="lk" data-go="pick" aria-expanded="${s.picking}" title="Narrow recent to some agents">agents: ${who}</button></h2>${picker}
-        ${ids.length ? ids.slice(0, RECENT).map(row).join('') : `<p class="hint">${none}</p>`}${earlier}</section>`;
+    return partHTML('recent', {
+      n: ids.length, fresh: ids.reduce((sum, id) => sum + (db[id].unread || 0), 0), busy: ids.some((id) => busyIn(db[id])),
+      end: `<button class="lk" data-go="pick" aria-expanded="${s.picking}" title="Narrow recent to some agents">agents: ${who}</button>`,
+      held: `${picker}${ids.length ? ids.slice(0, RECENT).map(row).join('') : `<p class="hint">${none}</p>`}${earlier}`,
+    });
   }
 
   /* ---- the rail ---- */
@@ -3256,8 +3299,12 @@ function mount(host, kind, mode, route, flags = {}) {
         <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${s.fold ? 'Unfold the lists' : 'Fold the lists away'} · ctrl+\\" aria-label="${s.fold ? 'Unfold the lists' : 'Fold the lists away'}">${icon('panes')}</button></div>
       ${lost}
       <div class="body"><div class="scroll">
-        <h2 class="label">agents</h2><div class="rows">${agents}</div>
-        <h2 class="label">rooms<button class="lk" data-go="combine" aria-expanded="${s.with !== null}" title="Start a room by picking the agents in it">new</button></h2>${starting}<div class="rows">${roomRows}</div>
+        ${partHTML('agents', { n: order.length, fresh: order.reduce((sum, a) => sum + unreadOf(a), 0), busy: order.some((a) => agentDetail(a).busy), held: `<div class="rows">${agents}</div>` })}
+        ${partHTML('rooms', {
+          n: Object.keys(rooms).length, busy: Object.values(rooms).some((room) => room.threads.some((t) => busyIn(db[t]))),
+          end: `<button class="lk" data-go="combine" aria-expanded="${s.with !== null}" title="Start a room by picking the agents in it">new</button>`,
+          held: `${starting}<div class="rows">${roomRows}</div>`,
+        })}
         ${recentHTML()}
       </div></div>
       <footer class="me">${sigil('you')}<span class="row-main"><b>${ME}</b><span class="sub">${kind === 'phone' || kind === 'crop' ? 'phone' : 'the Mac'}${s.stale ? ' · out of date' : ''}</span></span>
@@ -4507,6 +4554,7 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'rmenu') s.rmenu = !s.rmenu;
     else if (k === 'rname') s.naming = { value: rooms[s.place.id].name ?? '', room: s.place.id };
     else if (k === 'combine') s.with = s.with === null ? [] : null;
+    else if (k === 'shut') { if (!s.shut.delete(v)) s.shut.add(v); }
     else if (k === 'with') s.with = s.with.includes(v) ? s.with.filter((a) => a !== v) : [...s.with, v];
     else if (k === 'start') {
       /* One agent alone is your DM with it. A set that has a room opens it, and any other gets one, with a first thread to write in. */

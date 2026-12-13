@@ -132,6 +132,11 @@ html[data-view="live"] body { overflow: hidden; }
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="dusk" data-route=""></div></div>
     </div>
+    <p class="cap">Tab shuts the section the keys are in: the agents, the rooms or recent. Shut, a section is one row, which says how many it holds and carries the marks its rows would, what is new in it and the mark of something working. Tab or → on that row opens it. With the agents shut, a window of 24 rows has room for recent.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-shut="agents"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-shut="agents,rooms"></div></div>
+    </div>
   </section>
 
   <section class="sheet">
@@ -500,6 +505,13 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>What is typed is read one way,</b> as the web mockup's notes have it: every word, with words in quotes kept together. That holds in an agent's files too.</li>
           <li><b>What matched is bold and underlined everywhere:</b> in a hit and the message it opens, and in a row of an agent's files and the file it opens. A message that was found stands on raised ground, and a file has its words marked and no more.</li>
           <li><b>Recent says a room with no name by its agents' names, each in its color,</b> as that room's own row does.</li>
+        </ul>
+        <h3 style="margin-top:18px">Sections of the first screen that shut, drawn on 2026-12-13 from what you said that day, and not built</h3>
+        <ul>
+          <li><b>Tab shuts the section the keys are in,</b> the agents, the rooms or recent, and the keys go to its label. Tab or → on that label opens it, and a click on a label does both. The <a href="web-client-mockup.html">web mockup</a> shuts one at a tap on its label, and its notes say why.</li>
+          <li><b>Tab is my pick.</b> It is already the other view of where you are. ← would match the tree of an agent's files, and one ← too many on the way back from a list would shut a section.</li>
+          <li><b>Shut, a section is one row:</b> its name, how many it holds, and at its end what is new in it and the mark of something working. The last line names Tab while the keys are in an open section.</li>
+          <li><b>Recent gets the rows a shut section gives up.</b> At 80 by 24 the agents shut leave it four.</li>
         </ul>
       </div>
       <div class="card">
@@ -1911,7 +1923,7 @@ const KEYS = [
   ['↑ ↓', 'choose'],
   ['→', 'open what is chosen'],
   ['← esc', 'back a level, and esc empties a field first'],
-  ['tab', 'the other view: the next tab, or the agent\'s'],
+  ['tab', 'next tab, agent\'s view, or a section shut'],
   ['ctrl+n', 'a new thread, or on the first screen a room'],
   ['in a thread'],
   ['enter', 'send what is typed'],
@@ -1954,7 +1966,7 @@ function term(win, o) {
     side: Number(o.side) || 0, fold: Boolean(o.fold), keys: Boolean(o.keys), full: { tools: Boolean(o.full), thinking: Boolean(o.full) },
     input: '', caret: 0, slash: null, notice: null, status: null, scroll: 0, armed: false, stale: Boolean(o.stale), down: Boolean(o.down || o.refused), clock: 22, made: 0,
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
-    pics: Boolean(o.pics), pieces: [], recent: [],
+    pics: Boolean(o.pics), pieces: [], recent: [], recentRoom: 0, shut: new Set((o.shut || '').split(',').filter(Boolean)),
     picked: (o.with || '').split(',').filter(Boolean),
     search: { text: '', at: 0 }, find: { text: '', at: 0 }, hit: null,
     source: Boolean(o.source), lcur: Number(o.item) || 0, seek: o.mark ? 'found' : o.item ? 'chosen' : null, trail: [],
@@ -2116,7 +2128,17 @@ function term(win, o) {
   const workingNow = () => (s.down || s.stale ? 0 : ORDER.filter((a) => agentDetail(a).busy).length);
   const newToYou = () => (s.down ? 0 : yourThreads().reduce((n, id) => n + (db[id].unread || 0), 0));
 
-  const railRows = () => [...ORDER.map((a) => `agent:${a}`), ...Object.keys(rooms).map((r) => `room:${r}`), ...s.recent.map((id) => `recent:${id}`), 'search:all'];
+  /** The rows of the first screen the keys move through. A section that is shut is one row, its label. Recent is there only where it has room. */
+  const railRows = () => [
+    ...(s.shut.has('agents') ? ['part:agents'] : ORDER.map((a) => `agent:${a}`)),
+    ...(s.shut.has('rooms') ? ['part:rooms'] : Object.keys(rooms).map((r) => `room:${r}`)),
+    ...(!s.recentRoom ? [] : s.shut.has('recent') ? ['part:recent'] : s.recent.map((id) => `recent:${id}`)),
+    'search:all',
+  ];
+  /** Which section of the first screen a row is in. Its foot, search, is in none. */
+  const partOf = (row = '') => ({ agent: 'agents', room: 'rooms', recent: 'recent' }[row.split(':')[0]] || null);
+  /** Where a row is on the first screen, or the label of its section while that is shut. */
+  const railAt = (row) => { const rows = railRows(), at = rows.indexOf(row); return Math.max(0, at >= 0 ? at : rows.indexOf(`part:${partOf(row)}`)); };
   /** The threads the open list holds, archived ones too. */
   const inList = () => {
     const p = s.place;
@@ -2136,7 +2158,7 @@ function term(win, o) {
     return [...head, ...pins.map(row), ...live(all).filter((t) => !pins.includes(t)).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
   };
   const seat = () => {
-    if (!s.place || s.place.kind !== 'new') s.cur[1] = Math.max(0, railRows().indexOf(s.place ? `${s.place.kind}:${s.place.id}` : ''));
+    if (!s.place || s.place.kind !== 'new') s.cur[1] = railAt(s.place ? `${s.place.kind}:${s.place.id}` : '');
     const rows = listRows(), at = rows.indexOf(s.hit ? `hit:${s.hit.thread}/${s.hit.at}` : `thread:${s.thread}`);
     s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page'));
   };
@@ -2163,6 +2185,21 @@ function term(win, o) {
   function label(x, y, w, text) {
     const end = g.text(x + 1, y, text, DIM, x + w - 1);
     g.text(end + 1, y, '┈'.repeat(Math.max(0, x + w - 2 - end)), { f: 'line2' }, x + w - 1);
+    return y + 1;
+  }
+  /**
+   * The label of a section of the first screen. Shut, the section is this one row: its name, how many it holds, and at
+   * its end what is new in it and the mark of something working. `open` says the place that is open is in it.
+   */
+  function part(x, y, w, focus, name, n, fresh, busy, open) {
+    hit(x, y, w, 1, `part:${name}`);
+    if (!s.shut.has(name)) return label(x, y, w, name);
+    const on = s.cur[1] === railRows().indexOf(`part:${name}`);
+    mark(x, y, w, 1, focus, on, open);
+    const end = [...(fresh ? [[`${fresh} ▪ `, { f: 'coral' }]] : []), lampSeg(busy)];
+    const stop = g.text(x + 1, y, `${name} · ${n}`, focus && on ? INK2 : DIM, x + w - 1);
+    g.text(stop + 1, y, '┈'.repeat(Math.max(0, x + w - (fresh || busy ? 4 + segW(end) : 2) - stop)), { f: 'line2' }, x + w - 1);
+    right(x, y, w - 1, end);
     return y + 1;
   }
   /** A note in the color of caution, wrapped, and where the next line goes. */
@@ -2199,38 +2236,38 @@ function term(win, o) {
     if (s.stale) y = note(x, y, w, [['Lost the connection to the gateway. The list of agents may be out of date. Trying again.', SAND]]) + 1;
     if (s.behind) y = note(x, y, w, [[`This machine runs Shrimpy ${VERSION}, older than the gateway's ${s.behind}. Write `, SAND], ['/update', { f: 'ink', b: 1 }], [` in a thread to install ${s.behind} here.`, SAND]]) + 1;
     const wide = w >= 64, hgt = wide ? 1 : 2;
-    const rows = railRows();
-    y = label(x, y, w, 'agents');
-    ORDER.forEach((a, i) => {
+    const at = (row) => railRows().indexOf(row);
+    y = part(x, y, w, focus, 'agents', ORDER.length, ORDER.reduce((n, a) => n + unreadOf(a), 0), ORDER.some((a) => agentDetail(a).busy) && !s.stale, Boolean(s.place) && s.place.kind === 'agent');
+    if (!s.shut.has('agents')) ORDER.forEach((a) => {
       const A = AGENTS[a], d = agentDetail(a), n = unreadOf(a);
-      mark(x, y, w, hgt, focus, s.cur[1] === i, Boolean(s.place) && s.place.kind === 'agent' && s.place.id === a);
+      mark(x, y, w, hgt, focus, s.cur[1] === at(`agent:${a}`), Boolean(s.place) && s.place.kind === 'agent' && s.place.id === a);
       g.text(x + 2, y, A.name, A.running ? { f: pig(a), b: 1 } : DIM);
       g.text(wide ? x + 20 : x + 2, wide ? y : y + 1, cut(d.text, wide ? w - 32 : w - 4), d.busy && !s.stale ? BUSY : DIM);
       right(x, y, w - 1, [...(n ? [[`${n} ▪ `, { f: 'coral' }]] : []), lampSeg(d.busy && !s.stale)]);
-      hit(x, y, w, hgt, rows[i]);
+      hit(x, y, w, hgt, `agent:${a}`);
       y += hgt;
     });
-    y = label(x, y + 1, w, 'rooms');
-    right(x, y - 1, w, [[' ', {}], ['ctrl+n', INK2], [' new', DIM]]);
-    Object.entries(rooms).forEach(([id, room], j) => {
-      const i = ORDER.length + j;
+    y = part(x, y + 1, w, focus, 'rooms', Object.keys(rooms).length, 0, Object.values(rooms).some((room) => room.threads.some((t) => busyIn(db[t]))), Boolean(s.place) && s.place.kind === 'room');
+    if (!s.shut.has('rooms')) right(x, y - 1, w, [[' ', {}], ['ctrl+n', INK2], [' new', DIM]]);
+    if (!s.shut.has('rooms')) Object.entries(rooms).forEach(([id, room]) => {
       const mine = room.members.includes('you');
       const busy = room.threads.some((t) => busyIn(db[t]));
       const who = [mine ? '' : 'read-only', room.name ? agentsOf(id).map(nameOf).sort().join(', ') : ''].filter(Boolean).join(' · ');
       const hgt = wide || !who ? 1 : 2;
-      mark(x, y, w, hgt, focus, s.cur[1] === i, Boolean(s.place) && s.place.kind === 'room' && s.place.id === id);
+      mark(x, y, w, hgt, focus, s.cur[1] === at(`room:${id}`), Boolean(s.place) && s.place.kind === 'room' && s.place.id === id);
       const end = g.segs(x + 2, y, cutSegs(roomSegs(id), w - 6), x + w - 1);
       g.text(wide ? Math.max(x + 20, end + 2) : x + 2, wide ? y : y + 1, cut(who, wide ? w - 32 : w - 4), DIM);
       right(x, y, w - 1, [lampSeg(busy)]);
-      hit(x, y, w, hgt, rows[i]);
+      hit(x, y, w, hgt, `room:${id}`);
       y += hgt;
     });
-    /* Search is the foot of the pane, the row over your name. Recent takes the room between the rooms and it, up to twelve rows. */
-    const foot = h - 2;
-    s.recent = recentIds().slice(0, Math.max(0, Math.min(12, Math.floor((foot - 3 - y) / hgt))));
-    if (s.recent.length) {
-      y = label(x, y + 1, w, 'recent');
-      s.recent.forEach((id, j) => { y = threadRow(x, y, w, id, ORDER.length + Object.keys(rooms).length + j, focus, null, { across: true }); });
+    /* Search is the foot of the pane, the row over your name. Recent takes the room between the rooms and it, up to twelve rows, and one row while it is shut. */
+    const foot = h - 2, all = recentIds();
+    s.recentRoom = all.length ? Math.max(0, Math.min(12, Math.floor((foot - 3 - y) / hgt))) : 0;
+    s.recent = all.slice(0, s.recentRoom);
+    if (s.recentRoom) {
+      y = part(x, y + 1, w, focus, 'recent', all.length, all.reduce((n, id) => n + (db[id].unread || 0), 0), all.some((id) => busyIn(db[id])), false);
+      if (!s.shut.has('recent')) for (const id of s.recent) y = threadRow(x, y, w, id, at(`recent:${id}`), focus, null, { across: true });
     }
     if (y <= foot) {
       mark(x, foot, w, 1, focus, s.cur[1] === railRows().length - 1, Boolean(s.place) && s.place.kind === 'search');
@@ -3184,7 +3221,7 @@ function term(win, o) {
       : s.down ? []
       : s.level === 2 && s.place.kind === 'new' ? [['↑↓', 'choose'], ['→', listRows()[s.cur[2]] === 'start' ? starts() : 'pick'], ['←', 'back']]
       : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), s.place.kind === 'search' && s.search.text ? ['esc', 'clear'] : ['←', 'back']]
-      : [['↑↓', 'choose'], ['→', 'open']];
+      : [['↑↓', 'choose'], ['→', 'open'], ...(partOf(railRows()[s.cur[1]]) ? [['tab', 'shut']] : [])];
     if (!s.keys) keys.push(['ctrl+g', 'keys']);
     if (s.level === 1 && !s.keys) keys.push(['ctrl+d', 'quit']);
     g.segs(1, y, keys.flatMap(([k, does], i) => [...(i ? [[' · ', DIM]] : []), [k, INK2], [` ${does}`, DIM]]), s.cols - 1);
@@ -3430,6 +3467,11 @@ function term(win, o) {
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
+    } else if (k === 'part') {
+      /* Shuts a section of the first screen, or opens it. The keys go to its label, or to its first row. */
+      if (!s.shut.delete(v)) s.shut.add(v);
+      const to = railRows().findIndex((r) => r === `part:${v}` || partOf(r) === v);
+      if (to >= 0) s.cur[1] = to;
     } else if (k === 'thread') {
       if (s.thread !== v) { keep(); s.input = drafts[v] || ''; s.caret = [...s.input].length; }
       s.thread = v; leaveHome(); s.onPage = false; s.level = 3; s.scroll = 0; s.notice = s.status = null; s.slash = null;
@@ -3579,6 +3621,8 @@ function term(win, o) {
       else if (k === 'ArrowRight' || k === 'Enter') { if (rows[s.cur[s.level]]) go(rows[s.cur[s.level]]); }
       else if (k === 'ArrowLeft') out();
       else if (k === 'Tab' && s.level === 2 && s.place.kind === 'agent') go(`tab:${{ chat: 'observe', observe: 'files', files: 'chat' }[s.tab]}`);
+      else if (k === 'Tab' && s.level === 1 && /^part:/.test(rows[s.cur[1]] || '')) go(rows[s.cur[1]]);
+      else if (k === 'Tab' && s.level === 1 && partOf(rows[s.cur[1]])) go(`part:${partOf(rows[s.cur[1]])}`);
       else return false;
       return true;
     }
