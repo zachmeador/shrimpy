@@ -282,6 +282,14 @@
 .me { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 12px calc(9px + var(--safe-bottom, 0px)) 14px; border-top: 1px solid var(--line); }
 .me b { font-weight: 600; }
 
+/* Recent: the threads you take part in, across every agent and room, the newest first. The switch at its label narrows it to the agents picked. */
+.label > .lk { order: 1; }
+.label > .lk:hover { color: var(--ink); }
+.only { flex-wrap: wrap; padding: 2px 12px 6px; }
+.only .all { width: auto; padding: 0 9px 1px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.only .all[aria-pressed="true"] { color: var(--ink); }
+.t-sub .sigil { margin-right: 5px; vertical-align: -1px; }
+
 .note {
   margin: 10px 14px 2px;
   padding: 8px 10px;
@@ -685,20 +693,29 @@ button.srow:hover { color: var(--ink); }
   .brand { left: 18px; }
   .label { margin: 18px 18px 4px; }
   .label.fold { width: calc(100% - 36px); min-height: 44px; margin-top: 4px; }
-  .menu { right: 8px; min-width: 164px; }
+  .menu { right: calc(8px + var(--safe-right, 0px)); min-width: 164px; }
   .menu button { padding: 10px 12px 11px; }
   .row { padding: 6px 18px; gap: 12px; }
   .trow { padding: 8px 18px; }
-  .me { padding-left: 18px; padding-right: 14px; }
-  .head { padding-left: 10px; padding-right: 10px; }
+  .rail .row, .rail .trow { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+  .only { padding-left: 15px; padding-right: 15px; }
+  .only button { width: 36px; height: 36px; }
+  .me { padding-left: 18px; padding-right: calc(14px + var(--safe-right, 0px)); }
+  .head { padding-left: 10px; padding-right: calc(10px + var(--safe-right, 0px)); }
   .tabs, .hint { padding-left: 18px; padding-right: 18px; }
+  /* A band the phone keeps for itself down its right side: the wool runs under it, and what is read or tapped stops short of it. */
+  .body { padding-right: var(--safe-right, 0px); }
+  .tabs { padding-right: calc(18px + var(--safe-right, 0px)); }
+  .rail > .note { margin-right: calc(14px + var(--safe-right, 0px)); }
+  .watch-foot { padding-right: calc(16px + var(--safe-right, 0px)); }
+  .viewer .stage { padding-right: calc(16px + var(--safe-right, 0px)); }
   .page .about { flex-direction: column; gap: 16px; }
   .frow { min-height: 40px; }
   .work-row { width: 100%; margin-left: 0; }
   .col, .watch .col { padding: 14px 16px 12px; }
   .msg { column-gap: 10px; }
   .work, .trig { margin-left: 0; }
-  .dock { padding: 2px 10px calc(8px + var(--safe-bottom, 0px)); }
+  .dock { padding: 2px calc(10px + var(--safe-right, 0px)) calc(8px + var(--safe-bottom, 0px)) 10px; }
   .keys { display: none; }
   .turn span { display: none; }
   .turn { width: 30px; height: 30px; padding: 0; justify-content: center; background: none; }
@@ -713,6 +730,16 @@ button.srow:hover { color: var(--ink); }
   .titem.c4 .say { grid-column: 1 / -1; grid-row: 2; }
   .titem.cp .to { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
   .work-head .lk { display: none; }
+}
+
+/* --- A phone wide enough for two columns of agents: a folding one, open ---- */
+
+@container app (min-width: 600px) and (max-width: 719px) {
+  .rail .rows { columns: 2; column-gap: 0; }
+  .rail .rows .row { break-inside: avoid; }
+  .recent .trow { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 44px; }
+  .recent .t-sub { grid-column: 2; grid-row: 1; max-width: 24em; }
+  .recent .t-end { grid-column: 3; grid-row: 1; min-width: 24px; justify-content: flex-end; }
 }
 
 /* --- Folded: the two lists as a strip of sigils, from a tablet's width up --- */
@@ -732,7 +759,7 @@ button.srow:hover { color: var(--ink); }
   .app[data-fold="true"] .list .ib.only-narrow, .app[data-fold="true"] .watch .ib.only-narrow { display: none; }
   .app[data-fold="true"] .watch .ib.only-wide { display: grid; }
 
-  .app[data-fold="true"]:not([data-peek="true"]) .rail :is(.brand, .row-main, .count, .note, .me .ib) { visibility: hidden; }
+  .app[data-fold="true"]:not([data-peek="true"]) .rail :is(.brand, .row-main, .count, .note, .recent, .me .ib) { visibility: hidden; }
   .app[data-fold="true"]:not([data-peek="true"]) .rail .label { position: relative; color: transparent; }
   .app[data-fold="true"]:not([data-peek="true"]) .rail .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
   .app[data-fold="true"]:not([data-peek="true"]) .rail .row { position: relative; }
@@ -794,6 +821,11 @@ body[data-mode="day"] .phone { background: #1b1f2b; box-shadow: inset 0 0 0 1px 
 .duo .screen { border-radius: 30px; --safe-top: 82px; --safe-bottom: 34px; }
 .duo .statusbar { height: 82px; justify-content: flex-end; gap: 12px; padding: 14px 32px 0 0; }
 .homebar { position: absolute; left: 50%; bottom: 8px; z-index: 8; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: 0.55; pointer-events: none; }
+/* The same phone shut: its cover screen, which keeps a band down its right side for the clock. */
+.phone.cover { width: 490px; height: 702px; border-radius: 42px; }
+.cover .screen { border-radius: 30px; --safe-top: 0px; --safe-bottom: 34px; --safe-right: 84px; }
+.cover .statusbar { left: auto; bottom: 0; width: 84px; height: auto; flex-direction: column; justify-content: flex-start; gap: 14px; padding: 86px 0 0; }
+.cover .homebar { margin-left: -109px; }
 
 /* The grammar sheets */
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
@@ -891,6 +923,16 @@ body:not([data-view="live"]) .live { display: none; }
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route=""></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:lighthouse"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">A folding phone, open, has room for two columns of agents and of rooms, so twelve agents take six rows, and recent starts under them. Shut, it is a narrow phone that keeps a band down its right side for its clock. The wool runs under that band, and what is read or tapped stops short of it.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="dusk" data-route="" data-crowd="1"></div></div>
+      <div class="unit"><div class="phone cover frame" data-kind="phone" data-cap="folding phone, shut · 466 × 678" data-mode="dusk" data-route="" data-crowd="1"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">Recent is the threads you take part in, across every agent and room, the newest first. A row says where its thread is and opens it there. The switch at its label narrows it to the agents picked.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-recent="lighthouse,scout"></div></div>
+      <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="day" data-route="" data-crowd="1" data-recent="lighthouse,pantry,tutor"></div></div>
     </div></div>
   </section>
 
@@ -1183,6 +1225,15 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>An agent's page lists its commands in the background above its triggers,</b> only while it has any. A standing trigger has the thread it comes to, a way to run it now and a switch, and the one-time ones are listed under them with cancel.</li>
           <li><b>A schedule is said as the commands say it,</b> such as <code>cron 0 3 * * *</code>, beside when it comes next. Nothing turns cron into words.</li>
         </ol>
+        <h3 style="margin-top:18px">The agents' pane on a phone, drawn on 2026-12-12 from your notes of that day, and not built</h3>
+        <ol start="43">
+          <li><b>A row of the agents' pane is 48 high on a phone,</b> where it was 58, and keeps its two lines. Twelve agents fit the phone drawn here, under the tide.</li>
+          <li><b>From 600 wide up to where two panes start, the agents and the rooms are in two columns,</b> read down the first and then the second. A folding phone's inner screen, held upright, is 669 wide, which the client lays out as a phone.</li>
+          <li><b>Recent is a third section of the pane, at every width:</b> the threads of your DMs and of the rooms you are in that aren't archived, the newest first. It shows twelve, and the rest open in place under "earlier". A row says where its thread is, by the agent's sigil and name or by the room, and opens it in that agent's or that room's list. From 600 wide a row is one line.</li>
+          <li><b>Recent leaves out what you only read:</b> a DM between two agents, and a room you aren't in. Those stay under their agents, in observe, as you said of the terminal's first screen on 2026-10-09.</li>
+          <li><b>The switch at recent's label narrows it to the agents picked,</b> one or several, and says who they are. A thread stays while one of them takes part in it.</li>
+          <li><b>Where a phone keeps a band down one side for itself, the wool runs under it</b> to the edge of the screen, as it does under the clock at the top, and what is read or tapped stops short of it. The cover screen of an iPhone Duo has such a band down its right side. Today the client is laid out 382 wide of that screen's 466, and the band is one flat color, the thread pane's. Whether a page can draw under that band isn't known. If it can't, the band takes the flat color of the pane beside it.</li>
+        </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
         <h3>Not drawn yet</h3>
@@ -1424,6 +1475,90 @@ const BITS = {
     '..#......#..',
     '...#....#...',
     '....####....',
+    '............',
+    '............',
+  ],
+  crescent: [
+    '............',
+    '....####....',
+    '..####......',
+    '.####.......',
+    '.###......#.',
+    '####.....###',
+    '####......#.',
+    '.###........',
+    '.####.......',
+    '..####...#..',
+    '....#####...',
+    '............',
+  ],
+  envelope: [
+    '............',
+    '............',
+    '############',
+    '##........##',
+    '#.##....##.#',
+    '#...####...#',
+    '#....##....#',
+    '#..........#',
+    '#..........#',
+    '############',
+    '............',
+    '............',
+  ],
+  sprout: [
+    '............',
+    '..##....##..',
+    '.####..####.',
+    '.####..####.',
+    '..###..###..',
+    '...######...',
+    '....####....',
+    '.....##.....',
+    '.....##.....',
+    '..########..',
+    '...######...',
+    '............',
+  ],
+  coins: [
+    '............',
+    '............',
+    '...######...',
+    '..#......#..',
+    '..########..',
+    '..#......#..',
+    '..########..',
+    '..#......#..',
+    '..########..',
+    '..#......#..',
+    '...######...',
+    '............',
+  ],
+  radio: [
+    '............',
+    '.........##.',
+    '.......##...',
+    '.....##.....',
+    '.##########.',
+    '.#........#.',
+    '.#.###..#.#.',
+    '.#.###....#.',
+    '.#.###..#.#.',
+    '.#........#.',
+    '.##########.',
+    '............',
+  ],
+  book: [
+    '............',
+    '............',
+    '.####..####.',
+    '#....##....#',
+    '#....##....#',
+    '#....##....#',
+    '#....##....#',
+    '#....##....#',
+    '#.###..###.#',
+    '##...##...##',
     '............',
     '............',
   ],
@@ -1725,8 +1860,16 @@ const AGENTS = {
   pantry: { name: 'pantry', sigil: 'jar', pig: 'plum', running: true, model: LAN },
   game: { name: 'game', sigil: 'pad', pig: 'peach', running: true, model: LAN },
   crab: { name: 'crab', sigil: 'crab', pig: 'peach', running: false },
+  almanac: { name: 'almanac', sigil: 'crescent', pig: 'sky', running: true, model: LAN },
+  courier: { name: 'courier', sigil: 'envelope', pig: 'plum', running: true, model: LAN },
+  garden: { name: 'garden', sigil: 'sprout', pig: 'moss', running: true, model: LAN },
+  ledger: { name: 'ledger', sigil: 'coins', pig: 'peach', running: true, model: LAN },
+  radio: { name: 'radio', sigil: 'radio', pig: 'plum', running: true, model: LAN },
+  tutor: { name: 'tutor', sigil: 'book', pig: 'sky', running: true, model: LAN },
 };
 const ORDER = ['shrimpy', 'lighthouse', 'scout', 'pantry', 'game', 'crab'];
+/* Six more agents, only in the frames that show a longer list than this network has. */
+const MORE = ['almanac', 'courier', 'garden', 'ledger', 'radio', 'tutor'];
 
 /* Where each agent runs, as a hello would say it. Nothing records this today. */
 const HOMEBOX = { host: 'homebox', system: 'Linux x86_64', user: 'shrimpy', gateway: true };
@@ -1734,6 +1877,7 @@ const MACHINES = {
   shrimpy: HOMEBOX, lighthouse: HOMEBOX, scout: HOMEBOX, pantry: HOMEBOX,
   game: { host: 'steamdeck', system: 'Linux x86_64', user: 'deck' },
   crab: { host: 'zachs-mbp', system: 'macOS arm64', user: 'zach', linked: '01:12' },
+  ...Object.fromEntries(MORE.map((a) => [a, HOMEBOX])),
 };
 /* An agent the gateway turns away for the release it runs, in the frames that ask for one, and what it ran. */
 const AWAY = { shrimpy: '2.0.0', pi: 'Pi 1.5.2', gateway: 'Pi 1.6.0' };
@@ -2103,6 +2247,27 @@ const THREADS = {
       { who: 'pantry', at: 'Nov 20 18:02', html: `<p>Dinner tonight is the leek thing. It takes 40 minutes, so start by 6:45 to eat at 7:30.</p>`, reactions: [{ emoji: '👍', by: [ME] }] },
     ],
   },
+  'tu-verbs': {
+    place: { kind: 'dm', agent: 'tutor' }, title: 'ten irregular verbs', when: '16:05', unread: 1,
+    messages: [
+      { who: 'you', at: '16:02', html: `<p>ten more irregular verbs, harder than yesterday's</p>` },
+      { who: 'tutor', at: '16:05', html: `<p>Diez, uno por uno. El primero: <strong>caber</strong>, en pretérito, primera persona.</p>` },
+    ],
+  },
+  'co-parcel': {
+    place: { kind: 'dm', agent: 'courier' }, title: 'the parcel from the camera shop', when: '12:40',
+    messages: [
+      { who: 'you', at: '12:38', html: `<p>where is the parcel from the camera shop?</p>` },
+      { who: 'courier', at: '12:40', html: `<p>It left the depot this morning and is due on Monday. Its tracking page last moved at 09:12.</p>` },
+    ],
+  },
+  'gd-frost': {
+    place: { kind: 'dm', agent: 'garden' }, title: 'frost this week', when: 'Nov 20 20:12',
+    messages: [
+      { who: 'you', at: 'Nov 20 20:10', html: `<p>is it going to freeze this week?</p>` },
+      { who: 'garden', at: 'Nov 20 20:12', html: `<p>Tuesday night goes to -2 °C. Bring the rosemary in, and take the hose off the tap.</p>` },
+    ],
+  },
   'reef-main': {
     place: { kind: 'room', room: 'reef-notes' }, pinned: true, when: 'Nov 20 23:52',
     messages: [
@@ -2119,6 +2284,12 @@ const LISTS = {
   pantry: { yours: ['pa-fridge', 'pa-week', 'pa-main'], elsewhere: ['house-main'] },
   game: { yours: ['ga-saves'], elsewhere: ['sh-game-update', 'sh-game-roms'] },
   crab: { yours: [], elsewhere: [] },
+  almanac: { yours: [], elsewhere: [] },
+  courier: { yours: ['co-parcel'], elsewhere: [] },
+  garden: { yours: ['gd-frost'], elsewhere: [] },
+  ledger: { yours: [], elsewhere: [] },
+  radio: { yours: [], elsewhere: [] },
+  tutor: { yours: ['tu-verbs'], elsewhere: [] },
 };
 
 /* Each agent's standing triggers. One that wakes its agent comes to a thread, and one that only leaves a note comes to none. `sched` is its schedule as the commands say it. */
@@ -2193,6 +2364,12 @@ const HOMES = {
     'skills/': {},
     'vault/': {},
   },
+  almanac: { 'SOUL.md': `Keep the calendar and watch the weather. Say what changed, and when it matters.\n` },
+  courier: { 'SOUL.md': `Follow the mail and the parcels. Say where each one is, and when it is due.\n` },
+  garden: { 'SOUL.md': `Keep the garden's calendar: what to sow, what to water and what to bring in.\n` },
+  ledger: { 'SOUL.md': `Keep the bills and what was spent. Say what is due this week.\n` },
+  radio: { 'SOUL.md': `Find music and shows worth an evening, and keep the lists.\n` },
+  tutor: { 'SOUL.md': `Teach Spanish a little each day. One question at a time, and no English unless asked.\n` },
 };
 
 /** One agent's home as a tree: what every home has, then its own. */
@@ -2286,6 +2463,7 @@ const instances = new Set();
 let tick = 0;
 
 function mount(host, kind, mode, route, flags = {}) {
+  const order = flags.crowd ? [...ORDER, ...MORE] : ORDER;
   const db = structuredClone(THREADS);
   const lists = structuredClone(LISTS);
   const rooms = structuredClone(ROOMS);
@@ -2300,6 +2478,7 @@ function mount(host, kind, mode, route, flags = {}) {
     fold: Boolean(flags.fold), peek: flags.fold === 'peek',
     menu: Boolean(flags.menu), naming: null, arch: Boolean(flags.arch),
     tray: [], pick: false, view: null,
+    only: (flags.recent || '').split(',').filter(Boolean), picking: Boolean(flags.recent), older: false,
   };
   for (const part of route.split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -2437,10 +2616,37 @@ function mount(host, kind, mode, route, flags = {}) {
   const unreadOf = (a) => live(lists[a].yours).reduce((n, id) => n + (db[id].unread || 0), 0);
   const current = (kind, id) => Boolean(s.place && s.place.kind === kind && s.place.id === id);
 
+  /* ---- recent: your threads across every agent and room ---- */
+
+  /** How many threads recent shows before the rest go behind "earlier". */
+  const RECENT = 12;
+  /** When a thread last moved, in minutes, so the threads of several places can be put in one order. A new one has no time yet, and comes first. */
+  const stamp = (when) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(when); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : Infinity; };
+  /** The threads you take part in that aren't archived, across every agent and room, the newest first. */
+  const recentIds = () => [...order.flatMap((a) => lists[a].yours), ...Object.values(rooms).flatMap((room) => room.threads)]
+    .filter((id) => !db[id].archived && youAreIn(db[id])).sort((x, y) => stamp(db[y].when) - stamp(db[x].when));
+  /** Where a thread of recent is: the agent of your DM, by its sigil and name, or the room. */
+  const whereOf = (th) => (th.place.kind === 'dm' ? `${sigil(th.place.agent, 's12')}${nameOf(th.place.agent)}` : `#${th.place.room}`);
+
+  function recentHTML() {
+    const picked = s.only.filter((a) => order.includes(a));
+    const ids = recentIds().filter((id) => !picked.length || agentsIn(db[id]).some((a) => picked.includes(a)));
+    const row = (id) => threadRow(id, null, true);
+    const who = !picked.length ? 'all' : picked.length < 3 ? listed(picked.map(nameOf)) : `${picked.length} of ${order.length}`;
+    const picker = !s.picking ? '' : `<div class="picker only" role="group" aria-label="The agents recent is narrowed to">
+        <button class="all" data-go="only:" aria-pressed="${!picked.length}">all</button>${order.map((a) => `<button data-go="only:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>`;
+    const rest = ids.slice(RECENT);
+    const earlier = !rest.length ? '' : `<button class="label fold" data-go="older" aria-expanded="${s.older}"><span>earlier · ${rest.length}</span>${icon('fold')}</button>${s.older ? rest.map(row).join('') : ''}`;
+    const none = picked.length ? `You have no threads with ${listed(picked.map(nameOf))}.` : 'No threads yet.';
+    return `<section class="recent" aria-label="Recent threads">
+        <h2 class="label">recent<button class="lk" data-go="pick" aria-expanded="${s.picking}" title="Narrow recent to some agents">agents: ${who}</button></h2>${picker}
+        ${ids.length ? ids.slice(0, RECENT).map(row).join('') : `<p class="hint">${none}</p>`}${earlier}</section>`;
+  }
+
   /* ---- the rail ---- */
 
   function railHTML() {
-    const agents = ORDER.map((a) => {
+    const agents = order.map((a) => {
       const d = agentDetail(a), n = unreadOf(a);
       return `<button class="row ${pg(a)}" data-go="agent:${a}" aria-current="${current('agent', a)}">${sigil(a)}
         <span class="row-main"><b class="who">${AGENTS[a].name}</b><span class="sub${d.busy ? ' busy' : ''}">${d.text}</span></span>
@@ -2460,8 +2666,9 @@ function mount(host, kind, mode, route, flags = {}) {
         <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${s.fold ? 'Unfold the lists' : 'Fold the lists away'} · ctrl+\\" aria-label="${s.fold ? 'Unfold the lists' : 'Fold the lists away'}">${icon('panes')}</button></div>
       ${lost}
       <div class="body"><div class="scroll">
-        <h2 class="label">agents</h2>${agents}
-        <h2 class="label">rooms</h2>${roomRows}
+        <h2 class="label">agents</h2><div class="rows">${agents}</div>
+        <h2 class="label">rooms</h2><div class="rows">${roomRows}</div>
+        ${recentHTML()}
       </div></div>
       <footer class="me">${sigil('you')}<span class="row-main"><b>${ME}</b><span class="sub">${kind === 'phone' || kind === 'crop' ? 'phone' : 'the Mac'}${s.stale ? ' · out of date' : ''}</span></span>
         ${flags.live ? `<button class="ib" data-go="board" title="Back to the mockup's board" aria-label="Back to the mockup's board">${icon('close')}</button>` : ''}
@@ -2470,14 +2677,16 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /* ---- the list ---- */
 
-  function threadRow(id, viewer) {
+  /** A thread's row in a list. In recent, which is `across` every place, it says where the thread is and opens it there. */
+  function threadRow(id, viewer, across = false) {
     const th = db[id];
     const busy = busyIn(th);
     /* Nothing in an archived thread counts as new. */
     const n = th.archived ? 0 : th.unread || 0;
     const on = [...new Set((th.watches || []).map((w) => w.on))];
-    const sub = [viewer ? placeFor(th, viewer) : '', th.when, youAreIn(th) ? '' : 'read-only', on.length ? `waiting on ${listed(on)}` : ''].filter(Boolean).join('<span class="dot">·</span>');
-    return `<button class="trow${n ? ' unread' : ''}" data-go="thread:${id}" aria-current="${s.thread === id}">
+    const where = across ? whereOf(th) : viewer ? placeFor(th, viewer) : '';
+    const sub = [where, th.when, youAreIn(th) ? '' : 'read-only', on.length ? `waiting on ${listed(on)}` : ''].filter(Boolean).join('<span class="dot">·</span>');
+    return `<button class="trow${n ? ' unread' : ''}" data-go="${across ? 'recent' : 'thread'}:${id}" aria-current="${s.thread === id}">
       <span class="t-title"><span>${esc(titleOf(th))}</span>${th.pinned ? '<span class="tag">pinned</span>' : ''}</span>
       <span class="t-sub">${sub}</span>
       <span class="t-end">${n ? `<span class="count">${n}</span><i class="fleck"></i>` : ''}${lampOf(busy)}</span></button>`;
@@ -2608,7 +2817,7 @@ function mount(host, kind, mode, route, flags = {}) {
     }).join('');
     const once = oncesOf(a);
     const onces = !once.length ? '' : `<ul class="onces stepbox"><li class="top">once</li>${once.map((o) => `<li class="titem cp"><time>${o.when}</time><span class="say">${esc(o.note)}</span>${inThread(o.thread)}<button class="act" data-go="cancel:${o.thread}/${o.agent}/${o.when}">cancel</button></li>`).join('')}</ul>`;
-    const others = ORDER.filter((x) => x !== a && AGENTS[x].admin).map(nameOf);
+    const others = order.filter((x) => x !== a && AGENTS[x].admin).map(nameOf);
     const none = `<p class="hint">${A.name} has no triggers. Ask it to make one${others.length ? `, or ask ${listed(others)}` : ''}.</p>`;
     return `<div class="col page">${about}
       ${procs ? `<h2 class="label">processes</h2>${procs}` : ''}
@@ -2934,10 +3143,11 @@ function mount(host, kind, mode, route, flags = {}) {
     }
     for (let x = 0; x < W; x += 2) put(x, hz, tide2);
 
-    const gap = 11, right = W - 10;
+    /* The lanterns stop short of a band the phone keeps down its right side, and the water runs under it. */
+    const gap = 11, right = W - 10 - Math.round((parseFloat(getComputedStyle(app).getPropertyValue('--safe-right')) || 0) / STITCH);
     if (place) for (const old of rail.querySelectorAll('.lantern')) old.remove();
-    ORDER.forEach((a, i) => {
-      const cx = right - (ORDER.length - 1 - i) * gap;
+    order.forEach((a, i) => {
+      const cx = right - (order.length - 1 - i) * gap;
       const d = agentDetail(a);
       const on = d.busy && !s.stale;
       const body = on ? lit : dark;
@@ -3018,8 +3228,11 @@ function mount(host, kind, mode, route, flags = {}) {
     app.dataset.stale = String(s.stale);
     app.dataset.fold = String(s.fold);
     app.dataset.peek = String(s.fold && s.peek);
+    /* The rail drawn again stays where it was scrolled to, and so does a list. */
+    const railWas = rail.querySelector('.scroll');
+    const railTop = railWas ? railWas.scrollTop : 0;
     rail.innerHTML = railHTML();
-    /* A list that is drawn again stays where it was scrolled to. */
+    rail.querySelector('.scroll').scrollTop = railTop;
     const which = s.place ? `${s.place.kind}:${s.place.id}:${s.tab}` : '';
     const was = list.querySelector('.scroll');
     const top = atFoot ? 1e6 : was && which === listOf ? was.scrollTop : 0;
@@ -3314,7 +3527,14 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'rename') { if (yoursToName(thread())) s.naming = { value: thread().title ?? '' }; }
     else if (k === 'archive') { if (yoursToName(thread())) thread().archived = !thread().archived; }
     else if (k === 'arch') s.arch = !s.arch;
-    else if (k === 'thread') { s.thread = v; s.file = null; s.level = 3; s.open = { proc: false, trig: false, wait: false }; s.peek = false; s.notice = s.status = null; if (db[v].unread) db[v].unread = 0; }
+    else if (k === 'recent' && db[v].place.kind === 'dm') openFrom(db[v].place.agent, v);
+    else if (k === 'thread' || k === 'recent') {
+      if (k === 'recent') { s.place = { kind: 'room', id: db[v].place.room }; s.arch = false; s.turned = false; }
+      s.thread = v; s.file = null; s.level = 3; s.open = { proc: false, trig: false, wait: false }; s.peek = false; s.notice = s.status = null; if (db[v].unread) db[v].unread = 0;
+    }
+    else if (k === 'pick') s.picking = !s.picking;
+    else if (k === 'only') s.only = !v ? [] : s.only.includes(v) ? s.only.filter((a) => a !== v) : [...s.only, v];
+    else if (k === 'older') s.older = !s.older;
     else if (k === 'page') { s.thread = s.file = null; s.level = 3; s.turned = false; s.notice = s.status = null; s.peek = false; }
     else if (k === 'file') { s.file = v; s.thread = null; s.level = 3; s.turned = false; s.notice = s.status = null; s.peek = false; }
     else if (k === 'dir') { if (!s.dirs.delete(v)) s.dirs.add(v); }
@@ -3425,6 +3645,8 @@ function mount(host, kind, mode, route, flags = {}) {
   const inst = { host, s, render, drawTide, setMode(m) { s.mode = m; render(); } };
   instances.add(inst);
   render();
+  /* A frame that opens on recent, narrowed, shows it from its label down. */
+  if (flags.recent) { const rows = rail.querySelector('.scroll'); rows.scrollTop = rows.querySelector('.recent').offsetTop; }
   if (flags.slash) {
     const ta = slot.querySelector('textarea');
     if (ta) { command(thread(), 'status', '', '/status'); renderThread(); ta.value = '/'; showSlash('/'); slot.querySelector('.send').disabled = false; }
@@ -3444,12 +3666,12 @@ const body = document.body;
 const frames = [];
 
 for (const frame of document.querySelectorAll('.board .frame')) {
-  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away } = frame.dataset;
+  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, crowd, recent } = frame.dataset;
   frame.innerHTML = kind === 'phone'
     ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
     : `<div class="screen host"></div>`;
   const screen = frame.querySelector('.screen');
-  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away });
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, crowd, recent });
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
