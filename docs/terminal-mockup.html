@@ -128,7 +128,7 @@ html[data-view="live"] body { overflow: hidden; }
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup" data-side="1"></div></div>
     </div>
-    <p class="cap">Where there is room under the rooms, the first screen lists the threads you were last in, across every agent and room, the newest first. A row says where its thread is, and → opens it there.</p>
+    <p class="cap">Where there is room under the rooms, the first screen lists the threads you were last in, across every agent and room, the newest first. A row says where its thread is, and → opens it there. Search stays the row over your name.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="dusk" data-route=""></div></div>
     </div>
@@ -294,7 +294,7 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet" id="search">
     <h2><span>09</span>Searching</h2>
-    <p class="cap">Search is the last row of the first screen, and <code>/search</code> with words, written in any thread, opens it with them typed. Its field and what it found stand where a list does. What is typed goes to the field, ↑ ↓ choose among the hits, and → or Enter opens one: its thread, at that message.</p>
+    <p class="cap">Search is the last row of the first screen, and <code>/search</code> with words, written in any thread, opens it with them typed. Its field and what it found stand where a list does. What is typed goes to the field, ↑ ↓ choose among the hits, and → or Enter opens one: its thread, at that message. The field is the one an agent's files have, and Esc empties either.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all" data-find="nightly"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all/thread:ops-deploy" data-find="nightly" data-hit="2"></div></div>
@@ -462,15 +462,6 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>Who is in it is picked from the agents that are running.</b> → picks an agent or lets it go, and the last row says what the set is: your DM with one agent, a room you already have, or a new one. → on that row opens it, or starts it with a first thread to write in.</li>
           <li><b><code>/room</code> and a name names a room,</b> written in any of its threads, as <code>/rename</code> names a thread. It is listed only in a room's threads, and leaves no line.</li>
         </ul>
-        <h3 style="margin-top:18px">The lighthouse on the tide, drawn on 2026-12-13 as you described it on 2026-12-12, and not built</h3>
-        <ul>
-          <li><b>A lighthouse on a rock stands at the end of the tide,</b> where each agent had a lantern, as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say why. The row of each agent keeps its lantern.</li>
-          <li><b>Its lamp is the lantern's mark, <code>▪</code>,</b> in the column of the rows' lanterns, and flickers in ochre while any agent works.</li>
-          <li><b>Its beam is coral dots that turn while something is new to you:</b> out to the left, toward you, out to the right, and then dark for as long again. A turn is a little over three seconds, eighteen of the terminal's 180 ms.</li>
-          <li><b>It has no words of its own.</b> The tab's title has them, as before: how many agents work, and how much is new.</li>
-          <li><b>With no connection, and with no gateway, it stands dark.</b></li>
-          <li><b>The tower, the rock and the beam are braille,</b> so they depend on the font as the sigils do. Without them the lamp still flickers, and turns coral once a turn.</li>
-        </ul>
         <h3 style="margin-top:18px">Searching, drawn on 2026-12-13 from your note of 2026-12-12, and not built</h3>
         <ul>
           <li><b>Search is a place of its own, the last row of the first screen,</b> where the <a href="web-client-mockup.html">web mockup</a> has a glyph by your name. Its notes say what is searched, and how.</li>
@@ -480,18 +471,35 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>A hit opens its thread at that message,</b> a third of the way down, on the raised ground of what is open. ← goes back to the hits, and side by side they stay beside it.</li>
           <li><b>Ctrl+Shift+F still searches the open thread,</b> which is pi-tui's. This asks chat, and searches every thread.</li>
         </ul>
+        <h3 style="margin-top:18px">The lighthouse on the tide, drawn on 2026-12-13 as you described it on 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>A lighthouse on a rock stands at the end of the tide,</b> where each agent had a lantern, as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say why. The row of each agent keeps its lantern.</li>
+          <li><b>Its lamp is the lantern's mark, <code>▪</code>,</b> in the column of the rows' lanterns, and flickers in ochre while any agent works.</li>
+          <li><b>Its beam is coral dots that turn while something is new to you:</b> out to the left, toward you, out to the right, and then dark for as long again. A turn is a little over three seconds, eighteen of the terminal's 180 ms.</li>
+          <li><b>It has no words of its own.</b> The tab's title has them, as before: how many agents work, and how much is new.</li>
+          <li><b>With no connection, and with no gateway, it stands dark.</b></li>
+          <li><b>The tower, the rock and the beam are braille,</b> so they depend on the font as the sigils do. Without them the lamp still flickers, and turns coral once a turn.</li>
+        </ul>
         <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-13 from your note of 2026-12-12, again that day after what you said of it, and not built</h3>
         <ul>
           <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s viewer, in cells.</b> A Markdown file opens as it reads, a folder opens as a page with its README first, a link opens the file it names by a path or by a name alone, the notes that link to a note are under it, and nothing edits. That mockup's notes say what it asks of the agent. Tab turns a file over to its source, as it turns a thread over to the agent's view.</li>
           <li><b>The home is the third tab of an agent's list, files,</b> as in the web mockup, and Tab goes through the three. At 80 columns the tab is the level before a file, as a list of threads is before a thread. The agent's page no longer lists the home.</li>
           <li><b>↑ ↓ choose among what a file or a folder's page offers:</b> its links, a part that folds, a folder's rows. → opens one where this one was. ← goes back to the file or folder it was opened from, then to the tab.</li>
           <li><b>In the tree → opens a file, and opens a folder beside the tree</b> with the keys left in the tree, so the arrows can go on down it. → on the folder that is open goes into its page. ← shuts an open folder, and anywhere else goes back, as from any list. That is my pick, to change once it is in use.</li>
-          <li><b>Typing in the tree finds in the whole home,</b> since nothing else there takes letters: files by name, then the lines that hold the words. Esc or ← empties the field. <code>/</code> is left out of it, as it is a command everywhere else.</li>
+          <li><b>Typing in the tree finds in the whole home,</b> since nothing else there takes letters: files by name, then the lines that hold the words. Esc empties the field. <code>/</code> is left out of it, as it is a command everywhere else.</li>
           <li><b>The row at the top of the tree opens the files that changed last,</b> in place, as the row of archived threads does at the foot of a list. The web mockup has that as a second order of the tree, on a switch. Here Tab is the tabs' key, so it is a row.</li>
           <li><b>A picture shows in place where the terminal draws pictures,</b> and is a line with its name and size where it doesn't. Pictures that stand together are a grid, each with its name under it, or a line each, and → on one opens what it links to. An SVG is never drawn here: a terminal's pictures are dots, and nothing in the client turns an SVG into dots.</li>
           <li><b>HTML is drawn as far as cells go.</b> A <code>details</code> is a line that → opens in place, <code>kbd</code> is a key, <code>sup</code> and <code>sub</code> are <code>^</code> and <code>_</code>, any other tag leaves its words, and what GitHub shows as it is written is shown that way.</li>
           <li><b>Ctrl+N from a file or a folder starts a thread with its agent, with its path typed.</b></li>
           <li><b>A link to a file in a message isn't followed here.</b> The keys don't move over a thread's messages. The terminal already writes a link's address after its words, so the path is there to type into the tree.</li>
+        </ul>
+        <h3 style="margin-top:18px">The seven above, drawn together on 2026-12-13 as you asked, and not built</h3>
+        <ul>
+          <li><b>Search is the foot of the first screen,</b> the row over your name, where the <a href="web-client-mockup.html">web mockup</a> has its glyph by your name. Recent takes the room between the rooms and it, which at 36 rows is ten threads.</li>
+          <li><b>A list's field is one line, and the same in the search and in an agent's files:</b> the word find, then what is typed, with a caret. ← and → cross what is typed, → from its end opens what is chosen, ← from its start goes back, and Esc empties it before it goes back. A slash is left out of both. Until now the search drew its field between two rules and took a slash, and ← emptied the files' field.</li>
+          <li><b>What is typed is read one way,</b> as the web mockup's notes have it: every word, with words in quotes kept together. That holds in an agent's files too.</li>
+          <li><b>What matched is bold and underlined everywhere:</b> in a hit and the message it opens, and in a row of an agent's files and the file it opens. A message that was found stands on raised ground, and a file has its words marked and no more.</li>
+          <li><b>Recent says a room with no name by its agents' names, each in its color,</b> as that room's own row does.</li>
         </ul>
       </div>
       <div class="card">
@@ -1902,7 +1910,7 @@ const KEYS = [
   ['moving'],
   ['↑ ↓', 'choose'],
   ['→', 'open what is chosen'],
-  ['← esc', 'back a level'],
+  ['← esc', 'back a level, and esc empties a field first'],
   ['tab', 'the other view: the next tab, or the agent\'s'],
   ['ctrl+n', 'a new thread, or on the first screen a room'],
   ['in a thread'],
