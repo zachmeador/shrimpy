@@ -1243,6 +1243,8 @@ const ROOMS = {
 const at = (who) => `<span class="mention pg-${AGENTS[who].pig}">@${who}</span>`;
 /** A thread's ID, as the commands and an agent's tools name it. Made up, and the same each time. */
 const idOf = (key) => `th_${[...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 65536, 7).toString(16).padStart(4, '0')}`;
+/** When something happened, in minutes, so things from several places can be put in one order: "16:02", "Nov 20 23:50" or "Nov 19". What has no time yet is the latest. */
+const minutesOf = (when) => { const m = /^(?:Nov (\d+))? ?(?:(\d+):(\d+))?$/.exec(when); return m && (m[1] || m[2]) ? (Number(m[1] || 21) * 24 + Number(m[2] || 0)) * 60 + Number(m[3] || 0) : Infinity; };
 /* What the trigger nightly tells lighthouse to do, each night. */
 const NIGHTLY = 'Run the nightly photo snapshot and both checks. Say nothing unless something is wrong.';
 
@@ -1946,16 +1948,16 @@ function term(win, o) {
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
     pics: Boolean(o.pics), pieces: [], recent: [],
     picked: (o.with || '').split(',').filter(Boolean),
-    query: '', qcaret: 0, hit: null,
+    search: { text: '', at: 0 }, find: { text: '', at: 0 }, hit: null,
     source: Boolean(o.source), lcur: Number(o.item) || 0, seek: o.mark ? 'found' : o.item ? 'chosen' : null, trail: [],
-    dir: null, q: '', lately: Boolean(o.lately), tcur: 0, mark: o.mark || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
+    dir: null, lately: Boolean(o.lately), tcur: 0, mark: o.mark || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
     if (k === 'thread') { s.thread = v; s.level = 3; } else { s.place = { kind: k, id: v }; s.level = 2; }
   }
   /* What a frame opens with typed goes to the field its route opens: the search of every thread, or an agent's files. */
-  if (o.find) { if (s.place && s.place.kind === 'search') { s.query = o.find; s.qcaret = [...o.find].length; } else s.q = o.find; }
+  if (o.find) Object.assign(s.place && s.place.kind === 'search' ? s.search : s.find, { text: o.find, at: [...o.find].length });
   /* A thread opens its agent's list on the tab that holds it, and a frame can open an agent's page or a file in its home. */
   if (s.thread && s.place && s.place.kind === 'agent' && !LISTS[s.place.id].yours.includes(s.thread)) s.tab = 'observe';
   if (o.hit && s.thread) { s.hit = { thread: s.thread, at: Number(o.hit) }; s.seek = 'found'; }
@@ -2010,8 +2012,9 @@ function term(win, o) {
   const youAreIn = (th) => th.place.kind === 'dm' || (th.place.kind === 'room' && rooms[th.place.room].members.includes('you'));
   const agentsOf = (id) => rooms[id].members.filter((m) => m !== 'you');
   const roomName = (id) => (rooms[id].name ? `#${rooms[id].name}` : listed(agentsOf(id).map(nameOf)));
-  const roomSegs = (id) => (rooms[id].name ? [[`#${rooms[id].name}`, BOLD]]
-    : agentsOf(id).flatMap((a, i, all) => [...(i ? [[i === all.length - 1 ? ' and ' : ', ', DIM]] : []), [nameOf(a), { f: pig(a), b: 1 }]]));
+  /** A room as it is said: #name, or its agents' names, each in its agent's color. Where it only says where a thread is, it is not bold. */
+  const roomSegs = (id, b = 1) => (rooms[id].name ? [[`#${rooms[id].name}`, b ? BOLD : DIM]]
+    : agentsOf(id).flatMap((a, i, all) => [...(i ? [[i === all.length - 1 ? ' and ' : ', ', DIM]] : []), [nameOf(a), { f: pig(a), b }]]));
   const membersOf = (id) => (rooms[id].name ? rooms[id].members.map(nameOf).sort().join(', ') : rooms[id].members.includes('you') ? `with ${ME}` : '');
   const roomWith = (picked) => Object.keys(rooms).find((id) => rooms[id].members.includes('you') && agentsOf(id).length === picked.length && picked.every((a) => agentsOf(id).includes(a)));
   const starts = () => (s.picked.length > 1 && !roomWith(s.picked) ? 'start' : 'open');
@@ -2036,10 +2039,9 @@ function term(win, o) {
     return roomName(p.room);
   };
 
-  const sentAt = (at) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(at); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : 0; };
   const hitsOf = (terms) => (!terms.length ? [] : Object.entries(db).flatMap(([id, th]) => (th.messages || []).map((m, at) => ({ id, at, m })))
     .filter(({ m }) => m.html && !m.deleted && !m.wake && terms.every((t) => plain(m.html).toLowerCase().includes(t)))
-    .sort((a, b) => sentAt(b.m.at) - sentAt(a.m.at)));
+    .sort((a, b) => minutesOf(b.m.at) - minutesOf(a.m.at)));
 
   /* ---- what is still going between turns ---- */
 
@@ -2100,11 +2102,11 @@ function term(win, o) {
     return all.includes(from) ? [from, ...all.filter((a) => a !== from)] : all;
   };
   const canWrite = (th) => Boolean(th) && youAreIn(th) && !s.stale;
-  const stamp = (when) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(when); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : Infinity; };
-  const recentIds = () => [...ORDER.flatMap((a) => lists[a].yours), ...Object.values(rooms).flatMap((room) => room.threads)]
-    .filter((id) => !db[id].archived && youAreIn(db[id])).sort((a, b) => stamp(db[b].when) - stamp(db[a].when));
+  /** The threads you take part in that aren't archived, across every agent and room. */
+  const yourThreads = () => [...ORDER.flatMap((a) => lists[a].yours), ...Object.values(rooms).flatMap((room) => room.threads)].filter((id) => !db[id].archived && youAreIn(db[id]));
+  const recentIds = () => yourThreads().sort((a, b) => minutesOf(db[b].when) - minutesOf(db[a].when));
   const workingNow = () => (s.down || s.stale ? 0 : ORDER.filter((a) => agentDetail(a).busy).length);
-  const newToYou = () => (s.down ? 0 : ORDER.reduce((n, a) => n + unreadOf(a), 0));
+  const newToYou = () => (s.down ? 0 : yourThreads().reduce((n, id) => n + (db[id].unread || 0), 0));
 
   const railRows = () => [...ORDER.map((a) => `agent:${a}`), ...Object.keys(rooms).map((r) => `room:${r}`), ...s.recent.map((id) => `recent:${id}`), 'search:all'];
   /** The threads the open list holds, archived ones too. */
@@ -2119,7 +2121,7 @@ function term(win, o) {
   const pinsIn = (ids) => (s.place && (s.place.kind === 'room' || s.tab === 'chat') ? ids.filter((id) => db[id].pinned) : []);
   const listRows = () => {
     if (s.place && s.place.kind === 'new') return [...ORDER.filter((a) => AGENTS[a].running).map((a) => `pick:${a}`), ...(s.picked.length ? ['start'] : [])];
-    if (s.place && s.place.kind === 'search') return hitsOf(termsOf(s.query)).map(({ id, at }) => `hit:${id}/${at}`);
+    if (s.place && s.place.kind === 'search') return hitsOf(termsOf(s.search.text)).map(({ id, at }) => `hit:${id}/${at}`);
     const all = inList(), shut = shelved(all), row = (t) => `thread:${t}`;
     const head = s.place && s.place.kind === 'agent' ? ['page'] : [];
     const pins = pinsIn(live(all));
@@ -2215,16 +2217,18 @@ function term(win, o) {
       hit(x, y, w, hgt, rows[i]);
       y += hgt;
     });
-    s.recent = recentIds().slice(0, Math.max(0, Math.min(12, Math.floor((h - 6 - y) / hgt))));
+    /* Search is the foot of the pane, the row over your name. Recent takes the room between the rooms and it, up to twelve rows. */
+    const foot = h - 2;
+    s.recent = recentIds().slice(0, Math.max(0, Math.min(12, Math.floor((foot - 3 - y) / hgt))));
     if (s.recent.length) {
       y = label(x, y + 1, w, 'recent');
       s.recent.forEach((id, j) => { y = threadRow(x, y, w, id, ORDER.length + Object.keys(rooms).length + j, focus, null, { across: true }); });
     }
-    if (y + 1 < h - 1) {
-      mark(x, y + 1, w, 1, focus, s.cur[1] === railRows().length - 1, Boolean(s.place) && s.place.kind === 'search');
-      g.text(x + 2, y + 1, 'search', INK2);
-      if (wide) g.text(x + 20, y + 1, 'what was said, in every thread', DIM);
-      hit(x, y + 1, w, 1, 'search:all');
+    if (y <= foot) {
+      mark(x, foot, w, 1, focus, s.cur[1] === railRows().length - 1, Boolean(s.place) && s.place.kind === 'search');
+      g.text(x + 2, foot, 'search', INK2);
+      if (wide) g.text(x + 20, foot, 'what was said, in every thread', DIM);
+      hit(x, foot, w, 1, 'search:all');
     }
     g.segs(x + 1, h - 1, [['○ ', DIM], [ME, INK2], [` · the Mac${s.stale ? ' · out of date' : ''}`, DIM]], x + w - 1);
   }
@@ -2240,8 +2244,9 @@ function term(win, o) {
     /* Nothing in an archived thread counts as new. */
     const n = th.archived ? 0 : th.unread || 0;
     mark(x, y, w, hgt, focus, s.cur[across ? 1 : 2] === i, !across && s.thread === id);
-    const with1 = across && th.place.kind === 'dm' ? th.place.agent : null;
-    const meta = [with1 ?? (across || viewer ? placeFor(th, viewer) : null), th.when, th.place.kind === 'between' ? 'read-only' : null, on.length ? `waiting on ${listed(on)}` : null].filter(Boolean).join(' · ');
+    /* Across every place a row says where its thread is: the agent of your DM, or the room, with an agent's name in its color. */
+    const where = !across ? null : th.place.kind === 'dm' ? [[th.place.agent, { f: pig(th.place.agent) }]] : roomSegs(th.place.room, 0);
+    const meta = [where ? where.map(([text]) => text).join('') : viewer ? placeFor(th, viewer) : null, th.when, th.place.kind === 'between' ? 'read-only' : null, on.length ? `waiting on ${listed(on)}` : null].filter(Boolean).join(' · ');
     const end = [...(n ? [[`${n} ▪ `, { f: 'coral' }]] : []), lampSeg(busyIn(th))];
     const tags = [th.pinned && !grouped ? ' pinned ' : '', th.muted ? ' muted ' : ''].filter(Boolean);
     const room = w - 5 - segW(end) - tagsW(tags) - (wide ? wd(meta) + 3 : 0);
@@ -2249,7 +2254,7 @@ function term(win, o) {
     right(x, y, w - 1, end);
     const mx = wide ? x + w - 2 - segW(end) - 2 - wd(meta) : x + 2;
     g.text(mx, wide ? y : y + 1, wide ? meta : cut(meta, w - 4), DIM);
-    if (with1) g.text(mx, wide ? y : y + 1, cut(with1, w - 4), { f: pig(with1) });
+    if (where) g.segs(mx, wide ? y : y + 1, cutSegs(where, w - 4), x + w - 1);
     hit(x, y, w, hgt, `${across ? 'recent' : 'thread'}:${id}`);
     return y + hgt;
   }
@@ -2297,15 +2302,19 @@ function term(win, o) {
     hit(x, y + 1, w, lines.length, 'start');
   }
 
+  /** The field a list can have, on one line: the word find, then what is typed with the caret where the keys are, or what it finds in while nothing is typed. The search of every thread and an agent's files have the same one. */
+  function drawField(x, y, w, field, focus, where) {
+    g.text(x + 1, y, 'find', DIM);
+    const from = x + 6, room = w - 7;
+    const typed = [...field.text, ' '], off = Math.max(0, field.at - (room - 1));
+    typed.slice(off, off + room).forEach((ch, i) => { if (field.text || focus) g.text(from + i, y, ch, focus && off + i === field.at ? { f: 'pane', bg: 'ink' } : INK); });
+    if (!field.text) g.text(from + (focus ? 2 : 0), y, cut(where, room - 2), { f: 'line2' });
+  }
+
   function drawSearch(x, w, h, focus) {
-    const terms = termsOf(s.query), hits = hitsOf(terms), wide = w >= 64, mx = w - 4;
+    const terms = termsOf(s.search.text), hits = hitsOf(terms), wide = w >= 64, mx = w - 4;
     g.text(x + 1, 0, 'search', BOLD);
-    right(x, 0, w, [['every thread', DIM]]);
-    g.text(x + 1, 1, '─'.repeat(w - 2), { f: 'line2' });
-    const typed = [...s.query, ' '], off = Math.max(0, s.qcaret - (w - 3));
-    if (!s.query) g.text(x + 1, 2, cut('Search every thread', w - 2), DIM);
-    typed.slice(off, off + w - 2).forEach((ch, i) => { if (s.query || (focus && !i)) g.text(x + 1 + i, 2, s.query ? ch : 'S', focus && off + i === s.qcaret ? { f: 'pane', bg: 'ink' } : INK); });
-    g.text(x + 1, 3, '─'.repeat(w - 2), { f: 'line2' });
+    drawField(x, 2, w, s.search, focus, 'in every thread');
     if (!terms.length) { note(x, 4, w, [['Search what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.', DIM]]); return; }
     if (!hits.length) { note(x, 4, w, [[`No message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${t}"`))}.`, DIM]]); return; }
     g.text(x + 1, 4, cut(`${count(hits.length, 'message')} · newest first`, w - 2), DIM);
@@ -2467,7 +2476,7 @@ function term(win, o) {
     const L = (segs, opts) => out.push({ s: segs, ...opts });
     if (th.earlier) for (const ln of wrap([[`${th.earlier} earlier messages are not shown. Read them with: `, DIM], [`shrimpy read ${idOf(s.thread)}`, CODE]], mx)) L(ln);
     let before = null;
-    const terms = termsOf(s.query);
+    const terms = termsOf(s.search.text);
     for (const [at, m] of (th.messages || []).entries()) {
       if (m.newmark) { L([]); L([['┈┈┈ new ', { f: 'coral' }], ['┈'.repeat(Math.max(0, mx - 8)), { f: 'coral' }]]); }
       /* The lines of a thread that a trigger comes to stand together, as a log does. */
@@ -2792,8 +2801,6 @@ function term(win, o) {
     walk(homeParts(a), '');
     return out;
   }
-  /** When a file changed, as a number to order by. */
-  const stampOf = (when) => (/^\d\d:\d\d$/.test(when) ? 21 * 1440 + Number(when.slice(0, 2)) * 60 + Number(when.slice(3)) : Number(when.split(' ')[1]) * 1440);
   /** The file a name alone leads to, as Obsidian finds one: a file of that name anywhere in the home, with or without .md, the one nearest the top first. */
   function named(a, name) {
     const want = name.toLowerCase();
@@ -2978,7 +2985,7 @@ function term(win, o) {
 
   /** The rows of the home's column: its tree, or every file by when it changed, or what the field found. The keys move through the ones with `go`. */
   function columnRows() {
-    const a = s.place.id, words = termsOf(s.q);
+    const a = s.place.id, words = termsOf(s.find.text);
     const row = (f, go, top, sub, end) => ({ go, path: f.path, top, sub, end, words });
     const folderOf = (path) => path.slice(0, path.lastIndexOf('/') + 1) || 'the home';
     if (words.length) {
@@ -2989,7 +2996,7 @@ function term(win, o) {
         .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').replace(/^[#>\-\s|]+/, '').replace(/[*`]/g, '').trim();
       const lines = all.filter((f) => typeof f.file === 'string' && !f.path.endsWith('.svg')).flatMap((f) => f.file.split('\n').map((line) => ({ path: f.path, line: plainOf(line) })).filter((l) => l.line && has(l.line)));
       const from = (line) => { const at = line.toLowerCase().indexOf(words[0]), start = at > 14 ? line.lastIndexOf(' ', at - 8) + 1 : 0; return `${start ? '… ' : ''}${line.slice(start)}`; };
-      if (!names.length && !lines.length) return [{ none: `Nothing in ${AGENTS[a].name}'s home has "${s.q.trim()}".` }];
+      if (!names.length && !lines.length) return [{ none: `Nothing in ${AGENTS[a].name}'s home has "${s.find.text.trim()}".` }];
       return [
         ...(names.length ? [{ label: `files · ${names.length}` }] : []), ...names.slice(0, 8).map((f) => row(f, `file:${f.path}`, leafOf(f.path), folderOf(f.path), changedOf(a, f.path))),
         ...(lines.length ? [{ label: `lines · ${lines.length}` }] : []), ...lines.slice(0, 12).map((l) => ({ go: `line:${l.path}`, top: from(l.line), sub: l.path, end: '', words })),
@@ -2997,7 +3004,7 @@ function term(win, o) {
     }
     /* The files that changed last, the newest first: a row at the top of the tree that opens them in place. */
     const out = [{ go: 'lately', fold: true }];
-    if (s.lately) out.push(...filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path)).slice(0, 5)
+    if (s.lately) out.push(...filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => minutesOf(y.when) - minutesOf(x.when) || x.path.localeCompare(y.path)).slice(0, 5)
       .map((f) => ({ go: `file:${f.path}`, path: f.path, top: leafOf(f.path), sub: folderOf(f.path), end: f.when, lately: true })), { gap: true });
     const walk = (dir, base, depth) => {
       const names = Object.keys(dir);
@@ -3031,10 +3038,7 @@ function term(win, o) {
     tabsLine(x, 4, w);
     if (!linkedAgent(a)) { note(x, 6, w, [[`${a === away ? `The gateway turned ${A.name} away` : `${A.name} is not running`}, so its home can't be read.`, DIM]]); return; }
     /* The field: what is typed while the keys are in this column finds in the whole home. */
-    g.text(x + 1, 6, 'find', DIM);
-    const end = g.text(x + 6, 6, cut(s.q, w - 9), INK, x + w - 1);
-    if (focus) g.text(end, 6, '▏', { f: 'Coral' });
-    if (!s.q) g.text(end + (focus ? 1 : 0), 6, cut('type to find', w - 9), { f: 'line2' }, x + w - 1);
+    drawField(x, 6, w, s.find, focus, `in ${A.name}'s home`);
     const rows = columnRows(), sel = [{ go: 'page', head: true }, ...rows.filter((r) => r.go)];
     s.tcur = Math.max(0, Math.min(sel.length - 1, s.tcur));
     const tall = rows.map((r, i) => (r.label ? (i ? 2 : 1) : r.fold ? (s.lately ? 1 : 2) : r.top !== undefined ? 2 : 1));
@@ -3093,7 +3097,7 @@ function term(win, o) {
     s.mark = mark;
     s.seek = at || (mark ? 'found' : null);
     s.tab = 'files';
-    if (!stay) { s.level = 3; if (!s.q) seatHome(); }
+    if (!stay) { s.level = 3; if (!s.find.text) seatHome(); }
   }
   /** Shuts what is open of the home, for the page or a thread. */
   function leaveHome() {
@@ -3166,12 +3170,12 @@ function term(win, o) {
       : s.level === 3 && canWrite(th) ? [['enter', 'send'], ['/', 'commands'], [s.input ? 'esc' : '←', 'back']]
       : s.level === 3 && inHome() ? [...(homeItems().length ? [['↑↓', 'choose'], ['→', 'open']] : []), ['←', 'back'], ...(AGENTS[s.place.id].running ? [['ctrl+n', 'new thread']] : [])]
       : s.level === 3 && !th && s.place && s.place.kind === 'agent' && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], ['←', 'back']]
-      : s.level === 2 && onFiles() && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], s.q ? ['esc', 'clear'] : ['←', 'back']]
+      : s.level === 2 && onFiles() && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], s.find.text ? ['esc', 'clear'] : ['←', 'back']]
       : s.level === 3 ? [['←', 'back']]
       : s.refused ? [['enter', 'update this machine']]
       : s.down ? []
       : s.level === 2 && s.place.kind === 'new' ? [['↑↓', 'choose'], ['→', listRows()[s.cur[2]] === 'start' ? starts() : 'pick'], ['←', 'back']]
-      : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), [s.place.kind === 'search' && s.query ? 'esc' : '←', 'back']]
+      : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), s.place.kind === 'search' && s.search.text ? ['esc', 'clear'] : ['←', 'back']]
       : [['↑↓', 'choose'], ['→', 'open']];
     if (!s.keys) keys.push(['ctrl+g', 'keys']);
     if (s.level === 1 && !s.keys) keys.push(['ctrl+d', 'quit']);
@@ -3328,7 +3332,7 @@ function term(win, o) {
       else s.notice = room.name ? `This room is called #${room.name}. To rename it, write /room and a name.` : `This room has no name, so it goes by its agents' names. To name it, write /room and a name.`;
     } else if (name === 'search') {
       go('search:all');
-      s.query = rest.join(' '); s.qcaret = [...s.query].length; s.cur[2] = 0; s.hit = null;
+      s.search = { text: rest.join(' '), at: [...rest.join(' ')].length }; s.cur[2] = 0; s.hit = null;
     } else s.notice = `/${name} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
   }
 
@@ -3414,7 +3418,7 @@ function term(win, o) {
     const cut2 = action.indexOf(':');
     const [k, v] = cut2 < 0 ? [action, ''] : [action.slice(0, cut2), action.slice(cut2 + 1)];
     if (k === 'agent' || k === 'room' || k === 'new' || k === 'search') {
-      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = null; leaveHome(); s.q = ''; s.lately = false; s.tcur = 0; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; s.hit = null; }
+      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = null; leaveHome(); s.find = { text: '', at: 0 }; s.lately = false; s.tcur = 0; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; s.hit = null; }
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
@@ -3462,7 +3466,7 @@ function term(win, o) {
       seat();
     } else if (k === 'file' || k === 'folder' || k === 'line' || k === 'link') {
       const [path, at] = v.split('#');
-      enter(path, { push: k === 'link', at, mark: k === 'line' ? s.q : null });
+      enter(path, { push: k === 'link', at, mark: k === 'line' ? s.find.text : null });
     } else if (k === 'dir') { if (!s.dirs.delete(v)) s.dirs.add(v); s.level = 2; }
     else if (k === 'lately') { s.lately = !s.lately; s.level = 2; }
     else if (k === 'fold') { if (!s.folds.delete(v)) s.folds.add(v); }
@@ -3471,7 +3475,7 @@ function term(win, o) {
       s.tab = v;
       s.level = 2;
       if (v !== 'files') s.cur[2] = Math.min(s.cur[2], Math.max(0, listRows().length - 1));
-      else if (!s.q) seatHome();
+      else if (!s.find.text) seatHome();
     }
     else if (k === 'side') { const th = thread(); if (th) { s.side = (s.side + 1) % (viewers(th).length + 1); s.scroll = 0; } }
     else if (k === 'end') s.scroll = 0;
@@ -3486,7 +3490,7 @@ function term(win, o) {
   /** Back a level. From a file of a home that is to the one it was opened from, then to the files tab. */
   function out() {
     if (inHome() && s.level === 3 && s.trail.length) { Object.assign(s, s.trail.pop(), { source: false, mark: null, seek: null }); return; }
-    if (s.level > 1) { s.level -= 1; seat(); if (s.level === 2 && onFiles() && !s.q) seatHome(); }
+    if (s.level > 1) { s.level -= 1; seat(); if (s.level === 2 && onFiles() && !s.find.text) seatHome(); }
   }
   function edit(from, count, text = '') {
     const typed = [...s.input];
@@ -3496,16 +3500,27 @@ function term(win, o) {
     slash();
   }
 
-  function typeSearch(k) {
-    const typed = [...s.query];
-    if (k === 'ArrowLeft') { if (!s.qcaret) return false; s.qcaret -= 1; }
-    else if (k === 'ArrowRight') { if (s.qcaret >= typed.length) return false; s.qcaret += 1; }
-    else if (k === 'Home' || k === 'End') s.qcaret = k === 'Home' ? 0 : typed.length;
-    else if (k === 'Backspace') { if (s.qcaret) typed.splice(--s.qcaret, 1); }
-    else if ([...k].length === 1) typed.splice(s.qcaret++, 0, k);
+  /** The field of the open list, where it has one and the keys are in that list. */
+  const fieldOf = () => (s.level !== 2 || !s.place ? null : s.place.kind === 'search' ? s.search : onFiles() && linkedAgent(s.place.id) ? s.find : null);
+  /**
+   * A key in a field. What is typed goes in at the caret, ← and → cross what is typed, and Backspace takes out what is
+   * before the caret. A slash is left out, since it is a command everywhere else. Says whether the key was the field's:
+   * ← at its start and → at its end are not, so they go back and open as they do in any list.
+   */
+  function typeIn(field, k) {
+    const typed = [...field.text];
+    if (k === 'ArrowLeft') { if (!field.at) return false; field.at -= 1; }
+    else if (k === 'ArrowRight') { if (field.at >= typed.length) return false; field.at += 1; }
+    else if ((k === 'Home' || k === 'End') && typed.length) field.at = k === 'Home' ? 0 : typed.length;
+    else if (k === 'Backspace' && field.at) typed.splice(--field.at, 1);
+    else if ([...k].length === 1 && k !== '/') typed.splice(field.at++, 0, k);
     else return false;
-    if (typed.join('') !== s.query) { s.query = typed.join(''); s.cur[2] = 0; s.hit = null; }
+    field.text = typed.join('');
     return true;
+  }
+  /** After what is typed in a field changed, the keys are on the first thing found. In an agent's files, with nothing typed, they are back on what is open. */
+  function retyped() {
+    if (s.place.kind === 'search') { s.cur[2] = 0; s.hit = null; } else if (s.find.text) s.tcur = 1; else { s.tcur = 0; seatHome(); }
   }
 
   function key(e) {
@@ -3529,9 +3544,10 @@ function term(win, o) {
     if (ctrl && s.level === 3 && (k === 'a' || k === 'e')) { s.caret = k === 'a' ? 0 : [...s.input].length; return true; }
     if (ctrl) return false;
     if (k === 'PageUp' || k === 'PageDown') { s.scroll += (k === 'PageUp' ? 1 : -1) * Math.max(1, s.rows - 8); return true; }
-    /* Esc closes the list of commands when it is open, and otherwise goes back a level, whatever is typed. */
-    if (k === 'Escape') { if (s.slash) s.slash = null; else if (s.level === 2 && onFiles() && s.q) { s.q = ''; s.tcur = 0; } else out(); return true; }
-    if (s.level === 2 && s.place.kind === 'search' && typeSearch(k)) return true;
+    /* Esc closes the list of commands when it is open, and empties a list's field when something is typed there. Otherwise it goes back a level, whatever is typed in a thread. */
+    const field = fieldOf();
+    if (k === 'Escape') { if (s.slash) s.slash = null; else if (field && field.text) { Object.assign(field, { text: '', at: 0 }); retyped(); } else out(); return true; }
+    if (field) { const was = field.text; if (typeIn(field, k)) { if (field.text !== was) retyped(); return true; } }
     if (s.level === 2 && onFiles() && linkedAgent(s.place.id)) {
       /* On the files tab the arrows move through its rows, and anything typed goes to the field. */
       const rows = chosenRows(), row = rows[s.tcur];
@@ -3544,10 +3560,8 @@ function term(win, o) {
         else if (row && row.dir) s.level = 3;
         else if (row) go(row.go);
       }
-      else if (k === 'ArrowLeft') { if (s.q) { s.q = ''; s.tcur = 0; } else if (row && row.dir && s.dirs.has(row.path)) s.dirs.delete(row.path); else out(); }
+      else if (k === 'ArrowLeft') { if (row && row.dir && s.dirs.has(row.path)) s.dirs.delete(row.path); else out(); }
       else if (k === 'Tab') go('tab:chat');
-      else if (k === 'Backspace') { s.q = [...s.q].slice(0, -1).join(''); s.tcur = 0; if (!s.q) seatHome(); }
-      else if ([...k].length === 1 && k !== '/') { s.q += k; s.tcur = 1; }
       else return false;
       return true;
     }
@@ -3639,7 +3653,7 @@ function term(win, o) {
 
   if (o.status && thread()) s.status = statusOf(thread());
   if (o.ran && thread()) command(thread(), o.ran);
-  if (onFiles()) { if (s.q) s.tcur = 1; else seatHome(); }
+  if (onFiles()) { if (s.find.text) s.tcur = 1; else seatHome(); }
   if (o.asking && inHome()) newThread();
   if (o.slash) { s.input = '/'; s.caret = 1; slash(); }
   if (o.typed) { s.input = o.typed; s.caret = [...s.input].length; slash(); }
