@@ -279,12 +279,15 @@
 /* A room is the agents in it: up to four of their sigils, small, where an agent's row has its own, and the first three at their own size at the head of its list. */
 .crowd { flex: none; width: 24px; height: 24px; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; }
 .crowd.big { width: auto; height: 36px; flex-wrap: nowrap; align-items: center; gap: 6px; }
-/* Starting a room: the agents to talk with, picked by their sigils, and what that set is. */
+/* A control at the end of a label, and the row of sigils it opens to pick agents with: who a new room is with, and whose threads recent keeps to. */
 .label > .lk { order: 1; }
 .label > .lk:hover { color: var(--ink); }
-.with { flex-wrap: wrap; padding: 2px 12px 0; }
-.found { display: flex; align-items: center; gap: 10px; padding: 6px 14px 8px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-3); }
-.found > span { flex: 1; min-width: 0; }
+.rail .picker { flex-wrap: wrap; padding: 2px 12px 6px; }
+.rail .picker .all { width: auto; padding: 0 9px 1px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
+.rail .picker .all[aria-pressed="true"] { color: var(--ink); }
+/* Starting a room: under the sigils, what the set picked is, and the way to open or start it. */
+.same { display: flex; align-items: center; gap: 10px; padding: 0 14px 8px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-3); }
+.same > span { flex: 1; min-width: 0; }
 
 .me { flex: none; display: flex; align-items: center; gap: 10px; padding: 9px 12px calc(9px + var(--safe-bottom, 0px)) 14px; border-top: 1px solid var(--line); }
 .me b { font-weight: 600; }
@@ -311,11 +314,6 @@ mark.hit { color: inherit; background: color-mix(in srgb, var(--coral) 34%, tran
 .msg.hit { margin: 6px -10px 4px; padding: 8px 10px 7px; background: var(--raise); clip-path: var(--step); }
 
 /* Recent: the threads you take part in, across every agent and room, the newest first. The switch at its label narrows it to the agents picked. */
-.label > .lk { order: 1; }
-.label > .lk:hover { color: var(--ink); }
-.only { flex-wrap: wrap; padding: 2px 12px 6px; }
-.only .all { width: auto; padding: 0 9px 1px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); }
-.only .all[aria-pressed="true"] { color: var(--ink); }
 .t-sub .sigil { margin-right: 5px; vertical-align: -1px; }
 
 .note {
@@ -331,8 +329,11 @@ mark.hit { color: inherit; background: color-mix(in srgb, var(--coral) 34%, tran
 
 /* A rail this narrow is a strip: each row is its sigil, with its lantern and its new mark beside it. */
 @container rail (max-width: 99px) {
-  :is(.brand, .fold-btn, .row-main, .count, .note, .lk, .me .ib) { visibility: hidden; }
-  .recent, .with, .found { display: none; }
+  :is(.brand, .fold-btn, .row-main, .count, .note, .lk) { visibility: hidden; }
+  .recent, .picker, .same, .me .row-main, .me .ib:not([data-go="search"]) { display: none; }
+  /* Its foot keeps the way to search, over your own mark. */
+  .me { flex-direction: column-reverse; align-items: flex-start; gap: 6px; }
+  .me [data-go="search"] { margin-left: -3px; }
   .label { position: relative; color: transparent; }
   .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
   .row { position: relative; }
@@ -801,9 +802,9 @@ button.srow:hover { color: var(--ink); }
   .label { margin: 18px 18px 4px; }
   .label.fold { width: calc(100% - 36px); min-height: 44px; margin-top: 4px; }
   .menu { right: calc(8px + var(--safe-right, 0px)); min-width: 164px; }
-  .with { padding-left: 15px; padding-right: 15px; }
-  .with button { width: 36px; height: 36px; }
-  .found { padding-left: 18px; padding-right: 18px; }
+  .rail .picker { padding-left: 15px; padding-right: 15px; }
+  .rail .picker button { width: 36px; height: 36px; }
+  .same { padding-left: 18px; padding-right: 18px; }
   .hits .tally { padding-left: 18px; padding-right: 18px; }
   .hrow { padding: 8px 18px 9px; }
   .hits .hrow { padding: 10px 18px 12px; }
@@ -812,8 +813,6 @@ button.srow:hover { color: var(--ink); }
   .row { padding: 6px 18px; gap: 12px; }
   .trow { padding: 8px 18px; }
   .rail .row, .rail .trow { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
-  .only { padding-left: 15px; padding-right: 15px; }
-  .only button { width: 36px; height: 36px; }
   .me { padding-left: 18px; padding-right: calc(14px + var(--safe-right, 0px)); }
   .head { padding-left: 10px; padding-right: calc(10px + var(--safe-right, 0px)); }
   .tabs, .hint { padding-left: 18px; padding-right: 18px; }
@@ -1084,7 +1083,7 @@ body:not([data-view="live"]) .live { display: none; }
   </section>
 
   <section class="sheet">
-    <h2><span>04</span>When a room is busy</h2>
+    <h2><span>04</span>Rooms</h2>
     <p class="cap">However many agents are at work in a thread, one of them is open and the others take a line each. However many triggers come to it, the dock shows the soonest and a count, and the rest open in place.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="pad frame" data-kind="pad" data-mode="dusk" data-route="room:ops/thread:ops-window"></div></div>
@@ -2306,6 +2305,8 @@ const ROOMS = {
 const at = (who) => `<span class="mention pg-${AGENTS[who].pig}">@${who}</span>`;
 /** A thread's ID, as the commands and an agent's tools name it. Made up, and the same each time. */
 const idOf = (key) => `th_${[...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 65536, 7).toString(16).padStart(4, '0')}`;
+/** When something happened, in minutes, so things from several places can be put in one order: "16:02", "Nov 20 23:50" or "Nov 19". What has no time yet is the latest. */
+const minutesOf = (when) => { const m = /^(?:Nov (\d+))? ?(?:(\d+):(\d+))?$/.exec(when); return m && (m[1] || m[2]) ? (Number(m[1] || 21) * 24 + Number(m[2] || 0)) * 60 + Number(m[3] || 0) : Infinity; };
 /* What the trigger nightly tells lighthouse to do, each night. */
 const NIGHTLY = 'Run the nightly photo snapshot and both checks. Say nothing unless something is wrong.';
 
@@ -2918,6 +2919,8 @@ const UNPIN = 'Let this thread go back among the others.';
 const MUTE = 'Send nothing from this thread to your devices.';
 const UNMUTE = 'Let this thread reach your devices again.';
 const RENAME = 'Name this thread: /rename <name>';
+const ROOM = 'Name this room: /room <name>';
+const SEARCH = 'Search every thread: /search <words>';
 const UNARCHIVE = 'Bring this thread back to the lists.';
 const KILL = 'End a command this thread runs in the background.';
 const DROP = 'Stop waiting on an agent this thread waits on.';
@@ -2936,6 +2939,8 @@ const COMMANDS = {
   pin: { dm: PIN, room: PIN },
   rename: { dm: RENAME, room: RENAME },
   resume: { dm: RESUME, room: RESUME },
+  room: { dm: ROOM, room: ROOM },
+  search: { dm: SEARCH, room: SEARCH },
   status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
   stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
@@ -3182,19 +3187,21 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /** How many threads recent shows before the rest go behind "earlier". */
   const RECENT = 12;
-  /** When a thread last moved, in minutes, so the threads of several places can be put in one order. A new one has no time yet, and comes first. */
-  const stamp = (when) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(when); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : Infinity; };
   /** Your threads, the newest first. */
-  const recentIds = () => yourThreads().sort((x, y) => stamp(db[y].when) - stamp(db[x].when));
+  const recentIds = () => yourThreads().sort((x, y) => minutesOf(db[y].when) - minutesOf(db[x].when));
   /** Where a thread of recent is: the agent of your DM, by its sigil and name, or the room. */
-  const whereOf = (th) => (th.place.kind === 'dm' ? `${sigil(th.place.agent, 's12')}${nameOf(th.place.agent)}` : roomName(th.place.room));
+  const whereOf = (th) => {
+    if (th.place.kind === 'dm') return `${sigil(th.place.agent, 's12')}${nameOf(th.place.agent)}`;
+    const id = th.place.room;
+    return `${rooms[id].name ? '' : agentsOf(id).map((a) => sigil(a, 's12')).join('')}${roomName(id)}`;
+  };
 
   function recentHTML() {
     const picked = s.only.filter((a) => order.includes(a));
     const ids = recentIds().filter((id) => !picked.length || agentsIn(db[id]).some((a) => picked.includes(a)));
     const row = (id) => threadRow(id, null, { across: true });
     const who = !picked.length ? 'all' : picked.length < 3 ? listed(picked.map(nameOf)) : `${picked.length} of ${order.length}`;
-    const picker = !s.picking ? '' : `<div class="picker only" role="group" aria-label="The agents recent is narrowed to">
+    const picker = !s.picking ? '' : `<div class="picker" role="group" aria-label="The agents recent is narrowed to">
         <button class="all" data-go="only:" aria-pressed="${!picked.length}">all</button>${order.map((a) => `<button data-go="only:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>`;
     const rest = ids.slice(RECENT);
     const earlier = !rest.length ? '' : `<button class="label fold" data-go="older" aria-expanded="${s.older}"><span>earlier · ${rest.length}</span>${icon('fold')}</button>${s.older ? rest.map(row).join('') : ''}`;
@@ -3230,8 +3237,8 @@ function mount(host, kind, mode, route, flags = {}) {
       : picked.length === 1 ? [`${nameOf(picked[0])} alone is your DM with it.`, 'open']
       : same ? [`You have a room with ${listed(picked.map(nameOf))}: ${rooms[same].name ? roomName(same) : 'it has no name'}.`, 'open']
       : [`You have no room with ${listed(picked.map(nameOf))} yet.`, 'start'];
-    const starting = s.with === null ? '' : `<div class="picker with" role="group" aria-label="The agents to talk with">${order.filter((a) => AGENTS[a].running).map((a) => `<button data-go="with:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>
-        <p class="found"><span>${found}</span>${act ? `<button class="act" data-go="start">${act}</button>` : ''}</p>`;
+    const starting = s.with === null ? '' : `<div class="picker" role="group" aria-label="The agents to talk with">${order.filter((a) => AGENTS[a].running).map((a) => `<button data-go="with:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>
+        <p class="same"><span>${found}</span>${act ? `<button class="act" data-go="start">${act}</button>` : ''}</p>`;
     const lost = s.stale ? `<p class="note stepbox">Lost the connection to the gateway. The list of agents may be out of date. Trying again.<span class="retry">next try in 8s</span></p>` : '';
     return `<div class="tide"><canvas role="img"></canvas>
         <div class="brand"><i class="px bm-wordmark" role="img" aria-label="shrimpy"></i></div>
@@ -3272,7 +3279,7 @@ function mount(host, kind, mode, route, flags = {}) {
       ${rest.length && (labelled || pins.length) ? '<h2 class="label">threads</h2>' : ''}${rest.map((id) => threadRow(id, null)).join('')}`;
   }
 
-  /** The top of an agent's list: who it is, which opens its page, and its two tabs. */
+  /** The top of an agent's list: who it is, which opens its page, and its tabs. */
   function agentTopHTML(a, tab) {
     const A = AGENTS[a], d = agentDetail(a);
     return `<div class="list-top"><header class="head ${pg(a)}">
@@ -3332,12 +3339,10 @@ function mount(host, kind, mode, route, flags = {}) {
   const foundRowsHTML = () => (s.place.kind === 'search' ? hitsHTML() : homeRowsHTML(s.place.id));
   /** What is looked for: each word, in lower case, and the words inside quotes as one. */
   const termsOf = (query) => [...query.toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g)].map((m) => m[1] ?? m[2]);
-  /** When a message was sent, in minutes, to put the hits of several threads in one order. */
-  const sentAt = (at) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(at); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : 0; };
   /** The messages that have every term, the newest first, as chat's search answers: none that is deleted, and nothing but what someone wrote. */
   const hitsOf = (terms) => Object.entries(db).flatMap(([id, th]) => th.messages.map((m, at) => ({ id, at, m })))
     .filter(({ m }) => m.who && m.html && !m.deleted && terms.every((t) => plain(m.html).toLowerCase().includes(t)))
-    .sort((x, y) => sentAt(y.m.at) - sentAt(x.m.at));
+    .sort((x, y) => minutesOf(y.m.at) - minutesOf(x.m.at));
   /** Text that is already escaped, with each term in it marked. */
   const marked = (text, terms) => (terms.length ? text.replace(new RegExp(terms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'gi'), '<mark class="hit">$&</mark>') : text);
 
@@ -3396,8 +3401,6 @@ function mount(host, kind, mode, route, flags = {}) {
     walk(partsOf(a), '');
     return out;
   }
-  /** When a file changed, as a number to order by. */
-  const stampOf = (when) => (/^\d\d:\d\d$/.test(when) ? 21 * 1440 + Number(when.slice(0, 2)) * 60 + Number(when.slice(3)) : Number(when.split(' ')[1]) * 1440);
 
   /** The tree: a file opens, a folder's arrow opens it in place, and its name opens it as a page. */
   function treeHTML(a, dir, base, depth) {
@@ -3562,7 +3565,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const names = Object.keys(dir);
     const readme = names.find((n) => /^(readme|index)\.md$/i.test(n));
     const folders = names.filter((n) => n.endsWith('/')), files = names.filter((n) => !n.endsWith('/'));
-    if (s.sort === 'changed') files.sort((x, y) => stampOf(changedOf(a, path + y)) - stampOf(changedOf(a, path + x)));
+    if (s.sort === 'changed') files.sort((x, y) => minutesOf(changedOf(a, path + y)) - minutesOf(changedOf(a, path + x)));
     const rows = [
       ...folders.map((n) => `<button class="frow dir" data-go="folder:${path}${n}" style="--depth:0">${icon('fold')}<span>${n}</span></button>`),
       ...files.map((n) => `<button class="frow" data-go="file:${path}${n}" style="--depth:0"><span class="slot"></span><span>${n}</span><small>${sizeAt(dir[n])}</small><time>${changedOf(a, path + n)}</time></button>`),
@@ -3578,7 +3581,7 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /** Every file of the home by when it changed, the newest first. */
   function changedHTML(a) {
-    const all = filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path));
+    const all = filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => minutesOf(y.when) - minutesOf(x.when) || x.path.localeCompare(y.path));
     return all.slice(0, 40).map((f) => hrow(`file:${f.path}`, esc(leafOf(f.path)), esc(f.path.slice(0, f.path.lastIndexOf('/') + 1)) || 'the home', f.when, s.file === f.path)).join('');
   }
 
@@ -4190,6 +4193,19 @@ function mount(host, kind, mode, route, flags = {}) {
     const box = app.querySelector('.rename input');
     if (box) { box.focus(); box.select(); }
   }
+  /** Opens the search of every thread, with some words typed. */
+  function seek(words) {
+    s.place = { kind: 'search', id: 'all' };
+    s.query = words;
+    s.level = 2; s.thread = null; leave(); s.hit = null; s.turned = false; s.notice = s.status = null; s.peek = s.fold;
+  }
+  /** Puts the keys in the field of the open list: on all of what is typed, to type over it, or after it. */
+  function focusFind(all) {
+    const box = list.querySelector('.find');
+    if (!box) return;
+    box.focus();
+    box.setSelectionRange(all ? 0 : box.value.length, box.value.length);
+  }
 
   /* ---- a scripted turn, so a sent message has something to watch ---- */
 
@@ -4242,7 +4258,7 @@ function mount(host, kind, mode, route, flags = {}) {
   /** The commands that can be written in the open thread, with those that end, drop, cancel, pause or start something only while it has something for them. */
   const cmds = (th) => {
     const trig = triggersOn(s.thread);
-    return commandsIn(th, { kill: Boolean((th.procs || []).length), drop: Boolean((th.watches || []).length), cancel: trig.some((t) => t.once), pause: trig.some((t) => !t.once && t.on), resume: trig.some((t) => !t.once && !t.on) });
+    return commandsIn(th, { kill: Boolean((th.procs || []).length), drop: Boolean((th.watches || []).length), cancel: trig.some((t) => t.once), pause: trig.some((t) => !t.once && t.on), resume: trig.some((t) => !t.once && !t.on), room: th.place.kind === 'room' });
   };
 
   /** Opens a thread from the list of an agent that takes part in it, on the tab that holds it, with the archived ones open if it is one. */
@@ -4299,7 +4315,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const a = agents[0];
     s.notice = null;
     s.status = null;
-    if (!COMMANDS[name]) {
+    if (!COMMANDS[name] || (name === 'room' && here !== 'room')) {
       s.notice = `${esc(`/${name}`)} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
       return false;
     }
@@ -4314,6 +4330,14 @@ function mount(host, kind, mode, route, flags = {}) {
       else th.archived = hide;
       return true;
     }
+    /* A room is named as a thread is. With no name written, the thread says what the room is called. */
+    if (name === 'room') {
+      const room = rooms[th.place.room];
+      if (words) room.name = words.replace(/\s+/g, ' ').replace(/^#/, '').slice(0, 200);
+      else s.notice = room.name ? `This room is called #${esc(room.name)}. To rename it, write /room and a name.` : `This room has no name, so it goes by its agents' names. To name it, write /room and a name.`;
+      return true;
+    }
+    if (name === 'search') { seek(words); return true; }
     /* Pinning and muting are chat's too. A pin is the channel's, and a mute is yours alone. */
     if (name === 'pin' || name === 'unpin') {
       const on = name === 'pin';
@@ -4404,7 +4428,7 @@ function mount(host, kind, mode, route, flags = {}) {
     if (!th || (!text.trim() && !s.tray.length)) return false;
     if (s.stale) { s.notice = 'Not sent: lost the connection to the chat server. Your message is still in the editor.'; renderThread(); return false; }
     const cmd = /^\s*(?:@\S+\s+)*\/([\p{L}\p{N}_-]+)(.*)$/su.exec(text);
-    if (cmd) { const took = command(th, cmd[1].toLowerCase(), cmd[2].trim(), text.trim()); render(); if (s.naming) focusName(); return took; }
+    if (cmd) { const took = command(th, cmd[1].toLowerCase(), cmd[2].trim(), text.trim()); render(); if (s.naming) focusName(); else if (current('search', 'all')) focusFind(false); return took; }
     s.notice = null;
     s.status = null;
     const running = workingIn(th);
@@ -4466,7 +4490,7 @@ function mount(host, kind, mode, route, flags = {}) {
     }
     if (k === 'unview') { s.view = null; shown.innerHTML = ''; return; }
     if (k === 'agent' || k === 'room') { s.place = { kind: k, id: v }; s.level = 2; s.tab = 'chat'; s.thread = null; leave(); s.q = ''; s.order = 'tree'; s.dirs = new Set(); s.turned = false; s.notice = s.status = null; s.peek = s.fold; s.arch = false; s.hit = null; }
-    else if (k === 'search') { s.place = { kind: 'search', id: 'all' }; s.level = 2; s.thread = null; leave(); s.hit = null; s.turned = false; s.notice = s.status = null; s.peek = s.fold; }
+    else if (k === 'search') seek(s.query);
     else if (k === 'hit') { const [id, at] = v.split('/'); leave(); s.thread = id; s.hit = { thread: id, at: Number(at) }; s.level = 3; s.turned = false; s.open = { proc: false, trig: false, wait: false }; s.peek = false; s.notice = s.status = null; }
     else if (k === 'menu') s.menu = !s.menu;
     else if (k === 'rmenu') s.rmenu = !s.rmenu;
@@ -4536,7 +4560,7 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'send') { const ta = slot.querySelector('textarea'); if (ta && send(ta.value)) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     render();
     if (k === 'rename' || k === 'rname') focusName();
-    if (k === 'search') { const box = list.querySelector('.find'); box.focus(); box.select(); }
+    if (k === 'search') focusFind(true);
     if (k === 'mode') host.dispatchEvent(new CustomEvent('mode', { bubbles: true }));
   }
 
