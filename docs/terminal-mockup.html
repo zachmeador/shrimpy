@@ -118,7 +118,7 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet">
     <h2><span>01</span>One level at a time</h2>
-    <p class="cap">At 80 columns the client has the levels it has today: agents and rooms, then what one agent takes part in, then a thread. The arrows move through them: → goes in, and ← comes back out. It takes the whole screen, and the last line is the keys.</p>
+    <p class="cap">At 80 columns the client has the levels it has today: agents and rooms, then what one agent takes part in, then a thread. The arrows move through them: → goes in, and ← comes back out. It takes the whole screen, and the last line is the keys. On the first screen a lighthouse stands on the tide: its lamp flickers while any agent works, and its beam turns while something is new to you.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route=""></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse"></div></div>
@@ -312,9 +312,9 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet">
     <h2><span>12</span>What it is made of</h2>
-    <p class="cap">The web client's stitch is two pixels. Here it is the cell, and the dot of a braille cell. A sigil is written once, as twelve lines of twelve, and each client draws it its own way.</p>
+    <p class="cap">The web client's stitch is two pixels. Here it is the cell, and the dot of a braille cell. A sigil is written once, as twelve lines of twelve, and each client draws it its own way. The lighthouse on the tide is braille too, and its lamp is the mark of something working.</p>
     <div class="fit">
-      <div class="unit"><div class="win made" data-cols="108" data-rows="33" data-mode="dusk"></div></div>
+      <div class="unit"><div class="win made" data-cols="108" data-rows="44" data-mode="dusk"></div></div>
     </div>
     <div class="grid2" style="margin-top:40px">
       <div class="card">
@@ -420,6 +420,15 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>Ctrl+N on the first screen starts a room,</b> as it starts a thread from a list, and the rooms' label names the key. Until now it started a thread in the open list from there too.</li>
           <li><b>Who is in it is picked from the agents that are running.</b> → picks an agent or lets it go, and the last row says what the set is: your DM with one agent, a room you already have, or a new one. → on that row opens it, or starts it with a first thread to write in.</li>
           <li><b><code>/room</code> and a name names a room,</b> written in any of its threads, as <code>/rename</code> names a thread. It is listed only in a room's threads, and leaves no line.</li>
+        </ul>
+        <h3 style="margin-top:18px">The lighthouse on the tide, drawn on 2026-12-13 as you described it on 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>A lighthouse on a rock stands at the end of the tide,</b> where each agent had a lantern, as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say why. The row of each agent keeps its lantern.</li>
+          <li><b>Its lamp is the lantern's mark, <code>▪</code>,</b> in the column of the rows' lanterns, and flickers in ochre while any agent works.</li>
+          <li><b>Its beam is coral dots that turn while something is new to you:</b> out to the left, toward you, out to the right, and then dark for as long again. A turn is a little over three seconds, eighteen of the terminal's 180 ms.</li>
+          <li><b>It has no words of its own.</b> The tab's title has them, as before: how many agents work, and how much is new.</li>
+          <li><b>With no connection, and with no gateway, it stands dark.</b></li>
+          <li><b>The tower, the rock and the beam are braille,</b> so they depend on the font as the sigils do. Without them the lamp still flickers, and turns coral once a turn.</li>
         </ul>
       </div>
       <div class="card">
@@ -1594,7 +1603,29 @@ function proseLines(html, width) {
 const instances = new Set();
 let tick = 0;
 const LOADER = ['🦐  ', ' 🦐 ', '  🦐', ' 🦐 '];
-const lamp = () => (Math.floor(tick / 3) % 3 === 2 ? 'Ochre2' : 'Ochre');
+const lamp = (beat = tick) => (Math.floor(beat / 3) % 3 === 2 ? 'Ochre2' : 'Ochre');
+
+const SWEEP = ['left', 'front', 'right', 'away', 'away', 'away'];
+const BEACON = braille(['', '', '....##....', '...####...', '...#..#...', '...#..#...', '...#..#...', '...#..#...', '..######..', '...####...', '...####...', '...####...', '...####...', '...####...', '...####...', '...####...', '..######..', '.########.', '##########', '##########']);
+const BEAM = { left: '⢀⣀⠤⠤⠶⠶', right: '⠶⠤' };
+
+function drawWater(g, x, y, n, beat = tick) {
+  for (let i = 0; i < n; i++) {
+    const u = (i + Math.floor(beat / 4)) % 9;
+    if (u < 4) g.text(x + i, y, '─', { f: u < 2 ? 'tide2' : 'tide' });
+    else if (u === 5 || u === 6) g.text(x + i, y, '┈', { f: 'tide' });
+  }
+}
+
+function drawBeacon(g, cx, y, working, fresh, reach = BEAM.left.length, beat = tick) {
+  BEACON.forEach((line, j) => [...line].forEach((ch, i) => { if (ch !== '\u2800') g.text(cx - 2 + i, y + j, ch, { f: j < 4 ? 'ink3' : 'line2' }); }));
+  const turn = fresh ? SWEEP[Math.floor(beat / 3) % SWEEP.length] : 'away';
+  const hail = { f: 'Coral' };
+  if (turn === 'left') g.text(cx - reach, y + 1, BEAM.left.slice(-reach), hail);
+  if (turn === 'right') g.text(cx + 1, y + 1, BEAM.right, hail);
+  if (turn === 'front') { g.text(cx - 1, y + 1, '⠰', hail); g.text(cx + 1, y + 1, '⠆', hail); }
+  g.text(cx, y + 1, '▪', { f: turn === 'front' || (!working && turn !== 'away') ? 'Coral' : working ? lamp(beat) : 'line2' });
+}
 
 const KEYS = [
   ['moving'],
@@ -1788,6 +1819,8 @@ function term(win, o) {
   const stamp = (when) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(when); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : Infinity; };
   const recentIds = () => [...ORDER.flatMap((a) => lists[a].yours), ...Object.values(rooms).flatMap((room) => room.threads)]
     .filter((id) => !db[id].archived && youAreIn(db[id])).sort((a, b) => stamp(db[b].when) - stamp(db[a].when));
+  const workingNow = () => (s.down || s.stale ? 0 : ORDER.filter((a) => agentDetail(a).busy).length);
+  const newToYou = () => (s.down ? 0 : ORDER.reduce((n, a) => n + unreadOf(a), 0));
 
   const railRows = () => [...ORDER.map((a) => `agent:${a}`), ...Object.keys(rooms).map((r) => `room:${r}`), ...s.recent.map((id) => `recent:${id}`)];
   /** The threads the open list holds, archived ones too. */
@@ -1870,17 +1903,10 @@ function term(win, o) {
   function drawRail(x, w, h, focus) {
     g.fill(x, 0, w, h, 'ground');
     WORDMARK.forEach((ln, i) => g.text(x + 1, 1 + i, ln, INK, x + w - 1));
-    g.segs(x + 1, 4, [[`${VERSION} · `, DIM], [RELEASE, { f: 'ink2', i: 1 }]], x + w - 1);
-    const lanterns = s.down ? 0 : ORDER.length;
-    for (let i = 1; i < w - 2 - lanterns * 2; i++) {
-      const u = (((i + Math.floor(tick / 4)) % 9) + 9) % 9;
-      if (u < 4) g.text(x + i, 5, '─', { f: u < 2 ? 'tide2' : 'tide' });
-      else if (u === 5 || u === 6) g.text(x + i, 5, '┈', { f: 'tide' });
-    }
-    if (!s.down) ORDER.forEach((a, i) => {
-      const on = agentDetail(a).busy && !s.stale;
-      g.text(x + w - 1 - (ORDER.length - i) * 2, 5, '▪', { f: on ? lamp() : AGENTS[a].running ? 'line2' : 'line' });
-    });
+    const cx = x + w - 3;
+    g.segs(x + 1, 4, [[`${VERSION} · `, DIM], [RELEASE, { f: 'ink2', i: 1 }]], cx - 1);
+    drawWater(g, x + 1, 5, cx - x - 3);
+    drawBeacon(g, cx, 1, workingNow(), s.stale ? 0 : newToYou(), Math.min(BEAM.left.length, cx - x - 2 - wd(WORDMARK[0])));
     let y = 7;
     if (s.refused) {
       y = note(x, y, w, [[`The gateway turned this console away: The gateway runs Shrimpy ${s.refused} on Pi 1.6.0, and this runs Shrimpy ${VERSION} on Pi 1.5.2. Programs that link need the same Pi packages: update Shrimpy here to ${s.refused}.`, SAND]]);
@@ -2540,9 +2566,8 @@ function term(win, o) {
   }
 
   function title() {
-    const working = s.down || s.stale ? 0 : ORDER.filter((a) => agentDetail(a).busy).length;
-    const fresh = ORDER.reduce((n, a) => n + unreadOf(a), 0);
-    return ['🦐 shrimpy', working ? `${working} working` : '', fresh && !s.down ? `${fresh} new` : ''].filter(Boolean).join(' · ');
+    const working = workingNow(), fresh = newToYou();
+    return ['🦐 shrimpy', working ? `${working} working` : '', fresh ? `${fresh} new` : ''].filter(Boolean).join(' · ');
   }
 
   function draw() {
@@ -3093,8 +3118,14 @@ function made(win, o) {
     g.text(52, 27, 'a line', DIM); g.text(68, 27, '─'.repeat(22), { f: 'line2' });
     g.text(52, 29, 'a dotted rule', DIM); g.text(68, 29, '┈'.repeat(22), { f: 'line2' });
     g.text(52, 31, 'the tide', DIM);
-    for (let i = 0; i < 18; i++) { const u = (i + Math.floor(tick / 4)) % 9; if (u < 4) g.text(68 + i, 31, '─', { f: u < 2 ? 'tide2' : 'tide' }); else if (u === 5 || u === 6) g.text(68 + i, 31, '┈', { f: 'tide' }); }
-    g.text(87, 31, '▪', { f: lamp() }); g.text(89, 31, '▪', { f: 'line2' });
+    drawWater(g, 68, 31, 22);
+    head(2, 34, 'the lighthouse on the tide');
+    [['nothing runs or is new', 0, 0], ['an agent works', 1, 0], ['something is new to you', 0, 1], ['both', 1, 1]].forEach(([say, working, fresh], n) => {
+      const x = 2 + n * 26;
+      drawWater(g, x, 40, 14);
+      drawBeacon(g, x + 16, 36, working, fresh);
+      g.text(x, 42, say, DIM);
+    });
     screen.flush(g, LOOK[s.mode]);
   }
   const inst = { s, win, draw, visible: true, natural: () => o.cols * CELL_W + 2, scale(k) { screen.size(o.cols, o.rows, k); draw(); }, setMode(m) { s.mode = m; draw(); }, moving: () => true };
@@ -3144,14 +3175,14 @@ function fit() {
 function drawPlate() {
   const cv = document.getElementById('plate');
   const screen = new Screen(cv);
-  const cols = 40, rows = 9;
+  const cols = 48, rows = 9;
   screen.size(cols, rows, 1);
   const g = new Grid(cols, rows);
   g.fill(0, 0, cols, rows, 'ground');
   const art = halves(['', '', ...Array.from({ length: 9 }, (_, y) => [...'shrimpy'].map((c) => LETTERS[c][y]).join('.'))]);
   art.forEach((ln, i) => g.text(4, 1 + i, ln, INK));
-  for (let i = 1; i < cols - 12; i++) { const u = i % 9; if (u < 4) g.text(i, 7, '─', { f: u < 2 ? 'tide2' : 'tide' }); else if (u === 5 || u === 6) g.text(i, 7, '┈', { f: 'tide' }); }
-  ORDER.forEach((a, i) => g.text(cols - 11 + i * 2, 7, '▪', { f: i < 3 ? 'Ochre' : 'line2' }));
+  drawWater(g, 1, 7, cols - 8, 0);
+  drawBeacon(g, cols - 5, 3, 1, 1, BEAM.left.length, 0);
   screen.flush(g, LOOK[root.dataset.mode]);
 }
 
