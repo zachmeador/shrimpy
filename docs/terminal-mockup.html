@@ -246,14 +246,38 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet" id="agent-page">
     <h2><span>08</span>An agent's page</h2>
-    <p class="cap">An agent's list holds only conversations, in two tabs that Tab switches: chat is your DM with the agent, and observe is everything else it takes part in. Its name is the list's first row, and → opens its page: how the agent stands, where it runs, its triggers and its home. Where there is room, the page stands beside the list while no thread is open.</p>
+    <p class="cap">An agent's list has three tabs that Tab goes through: chat is your DM with the agent, observe is everything else it takes part in, and files is its home. Its name is the list's first row, and → opens its page: how the agent stands, where it runs and its triggers. Where there is room, the page stands beside the list while no thread is open.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:lighthouse" data-at="page"></div></div>
     </div>
-    <p class="cap">At 80 columns the page takes the screen, as a thread does. On it the arrows move through what it lists: → on a trigger opens the thread it comes to, → on a folder of the home opens it in place, or a file where the page was, and ← goes back.</p>
+    <p class="cap">At 80 columns the page takes the screen, as a thread does. On it the arrows move through what it lists: → on a trigger opens the thread it comes to, and ← goes back.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:lighthouse" data-page="1"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:pantry" data-file="lists/saturday.md"></div></div>
+    </div>
+    <p class="cap">The files tab is the agent's home: a field to find in, then its tree, with what is open marked. A file or a folder opens where a thread would. A Markdown file opens as it reads. ↑ ↓ choose among its links, by a path or by a name alone, and → opens one. A link to nothing is dim, and under a note are the notes that link to it.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md" data-pics="1" data-item="1"></div></div>
+    </div>
+    <p class="cap">← from a file moves the keys to the tab. There ↑ ↓ choose, → opens a file, or a folder beside the tree, and ← shuts a folder or goes back. Typing there finds in the whole home: files by name, then the lines that hold the words, and a line opens its file at the words. The row at the top of the tree opens the files that changed last.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="34" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-find="bands" data-mark="bands" data-level="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="112" data-rows="34" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/makers/" data-lately="1" data-level="2"></div></div>
+    </div>
+    <p class="cap">A folder opens as a page: its <code>README.md</code> or <code>index.md</code> as it reads, then what is in it. Pictures that stand together are a grid where the terminal draws pictures, each with its name under it, and a line each where it doesn't.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/" data-pics="1" data-item="1"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="day" data-route="agent:scout" data-dir="vault/one-bit/"></div></div>
+    </div>
+    <p class="cap">HTML in a file is drawn as far as cells go: a part that folds opens with →, a key is a key, and what GitHub shows as it is written is shown that way. An SVG is not drawn in a terminal. Tab turns a file over to its source, as it turns a thread over.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-item="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-source="1"></div></div>
+    </div>
+    <p class="cap">At 80 columns each takes the screen, and ← from a file goes to the tab. Ctrl+N from a file or a folder starts a thread with the agent, with its path typed.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md" data-level="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/fog.md" data-asking="1"></div></div>
     </div>
     <p class="cap">While a command of the agent's runs in the background, the page lists it above the triggers, and → on it opens the thread that started it.</p>
     <div class="fit">
@@ -455,6 +479,19 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>What matched is bold and underlined,</b> in a hit and in the message it opens, which shows on a terminal's own colors too.</li>
           <li><b>A hit opens its thread at that message,</b> a third of the way down, on the raised ground of what is open. ← goes back to the hits, and side by side they stay beside it.</li>
           <li><b>Ctrl+Shift+F still searches the open thread,</b> which is pi-tui's. This asks chat, and searches every thread.</li>
+        </ul>
+        <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-13 from your note of 2026-12-12, again that day after what you said of it, and not built</h3>
+        <ul>
+          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s viewer, in cells.</b> A Markdown file opens as it reads, a folder opens as a page with its README first, a link opens the file it names by a path or by a name alone, the notes that link to a note are under it, and nothing edits. That mockup's notes say what it asks of the agent. Tab turns a file over to its source, as it turns a thread over to the agent's view.</li>
+          <li><b>The home is the third tab of an agent's list, files,</b> as in the web mockup, and Tab goes through the three. At 80 columns the tab is the level before a file, as a list of threads is before a thread. The agent's page no longer lists the home.</li>
+          <li><b>↑ ↓ choose among what a file or a folder's page offers:</b> its links, a part that folds, a folder's rows. → opens one where this one was. ← goes back to the file or folder it was opened from, then to the tab.</li>
+          <li><b>In the tree → opens a file, and opens a folder beside the tree</b> with the keys left in the tree, so the arrows can go on down it. → on the folder that is open goes into its page. ← shuts an open folder, and anywhere else goes back, as from any list. That is my pick, to change once it is in use.</li>
+          <li><b>Typing in the tree finds in the whole home,</b> since nothing else there takes letters: files by name, then the lines that hold the words. Esc or ← empties the field. <code>/</code> is left out of it, as it is a command everywhere else.</li>
+          <li><b>The row at the top of the tree opens the files that changed last,</b> in place, as the row of archived threads does at the foot of a list. The web mockup has that as a second order of the tree, on a switch. Here Tab is the tabs' key, so it is a row.</li>
+          <li><b>A picture shows in place where the terminal draws pictures,</b> and is a line with its name and size where it doesn't. Pictures that stand together are a grid, each with its name under it, or a line each, and → on one opens what it links to. An SVG is never drawn here: a terminal's pictures are dots, and nothing in the client turns an SVG into dots.</li>
+          <li><b>HTML is drawn as far as cells go.</b> A <code>details</code> is a line that → opens in place, <code>kbd</code> is a key, <code>sup</code> and <code>sub</code> are <code>^</code> and <code>_</code>, any other tag leaves its words, and what GitHub shows as it is written is shown that way.</li>
+          <li><b>Ctrl+N from a file or a folder starts a thread with its agent, with its path typed.</b></li>
+          <li><b>A link to a file in a message isn't followed here.</b> The keys don't move over a thread's messages. The terminal already writes a link's address after its words, so the path is there to type into the tree.</li>
         </ul>
       </div>
       <div class="card">
@@ -696,7 +733,9 @@ class Screen {
       if (c.img && PICS[c.img.key]) {
         const p = PICS[c.img.key], W = p.naturalWidth || p.width, H = p.naturalHeight || p.height;
         const sw = W / c.img.w, sh = H / c.img.h;
+        g.imageSmoothingEnabled = !(PICTURES[c.img.key] && PICTURES[c.img.key].crisp);
         g.drawImage(p, c.img.i * sw, c.img.j * sh, sw, sh, px, py, cw + 0.4, ch + 0.4);
+        g.imageSmoothingEnabled = true;
         continue;
       }
       if (c.ch === ' ') continue;
@@ -1027,6 +1066,128 @@ const PICTURES = {
     months.forEach((v, i) => { g.beginPath(); g.arc(X(i), Y(v), 7, 0, 7); g.fill(); });
   } },
 };
+
+/* The pictures of scout's collection, each in two colours: painted in grays, then every dot is ink or paper by one way of dithering. A picture is 120 dots by 72, so a box of 15, 30 or 45 cells shows whole dots. */
+const DOT_INK = [27, 32, 46];
+const DOT_PAPER = [233, 230, 219];
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const gray = (v) => `rgb(${v},${v},${v})`;
+const ramp = (c, x0, y0, x1, y1, from, to) => { const r = c.createLinearGradient(x0, y0, x1, y1); r.addColorStop(0, gray(from)); r.addColorStop(1, gray(to)); return r; };
+const disc = (c, x, y, r, v) => { c.fillStyle = gray(v); c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+
+function oneBit(how, paint) {
+  return { w: 240, h: 144, crisp: true, draw(g, w, h, next) {
+    const W = w / 2, H = h / 2;
+    const small = document.createElement('canvas');
+    small.width = W;
+    small.height = H;
+    const c = small.getContext('2d', { willReadFrequently: true });
+    c.fillStyle = '#fff';
+    c.fillRect(0, 0, W, H);
+    c.scale(W / 200, H / 120);
+    paint(c, 200, 120, next);
+    const from = c.getImageData(0, 0, W, H).data;
+    const v = Float32Array.from({ length: W * H }, (_, i) => from[i * 4] / 255);
+    const out = g.createImageData(w, h);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      const level = how === 'ordered' ? (BAYER[y & 3][x & 3] + 0.5) / 16 : how === 'noise' ? 0.08 + next() * 0.84 : how === 'hatch' ? (((x + y) & 3) + 0.5) / 4 : 0.5;
+      const ink = v[i] < level;
+      if (how === 'diffused') {
+        const off = v[i] - (ink ? 0 : 1);
+        if (x + 1 < W) v[i + 1] += off * 7 / 16;
+        if (y + 1 < H) { if (x) v[i + W - 1] += off * 3 / 16; v[i + W] += off * 5 / 16; if (x + 1 < W) v[i + W + 1] += off / 16; }
+      }
+      for (const k of [0, 1, w, w + 1]) out.data.set([...(ink ? DOT_INK : DOT_PAPER), 255], (y * 2 * w + x * 2 + k) * 4);
+    }
+    g.putImageData(out, 0, 0);
+  } };
+}
+
+const SCENES = {
+  'low-tide': ['ordered', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, 0, 66, 250, 150); c.fillRect(0, 0, W, 66);
+    disc(c, 138, 44, 15, 255);
+    c.fillStyle = ramp(c, 0, 66, 0, 96, 70, 120); c.fillRect(0, 66, W, 30);
+    c.fillStyle = gray(255); for (let i = 0; i < 8; i++) c.fillRect(124 + i * 2, 69 + i * 3, 28 - i * 3, 1);
+    c.fillStyle = ramp(c, 0, 96, 0, H, 190, 225); c.fillRect(0, 96, W, H - 96);
+    c.fillStyle = gray(40); for (const [x, y, r] of [[24, 106, 3], [61, 112, 2], [150, 109, 4], [176, 114, 2], [96, 104, 2]]) c.fillRect(x, y, r * 2, r);
+  }],
+  'harbour-lamp': ['hatch', (c, W, H) => {
+    c.fillStyle = gray(60); c.fillRect(0, 0, W, 84);
+    c.fillStyle = gray(215); c.beginPath(); c.moveTo(132, 30); c.lineTo(0, 6); c.lineTo(0, 44); c.fill();
+    c.fillStyle = gray(25); c.fillRect(0, 84, W, H - 84);
+    c.fillStyle = gray(170); for (let i = 0; i < 6; i++) c.fillRect(20 + i * 11, 90 + i * 5, 70 - i * 9, 1);
+    c.fillStyle = gray(0); c.beginPath(); c.moveTo(104, 92); c.lineTo(120, 76); c.lineTo(156, 74); c.lineTo(178, 92); c.fill();
+    c.fillStyle = gray(255); c.beginPath(); c.moveTo(130, 76); c.lineTo(134, 36); c.lineTo(144, 36); c.lineTo(148, 76); c.fill();
+    c.fillStyle = gray(0); c.fillRect(132, 50, 14, 6); c.fillRect(131, 64, 16, 6); c.fillRect(132, 26, 14, 10);
+    c.beginPath(); c.moveTo(130, 26); c.lineTo(139, 18); c.lineTo(148, 26); c.fill();
+    c.fillStyle = gray(255); c.fillRect(135, 28, 8, 6);
+  }],
+  'moon-over-the-flats': ['noise', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, 0, 74, 20, 110); c.fillRect(0, 0, W, 74);
+    disc(c, 58, 30, 13, 255); disc(c, 64, 27, 11, 48);
+    c.fillStyle = ramp(c, 0, 74, 0, H, 60, 30); c.fillRect(0, 74, W, H - 74);
+    c.fillStyle = gray(235); for (let i = 0; i < 9; i++) c.fillRect(44 + ((i * 7) % 9), 78 + i * 4, 28 - ((i * 5) % 11), 2);
+  }],
+  'two-hills': ['ordered', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, 0, H, 255, 205); c.fillRect(0, 0, W, H);
+    const hill = (v, base, tall, wide, shift) => { c.fillStyle = gray(v); c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 2) c.lineTo(x, base - tall * Math.sin((x + shift) / wide) ** 2); c.lineTo(W, H); c.fill(); };
+    hill(165, 86, 36, 62, 20);
+    hill(70, 104, 30, 48, 96);
+    c.fillStyle = gray(255); c.fillRect(150, 84, 9, 7);
+    c.fillStyle = gray(0); c.beginPath(); c.moveTo(148, 84); c.lineTo(154.5, 78); c.lineTo(161, 84); c.fill();
+  }],
+  rain: ['hatch', (c, W, H, next) => {
+    c.fillStyle = gray(150); c.fillRect(0, 0, W, H);
+    c.fillStyle = gray(235); for (let i = 0; i < 46; i++) c.fillRect(next() * W, next() * H, 1, 5 + next() * 9);
+    c.fillStyle = gray(0); c.fillRect(0, 0, W, 5); c.fillRect(0, H - 5, W, 5); c.fillRect(0, 0, 5, H); c.fillRect(W - 5, 0, 5, H); c.fillRect(98, 0, 4, H); c.fillRect(0, 58, W, 4);
+  }],
+  kelp: ['diffused', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, 0, H, 245, 130); c.fillRect(0, 0, W, H);
+    c.strokeStyle = gray(20); c.lineWidth = 3;
+    for (let k = 0; k < 7; k++) { c.beginPath(); for (let y = H; y > 18 + (k % 3) * 16; y -= 2) c.lineTo(22 + k * 27 + 7 * Math.sin(y / 9 + k * 1.7), y); c.stroke(); }
+  }],
+  'the-buoy': ['diffused', (c, W, H) => {
+    c.fillStyle = gray(240); c.fillRect(0, 0, W, 62);
+    for (let y = 62; y < H; y++) { c.fillStyle = gray(Math.round(125 + 75 * Math.sin(900 / (y - 54)))); c.fillRect(0, y, W, 1); }
+    c.fillStyle = gray(0); c.beginPath(); c.moveTo(88, 70); c.lineTo(100, 34); c.lineTo(112, 70); c.fill(); c.fillRect(99, 22, 2, 12);
+    disc(c, 100, 21, 4, 0);
+    c.fillStyle = gray(255); c.fillRect(93, 52, 14, 5);
+  }],
+  net: ['ordered', (c) => {
+    const W = c.canvas.width, H = c.canvas.height, k = 200 / W;
+    const img = c.getImageData(0, 0, W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) img.data.fill(128 + 127 * Math.sin(Math.hypot(x * k - 60, y * k - 50) / 5) * Math.sin(Math.hypot(x * k - 140, y * k - 74) / 5), (y * W + x) * 4, (y * W + x) * 4 + 3);
+    c.putImageData(img, 0, 0);
+  }],
+  gulls: ['noise', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, 0, 92, 235, 190); c.fillRect(0, 0, W, 92);
+    c.fillStyle = gray(90); c.fillRect(0, 92, W, H - 92);
+    c.strokeStyle = gray(0); c.lineWidth = 2;
+    for (const [x, y, r] of [[52, 34, 10], [84, 22, 7], [118, 44, 12], [150, 28, 6], [166, 52, 8]]) { c.beginPath(); c.moveTo(x - r, y - r / 3); c.quadraticCurveTo(x - r / 2, y - r, x, y); c.quadraticCurveTo(x + r / 2, y - r, x + r, y - r / 3); c.stroke(); }
+  }],
+  'tide-clock': ['hatch', (c) => {
+    disc(c, 60, 60, 46, 0); disc(c, 60, 60, 43, 255);
+    c.fillStyle = gray(0); for (let i = 0; i < 12; i++) c.fillRect(58.5 + 37 * Math.sin(i * Math.PI / 6), 58.5 - 37 * Math.cos(i * Math.PI / 6), 3, 3);
+    c.strokeStyle = gray(0); c.lineWidth = 3; c.beginPath(); c.moveTo(60, 60); c.lineTo(84, 38); c.stroke();
+    disc(c, 60, 60, 4, 0);
+    c.fillStyle = gray(0); c.font = `700 13px ${MONOPIC}`; c.fillText('HIGH', 122, 44); c.font = `700 22px ${MONOPIC}`; c.fillText('14:20', 120, 68);
+    c.fillStyle = gray(150); c.fillRect(122, 80, 62, 12);
+    c.fillStyle = gray(0); c.fillRect(122, 80, 40, 12);
+  }],
+  shrimp: ['ordered', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, W, H, 235, 120); c.fillRect(0, 0, W, H);
+    c.fillStyle = gray(0); BITS.shrimp.forEach((row, y) => [...row].forEach((dot, x) => { if (dot === '#') c.fillRect(58 + x * 7, 18 + y * 7, 7, 7); }));
+  }],
+  fog: ['diffused', (c, W, H) => {
+    c.fillStyle = ramp(c, 0, 0, 0, H, 250, 225); c.fillRect(0, 0, W, H);
+    c.fillStyle = gray(205); c.fillRect(0, 78, W, 1);
+    c.fillStyle = gray(150); c.beginPath(); c.moveTo(84, 74); c.lineTo(126, 74); c.lineTo(119, 82); c.lineTo(90, 82); c.fill(); c.fillRect(104, 46, 2, 28);
+    c.beginPath(); c.moveTo(107, 48); c.lineTo(107, 72); c.lineTo(122, 72); c.fill();
+  }],
+};
+for (const [name, [how, paint]] of Object.entries(SCENES)) PICTURES[name] = oneBit(how, paint);
 
 /** Each picture as something a cell can draw a slice of, and as an address a click can open. Ones attached while the page is open join them. */
 const PICS = {};
@@ -1373,6 +1534,13 @@ const THREADS = {
       { who: 'scout', at: 'Nov 20 18:01', html: `<p>One new file, the router's manual. It is in <code>vault/manuals/router.pdf</code> now.</p>` },
     ],
   },
+  'sc-onebit': {
+    place: { kind: 'dm', agent: 'scout' }, title: 'one-bit pictures for the door', when: '16:03',
+    messages: [
+      { who: 'you', at: '15:58', html: `<p>any more one-bit pictures worth keeping for the door?</p>` },
+      { who: 'scout', at: '16:03', html: `<p>One: <a href="vault/one-bit/fog.md">Fog</a>, by Ines Aurell. It is nearly all paper and still reads as a boat, which is what the door needs at a glance. That makes twelve in <a href="vault/one-bit/">vault/one-bit/</a>.</p>` },
+    ],
+  },
   'sc-screens': {
     place: { kind: 'dm', agent: 'scout' }, title: 'a small screen for the door', when: '13:20',
     messages: [
@@ -1442,7 +1610,7 @@ const THREADS = {
 const LISTS = {
   shrimpy: { yours: ['sh-update', 'sh-night', 'sh-roms', 'sh-main'], elsewhere: ['sh-game-update', 'sh-crab-update', 'ops-window', 'ops-deploy', 'sh-game-roms', 'deck-saves', 'ops-router', 'ops-main'] },
   lighthouse: { yours: ['lh-backup', 'lh-iso', 'lh-main', 'lh-nightly', 'lh-ups', 'lh-disk', 'lh-hello'], elsewhere: ['ops-window', 'ops-deploy', 'lh-scout-q'] },
-  scout: { yours: ['sc-door', 'sc-life', 'sc-module', 'sc-screens', 'sc-papers'], elsewhere: ['ops-window', 'ops-deploy', 'reef-main', 'lh-scout-q', 'ops-router'] },
+  scout: { yours: ['sc-door', 'sc-onebit', 'sc-life', 'sc-module', 'sc-screens', 'sc-papers'], elsewhere: ['ops-window', 'ops-deploy', 'reef-main', 'lh-scout-q', 'ops-router'] },
   pantry: { yours: ['pa-week', 'pa-main'], elsewhere: ['house-main'] },
   game: { yours: ['ga-saves'], elsewhere: ['sh-game-update', 'sh-game-roms', 'deck-saves'] },
   crab: { yours: [], elsewhere: [] },
@@ -1484,12 +1652,13 @@ const HOMES = {
       'door-screen/': {
         'door-frame-2.stl': { binary: 'a 3D model', size: '1.8 MB' },
         'driver-board-datasheet.pdf': { binary: 'a PDF', size: '1.2 MB' },
+        'life.md': `# How long two AA cells last it\n\nA memory LCD holds its picture on almost no power, so the cells go on redraws.\n\n![Months on two AA cells, by how often it redraws](life.png)\n\nOnce a minute is about fourteen months. \`life.py\` draws the chart. Back to [the two screens](../screens.md).\n`,
         'life.png': { pic: 'life', size: '38 kB' },
         'life.py': `"""Months a memory LCD lasts on a battery, by how often it redraws."""\n`,
       },
       'inbox/': {},
       'notes/': { 'setup.md': `# Setup\n\n- Model server: lan, on the LAN.\n- The gateway listens on 7447.\n- The chat server and the gateway run on the same machine.\n` },
-      'screens.md': `# Small screens\n\n- Memory LCD, 2.7 inch, 400 x 240, 1-bit. Fast to redraw, holds a picture on almost no power.\n- E-paper, 4.2 inch, 400 x 300, 1-bit or four grays. Slow to redraw, easy to read in sun.\n`,
+      'screens.md': `---\nupdated: 2026-11-21\n---\n# Small screens\n\nTwo kinds would do for the door. The memory LCD is the one to get: it redraws fast, and [two AA cells last it over a year](door-screen/life.md).\n\n| | Memory LCD | E-paper |\n|---|---|---|\n| Size | 2.7 inch, 400 x 240 | 4.2 inch, 400 x 300 |\n| Depth | 1-bit | 1-bit or four grays |\n| Redraw | fast | slow |\n| In the sun | fine | easy to read |\n\n## Where things are\n\n- The shop's module is the 2.7 inch one. Its pins are in the [driver board's datasheet](door-screen/driver-board-datasheet.pdf).\n- The page it will show: [projects/door-status/SPEC.md](../projects/door-status/SPEC.md).\n- The model server and the gateway: [notes/setup.md](notes/setup.md).\n- Pictures to try on it: [one-bit/](one-bit/).\n`,
     },
     'projects/': { 'door-status/': { 'SPEC.md': `# A status page for the door screen\n\n- One page, 400 x 240, 1-bit.\n- The time, how full the NAS is, last night's backup and who is working.\n- Redrawn once a minute.\n` } },
     'attachments/': { '2026-11-21/': {
@@ -1513,6 +1682,69 @@ const HOMES = {
 /** The parts of a home an agent's page lists: the ones every home has, then the folders the agent made. */
 const homeParts = (a) => ({ 'SOUL.md': '', 'context/': {}, 'skills/': {}, 'vault/': {}, 'breadcrumbs/': {}, ...(HOMES[a] || {}) });
 const fileAt = (a, path) => (path.match(/[^/]+\/?/g) || []).reduce((dir, part) => (dir ? dir[part] : undefined), homeParts(a));
+const CHANGED = {
+  scout: { 'vault/screens.md': '13:20', 'vault/notes/setup.md': 'Nov 20', 'vault/door-screen/door-frame-2.stl': '14:55', 'vault/door-screen/driver-board-datasheet.pdf': '15:02', 'vault/door-screen/life.md': '15:44', 'vault/door-screen/life.png': '15:43', 'vault/door-screen/life.py': '15:43', 'projects/door-status/SPEC.md': '16:10' },
+};
+const changedOf = (a, path) => (CHANGED[a] || {})[path] || (path.startsWith('attachments/') ? '15:41' : 'Nov 18');
+
+/* scout's collection of pictures in two colours: a picture with a note beside it, a note for each maker and each way of dithering, and a README that maps them. */
+const MAKERS = {
+  'ines-aurell': ['Ines Aurell', 'Draws the coast she lives on, always at 400 x 240, and gives every picture one hard edge and no more.'],
+  'marta-oyelaran': ['Marta Oyelaran', 'Works from photographs she takes under water and by the harbour, and lets the dithering do the drawing.'],
+  'tobias-reck': ['Tobias Reck', 'Makes faces for watches and small screens. Everything he draws has to be read at a glance from across a room.'],
+};
+const WAYS = { ordered: 'ordered-dither', diffused: 'error-diffusion', hatch: 'hatching', noise: 'noise' };
+const PIECES = [
+  ['low-tide', 'Low tide', 'ines-aurell', 2019, 'sea', ''],
+  ['harbour-lamp', 'Harbour lamp', 'marta-oyelaran', 2022, 'sea, night', 'The beam is the lightest thing in the picture and it is still hatched, so the lamp, the only solid white, is where the eye goes.'],
+  ['moon-over-the-flats', 'Moon over the flats', 'ines-aurell', 2021, 'sea, night', 'Noise in place of a pattern, so the dark sky has no grain to line up with the water. The reflection is nine short bars.'],
+  ['two-hills', 'Two hills', 'tobias-reck', 2020, 'land', 'Three grays and a house nine dots wide. The far hill and the sky differ by a few levels of the matrix.'],
+  ['rain', 'Rain on the pane', 'marta-oyelaran', 2023, 'weather', 'The hatching is the rain. Take the window frame away and it is only a gray field.'],
+  ['kelp', 'Kelp', 'marta-oyelaran', 2021, 'sea', 'Diffusion keeps the thin strands whole where a pattern would break them into dashes.'],
+  ['the-buoy', 'The buoy', 'marta-oyelaran', 2024, 'sea', 'The waves get longer toward the bottom, which is all that says near and far.'],
+  ['net', 'Net', 'tobias-reck', 2018, 'pattern', 'Two sets of rings multiplied together. No use on the door.'],
+  ['gulls', 'Gulls', 'ines-aurell', 2020, 'sea', 'Five strokes and a horizon. It reads from across the room, which most of these do not.'],
+  ['tide-clock', 'Tide clock', 'tobias-reck', 2023, 'face', 'A face more than a picture: the time of the next high water, and a bar for how far the tide has come. The closest thing here to what the door should show.'],
+  ['shrimp', 'Shrimp', 'tobias-reck', 2022, 'face', 'A sigil at seven dots to a square, on a ramp.'],
+  ['fog', 'Fog', 'ines-aurell', 2024, 'sea, weather', 'Nearly all paper, and it still reads as a boat. The hull is about two dots of ink in five, and the mast a line two dots wide.'],
+];
+const BAYER_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" font-family="monospace" font-size="15" text-anchor="middle">\n${BAYER.flatMap((row, y) => row.map((n, x) => `  <rect x="${x * 40}" y="${y * 40}" width="40" height="40" fill="rgb(${255 - n * 13},${255 - n * 13},${255 - n * 13})"/><text x="${x * 40 + 20}" y="${y * 40 + 25}" fill="${n > 8 ? '#fff' : '#000'}">${n}</text>`)).join('\n')}\n</svg>\n`;
+
+HOMES.scout['vault/']['one-bit/'] = (() => {
+  const by = (maker) => PIECES.filter((p) => p[2] === maker).sort((x, y) => x[3] - y[3]);
+  const made = (way) => PIECES.filter(([id]) => SCENES[id][0] === way).map(([id]) => `[[${id}]]`).join(', ');
+  const dir = {
+    'README.md': `# One-bit pictures\n\nPictures made of two colours, kept as ideas for [the door screen](../screens.md). Twelve so far, each with a note beside it on who made it and how.\n\n${PIECES.map(([id, title]) => `[![${title}](${id}.png)](${id}.md)`).join(' ')}\n\n## By maker\n\n${Object.entries(MAKERS).map(([maker, [name]]) => `- [${name}](makers/${maker}.md): ${by(maker).map(([id]) => `[[${id}]]`).join(', ')}`).join('\n')}\n\n## How they are made\n\n- [[ordered-dither]]: a small matrix that repeats.\n- [[error-diffusion]]: what rounding loses goes to the next dots.\n- [[hatching]]: a matrix that is one line.\n- [[noise]]: a random number for every dot.\n`,
+    'how/': {
+      'bayer-4x4.svg': BAYER_SVG,
+      'ordered-dither.md': `# Ordered dither\n\nEvery dot is compared with one number of a small matrix that repeats across the picture: darker than the number is ink. A 4 by 4 matrix gives 2<sup>4</sup> = 16 levels of gray.\n\n<p align="center"><img src="bayer-4x4.svg" width="128" alt="The 4 by 4 matrix"></p>\n\n## Why it bands\n\nA slow ramp crosses one level at a time, and each level has a pattern of its own, so the sky of [[low-tide]] comes out in bands. [[error-diffusion]] has no such steps.\n\n<details>\n<summary>The matrix as numbers</summary>\n\n| | 1 | 2 | 3 | 4 |\n|---|---|---|---|---|\n${BAYER.map((row, y) => `| ${y + 1} | ${row.join(' | ')} |`).join('\n')}\n\n</details>\n\nOn the door screen's test page <kbd>D</kbd> switches between this and [[error-diffusion]]. The page I read this on has a demo, which is not shown here:\n\n<iframe src="https://onebit.example/demo"></iframe>\n\nHere: ${made('ordered')}.\n`,
+      'error-diffusion.md': `# Error diffusion\n\nA dot is ink if it is darker than half, and what the rounding lost is handed to the dots not yet decided, to the right and below. Thin lines survive it and a ramp has no steps. A moving picture crawls, since one changed dot changes every dot after it.\n\nHere: ${made('diffused')}.\n`,
+      'hatching.md': `# Hatching\n\nThe matrix is one diagonal that repeats, so a gray is how many of every four diagonals are drawn. It looks drawn by hand, and it hides banding, since the eye reads the lines and not the steps.\n\nHere: ${made('hatch')}.\n`,
+      'noise.md': `# Noise\n\nEvery dot is compared with a random number. There is no pattern to line up with anything, and a flat gray comes out grainy. [[blue-noise]] would take the grain away.\n\nHere: ${made('noise')}.\n`,
+    },
+    'makers/': Object.fromEntries(Object.entries(MAKERS).map(([maker, [name, words]]) => [`${maker}.md`,
+      `# ${name}\n\n${words} The pictures are at [onebit.example/${maker.split('-').at(-1)}](https://onebit.example/${maker.split('-').at(-1)}).\n\n${by(maker).map(([id, title]) => `![${title}](../${id}.png)`).join(' ')}\n\n${by(maker).map(([id, , , year]) => `- [[${id}]], ${year}`).join('\n')}\n`])),
+  };
+  for (const [id, title, maker, year, tags, words] of PIECES) {
+    const from = `https://onebit.example/${maker.split('-').at(-1)}/${id}`;
+    const way = WAYS[SCENES[id][0]];
+    const body = id === 'low-tide'
+      ? `The sky is one ramp from white to gray, and the matrix turns it into bands that read as haze. The sun is the only shape with an edge. That is the thing to take for the door: one hard edge, and the rest left to the pattern.\n\n- By [${MAKERS[maker][0]}](makers/${maker}.md), who has [[moon-over-the-flats|a night one]] of the same shore.\n- Made with [[${way}]]. See [[${way}#Why it bands|why the sky bands]].\n- She says a [[blue-noise]] version exists. I have not found it.\n- Where I read about it: [onebit.example/aurell/low-tide](${from}).`
+      : `${words}\n\n- By [${MAKERS[maker][0]}](makers/${maker}.md).\n- Made with [[${way}]].`;
+    dir[`${id}.md`] = `---\nmaker: ${MAKERS[maker][0]}\nmade: ${year}\nfrom: ${from}\ntags: [${tags}, ${SCENES[id][0]}]\n---\n# ${title}\n\n![${title}, 400 x 240](${id}.png)\n\n${body}\n`;
+    dir[`${id}.png`] = { pic: id, size: `${3 + (title.length * 7) % 6} kB` };
+  }
+  return dir;
+})();
+/* A folder lists its folders first, then its files by name. */
+const sorted = (dir) => Object.fromEntries(Object.entries(dir).sort(([x], [y]) => (y.endsWith('/') - x.endsWith('/')) || x.localeCompare(y)).map(([k, v]) => [k, k.endsWith('/') ? sorted(v) : v]));
+HOMES.scout['vault/'] = sorted(HOMES.scout['vault/']);
+
+Object.assign(CHANGED.scout, Object.fromEntries(PIECES.flatMap(([id], i) => [[`vault/one-bit/${id}.png`, id === 'fog' ? '16:01' : `Nov ${19 + (i % 2)}`], [`vault/one-bit/${id}.md`, id === 'fog' ? '16:02' : `Nov ${19 + (i % 2)}`]])), {
+  'vault/one-bit/README.md': '16:03', 'vault/one-bit/makers/ines-aurell.md': '16:03', 'vault/one-bit/makers/marta-oyelaran.md': 'Nov 20', 'vault/one-bit/makers/tobias-reck.md': 'Nov 20',
+  'vault/one-bit/how/bayer-4x4.svg': 'Nov 19', 'vault/one-bit/how/ordered-dither.md': 'Nov 19', 'vault/one-bit/how/error-diffusion.md': 'Nov 19', 'vault/one-bit/how/hatching.md': 'Nov 20', 'vault/one-bit/how/noise.md': 'Nov 20',
+});
+
 
 const ARCHIVE = 'Hide this thread from the lists.';
 const RENAME = 'Name this thread: /rename <name>';
@@ -1594,6 +1826,8 @@ function blocksOf(html) {
     if (n.tagName === 'CODE') return [[n.textContent, CODE]];
     if (n.tagName === 'STRONG' || n.tagName === 'B') return inline(n, { ...st, b: 1 });
     if (n.classList && n.classList.contains('mention')) return [[n.textContent, { f: pig(n.textContent.slice(1)), b: 1 }]];
+    /* A link is its words, then its address where that says more. */
+    if (n.tagName === 'A') return [...inline(n, { ...st, u: 1 }), ...(n.getAttribute('href') !== n.textContent ? [[` (${n.getAttribute('href')})`, DIM]] : [])];
     return inline(n, st);
   });
   const out = [];
@@ -1667,7 +1901,7 @@ const KEYS = [
   ['↑ ↓', 'choose'],
   ['→', 'open what is chosen'],
   ['← esc', 'back a level'],
-  ['tab', 'the other view: chat or observe, or the agent\'s'],
+  ['tab', 'the other view: the next tab, or the agent\'s'],
   ['ctrl+n', 'a new thread, or on the first screen a room'],
   ['in a thread'],
   ['enter', 'send what is typed'],
@@ -1712,20 +1946,28 @@ function term(win, o) {
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
     pics: Boolean(o.pics), pieces: [], recent: [],
     picked: (o.with || '').split(',').filter(Boolean),
-    query: o.find || '', qcaret: [...(o.find || '')].length, hit: null, seek: false,
+    query: '', qcaret: 0, hit: null,
+    source: Boolean(o.source), lcur: Number(o.item) || 0, seek: o.mark ? 'found' : o.item ? 'chosen' : null, trail: [],
+    dir: null, q: '', lately: Boolean(o.lately), tcur: 0, mark: o.mark || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
     if (k === 'thread') { s.thread = v; s.level = 3; } else { s.place = { kind: k, id: v }; s.level = 2; }
   }
+  /* What a frame opens with typed goes to the field its route opens: the search of every thread, or an agent's files. */
+  if (o.find) { if (s.place && s.place.kind === 'search') { s.query = o.find; s.qcaret = [...o.find].length; } else s.q = o.find; }
   /* A thread opens its agent's list on the tab that holds it, and a frame can open an agent's page or a file in its home. */
   if (s.thread && s.place && s.place.kind === 'agent' && !LISTS[s.place.id].yours.includes(s.thread)) s.tab = 'observe';
-  if (o.hit && s.thread) { s.hit = { thread: s.thread, at: Number(o.hit) }; s.seek = true; }
-  if ((o.page || o.file) && s.place) { s.level = 3; s.onPage = true; }
-  if (o.file) {
-    s.file = o.file;
-    o.file.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, '');
+  if (o.hit && s.thread) { s.hit = { thread: s.thread, at: Number(o.hit) }; s.seek = 'found'; }
+  if ((o.page || o.file || o.dir) && s.place) { s.level = 3; s.onPage = true; }
+  if (o.file || o.dir) {
+    s.file = o.file || null;
+    s.dir = o.file ? null : o.dir;
+    s.tab = 'files';
+    openTo(o.file || o.dir);
   }
+  if (o.tab) s.tab = o.tab;
+  function openTo(path) { path.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, ''); }
   const away = o.away || null;
   const draft = o.draft && s.thread ? DRAFTS[o.draft] : null;
   if (draft) {
@@ -1887,22 +2129,6 @@ function term(win, o) {
     if (!s.place || s.place.kind !== 'new') s.cur[1] = Math.max(0, railRows().indexOf(s.place ? `${s.place.kind}:${s.place.id}` : ''));
     const rows = listRows(), at = rows.indexOf(s.hit ? `hit:${s.hit.thread}/${s.hit.at}` : `thread:${s.thread}`);
     s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page'));
-  };
-  /** The rows of the home on an agent's page: its parts, and what is in the folders that are open. `sel` counts the ones the keys move through. */
-  const homeRows = () => {
-    const out = [];
-    let sel = 0;
-    const walk = (dir, base, depth) => {
-      const names = Object.keys(dir);
-      if (!names.length && depth) out.push({ none: true, depth });
-      for (const name of names) {
-        const path = base + name, isDir = name.endsWith('/');
-        out.push({ name, path, depth, dir: isDir, sel: sel++, go: `${isDir ? 'dir' : 'file'}:${path}` });
-        if (isDir && s.dirs.has(path)) walk(dir[name], path, depth + 1);
-      }
-    };
-    walk(homeParts(s.place.id), '', 0);
-    return out;
   };
   const linkedAgent = (a) => AGENTS[a].running && a !== away;
   /** The commands that can be written in the open thread, with those that end, cancel, pause or start something only while it has something for them. */
@@ -2107,12 +2333,22 @@ function term(win, o) {
     }
   }
 
+  /** An agent's list has three tabs, which Tab goes through: its chats with you, the rest it takes part in, and the files of its home. */
+  function tabsLine(x, y, w) {
+    const on = { f: 'ink', bg: 'raise' };
+    g.segs(x + 1, y, [[' chat ', s.tab === 'chat' ? on : DIM], [' observe ', s.tab === 'observe' ? on : DIM], [' files ', s.tab === 'files' ? on : DIM], ['  ', {}], ['tab', INK2]], x + w - 1);
+    hit(x + 1, y, 6, 1, 'tab:chat');
+    hit(x + 7, y, 9, 1, 'tab:observe');
+    hit(x + 16, y, 7, 1, 'tab:files');
+  }
+
   function drawList(x, w, h, focus) {
     g.fill(x, 0, w, h, 'list');
     const p = s.place;
     if (!p) return;
     if (p.kind === 'new') { drawNew(x, w, h, focus); return; }
     if (p.kind === 'search') { drawSearch(x, w, h, focus); return; }
+    if (p.kind === 'agent' && s.tab === 'files') { drawHome(x, w, h, focus); return; }
     let y = 0, i = 0;
     if (p.kind === 'room') {
       const room = rooms[p.id], mine = room.members.includes('you');
@@ -2133,10 +2369,7 @@ function term(win, o) {
     if (A.running) right(x, y, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
     g.text(x + 9, y + 1, cut(d.text, w - 10), d.busy && !s.stale ? BUSY : DIM);
     y += 4;
-    const on = { f: 'ink', bg: 'raise' };
-    g.segs(x + 1, y, [[' chat ', s.tab === 'chat' ? on : DIM], [' observe ', s.tab === 'observe' ? on : DIM], ['  ', {}], ['tab', INK2]], x + w - 1);
-    hit(x + 1, y, 6, 1, 'tab:chat');
-    hit(x + 7, y, 9, 1, 'tab:observe');
+    tabsLine(x, y, w);
     y += 2;
     /* Chat is your DM with the agent, so its threads don't say where they are. Observe is everything else the agent takes part in. */
     const chat = s.tab === 'chat', ids = inList(), viewer = chat ? null : a;
@@ -2248,7 +2481,7 @@ function term(win, o) {
       if (!m.deleted) for (const ln of filesLines(m.files, mx - 2)) out.push({ ...ln, pad: 2 });
       if (m.reactions) L([[m.reactions.map((r) => `${r.emoji} ${r.by.join(', ')}`).join('  '), DIM]], { pad: 2 });
       for (const r of m.receipts || []) for (const ln of wrap([[r.bad ? '✗ ' : '· ', { f: r.bad ? 'red' : 'ink3' }], [r.text, { f: r.bad ? 'red' : 'ink3' }]], mx - 2)) L(ln, { pad: 2 });
-      if (lit) for (const ln of out.slice(from)) ln.found = true;
+      if (lit) for (const ln of out.slice(from)) ln.found = ln.hit = true;
     }
     if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}. Type below to start it.`, DIM]]); }
     out.push(...workLines(th, mx));
@@ -2431,7 +2664,7 @@ function term(win, o) {
   }
 
   function blit(x, y, w, ln) {
-    if (ln.found) g.fill(x, y, w, 1, 'raise');
+    if (ln.hit) g.fill(x, y, w, 1, 'raise');
     if (ln.rule) { g.text(x + 1, y, '─'.repeat(w - 2), { f: ln.rule }); return; }
     let cx = x + 1;
     if (ln.bar) { g.text(cx, y, '▎', { f: ln.bar }); cx += 2; }
@@ -2439,7 +2672,7 @@ function term(win, o) {
     const room = x + w - 1 - cx - (ln.right ? segW(ln.right) + 2 : 0);
     let end = g.segs(cx, y, ln.one ? cutSegs(ln.s, room) : ln.s, x + w - 1);
     if (ln.pics) for (const b of ln.pics) {
-      if (ln.row < b.h) { g.picture(end, y, b.key, b.w, b.h, ln.row, x + w - 1); hit(end, y, b.w, 1, `open:${b.open}`); }
+      if (ln.row < b.h) { g.picture(end, y, b.key, b.w, b.h, ln.row, x + w - 1); hit(end, y, b.w, 1, b.go || `open:${b.open}`); }
       end += b.w + 2;
     }
     if (ln.right) right(x, y, w, ln.right);
@@ -2517,13 +2750,6 @@ function term(win, o) {
       for (const o of once) out.push({ s: [[o.when.padEnd(14), DIM], [o.note, INK2], [` · ${inThread(o.thread)}`, DIM]], one: true, sel: sel++, go: `jump:${a}/${o.thread}`, path: `once:${o.thread}/${o.agent}/${o.when}` });
       out.push({ s: [] });
     }
-    out.push(ruleLine('home', mx));
-    const base = sel;
-    for (const r of homeRows()) {
-      if (r.none) { out.push({ s: [[`${'  '.repeat(r.depth)}  (empty)`, DIM]] }); continue; }
-      const open = r.dir && s.dirs.has(r.path);
-      out.push({ s: [['  '.repeat(r.depth), {}], [r.dir ? (open ? '▾ ' : '▸ ') : '  ', DIM], [r.name, r.dir ? BOLD : INK2]], sel: base + r.sel, go: r.go, path: r.path, one: true });
-    }
     return out;
   }
 
@@ -2546,27 +2772,339 @@ function term(win, o) {
     });
   }
 
-  /** A file of the home, opened where the page was. */
-  function drawFile(x, w, h) {
-    const a = s.place.id, f = fileAt(a, s.file), name = s.file.split('/').at(-1);
+  /* ---- an agent's home: a file or a folder where the page was, and the home in the list's column beside it ---- */
+
+  /** Whether a file or a folder of an agent's home is open, and which. */
+  const inHome = () => Boolean(s.place && s.place.kind === 'agent' && (s.file || s.dir));
+  /** Whether the list is on its files tab. */
+  const onFiles = () => Boolean(s.place && s.place.kind === 'agent' && s.tab === 'files');
+  const here = () => s.file || s.dir;
+  const leafOf = (path) => path.replace(/\/$/, '').split('/').at(-1);
+  const isNote = (path) => path.endsWith('.md') && typeof fileAt(s.place.id, path) === 'string';
+  /** An SVG is text. A terminal's pictures are dots, so one is never drawn here. */
+  const isDrawing = (path) => path.endsWith('.svg') && typeof fileAt(s.place.id, path) === 'string';
+  const sizeAt = (f) => (typeof f === 'string' ? bytes(new TextEncoder().encode(f).length) : f.size || '');
+  const pathFrom = (file, to) => to.split('/').reduce((parts, part) => (part === '..' ? parts.slice(0, -1) : part === '.' || part === '' ? parts : [...parts, part]), file.split('/').slice(0, -1)).join('/');
+  /** Every file of the parts of a home that are listed, with its path. */
+  function filesOf(a) {
+    const out = [];
+    const walk = (dir, base) => { for (const [name, v] of Object.entries(dir)) if (name.endsWith('/')) walk(v, base + name); else out.push({ path: base + name, file: v }); };
+    walk(homeParts(a), '');
+    return out;
+  }
+  /** When a file changed, as a number to order by. */
+  const stampOf = (when) => (/^\d\d:\d\d$/.test(when) ? 21 * 1440 + Number(when.slice(0, 2)) * 60 + Number(when.slice(3)) : Number(when.split(' ')[1]) * 1440);
+  /** The file a name alone leads to, as Obsidian finds one: a file of that name anywhere in the home, with or without .md, the one nearest the top first. */
+  function named(a, name) {
+    const want = name.toLowerCase();
+    return filesOf(a).map((f) => f.path).filter((p) => [leafOf(p), p].some((n) => n.toLowerCase() === want || n.toLowerCase() === `${want}.md`))
+      .sort((x, y) => x.split('/').length - y.split('/').length || x.localeCompare(y))[0];
+  }
+  const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  /** The files of the home a note links to or shows, by path or by name. */
+  const linksOf = (a, path, text) => [
+    ...[...text.matchAll(/\]\(([^)\s#]+)(?:#[^)\s]*)?\)/g)].filter(([, to]) => !/^[a-z]+:/.test(to)).map(([, to]) => pathFrom(path, to)),
+    ...[...text.matchAll(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]/g)].map(([, name]) => named(a, name.trim())),
+    ...[...text.matchAll(/<img[^>]*\ssrc="([^":]+)"/g)].map(([, to]) => pathFrom(path, to)),
+  ].filter(Boolean);
+  const linkedFrom = (a, path) => filesOf(a).filter((f) => f.path.endsWith('.md') && typeof f.file === 'string' && f.path !== path && linksOf(a, f.path, f.file).includes(path)).map((f) => f.path);
+
+  /* What GitHub shows as it is written, where it would be a tag. */
+  const AS_WRITTEN = /^<\/?(title|textarea|style|xmp|iframe|noembed|noframes|script|plaintext)\b/i;
+
+  /** The words of a line of Markdown. A link that opens a file of the home is a thing the keys can choose, and one to nothing is dim. */
+  function inlineOf(text, st, file) {
+    const a = s.place.id, out = [];
+    let last = 0;
+    const link = (label, target, at) => [label, target ? { f: 'ink2', u: 1, go: `link:${target}${at ? `#${at}` : ''}` } : { f: 'ink3', u: 1 }];
+    for (const m of text.matchAll(/\[\[([^\]|#]+)(?:#([^\]|]+))?(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|<kbd>([^<]*)<\/kbd>|<su([bp])>([^<]*)<\/su[bp]>|<\/?(?!(?:title|textarea|style|xmp|iframe|noembed|noframes|script|plaintext)\b)[a-z][^>]*>/gi)) {
+      if (m.index > last) out.push([text.slice(last, m.index), st]);
+      if (m[1] !== undefined) out.push(link(m[3] || (m[2] ? `${m[1].trim()} > ${m[2]}` : m[1].trim()), named(a, m[1].trim()), m[2] && slug(m[2])));
+      else if (m[4] !== undefined && /^[a-z]+:/.test(m[5])) out.push([m[4], { f: 'ink2', u: 1 }]);
+      else if (m[4] !== undefined) {
+        const [p, at] = m[5].split('#'), to = pathFrom(file, p);
+        out.push(link(m[4], fileAt(a, to) !== undefined ? to : fileAt(a, `${to}/`) !== undefined ? `${to}/` : null, at));
+      }
+      else if (m[6] !== undefined) out.push([m[6], CODE]);
+      else if (m[7] !== undefined) out.push([m[7], { ...st, b: 1 }]);
+      else if (m[8] !== undefined) out.push([` ${m[8]} `, { f: 'ink', bg: 'raise' }]);
+      else if (m[9] !== undefined) out.push([`${m[9].toLowerCase() === 'p' ? '^' : '_'}${m[10]}`, st]);
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) out.push([text.slice(last), st]);
+    return out;
+  }
+
+  /**
+   * A Markdown file as lines, and the things in it the keys can choose: a link to a file of the home, a picture that is
+   * one, a part that folds, and under the file the notes that link to it. `words` are marked where the file has them.
+   */
+  function noteLines(file, text, mx, { foot = true, words = [] } = {}) {
+    const a = s.place.id, out = [], L = (segs, more) => out.push({ s: segs, ...more });
+    const web = (to) => /^[a-z]+:/.test(to);
+    const shown = (at) => { const f = fileAt(a, at); return f && f.pic ? { name: leafOf(at), size: f.size, pic: f.pic } : f && isDrawing(at) ? { name: leafOf(at), size: sizeAt(f) } : null; };
+    const SHOWN = /(\[)?!\[([^\]]*)\]\(([^)\s]+)\)(?:\]\(([^)\s]+)\))?|!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g;
+    const pictures = (row) => {
+      const all = [...row.matchAll(SHOWN)].map((m) => {
+        const to = m[1] && m[4] && !web(m[4]) ? pathFrom(file, m[4]) : null;
+        return { src: m[3] || m[5].trim(), alt: m[2] || '', go: to && fileAt(a, to) !== undefined ? `link:${to}` : null, to, f: m[5] ? shown(named(a, m[5].trim()) || '') : web(m[3]) ? null : shown(pathFrom(file, m[3])) };
+      });
+      const name = (p, words) => [words, p.go ? { f: 'ink2', u: 1, go: p.go } : INK];
+      const drawn = (p) => p.f && p.f.pic && s.pics;
+      if (all.length > 1 && all.every(drawn)) {
+        /* Pictures that stand together are a grid, each with its name under it. */
+        const per = Math.max(1, Math.floor((mx + 2) / 17));
+        for (let i = 0; i < all.length; i += per) {
+          const some = all.slice(i, i + per);
+          const boxes = some.map((p) => ({ key: p.f.pic, open: opens.push(p.f) - 1, go: p.go, ...(PICTURES[p.f.pic].crisp ? { w: 15, h: 4 } : boxOf(p.f.pic, 15, 4)) }));
+          if (i) L([]);
+          for (let row = 0; row < 4; row++) out.push({ s: [], pics: boxes, row });
+          L(some.flatMap((p) => { const words = cut(p.alt || p.f.name, 15); return [name(p, words), [' '.repeat(17 - wd(words)), {}]]; }), { one: true });
+        }
+        return;
+      }
+      for (const p of all) {
+        if (!p.f) { L([[p.alt || p.src, web(p.src) ? { f: 'ink2', u: 1 } : { f: 'ink3', u: 1 }]], { one: true }); continue; }
+        if (drawn(p) && PICTURES[p.f.pic].crisp) { const box = { key: p.f.pic, open: opens.push(p.f) - 1, go: p.go, w: 30, h: 8 }; for (let row = 0; row < 8; row++) out.push({ s: [], pics: [box], row }); }
+        else if (drawn(p)) out.push(...filesLines([p.f], mx).map(asLine));
+        else L([['▣ ', DIM], name(p, all.length > 1 ? p.alt || p.f.name : p.f.name), [`  ${all.length > 1 && p.go ? leafOf(p.to) : p.f.size}`, DIM]], { one: true });
+        if (all.length === 1 && p.alt) for (const ln of wrap([[p.alt, DIM]], mx)) L(ln);
+      }
+    };
+    let folds = 0;
+    const blocks = (rows) => {
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i], head = /^#+ (.*)$/.exec(row), img = row.startsWith('<') ? /<img\b[^>]*\bsrc="([^"]+)"[^>]*>/i.exec(row) : null;
+        if (!row.trim()) continue;
+        if (out.length) L([]);
+        if (head) wrap([[head[1], BOLD]], mx).forEach((ln, j) => L(ln, j ? {} : { h: slug(head[1]) }));
+        else if (/^<details/i.test(row)) {
+          /* A part that folds: → on its line opens it in place. */
+          const inner = [];
+          for (i++; i < rows.length && !/^<\/details>/i.test(rows[i]); i++) inner.push(rows[i]);
+          const sum = /^<summary>(.*)<\/summary>$/i.exec((inner[0] || '').trim());
+          const key = `${file}#${folds++}`, open = s.folds.has(key), from = out.length + 1;
+          L([[open ? '▾ ' : '▸ ', DIM], [sum ? sum[1] : 'Details', { f: 'ink2', go: `fold:${key}` }]], { one: true });
+          if (open) { blocks(sum ? inner.slice(1) : inner); for (const ln of out.slice(from)) ln.pad = (ln.pad || 0) + 2; }
+        }
+        else if (img) pictures(`![${(/\balt="([^"]*)"/i.exec(img[0]) || [])[1] || ''}](${img[1]})`);
+        else if (AS_WRITTEN.test(row)) for (const ln of wrap([[row, INK2]], mx)) L(ln);
+        else if (!row.replace(SHOWN, '').trim()) pictures(row);
+        else if (row.startsWith('|')) {
+          const table = [];
+          for (; i < rows.length && rows[i].startsWith('|'); i++) table.push(rows[i].replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()));
+          i -= 1;
+          const [top, , ...rest] = table, wide = top.map((_, c) => Math.max(...[top, ...rest].map((r) => wd(r[c] || ''))));
+          const line = (r, st) => ({ s: r.map((cell, c) => [`${cell}${' '.repeat(wide[c] - wd(cell) + 2)}`, st]), one: true });
+          out.push(line(top, BOLD), { s: [['─'.repeat(wide.reduce((n, each) => n + each + 2, -2)), { f: 'line2' }]], one: true }, ...rest.map((r) => line(r, INK)));
+        } else if (row.startsWith('- ')) {
+          for (; i < rows.length && rows[i].startsWith('- '); i++) wrap(inlineOf(rows[i].slice(2), INK, file), mx - 2).forEach((ln, j) => L([[j ? '  ' : '• ', { f: 'coral' }], ...ln]));
+          i -= 1;
+        } else for (const ln of wrap(inlineOf(row, INK, file), mx)) L(ln);
+      }
+    };
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    if (front) for (const ln of front[1].split('\n')) L([['▏ ', { f: 'line2' }], [ln, DIM]], { one: true, front: true });
+    blocks((front ? text.slice(front[0].length) : text).split('\n'));
+    if (words.length) for (const ln of out) {
+      if (ln.front || !ln.s.some(([t, st]) => !(st && st.go) && words.some((w) => t.toLowerCase().includes(w)))) continue;
+      ln.s = ln.s.flatMap((seg) => (seg[1] && seg[1].go ? [seg] : markFound([seg], words)));
+      ln.found = true;
+    }
+    const from = foot ? linkedFrom(a, file) : [];
+    if (from.length) { L([]); out.push(ruleLine('linked from', mx)); for (const p of from) L([[p, { f: 'ink2', go: `link:${p}` }]], { one: true }); }
+    return { lines: out, items: [...new Set(out.flatMap((ln) => ln.s.map(([, st]) => st)).filter((st) => st && st.go))] };
+  }
+
+  /** What is open in the home as lines, and what the keys can choose in it. `chosen` is the one they are on. */
+  function homeLines(mx, chosen) {
+    const a = s.place.id;
+    let lines, items = [];
+    if (s.dir) {
+      /* A folder as a page: its README or index as it reads, then what it holds. */
+      const dir = fileAt(a, s.dir), names = Object.keys(dir), readme = names.find((n) => /^(readme|index)\.md$/i.test(n));
+      const read = readme ? noteLines(s.dir + readme, dir[readme], mx, { foot: false }) : { lines: [], items: [] };
+      const rows = names.map((n) => (n.endsWith('/')
+        ? { s: [['▸ ', DIM], [n, { f: 'ink', b: 1, go: `link:${s.dir}${n}` }]], one: true }
+        : { s: [['  ', {}], [n, { f: 'ink2', go: `link:${s.dir}${n}` }]], right: [[`${sizeAt(dir[n])}  ${changedOf(a, s.dir + n).padStart(6)}`, DIM]], one: true }));
+      lines = [...read.lines, ...(read.lines.length ? [{ s: [] }] : []), ruleLine(`in ${leafOf(s.dir)}/`, mx), ...(rows.length ? rows : [{ s: [['  (empty)', DIM]] }])];
+      items = [...read.items, ...rows.map((r) => r.s[1][1])];
+    } else {
+      const f = fileAt(a, s.file), name = leafOf(s.file), pic = f.pic ? { name, size: f.size, pic: f.pic } : null;
+      if (isNote(s.file) && !s.source) ({ lines, items } = noteLines(s.file, f, mx, { words: s.mark ? termsOf(s.mark) : [] }));
+      else if (typeof f === 'string' && !(isDrawing(s.file) && !s.source)) lines = para(f, INK2, mx).map((ln) => ({ s: ln }));
+      else {
+        lines = pic && s.pics && PICTURES[f.pic].crisp ? Array.from({ length: 12 }, (_, row) => ({ s: [], pics: [{ key: f.pic, open: opens.push(pic) - 1, w: 45, h: 12 }], row }))
+          : pic ? filesLines([pic], mx).map(asLine)
+          : isDrawing(s.file) ? [{ s: [['▣ ', DIM], [name, INK], [`  ${sizeAt(f)}`, DIM]], one: true }, { s: [] }, ...wrap([['An SVG is not drawn in a terminal. Tab shows it as it is written.', DIM]], mx).map((ln) => ({ s: ln }))]
+          : [{ s: [[`${name} is ${f.binary}. It is not shown as text.`, DIM]] }];
+        const rows = pic || isDrawing(s.file) ? linkedFrom(a, s.file).map((p) => ({ s: [[p, { f: 'ink2', go: `link:${p}` }]], one: true })) : [];
+        if (rows.length) { lines = [...lines, { s: [] }, ruleLine('linked from', mx), ...rows]; items = rows.map((r) => r.s[0][1]); }
+      }
+    }
+    const lit = items[chosen];
+    if (lit) for (const ln of lines) if (ln.s.some(([, st]) => st === lit)) { ln.s = ln.s.map(([t, st]) => [t, st === lit ? { ...st, f: 'ink', b: 1, bg: 'raise' } : st]); ln.chosen = true; }
+    return { lines: [{ s: [] }, ...lines], items: items.map((it) => it.go) };
+  }
+  const homeItems = () => (inHome() ? homeLines(MEASURE, -1).items : []);
+
+  /** A file or a folder of the home, opened where the page was. */
+  function drawFile(x, w, h, focus) {
+    const a = s.place.id, path = here(), f = fileAt(a, path);
     g.fill(x, 0, w, h, 'pane');
     const mx = Math.min(w - 2, MEASURE);
-    g.segs(x + 1, 0, cutSegs([[a, { f: pig(a), b: 1 }], [' · ', DIM], [s.file, INK]], w - 2), x + w - 1);
-    const size = typeof f === 'string' ? bytes(new TextEncoder().encode(f).length) : f.size;
-    g.text(x + 1, 1, size, DIM);
+    const turn = s.file && (isNote(s.file) || isDrawing(s.file)) ? [['tab', INK2], [s.source ? ' as it reads' : ' source', DIM]] : null;
+    g.segs(x + 1, 0, cutSegs([[a, { f: pig(a), b: 1 }], [' · ', DIM], [path, INK]], w - 2 - (turn ? segW(turn) + 2 : 0)), x + w - 1);
+    if (turn) { right(x, 0, w, turn); hit(x + w - 1 - segW(turn), 0, segW(turn), 1, 'source'); }
+    const inside = s.dir ? Object.keys(f) : [];
+    const holds = [[inside.filter((n) => n.endsWith('/')).length, 'folder'], [inside.filter((n) => !n.endsWith('/')).length, 'file']].filter(([n]) => n).map(([n, one]) => count(n, one)).join(' · ') || 'empty';
+    g.text(x + 1, 1, s.dir ? holds : `${sizeAt(f)} · changed ${changedOf(a, path)}`, DIM);
     g.text(x, 2, '─'.repeat(w), { f: 'line' });
-    const lines = typeof f === 'string' ? [{ s: [] }, ...para(f, INK2, mx).map((ln) => ({ s: ln }))]
-      : f.pic ? [{ s: [] }, ...filesLines([{ name, size: f.size, pic: f.pic }], mx)]
-      : [{ s: [] }, { s: [[`${name} is ${f.binary}. It is not shown as text.`, DIM]] }];
+    const { lines } = homeLines(mx, focus ? s.lcur : -1);
     const fits = h - 3;
-    const start = Math.max(0, Math.min(lines.length - fits, -s.scroll));
+    let start = Math.max(0, Math.min(lines.length - fits, -s.scroll));
+    /* The file is drawn where the keys are, or where it was opened at: a heading a link named, or the first of the words it was found by. */
+    const at = s.seek === 'chosen' ? lines.findIndex((ln) => ln.chosen) : s.seek === 'found' ? lines.findIndex((ln) => ln.found) : s.seek ? lines.findIndex((ln) => ln.h === s.seek) : -1;
+    if (at >= 0 && s.seek === 'chosen') start = at >= start + fits ? at - fits + 1 : Math.min(start, at);
+    else if (at >= 0) start = Math.max(0, Math.min(lines.length - fits, at - (s.seek === 'found' ? Math.floor(fits / 3) : 1)));
+    s.seek = null;
     s.scroll = -start;
-    lines.slice(start, start + fits).forEach((ln, i) => blit(x, 3 + i, mx + 2, asLine(ln)));
+    lines.slice(start, start + fits).forEach((ln, i) => {
+      blit(x, 3 + i, mx + 2, asLine(ln));
+      if (ln.chosen) g.text(x, 3 + i, '▎', { f: 'Coral' });
+      ln.s.reduce((cx, [t, st]) => { if (st && st.go) hit(cx, 3 + i, wd(t), 1, st.go); return cx + wd(t); }, x + 1 + (ln.pad || 0));
+    });
+  }
+
+  /** The rows of the home's column: its tree, or every file by when it changed, or what the field found. The keys move through the ones with `go`. */
+  function columnRows() {
+    const a = s.place.id, words = termsOf(s.q);
+    const row = (f, go, top, sub, end) => ({ go, path: f.path, top, sub, end, words });
+    const folderOf = (path) => path.slice(0, path.lastIndexOf('/') + 1) || 'the home';
+    if (words.length) {
+      const has = (text) => words.every((w) => text.toLowerCase().includes(w));
+      const all = filesOf(a);
+      const names = all.filter((f) => has(f.path)).sort((x, y) => has(leafOf(y.path)) - has(leafOf(x.path)) || x.path.localeCompare(y.path));
+      const plainOf = (line) => line.replace(/\[?!\[[^\]]*\]\([^)]*\)(?:\]\([^)]*\))?|!\[\[[^\]]*\]\]/g, '').replace(/\[\[([^\]|]*)(?:\|([^\]]*))?\]\]/g, (all2, name, said) => said || name)
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').replace(/^[#>\-\s|]+/, '').replace(/[*`]/g, '').trim();
+      const lines = all.filter((f) => typeof f.file === 'string' && !f.path.endsWith('.svg')).flatMap((f) => f.file.split('\n').map((line) => ({ path: f.path, line: plainOf(line) })).filter((l) => l.line && has(l.line)));
+      const from = (line) => { const at = line.toLowerCase().indexOf(words[0]), start = at > 14 ? line.lastIndexOf(' ', at - 8) + 1 : 0; return `${start ? '… ' : ''}${line.slice(start)}`; };
+      if (!names.length && !lines.length) return [{ none: `Nothing in ${AGENTS[a].name}'s home has "${s.q.trim()}".` }];
+      return [
+        ...(names.length ? [{ label: `files · ${names.length}` }] : []), ...names.slice(0, 8).map((f) => row(f, `file:${f.path}`, leafOf(f.path), folderOf(f.path), changedOf(a, f.path))),
+        ...(lines.length ? [{ label: `lines · ${lines.length}` }] : []), ...lines.slice(0, 12).map((l) => ({ go: `line:${l.path}`, top: from(l.line), sub: l.path, end: '', words })),
+      ];
+    }
+    /* The files that changed last, the newest first: a row at the top of the tree that opens them in place. */
+    const out = [{ go: 'lately', fold: true }];
+    if (s.lately) out.push(...filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path)).slice(0, 5)
+      .map((f) => ({ go: `file:${f.path}`, path: f.path, top: leafOf(f.path), sub: folderOf(f.path), end: f.when, lately: true })), { gap: true });
+    const walk = (dir, base, depth) => {
+      const names = Object.keys(dir);
+      if (!names.length && depth) out.push({ none: '(empty)', depth });
+      for (const name of names) {
+        const path = base + name, isDir = name.endsWith('/');
+        out.push({ go: `${isDir ? 'folder' : 'file'}:${path}`, path, name, depth, dir: isDir });
+        if (isDir && s.dirs.has(path)) walk(dir[name], path, depth + 1);
+      }
+    };
+    walk(homeParts(a), '', 0);
+    return out;
+  }
+  /** What the keys move through on the files tab: the agent's name, which opens its page, then the rows. */
+  const chosenRows = () => [{ go: 'page', head: true }, ...columnRows().filter((r) => r.go)];
+  /** Puts the keys of the tab on what is open, where the tree lists it. */
+  function seatHome() {
+    const rows = chosenRows(), at = rows.findIndex((r) => r.path === here() && !r.lately);
+    s.tcur = at >= 0 ? at : Math.min(s.tcur, rows.length - 1);
+  }
+
+  /** The files tab of an agent's list: who it is, the tabs, the field, and the rows. */
+  function drawHome(x, w, h, focus) {
+    const a = s.place.id, A = AGENTS[a], d = agentDetail(a);
+    mark(x, 0, w, 3, focus, s.tcur === 0, !inHome() && !s.thread && (s.level === 3 || (!s.fold && s.cols >= TWO)));
+    hit(x, 0, w, 3, 'page');
+    SIGIL[a].forEach((ln, j) => g.text(x + 1, j, ln, { f: A.running ? Pig(a) : 'line2' }));
+    g.text(x + 9, 0, A.name, A.running ? { f: pig(a), b: 1 } : { f: 'ink3', b: 1 });
+    if (A.running) right(x, 0, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
+    g.text(x + 9, 1, cut(d.text, w - 10), d.busy && !s.stale ? BUSY : DIM);
+    tabsLine(x, 4, w);
+    if (!linkedAgent(a)) { note(x, 6, w, [[`${a === away ? `The gateway turned ${A.name} away` : `${A.name} is not running`}, so its home can't be read.`, DIM]]); return; }
+    /* The field: what is typed while the keys are in this column finds in the whole home. */
+    g.text(x + 1, 6, 'find', DIM);
+    const end = g.text(x + 6, 6, cut(s.q, w - 9), INK, x + w - 1);
+    if (focus) g.text(end, 6, '▏', { f: 'Coral' });
+    if (!s.q) g.text(end + (focus ? 1 : 0), 6, cut('type to find', w - 9), { f: 'line2' }, x + w - 1);
+    const rows = columnRows(), sel = [{ go: 'page', head: true }, ...rows.filter((r) => r.go)];
+    s.tcur = Math.max(0, Math.min(sel.length - 1, s.tcur));
+    const tall = rows.map((r, i) => (r.label ? (i ? 2 : 1) : r.fold ? (s.lately ? 1 : 2) : r.top !== undefined ? 2 : 1));
+    const span = (from, to) => tall.slice(from, to + 1).reduce((n, each) => n + each, 0);
+    const cur = rows.indexOf(sel[s.tcur]), top = 8;
+    let start = 0;
+    while (cur >= 0 && span(start, cur) > h - top) start++;
+    let y = top;
+    for (let i = start; i < rows.length && y < h; i++) {
+      const r = rows[i];
+      if (r.label) { y = label(x, y + (i > start ? 1 : 0), w, r.label); continue; }
+      if (r.gap) { y += 1; continue; }
+      if (r.fold) {
+        mark(x, y, w, 1, focus, sel[s.tcur] === r, false);
+        g.segs(x + 2, y, [[s.lately ? '▾ ' : '▸ ', DIM], ['changed lately', INK2]], x + w - 1);
+        hit(x, y, w, 1, r.go);
+        y += s.lately ? 1 : 2;
+        continue;
+      }
+      if (r.none) { if (r.depth) { g.text(x + 4 + r.depth * 2, y, r.none, DIM); y += 1; } else y = note(x, y, w, [[r.none, DIM]]); continue; }
+      const open = r.path !== undefined && r.path === here();
+      if (r.top !== undefined) {
+        mark(x, y, w, 2, focus, sel[s.tcur] === r, open);
+        const said = markFound([[r.top, INK]], r.words || []);
+        g.segs(x + 2, y, cutSegs(said, w - 4 - (r.end ? wd(r.end) + 1 : 0)), x + w - 1);
+        if (r.end) right(x, y, w - 1, [[r.end, DIM]]);
+        g.text(x + 2, y + 1, cut(r.sub, w - 4), DIM);
+        hit(x, y, w, 2, r.go);
+        y += 2;
+      } else {
+        mark(x, y, w, 1, focus, sel[s.tcur] === r, open);
+        const lead = `${'  '.repeat(r.depth)}${r.dir ? (s.dirs.has(r.path) ? '▾ ' : '▸ ') : '  '}`, when = r.dir ? '' : changedOf(a, r.path);
+        g.text(x + 2, y, lead, DIM);
+        g.text(x + 2 + wd(lead), y, cut(r.name, w - 4 - wd(lead) - (when ? wd(when) + 1 : 0)), r.dir ? BOLD : INK2);
+        if (when) right(x, y, w - 1, [[when, DIM]]);
+        hit(x, y, w, 1, r.go);
+        /* A click on a folder's arrow opens and shuts it in place. */
+        if (r.dir) hit(x + 2 + r.depth * 2, y, 2, 1, `dir:${r.path}`);
+        y += 1;
+      }
+    }
+  }
+
+  /**
+   * Opens a file or a folder of the home where the page was. From a link, or a row of a folder's page, what was open is
+   * kept, so ← returns to it. From the tree, the field or the agent's page it starts over.
+   */
+  function enter(path, { push = false, at = null, mark = null, stay = false } = {}) {
+    keep();
+    s.trail = push && inHome() ? [...s.trail, { file: s.file, dir: s.dir, lcur: s.lcur, scroll: s.scroll }] : [];
+    const folder = path.endsWith('/');
+    s.file = folder ? null : path;
+    s.dir = folder ? path : null;
+    openTo(path);
+    s.thread = null; s.onPage = true; s.scroll = 0; s.lcur = 0; s.source = false; s.input = ''; s.caret = 0; s.slash = null;
+    s.mark = mark;
+    s.seek = at || (mark ? 'found' : null);
+    s.tab = 'files';
+    if (!stay) { s.level = 3; if (!s.q) seatHome(); }
+  }
+  /** Shuts what is open of the home, for the page or a thread. */
+  function leaveHome() {
+    s.file = s.dir = s.mark = s.seek = null;
+    s.trail = [];
+    s.source = false;
   }
 
   function drawThread(x, w, h, focus) {
     const th = thread();
-    if (!th && s.place && s.place.kind === 'agent') { if (s.file) drawFile(x, w, h); else drawPage(x, w, h, focus); return; }
+    if (!th && s.place && s.place.kind === 'agent') { if (inHome()) drawFile(x, w, h, focus); else drawPage(x, w, h, focus); return; }
     const all = th ? viewers(th) : [];
     s.side = Math.min(s.side, all.length);
     const viewing = s.side ? all[s.side - 1] : null;
@@ -2602,7 +3140,7 @@ function term(win, o) {
     if (s.seek) {
       const found = lines.findIndex((ln) => ln.found);
       if (found >= 0) s.scroll = lines.length - fits - Math.max(0, found - Math.floor(fits / 3));
-      s.seek = false;
+      s.seek = null;
     }
     s.scroll = Math.max(0, Math.min(s.scroll, lines.length - fits));
     const start = Math.max(0, lines.length - fits - s.scroll);
@@ -2626,7 +3164,9 @@ function term(win, o) {
     /* Left crosses what is typed before it goes back, so with something typed the line names the key that goes back at once. */
     const keys = s.keys ? [['esc', 'close']]
       : s.level === 3 && canWrite(th) ? [['enter', 'send'], ['/', 'commands'], [s.input ? 'esc' : '←', 'back']]
-      : s.level === 3 && !th && !s.file && s.place && s.place.kind === 'agent' && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], ['←', 'back']]
+      : s.level === 3 && inHome() ? [...(homeItems().length ? [['↑↓', 'choose'], ['→', 'open']] : []), ['←', 'back'], ...(AGENTS[s.place.id].running ? [['ctrl+n', 'new thread']] : [])]
+      : s.level === 3 && !th && s.place && s.place.kind === 'agent' && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], ['←', 'back']]
+      : s.level === 2 && onFiles() && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], s.q ? ['esc', 'clear'] : ['←', 'back']]
       : s.level === 3 ? [['←', 'back']]
       : s.refused ? [['enter', 'update this machine']]
       : s.down ? []
@@ -2853,11 +3393,14 @@ function term(win, o) {
 
   function newThread() {
     const p = s.place;
+    /* From a file or a folder of a home, the thread starts with its path typed. */
+    const about = inHome() ? here() : null;
     if (!p || p.kind === 'new' || p.kind === 'search' || (p.kind === 'agent' && !AGENTS[p.id].running) || (p.kind === 'room' && !rooms[p.id].members.includes('you'))) return;
     const id = `new-${++s.made}`;
     db[id] = { place: p.kind === 'agent' ? { kind: 'dm', agent: p.id } : { kind: 'room', room: p.id }, when: 'now', messages: [] };
     if (p.kind === 'agent') { lists[p.id].yours.unshift(id); s.tab = 'chat'; } else afterPins(rooms[p.id].threads, id);
     go(`thread:${id}`);
+    if (about) { s.input = `${about} `; s.caret = [...s.input].length; }
   }
 
   function slash() {
@@ -2871,13 +3414,13 @@ function term(win, o) {
     const cut2 = action.indexOf(':');
     const [k, v] = cut2 < 0 ? [action, ''] : [action.slice(0, cut2), action.slice(cut2 + 1)];
     if (k === 'agent' || k === 'room' || k === 'new' || k === 'search') {
-      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = s.file = null; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; s.hit = null; }
+      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = null; leaveHome(); s.q = ''; s.lately = false; s.tcur = 0; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; s.hit = null; }
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
     } else if (k === 'thread') {
       if (s.thread !== v) { keep(); s.input = drafts[v] || ''; s.caret = [...s.input].length; }
-      s.thread = v; s.file = null; s.onPage = false; s.level = 3; s.scroll = 0; s.notice = s.status = null; s.slash = null;
+      s.thread = v; leaveHome(); s.onPage = false; s.level = 3; s.scroll = 0; s.notice = s.status = null; s.slash = null;
       if (db[v].unread) db[v].unread = 0;
       if (s.place && s.place.kind === 'agent') s.tab = lists[s.place.id].yours.includes(v) ? 'chat' : 'observe';
       seat();
@@ -2900,7 +3443,7 @@ function term(win, o) {
     } else if (k === 'hit') {
       const [id, at] = v.split('/');
       go(`thread:${id}`);
-      s.hit = { thread: id, at: Number(at) }; s.seek = true;
+      s.hit = { thread: id, at: Number(at) }; s.seek = 'found';
       seat();
     } else if (k === 'jump') {
       /* A thread opens from the list of an agent that takes part in it, on the tab that holds it, with the archived ones open if it is one. */
@@ -2909,21 +3452,27 @@ function term(win, o) {
       s.place = { kind: 'agent', id: a };
       s.tab = lists[a].yours.includes(id) ? 'chat' : 'observe';
       s.arch = s.arch || Boolean(db[id].archived);
-      s.thread = id; s.file = null; s.onPage = false; s.level = 3; s.scroll = 0; s.side = 0; s.notice = s.status = null; s.slash = null; s.hit = null;
+      s.thread = id; leaveHome(); s.onPage = false; s.level = 3; s.scroll = 0; s.side = 0; s.notice = s.status = null; s.slash = null; s.hit = null;
       s.input = drafts[id] || ''; s.caret = [...s.input].length;
       if (db[id].unread) db[id].unread = 0;
       seat();
     } else if (k === 'page') {
       keep();
-      s.thread = s.file = null; s.onPage = true; s.level = 3; s.scroll = 0; s.input = ''; s.caret = 0; s.slash = null;
+      s.thread = null; leaveHome(); s.onPage = true; s.level = 3; s.scroll = 0; s.input = ''; s.caret = 0; s.slash = null;
       seat();
-    } else if (k === 'dir' || k === 'file') {
-      if (k === 'dir' && !s.dirs.delete(v)) s.dirs.add(v);
-      if (k === 'file') { s.file = v; s.scroll = 0; }
-      const row = pageLines(s.place.id, 200).find((ln) => ln.path === v);
-      s.level = 3; if (row) s.pcur = row.sel;
+    } else if (k === 'file' || k === 'folder' || k === 'line' || k === 'link') {
+      const [path, at] = v.split('#');
+      enter(path, { push: k === 'link', at, mark: k === 'line' ? s.q : null });
+    } else if (k === 'dir') { if (!s.dirs.delete(v)) s.dirs.add(v); s.level = 2; }
+    else if (k === 'lately') { s.lately = !s.lately; s.level = 2; }
+    else if (k === 'fold') { if (!s.folds.delete(v)) s.folds.add(v); }
+    else if (k === 'source') { s.source = !s.source; s.scroll = 0; }
+    else if (k === 'tab') {
+      s.tab = v;
+      s.level = 2;
+      if (v !== 'files') s.cur[2] = Math.min(s.cur[2], Math.max(0, listRows().length - 1));
+      else if (!s.q) seatHome();
     }
-    else if (k === 'tab') { s.tab = v; s.cur[2] = Math.min(s.cur[2], Math.max(0, listRows().length - 1)); s.level = 2; }
     else if (k === 'side') { const th = thread(); if (th) { s.side = (s.side + 1) % (viewers(th).length + 1); s.scroll = 0; } }
     else if (k === 'end') s.scroll = 0;
     else if (k === 'cmd') { s.input = `/${v}`; s.slash = { names: [v], at: 0 }; send(); }
@@ -2934,10 +3483,10 @@ function term(win, o) {
 
   /** What is typed in a thread stays with it while another is open. */
   function keep() { if (s.thread) drafts[s.thread] = s.input; }
-  /** Back a level: from a file of the home to the agent's page, and from anything else to the level before it. */
+  /** Back a level. From a file of a home that is to the one it was opened from, then to the files tab. */
   function out() {
-    if (s.file) { s.file = null; s.scroll = 0; return; }
-    if (s.level > 1) { s.level -= 1; seat(); }
+    if (inHome() && s.level === 3 && s.trail.length) { Object.assign(s, s.trail.pop(), { source: false, mark: null, seek: null }); return; }
+    if (s.level > 1) { s.level -= 1; seat(); if (s.level === 2 && onFiles() && !s.q) seatHome(); }
   }
   function edit(from, count, text = '') {
     const typed = [...s.input];
@@ -2981,23 +3530,50 @@ function term(win, o) {
     if (ctrl) return false;
     if (k === 'PageUp' || k === 'PageDown') { s.scroll += (k === 'PageUp' ? 1 : -1) * Math.max(1, s.rows - 8); return true; }
     /* Esc closes the list of commands when it is open, and otherwise goes back a level, whatever is typed. */
-    if (k === 'Escape') { if (s.slash) s.slash = null; else out(); return true; }
+    if (k === 'Escape') { if (s.slash) s.slash = null; else if (s.level === 2 && onFiles() && s.q) { s.q = ''; s.tcur = 0; } else out(); return true; }
     if (s.level === 2 && s.place.kind === 'search' && typeSearch(k)) return true;
+    if (s.level === 2 && onFiles() && linkedAgent(s.place.id)) {
+      /* On the files tab the arrows move through its rows, and anything typed goes to the field. */
+      const rows = chosenRows(), row = rows[s.tcur];
+      if (k === 'ArrowDown' || k === 'ArrowUp') s.tcur = Math.max(0, Math.min(rows.length - 1, s.tcur + (k === 'ArrowDown' ? 1 : -1)));
+      else if (k === 'ArrowRight' || k === 'Enter') {
+        /* A folder opens beside the tree and the keys stay in the tree. Once it is the one open, → goes into its page. */
+        if (row && row.head) go('page');
+        else if (row && row.fold) s.lately = !s.lately;
+        else if (row && row.dir && s.dir !== row.path) enter(row.path, { stay: true });
+        else if (row && row.dir) s.level = 3;
+        else if (row) go(row.go);
+      }
+      else if (k === 'ArrowLeft') { if (s.q) { s.q = ''; s.tcur = 0; } else if (row && row.dir && s.dirs.has(row.path)) s.dirs.delete(row.path); else out(); }
+      else if (k === 'Tab') go('tab:chat');
+      else if (k === 'Backspace') { s.q = [...s.q].slice(0, -1).join(''); s.tcur = 0; if (!s.q) seatHome(); }
+      else if ([...k].length === 1 && k !== '/') { s.q += k; s.tcur = 1; }
+      else return false;
+      return true;
+    }
     if (s.level < 3) {
       const rows = s.level === 1 ? (s.down ? [] : railRows()) : listRows();
       if (k === 'ArrowDown' || k === 'ArrowUp') s.cur[s.level] = Math.max(0, Math.min(rows.length - 1, s.cur[s.level] + (k === 'ArrowDown' ? 1 : -1)));
       else if (k === 'ArrowRight' || k === 'Enter') { if (rows[s.cur[s.level]]) go(rows[s.cur[s.level]]); }
       else if (k === 'ArrowLeft') out();
-      else if (k === 'Tab' && s.level === 2 && s.place.kind === 'agent') go(`tab:${s.tab === 'chat' ? 'observe' : 'chat'}`);
+      else if (k === 'Tab' && s.level === 2 && s.place.kind === 'agent') go(`tab:${{ chat: 'observe', observe: 'files', files: 'chat' }[s.tab]}`);
       else return false;
       return true;
     }
     const th = thread();
-    /* On an agent's page the keys move through its home: → opens a folder in place, or a file where the page was. */
+    /* On an agent's page the keys move through what it lists, and in a file or a folder of its home through what that offers: its links, a part that folds, a folder's rows. */
     if (!th) {
       if (!s.place || s.place.kind !== 'agent') return false;
       if (k === 'ArrowLeft') { out(); return true; }
-      if (s.file || !linkedAgent(s.place.id)) return false;
+      if (inHome()) {
+        const items = homeItems();
+        if (k === 'Tab') { if (s.file && (isNote(s.file) || isDrawing(s.file))) go('source'); }
+        else if ((k === 'ArrowDown' || k === 'ArrowUp') && items.length) { s.lcur = Math.max(0, Math.min(items.length - 1, s.lcur + (k === 'ArrowDown' ? 1 : -1))); s.seek = 'chosen'; }
+        else if ((k === 'ArrowRight' || k === 'Enter') && items[s.lcur]) go(items[s.lcur]);
+        else return false;
+        return true;
+      }
+      if (!linkedAgent(s.place.id)) return false;
       const rows = pageLines(s.place.id, 200).filter((ln) => ln.sel !== undefined);
       if (k === 'ArrowDown' || k === 'ArrowUp') s.pcur = Math.max(0, Math.min(rows.length - 1, s.pcur + (k === 'ArrowDown' ? 1 : -1)));
       else if (k === 'ArrowRight' || k === 'Enter') { if (rows[s.pcur]) go(rows[s.pcur].go); }
@@ -3063,6 +3639,8 @@ function term(win, o) {
 
   if (o.status && thread()) s.status = statusOf(thread());
   if (o.ran && thread()) command(thread(), o.ran);
+  if (onFiles()) { if (s.q) s.tcur = 1; else seatHome(); }
+  if (o.asking && inHome()) newThread();
   if (o.slash) { s.input = '/'; s.caret = 1; slash(); }
   if (o.typed) { s.input = o.typed; s.caret = [...s.input].length; slash(); }
   if (draft) {
