@@ -10,6 +10,7 @@ Active gaps, bugs, and open UX work. Remove an item when it's fixed or dropped, 
 - **Chat re-checks argument types:** Chat's operations take every argument as `unknown` and check its type after Chord has checked it against the contract, so those checks never run. The agent and the gateway take the contract's types. Doing the same in chat, with only limits left in `chat/input/`, goes against what `chat/input/check.ts` says it is for.
 - **Tools described twice:** Each tool is described to the model in the base system prompt and again in its own description, and the two have drifted: the prompt leaves out `overlap` and `timeout` for `trigger`.
 - **Three readers of Pi's transcript:** The session view, `history`, and the request view read Pi's entries through `agent/transcript/` now, and still disagree in two places. The session view marks the tool calls of an interrupted answer as not run, where `history` lists them like any other call. And it keeps a stop reason the agent has no word for in the detail, where the request view drops it. Settling either changes what a client or an agent is shown.
+- **Moving to the latest Pi:** Pi 1.7.0 and later drop Chord's contract variants and change every contract's fingerprint. So moving off Pi 1.6.1 is either 4.0, or a 3.x minor if a release only has to keep serving what releases on the same Pi packages shipped. Forgejo issue egregores/shrimpy#27 lists what changes.
 
 ## Mockups vs built
 
@@ -38,10 +39,6 @@ UX differences where the built web and terminal clients lag behind [web-client-m
 - **Runtime directory mismatch:** Shrimpy uses `$XDG_RUNTIME_DIR/shrimpy` when set and `/tmp/shrimpy-<uid>` otherwise, so a background service and an interactive shell can look in different directories.
 - **Invitation and TLS handshake limits:** Invalid invitation codes aren't rate-limited across connections, and in-progress TLS handshakes aren't counted against the pending-connection cap.
 - **Cookie and TLS cert renewal:** Browser auth cookies expire after 400 days with no renewal, and the web client's TLS certificate must be renewed manually.
-
-## Contracts & upgrades
-
-- **Chord v2 / Pi package pinning:** Pi 1.6.1's Chord still reports protocol version 1 even though its wire format changed after 1.5.2, so Shrimpy currently requires exact matching Pi package versions between programs. Unreleased Pi `main` moves Chord to v2 (bumping on every wire change), which will let Shrimpy relax to protocol-version matching — but it also drops contract `variants` and changes all contract fingerprints, so adopting it will require a major release (`4.0`).
 
 ## CLI & clients
 
