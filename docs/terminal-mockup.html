@@ -268,8 +268,25 @@ html[data-view="live"] body { overflow: hidden; }
     </div>
   </section>
 
+  <section class="sheet" id="search">
+    <h2><span>09</span>Searching</h2>
+    <p class="cap">Search is the last row of the first screen, and <code>/search</code> with words, written in any thread, opens it with them typed. Its field and what it found stand where a list does. What is typed goes to the field, ↑ ↓ choose among the hits, and → or Enter opens one: its thread, at that message.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all" data-find="nightly"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all/thread:ops-deploy" data-find="nightly" data-hit="2"></div></div>
+    </div>
+    <p class="cap">Side by side, the hits stay beside the thread one of them opened. A message has to have every word, and words in quotes stay together.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="search:all/thread:ops-deploy" data-find="nightly" data-hit="2"></div></div>
+    </div>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="search:all" data-find='"the squash"'></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="search:all" data-find="restic offsite sunday"></div></div>
+    </div>
+  </section>
+
   <section class="sheet">
-    <h2><span>09</span>When things are not fine</h2>
+    <h2><span>10</span>When things are not fine</h2>
     <p class="cap">A view with no connection goes dim under its note, a thread you only read says so where the input would be, and with no gateway the first screen is how to start one. The notes about a lost connection and a missing gateway are the terminal's sentences as they are today. The others are the shorter ones from the web mockup.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-main" data-stale="1"></div></div>
@@ -290,7 +307,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>10</span>On the terminal's own colors</h2>
+    <h2><span>11</span>On the terminal's own colors</h2>
     <p class="cap">Where a terminal has no true color, the client paints no ground: it draws on the terminal's own, in its sixteen colors. The layout and the marks are the same.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="own" data-route="agent:lighthouse/thread:lh-backup"></div></div>
@@ -299,7 +316,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>11</span>The commands</h2>
+    <h2><span>12</span>The commands</h2>
     <p class="cap">The commands print plain lines and tables, which agents read, and those stay as they are. On a terminal that shows color, three things are added: a name or a command to run is bold, a state has a color, and what failed is red.</p>
     <div class="fit">
       <div class="unit"><div class="win shell" data-cols="84" data-rows="24" data-show="help"></div></div>
@@ -311,7 +328,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>12</span>What it is made of</h2>
+    <h2><span>13</span>What it is made of</h2>
     <p class="cap">The web client's stitch is two pixels. Here it is the cell, and the dot of a braille cell. A sigil is written once, as twelve lines of twelve, and each client draws it its own way. The lighthouse on the tide is braille too, and its lamp is the mark of something working.</p>
     <div class="fit">
       <div class="unit"><div class="win made" data-cols="108" data-rows="44" data-mode="dusk"></div></div>
@@ -336,7 +353,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>13</span>What this changes, and what it leaves open</h2>
+    <h2><span>14</span>What this changes, and what it leaves open</h2>
     <p class="cap">The terminal was built to this mockup on 2026-11-22. The first card is where the mockup differed from the terminal as it was until then, written before it was built, with what you said of each. <a href="open.md">The open list</a> has where the terminal still differs from these sheets.</p>
     <div class="grid2">
       <div class="card">
@@ -429,6 +446,15 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>It has no words of its own.</b> The tab's title has them, as before: how many agents work, and how much is new.</li>
           <li><b>With no connection, and with no gateway, it stands dark.</b></li>
           <li><b>The tower, the rock and the beam are braille,</b> so they depend on the font as the sigils do. Without them the lamp still flickers, and turns coral once a turn.</li>
+        </ul>
+        <h3 style="margin-top:18px">Searching, drawn on 2026-12-13 from your note of 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>Search is a place of its own, the last row of the first screen,</b> where the <a href="web-client-mockup.html">web mockup</a> has a glyph by your name. Its notes say what is searched, and how.</li>
+          <li><b><code>/search</code> and words, written in any thread, opens it with them typed.</b> A slash is always a command here, and a thread is where the keys usually are. No key opens it, as none renames a thread.</li>
+          <li><b>Its field and its hits stand where a list does.</b> What is typed goes to the field, ↑ ↓ choose a hit, and → or Enter opens it. As in a thread, ← crosses what is typed before it goes back, and so → opens only from the end of it.</li>
+          <li><b>What matched is bold and underlined,</b> in a hit and in the message it opens, which shows on a terminal's own colors too.</li>
+          <li><b>A hit opens its thread at that message,</b> a third of the way down, on the raised ground of what is open. ← goes back to the hits, and side by side they stay beside it.</li>
+          <li><b>Ctrl+Shift+F still searches the open thread,</b> which is pi-tui's. This asks chat, and searches every thread.</li>
         </ul>
       </div>
       <div class="card">
@@ -1496,6 +1522,7 @@ const UNPIN = 'Let this thread go back among the others.';
 const MUTE = 'Send nothing from this thread to your devices.';
 const UNMUTE = 'Let this thread reach your devices again.';
 const ROOM = 'Name this room: /room <name>';
+const SEARCH = 'Search every thread: /search <words>';
 const KILL = 'End a command this thread runs in the background.';
 const DROP = 'Stop waiting on an agent this thread waits on.';
 const CANCEL = 'Cancel a one-time trigger that comes to this thread.';
@@ -1515,6 +1542,7 @@ const COMMANDS = {
   rename: { dm: RENAME, room: RENAME },
   resume: { dm: RESUME, room: RESUME },
   room: { dm: ROOM, room: ROOM },
+  search: { dm: SEARCH, room: SEARCH },
   status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
   stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
@@ -1579,13 +1607,20 @@ function blocksOf(html) {
 }
 const plain = (html) => blocksOf(html).map((b) => (b.kind === 'pre' ? b.lines.join(' ') : b.segs.map(([t]) => t).join(''))).join(' ').replace(/\s+/g, ' ').trim();
 
+const termsOf = (query) => [...query.toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g)].map((m) => m[1] ?? m[2]);
+function markFound(segs, terms) {
+  if (!terms.length) return segs;
+  const re = new RegExp(`(${terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  return segs.flatMap(([text, st]) => text.split(re).filter(Boolean).map((part) => [part, terms.includes(part.toLowerCase()) ? { ...st, f: 'ink', b: 1, u: 1 } : st]));
+}
+
 /** A message's words as lines of cells: paragraphs a line apart, list items under their marks, code on a darker ground. */
-function proseLines(html, width) {
+function proseLines(html, width, terms = []) {
   const out = [];
   blocksOf(html).forEach((b, i, all) => {
     if (i && !(b.kind === 'li' && all[i - 1].kind === 'li')) out.push([]);
-    if (b.kind === 'p') out.push(...wrap(b.segs, width));
-    else if (b.kind === 'li') wrap(b.segs, width - wd(b.mark)).forEach((ln, j) => out.push([[j ? ' '.repeat(wd(b.mark)) : b.mark, { f: 'coral' }], ...ln]));
+    if (b.kind === 'p') out.push(...wrap(markFound(b.segs, terms), width));
+    else if (b.kind === 'li') wrap(markFound(b.segs, terms), width - wd(b.mark)).forEach((ln, j) => out.push([[j ? ' '.repeat(wd(b.mark)) : b.mark, { f: 'coral' }], ...ln]));
     else {
       const n = Math.min(width - 2, Math.max(...b.lines.map(wd)));
       for (const ln of b.lines) out.push([[` ${cut(ln, n).padEnd(n)} `, { f: 'ink2', bg: 'well' }]]);
@@ -1677,6 +1712,7 @@ function term(win, o) {
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
     pics: Boolean(o.pics), pieces: [], recent: [],
     picked: (o.with || '').split(',').filter(Boolean),
+    query: o.find || '', qcaret: [...(o.find || '')].length, hit: null, seek: false,
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -1684,6 +1720,7 @@ function term(win, o) {
   }
   /* A thread opens its agent's list on the tab that holds it, and a frame can open an agent's page or a file in its home. */
   if (s.thread && s.place && s.place.kind === 'agent' && !LISTS[s.place.id].yours.includes(s.thread)) s.tab = 'observe';
+  if (o.hit && s.thread) { s.hit = { thread: s.thread, at: Number(o.hit) }; s.seek = true; }
   if ((o.page || o.file) && s.place) { s.level = 3; s.onPage = true; }
   if (o.file) {
     s.file = o.file;
@@ -1757,6 +1794,11 @@ function term(win, o) {
     return roomName(p.room);
   };
 
+  const sentAt = (at) => { const m = /^(?:Nov (\d+) )?(\d+):(\d+)$/.exec(at); return m ? (Number(m[1] || 21) * 24 + Number(m[2])) * 60 + Number(m[3]) : 0; };
+  const hitsOf = (terms) => (!terms.length ? [] : Object.entries(db).flatMap(([id, th]) => (th.messages || []).map((m, at) => ({ id, at, m })))
+    .filter(({ m }) => m.html && !m.deleted && !m.wake && terms.every((t) => plain(m.html).toLowerCase().includes(t)))
+    .sort((a, b) => sentAt(b.m.at) - sentAt(a.m.at)));
+
   /* ---- what is still going between turns ---- */
 
   const count = (n, one) => `${n} ${one}${n === 1 ? '' : one.endsWith('s') ? 'es' : 's'}`;
@@ -1822,11 +1864,11 @@ function term(win, o) {
   const workingNow = () => (s.down || s.stale ? 0 : ORDER.filter((a) => agentDetail(a).busy).length);
   const newToYou = () => (s.down ? 0 : ORDER.reduce((n, a) => n + unreadOf(a), 0));
 
-  const railRows = () => [...ORDER.map((a) => `agent:${a}`), ...Object.keys(rooms).map((r) => `room:${r}`), ...s.recent.map((id) => `recent:${id}`)];
+  const railRows = () => [...ORDER.map((a) => `agent:${a}`), ...Object.keys(rooms).map((r) => `room:${r}`), ...s.recent.map((id) => `recent:${id}`), 'search:all'];
   /** The threads the open list holds, archived ones too. */
   const inList = () => {
     const p = s.place;
-    if (!p || p.kind === 'new') return [];
+    if (!p || p.kind === 'new' || p.kind === 'search') return [];
     if (p.kind === 'room') return rooms[p.id].threads;
     if (!AGENTS[p.id].running) return [];
     return s.tab === 'chat' ? lists[p.id].yours : lists[p.id].elsewhere;
@@ -1835,6 +1877,7 @@ function term(win, o) {
   const pinsIn = (ids) => (s.place && (s.place.kind === 'room' || s.tab === 'chat') ? ids.filter((id) => db[id].pinned) : []);
   const listRows = () => {
     if (s.place && s.place.kind === 'new') return [...ORDER.filter((a) => AGENTS[a].running).map((a) => `pick:${a}`), ...(s.picked.length ? ['start'] : [])];
+    if (s.place && s.place.kind === 'search') return hitsOf(termsOf(s.query)).map(({ id, at }) => `hit:${id}/${at}`);
     const all = inList(), shut = shelved(all), row = (t) => `thread:${t}`;
     const head = s.place && s.place.kind === 'agent' ? ['page'] : [];
     const pins = pinsIn(live(all));
@@ -1842,7 +1885,7 @@ function term(win, o) {
   };
   const seat = () => {
     if (!s.place || s.place.kind !== 'new') s.cur[1] = Math.max(0, railRows().indexOf(s.place ? `${s.place.kind}:${s.place.id}` : ''));
-    const rows = listRows(), at = rows.indexOf(`thread:${s.thread}`);
+    const rows = listRows(), at = rows.indexOf(s.hit ? `hit:${s.hit.thread}/${s.hit.at}` : `thread:${s.thread}`);
     s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page'));
   };
   /** The rows of the home on an agent's page: its parts, and what is in the folders that are open. `sel` counts the ones the keys move through. */
@@ -1946,10 +1989,16 @@ function term(win, o) {
       hit(x, y, w, hgt, rows[i]);
       y += hgt;
     });
-    s.recent = recentIds().slice(0, Math.max(0, Math.min(12, Math.floor((h - 4 - y) / hgt))));
+    s.recent = recentIds().slice(0, Math.max(0, Math.min(12, Math.floor((h - 6 - y) / hgt))));
     if (s.recent.length) {
       y = label(x, y + 1, w, 'recent');
       s.recent.forEach((id, j) => { y = threadRow(x, y, w, id, ORDER.length + Object.keys(rooms).length + j, focus, null, { across: true }); });
+    }
+    if (y + 1 < h - 1) {
+      mark(x, y + 1, w, 1, focus, s.cur[1] === railRows().length - 1, Boolean(s.place) && s.place.kind === 'search');
+      g.text(x + 2, y + 1, 'search', INK2);
+      if (wide) g.text(x + 20, y + 1, 'what was said, in every thread', DIM);
+      hit(x, y + 1, w, 1, 'search:all');
     }
     g.segs(x + 1, h - 1, [['○ ', DIM], [ME, INK2], [` · the Mac${s.stale ? ' · out of date' : ''}`, DIM]], x + w - 1);
   }
@@ -2022,11 +2071,48 @@ function term(win, o) {
     hit(x, y + 1, w, lines.length, 'start');
   }
 
+  function drawSearch(x, w, h, focus) {
+    const terms = termsOf(s.query), hits = hitsOf(terms), wide = w >= 64, mx = w - 4;
+    g.text(x + 1, 0, 'search', BOLD);
+    right(x, 0, w, [['every thread', DIM]]);
+    g.text(x + 1, 1, '─'.repeat(w - 2), { f: 'line2' });
+    const typed = [...s.query, ' '], off = Math.max(0, s.qcaret - (w - 3));
+    if (!s.query) g.text(x + 1, 2, cut('Search every thread', w - 2), DIM);
+    typed.slice(off, off + w - 2).forEach((ch, i) => { if (s.query || (focus && !i)) g.text(x + 1 + i, 2, s.query ? ch : 'S', focus && off + i === s.qcaret ? { f: 'pane', bg: 'ink' } : INK); });
+    g.text(x + 1, 3, '─'.repeat(w - 2), { f: 'line2' });
+    if (!terms.length) { note(x, 4, w, [['Search what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.', DIM]]); return; }
+    if (!hits.length) { note(x, 4, w, [[`No message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${t}"`))}.`, DIM]]); return; }
+    g.text(x + 1, 4, cut(`${count(hits.length, 'message')} · newest first`, w - 2), DIM);
+    const blocks = hits.map(({ id, at, m }) => {
+      const th = db[id], said = plain(m.html), low = said.toLowerCase();
+      const first = Math.min(...terms.map((t) => low.indexOf(t)).filter((n) => n >= 0)), near = Math.max(0, first - (wide ? 24 : 8));
+      const from = near ? said.lastIndexOf(' ', Math.max(near, said.lastIndexOf(' ', first - 2))) + 1 : 0;
+      const lines = wrap(markFound([[`${from ? '… ' : ''}${said.slice(from)}`, INK2]], terms), mx);
+      return { id, at, m, th, body: lines.length > 2 ? [lines[0], cutSegs([...lines[1], ['…', INK2]], mx)] : lines };
+    });
+    const tall = (b) => (wide ? 1 : 2) + b.body.length;
+    const cur = Math.min(s.cur[2], blocks.length - 1);
+    let start = 0, y = 6;
+    while (blocks.slice(start, cur + 1).reduce((n, b) => n + tall(b) + 1, -1) > h - y) start += 1;
+    for (let i = start; i < blocks.length && y + tall(blocks[i]) <= h; i++) {
+      const b = blocks[i], hgt = tall(b);
+      mark(x, y, w, hgt, focus, cur === i, Boolean(s.hit) && s.hit.thread === b.id && s.hit.at === b.at);
+      const head = [[nameOf(b.m.who), { f: pig(b.m.who), b: 1 }], [`  ${b.m.at}`, DIM]], where = `${channelOf(b.th)} · ${titleOf(b.th)}`;
+      const tag = b.th.archived ? [[' ', {}], [' archived ', { f: 'ink3', bg: 'well' }]] : [];
+      if (wide) g.segs(x + 2, y, [...cutSegs([...head, [` · ${where}`, DIM]], mx - segW(tag)), ...tag], x + w - 1);
+      else { g.segs(x + 2, y, cutSegs(head, mx), x + w - 1); g.segs(x + 2, y + 1, [...cutSegs([[where, DIM]], mx - segW(tag)), ...tag], x + w - 1); }
+      b.body.forEach((ln, j) => g.segs(x + 2, y + hgt - b.body.length + j, ln, x + w - 1));
+      hit(x, y, w, hgt, `hit:${b.id}/${b.at}`);
+      y += hgt + 1;
+    }
+  }
+
   function drawList(x, w, h, focus) {
     g.fill(x, 0, w, h, 'list');
     const p = s.place;
     if (!p) return;
     if (p.kind === 'new') { drawNew(x, w, h, focus); return; }
+    if (p.kind === 'search') { drawSearch(x, w, h, focus); return; }
     let y = 0, i = 0;
     if (p.kind === 'room') {
       const room = rooms[p.id], mine = room.members.includes('you');
@@ -2148,18 +2234,21 @@ function term(win, o) {
     const L = (segs, opts) => out.push({ s: segs, ...opts });
     if (th.earlier) for (const ln of wrap([[`${th.earlier} earlier messages are not shown. Read them with: `, DIM], [`shrimpy read ${idOf(s.thread)}`, CODE]], mx)) L(ln);
     let before = null;
-    for (const m of th.messages || []) {
+    const terms = termsOf(s.query);
+    for (const [at, m] of (th.messages || []).entries()) {
       if (m.newmark) { L([]); L([['┈┈┈ new ', { f: 'coral' }], ['┈'.repeat(Math.max(0, mx - 8)), { f: 'coral' }]]); }
       /* The lines of a thread that a trigger comes to stand together, as a log does. */
       if (!(m.wake && before && before.wake) || m.newmark) L([]);
       before = m;
       if (m.wake) { out.push(...wakeLines(m, mx)); continue; }
+      const from = out.length, lit = Boolean(s.hit) && s.hit.thread === s.thread && s.hit.at === at;
       if (!m.cont) L([[nameOf(m.who), { f: pig(m.who), b: 1 }], [`  ${m.at}`, DIM], ...(m.edited ? [[`  edited ${m.edited}`, DIM]] : [])]);
       if (m.deleted) L([['This message was deleted.', DIM]], { pad: 2 });
-      else for (const ln of proseLines(m.html, mx - 2)) L(ln, { pad: 2 });
+      else for (const ln of proseLines(m.html, mx - 2, lit ? terms : [])) L(ln, { pad: 2 });
       if (!m.deleted) for (const ln of filesLines(m.files, mx - 2)) out.push({ ...ln, pad: 2 });
       if (m.reactions) L([[m.reactions.map((r) => `${r.emoji} ${r.by.join(', ')}`).join('  '), DIM]], { pad: 2 });
       for (const r of m.receipts || []) for (const ln of wrap([[r.bad ? '✗ ' : '· ', { f: r.bad ? 'red' : 'ink3' }], [r.text, { f: r.bad ? 'red' : 'ink3' }]], mx - 2)) L(ln, { pad: 2 });
+      if (lit) for (const ln of out.slice(from)) ln.found = true;
     }
     if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}. Type below to start it.`, DIM]]); }
     out.push(...workLines(th, mx));
@@ -2342,6 +2431,7 @@ function term(win, o) {
   }
 
   function blit(x, y, w, ln) {
+    if (ln.found) g.fill(x, y, w, 1, 'raise');
     if (ln.rule) { g.text(x + 1, y, '─'.repeat(w - 2), { f: ln.rule }); return; }
     let cx = x + 1;
     if (ln.bar) { g.text(cx, y, '▎', { f: ln.bar }); cx += 2; }
@@ -2358,7 +2448,7 @@ function term(win, o) {
 
   function drawEmpty(x, w, h) {
     const art = halves(BITS.shrimp);
-    const words = !s.place ? 'Pick an agent or a room.' : s.place.kind === 'new' ? '' : 'Pick a thread.';
+    const words = !s.place ? 'Pick an agent or a room.' : s.place.kind === 'new' ? '' : s.place.kind === 'search' ? 'Pick a message to read it where it was said.' : 'Pick a thread.';
     const y = Math.max(1, Math.floor((h - 9) / 2));
     art.forEach((ln, i) => g.text(x + Math.floor((w - 12) / 2), y + i, ln, { f: 'press' }));
     const say = cut(words, w - 4);
@@ -2509,6 +2599,11 @@ function term(win, o) {
     const bottom = Math.max(top + 1, h - dock.length);
     const lines = viewing ? viewLines(th, viewing, mx) : convoLines(th, mx);
     const fits = bottom - top;
+    if (s.seek) {
+      const found = lines.findIndex((ln) => ln.found);
+      if (found >= 0) s.scroll = lines.length - fits - Math.max(0, found - Math.floor(fits / 3));
+      s.seek = false;
+    }
     s.scroll = Math.max(0, Math.min(s.scroll, lines.length - fits));
     const start = Math.max(0, lines.length - fits - s.scroll);
     lines.slice(start, start + fits).forEach((ln, i) => blit(x, top + i, mx + 2, ln));
@@ -2536,7 +2631,7 @@ function term(win, o) {
       : s.refused ? [['enter', 'update this machine']]
       : s.down ? []
       : s.level === 2 && s.place.kind === 'new' ? [['↑↓', 'choose'], ['→', listRows()[s.cur[2]] === 'start' ? starts() : 'pick'], ['←', 'back']]
-      : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), ['←', 'back']]
+      : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), [s.place.kind === 'search' && s.query ? 'esc' : '←', 'back']]
       : [['↑↓', 'choose'], ['→', 'open']];
     if (!s.keys) keys.push(['ctrl+g', 'keys']);
     if (s.level === 1 && !s.keys) keys.push(['ctrl+d', 'quit']);
@@ -2691,6 +2786,9 @@ function term(win, o) {
       const to = rest.join(' ').replace(/^#/, '').slice(0, 200), room = rooms[th.place.room];
       if (to) room.name = to;
       else s.notice = room.name ? `This room is called #${room.name}. To rename it, write /room and a name.` : `This room has no name, so it goes by its agents' names. To name it, write /room and a name.`;
+    } else if (name === 'search') {
+      go('search:all');
+      s.query = rest.join(' '); s.qcaret = [...s.query].length; s.cur[2] = 0; s.hit = null;
     } else s.notice = `/${name} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
   }
 
@@ -2755,7 +2853,7 @@ function term(win, o) {
 
   function newThread() {
     const p = s.place;
-    if (!p || p.kind === 'new' || (p.kind === 'agent' && !AGENTS[p.id].running) || (p.kind === 'room' && !rooms[p.id].members.includes('you'))) return;
+    if (!p || p.kind === 'new' || p.kind === 'search' || (p.kind === 'agent' && !AGENTS[p.id].running) || (p.kind === 'room' && !rooms[p.id].members.includes('you'))) return;
     const id = `new-${++s.made}`;
     db[id] = { place: p.kind === 'agent' ? { kind: 'dm', agent: p.id } : { kind: 'room', room: p.id }, when: 'now', messages: [] };
     if (p.kind === 'agent') { lists[p.id].yours.unshift(id); s.tab = 'chat'; } else afterPins(rooms[p.id].threads, id);
@@ -2772,8 +2870,8 @@ function term(win, o) {
   function go(action) {
     const cut2 = action.indexOf(':');
     const [k, v] = cut2 < 0 ? [action, ''] : [action.slice(0, cut2), action.slice(cut2 + 1)];
-    if (k === 'agent' || k === 'room' || k === 'new') {
-      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = s.file = null; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; }
+    if (k === 'agent' || k === 'room' || k === 'new' || k === 'search') {
+      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = s.file = null; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; s.hit = null; }
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
@@ -2799,6 +2897,11 @@ function term(win, o) {
         newThread();
         db[s.thread].pinned = true;
       }
+    } else if (k === 'hit') {
+      const [id, at] = v.split('/');
+      go(`thread:${id}`);
+      s.hit = { thread: id, at: Number(at) }; s.seek = true;
+      seat();
     } else if (k === 'jump') {
       /* A thread opens from the list of an agent that takes part in it, on the tab that holds it, with the archived ones open if it is one. */
       const [a, id] = v.split('/');
@@ -2806,7 +2909,7 @@ function term(win, o) {
       s.place = { kind: 'agent', id: a };
       s.tab = lists[a].yours.includes(id) ? 'chat' : 'observe';
       s.arch = s.arch || Boolean(db[id].archived);
-      s.thread = id; s.file = null; s.onPage = false; s.level = 3; s.scroll = 0; s.side = 0; s.notice = s.status = null; s.slash = null;
+      s.thread = id; s.file = null; s.onPage = false; s.level = 3; s.scroll = 0; s.side = 0; s.notice = s.status = null; s.slash = null; s.hit = null;
       s.input = drafts[id] || ''; s.caret = [...s.input].length;
       if (db[id].unread) db[id].unread = 0;
       seat();
@@ -2844,6 +2947,18 @@ function term(win, o) {
     slash();
   }
 
+  function typeSearch(k) {
+    const typed = [...s.query];
+    if (k === 'ArrowLeft') { if (!s.qcaret) return false; s.qcaret -= 1; }
+    else if (k === 'ArrowRight') { if (s.qcaret >= typed.length) return false; s.qcaret += 1; }
+    else if (k === 'Home' || k === 'End') s.qcaret = k === 'Home' ? 0 : typed.length;
+    else if (k === 'Backspace') { if (s.qcaret) typed.splice(--s.qcaret, 1); }
+    else if ([...k].length === 1) typed.splice(s.qcaret++, 0, k);
+    else return false;
+    if (typed.join('') !== s.query) { s.query = typed.join(''); s.cur[2] = 0; s.hit = null; }
+    return true;
+  }
+
   function key(e) {
     const k = e.key, ctrl = e.ctrlKey;
     if (e.metaKey) return false;
@@ -2867,6 +2982,7 @@ function term(win, o) {
     if (k === 'PageUp' || k === 'PageDown') { s.scroll += (k === 'PageUp' ? 1 : -1) * Math.max(1, s.rows - 8); return true; }
     /* Esc closes the list of commands when it is open, and otherwise goes back a level, whatever is typed. */
     if (k === 'Escape') { if (s.slash) s.slash = null; else out(); return true; }
+    if (s.level === 2 && s.place.kind === 'search' && typeSearch(k)) return true;
     if (s.level < 3) {
       const rows = s.level === 1 ? (s.down ? [] : railRows()) : listRows();
       if (k === 'ArrowDown' || k === 'ArrowUp') s.cur[s.level] = Math.max(0, Math.min(rows.length - 1, s.cur[s.level] + (k === 'ArrowDown' ? 1 : -1)));
