@@ -789,6 +789,10 @@ body[data-mode="day"] .phone { background: #1b1f2b; box-shadow: inset 0 0 0 1px 
 .phone .screen { position: relative; height: 100%; border-radius: 46px; overflow: hidden; --safe-top: 48px; --safe-bottom: 24px; }
 .statusbar { position: absolute; left: 0; right: 0; top: 0; z-index: 8; height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 6px 34px 0 38px; font: 600 15px/1 var(--face); color: var(--ink); pointer-events: none; }
 .statusbar .px { color: var(--ink); }
+/* A folding phone, open and upright: its inner screen, with the clock in one corner. */
+.phone.duo { width: 693px; height: 975px; border-radius: 42px; }
+.duo .screen { border-radius: 30px; --safe-top: 82px; --safe-bottom: 34px; }
+.duo .statusbar { height: 82px; justify-content: flex-end; gap: 12px; padding: 14px 32px 0 0; }
 .homebar { position: absolute; left: 50%; bottom: 8px; z-index: 8; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); opacity: 0.55; pointer-events: none; }
 
 /* The grammar sheets */
@@ -3449,7 +3453,7 @@ for (const frame of document.querySelectorAll('.board .frame')) {
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
-  cap.innerHTML = `<span>${{ crop: 'phone', pad: 'tablet' }[kind] || kind} · ${size}</span><button type="button" title="Dusk or day"></button>`;
+  cap.innerHTML = `<span>${frame.dataset.cap || `${{ crop: 'phone', pad: 'tablet' }[kind] || kind} · ${size}`}</span><button type="button" title="Dusk or day"></button>`;
   frame.after(cap);
   const follow = () => { screen.dataset.mode = inst.s.mode; cap.querySelector('button').textContent = inst.s.mode; };
   cap.querySelector('button').addEventListener('click', () => { inst.setMode(inst.s.mode === 'dusk' ? 'day' : 'dusk'); follow(); });
