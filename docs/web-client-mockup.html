@@ -1049,8 +1049,8 @@ body:not([data-view="live"]) .live { display: none; }
   </section>
 
   <section class="sheet">
-    <h2><span>08</span>Renaming and archiving a thread</h2>
-    <p class="cap">A thread you can write in has a menu with both. <code>/rename</code> and <code>/archive</code> written in the thread do the same.</p>
+    <h2><span>08</span>Renaming, pinning, muting and archiving a thread</h2>
+    <p class="cap">A thread you can write in has a menu with all four. Each is a command too, written in the thread: <code>/rename</code>, <code>/pin</code>, <code>/mute</code> and <code>/archive</code>.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup" data-menu="1"></div></div>
     </div></div>
@@ -1067,6 +1067,16 @@ body:not([data-view="live"]) .live { display: none; }
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="agent:scout/thread:sc-screens" data-menu="1"></div></div>
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="agent:lighthouse" data-arch="1"></div></div>
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="day" data-route="agent:lighthouse/thread:lh-hello"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">A pinned thread stands first in its list, under its own label, for everyone in its channel. Until now the only pinned thread was the one a room is made with.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:lighthouse/thread:lh-nightly" data-pin="lh-nightly,lh-main" data-menu="1"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">A muted thread sends nothing to your devices. It still counts what is new, and says muted where its name is.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="room:ops" data-pin="ops-window"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="agent:pantry" data-pin="pa-main" data-mute="pa-week"></div></div>
+      <div class="unit"><div class="crop frame" data-kind="crop" data-mode="day" data-route="agent:pantry/thread:pa-week" data-mute="pa-week" data-menu="1"></div></div>
     </div></div>
   </section>
 
@@ -1260,6 +1270,16 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>Brief, a tool's output is its last two lines, each kept to one line,</b> where a long line took as many as it wrapped to. At every width. The agent's view shows all of it, as before.</li>
           <li><b>What waits for a turn or a step is one line.</b> A message of yours is cut where the line ends, since the thread has it whole. An agent's answer that came during a turn reads as the line it will leave: "garden answered". The client today shows the first 200 characters of what the agent will be shown, which for an answer starts with the thread's IDs. Saying what waits takes a new version of the agent's status, which has only its text.</li>
         </ol>
+        <h3 style="margin-top:18px">Pinning and muting a thread, drawn on 2026-12-12 from your notes of that day, and not built</h3>
+        <ol start="58">
+          <li><b>A thread's menu pins it and mutes it,</b> between rename and archive, and <code>/pin</code>, <code>/unpin</code>, <code>/mute</code> and <code>/unmute</code> do the same. Chat has had the pin since 2.0.0, and nothing in a client set one until now: the only pinned thread was the one a room is made with.</li>
+          <li><b>The pinned threads of a channel stand first in its list under their own label,</b> in the order chat lists them, and the rest follow under "threads". That is a room's list and the chat tab of an agent's. Their rows lose the tag. In observe and among the archived a pinned thread keeps it, since its place there doesn't say so.</li>
+          <li><b>A pin is the channel's,</b> as chat has it, so the agents of a room see it too. An agent that writes to a room and names no thread goes to the room's first pin, so unpinning a room's last one says above the input what that changes.</li>
+          <li><b>A muted thread sends nothing to your devices.</b> It still counts what is new, on its row and on its agent's, and says "muted" by its name in the list and at its head.</li>
+          <li><b>A receipt that a message of yours failed still reaches your devices from a muted thread,</b> since it is about what you sent.</li>
+          <li><b>Mute is yours, and the agent isn't told.</b> Chat decides what is worth telling your devices, so chat keeps it, in a new call beside its pin.</li>
+          <li><b>Neither leaves a line in the thread,</b> as renaming and archiving don't.</li>
+        </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
         <h3>Not drawn yet</h3>
@@ -1267,6 +1287,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li>Signing a phone in, and asking for push.</li>
           <li>Reacting, editing and deleting. The marks they leave are drawn, and the ways in are not.</li>
           <li>Searching.</li>
+          <li>Muting a thread for a while, and a way to see every pinned thread from the first screen.</li>
           <li>A rename or an archive that chat refuses because the thread changed in the meantime.</li>
           <li>The rest of the inspector: context, the request a turn sent, runtime.</li>
           <li>Paging back through a long thread or session.</li>
@@ -2446,6 +2467,10 @@ function homeOf(a) {
 }
 
 const ARCHIVE = 'Hide this thread from the lists.';
+const PIN = 'Keep this thread first in its list, for everyone here.';
+const UNPIN = 'Let this thread go back among the others.';
+const MUTE = 'Send nothing from this thread to your devices.';
+const UNMUTE = 'Let this thread reach your devices again.';
 const RENAME = 'Name this thread: /rename <name>';
 const UNARCHIVE = 'Bring this thread back to the lists.';
 const KILL = 'End a command this thread runs in the background.';
@@ -2460,18 +2485,25 @@ const COMMANDS = {
   drop: { dm: DROP, room: DROP },
   kill: { dm: KILL, room: KILL },
   model: { dm: 'Show the model of this thread, or try another one.', room: 'Try another model: name the agent first, as in @scout /model provider/id, or @all for every agent here.' },
+  mute: { dm: MUTE, room: MUTE },
   pause: { dm: PAUSE, room: PAUSE },
+  pin: { dm: PIN, room: PIN },
   rename: { dm: RENAME, room: RENAME },
   resume: { dm: RESUME, room: RESUME },
   status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
   stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
+  unmute: { dm: UNMUTE, room: UNMUTE },
+  unpin: { dm: UNPIN, room: UNPIN },
 };
 /**
- * The commands that can be written in a thread: archiving one that isn't archived, and bringing back one that is.
+ * The commands that can be written in a thread: archiving, pinning and muting one that isn't, and undoing each for one that is.
  * `has` says which of the commands that end, drop, cancel, pause or start something have something there to act on.
  */
-const commandsIn = (th, has = {}) => Object.keys(COMMANDS).filter((name) => name !== (th.archived ? 'archive' : 'unarchive') && has[name] !== false);
+const commandsIn = (th, has = {}) => {
+  const not = [th.archived ? 'archive' : 'unarchive', th.pinned ? 'pin' : 'unpin', th.muted ? 'mute' : 'unmute'];
+  return Object.keys(COMMANDS).filter((name) => !not.includes(name) && has[name] !== false);
+};
 
 /** The most one message carries, which is also the most copied into an agent's home. */
 const MOST = 25e6;
@@ -2522,6 +2554,8 @@ function mount(host, kind, mode, route, flags = {}) {
   const triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
   if (flags.quiet) for (const th of Object.values(db)) if (th.place.kind !== 'between') { delete th.work; th.queued = []; }
+  for (const id of (flags.pin || '').split(',').filter(Boolean)) db[id].pinned = true;
+  for (const id of (flags.mute || '').split(',').filter(Boolean)) db[id].muted = true;
   const s = {
     mode, place: null, level: 1, tab: 'chat', thread: null,
     turned: false, watching: null, stale: Boolean(flags.stale), full: { tools: false, thinking: false },
@@ -2683,7 +2717,7 @@ function mount(host, kind, mode, route, flags = {}) {
   function recentHTML() {
     const picked = s.only.filter((a) => order.includes(a));
     const ids = recentIds().filter((id) => !picked.length || agentsIn(db[id]).some((a) => picked.includes(a)));
-    const row = (id) => threadRow(id, null, true);
+    const row = (id) => threadRow(id, null, { across: true });
     const who = !picked.length ? 'all' : picked.length < 3 ? listed(picked.map(nameOf)) : `${picked.length} of ${order.length}`;
     const picker = !s.picking ? '' : `<div class="picker only" role="group" aria-label="The agents recent is narrowed to">
         <button class="all" data-go="only:" aria-pressed="${!picked.length}">all</button>${order.map((a) => `<button data-go="only:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>`;
@@ -2729,8 +2763,8 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /* ---- the list ---- */
 
-  /** A thread's row in a list. In recent, which is `across` every place, it says where the thread is and opens it there. */
-  function threadRow(id, viewer, across = false) {
+  /** A thread's row in a list. In recent, which is `across` every place, it says where the thread is and opens it there. Among the pinned threads of its own channel, `grouped`, the label over them says it is pinned. */
+  function threadRow(id, viewer, { across = false, grouped = false } = {}) {
     const th = db[id];
     const busy = busyIn(th);
     /* Nothing in an archived thread counts as new. */
@@ -2739,9 +2773,16 @@ function mount(host, kind, mode, route, flags = {}) {
     const where = across ? whereOf(th) : viewer ? placeFor(th, viewer) : '';
     const sub = [where, th.when, youAreIn(th) ? '' : 'read-only', on.length ? `waiting on ${listed(on)}` : ''].filter(Boolean).join('<span class="dot">·</span>');
     return `<button class="trow${n ? ' unread' : ''}" data-go="${across ? 'recent' : 'thread'}:${id}" aria-current="${s.thread === id}">
-      <span class="t-title"><span>${esc(titleOf(th))}</span>${th.pinned ? '<span class="tag">pinned</span>' : ''}</span>
+      <span class="t-title"><span>${esc(titleOf(th))}</span>${th.pinned && !grouped ? '<span class="tag">pinned</span>' : ''}${th.muted ? '<span class="tag">muted</span>' : ''}</span>
       <span class="t-sub">${sub}</span>
       <span class="t-end">${n ? `<span class="count">${n}</span><i class="fleck"></i>` : ''}${lampOf(busy)}</span></button>`;
+  }
+
+  /** The threads of one channel as its list has them: the pinned ones first under their own label, as chat lists them, then the rest. A room's rest has its label too. */
+  function channelRows(ids, labelled) {
+    const pins = ids.filter((id) => db[id].pinned), rest = ids.filter((id) => !db[id].pinned);
+    return `${pins.length ? `<h2 class="label">pinned</h2>${pins.map((id) => threadRow(id, null, { grouped: true })).join('')}` : ''}
+      ${rest.length && (labelled || pins.length) ? '<h2 class="label">threads</h2>' : ''}${rest.map((id) => threadRow(id, null)).join('')}`;
   }
 
   function agentListHTML(a) {
@@ -2759,7 +2800,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const viewer = chat ? null : a;
     const none = chat ? `You have not talked to ${A.name} yet.${A.running ? ' Press Ctrl+N to start a thread.' : ''}`
       : A.running ? `${A.name} takes part in nothing else yet.` : `${A.name} is not running.`;
-    const body = ids.length ? live(ids).map((id) => threadRow(id, viewer)).join('') + shelfHTML(shelved(ids), viewer) : `<p class="hint">${none}</p>`;
+    const body = ids.length ? (chat ? channelRows(live(ids), false) : live(ids).map((id) => threadRow(id, viewer)).join('')) + shelfHTML(shelved(ids), viewer) : `<p class="hint">${none}</p>`;
     return `${head}<div class="body"><div class="scroll">${body}</div></div>`;
   }
 
@@ -2771,7 +2812,7 @@ function mount(host, kind, mode, route, flags = {}) {
         <div class="titles"><h1>${id}${mine ? '' : '<span class="tag">read-only</span>'}</h1><p class="sub">${room.members.map(nameOf).sort().join(', ')}</p></div>
         ${mine ? `<button class="ib" data-go="new" title="New thread · ctrl+n" aria-label="New thread">${icon('plus')}</button>` : ''}
       </header></div>
-      <div class="body"><div class="scroll"><h2 class="label">threads</h2>${live(room.threads).map((t) => threadRow(t, null)).join('')}${shelfHTML(shelved(room.threads), null)}</div></div>`;
+      <div class="body"><div class="scroll">${channelRows(live(room.threads), true)}${shelfHTML(shelved(room.threads), null)}</div></div>`;
   }
 
   /** The archived threads of a list: a label at its foot that opens them in place, lit while an agent works in one. */
@@ -3028,10 +3069,12 @@ function mount(host, kind, mode, route, flags = {}) {
         <input type="text" maxlength="200" enterkeyhint="done" value="${esc(s.naming.value)}" placeholder="${esc(titleOf(th))}" aria-label="This thread's name"></span></h1></div>`;
     }
     const said = `${who}<span class="dot">·</span><span class="rest">${rest}</span>${s.stale ? '<span class="stale-tag">(out of date)</span>' : ''}`;
-    const menu = !mine ? '' : `<button class="ib" data-go="menu" aria-haspopup="menu" aria-expanded="${s.menu}" title="Rename or archive" aria-label="Rename or archive this thread">${icon('more')}</button>`;
-    const rows = !mine || !s.menu ? '' : `<div class="menu stepbox" role="menu"><button role="menuitem" data-go="rename">rename</button><button role="menuitem" data-go="archive">${th.archived ? 'unarchive' : 'archive'}</button></div>`;
+    const menu = !mine ? '' : `<button class="ib" data-go="menu" aria-haspopup="menu" aria-expanded="${s.menu}" title="Rename, pin, mute or archive" aria-label="Rename, pin, mute or archive this thread">${icon('more')}</button>`;
+    const rows = !mine || !s.menu ? '' : `<div class="menu stepbox" role="menu"><button role="menuitem" data-go="rename">rename</button><button role="menuitem" data-go="pin">${th.pinned ? 'unpin' : 'pin'}</button>
+      <button role="menuitem" data-go="mute">${th.muted ? 'unmute' : 'mute'}</button><button role="menuitem" data-go="archive">${th.archived ? 'unarchive' : 'archive'}</button></div>`;
+    const tags = [th.muted ? 'muted' : '', th.archived ? 'archived' : ''].filter(Boolean).map((tag) => `<span class="tag">${tag}</span>`).join('');
     return `${back}
-      <div class="titles ${p.agent ? pg(p.agent) : ''}">${th.archived ? `<h1 class="tagged"><span class="clip">${said}</span><span class="tag">archived</span></h1>` : `<h1>${said}</h1>`}${sub ? `<p class="sub">${sub}</p>` : ''}</div>
+      <div class="titles ${p.agent ? pg(p.agent) : ''}">${tags ? `<h1 class="tagged"><span class="clip">${said}</span>${tags}</h1>` : `<h1>${said}</h1>`}${sub ? `<p class="sub">${sub}</p>` : ''}</div>
       <div class="acts">${canTurn ? `<button class="btn turn" data-go="turn" aria-pressed="${s.turned}" title="ctrl+.">${icon('flip')}<span>agent's view</span></button>` : ''}${menu}</div>${rows}`;
   }
 
@@ -3311,6 +3354,16 @@ function mount(host, kind, mode, route, flags = {}) {
     slot.querySelector('.send').disabled = !ta.value.trim() && !s.tray.length;
   }
 
+  /**
+   * Pins the open thread in its channel, or unpins it. An agent that writes to a room and names no thread goes to the
+   * room's first pin, so unpinning a room's last one says what that changes.
+   */
+  function pin(th, on) {
+    th.pinned = on;
+    const room = th.place.kind === 'room' ? th.place.room : null;
+    if (room && !on && !rooms[room].threads.some((id) => db[id].pinned)) s.notice = `#${room} has no pinned thread now. An agent that writes to #${room} and names no thread is asked which one it means.`;
+  }
+
   /** Names the open thread. A name is one line of at most 200 characters, and an empty one changes nothing. */
   function rename(th, typed) {
     const name = typed.replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -3443,6 +3496,19 @@ function mount(host, kind, mode, route, flags = {}) {
       const hide = name === 'archive';
       if (Boolean(th.archived) === hide) s.notice = hide ? 'This thread is archived already. Write /unarchive to bring it back.' : 'This thread is not archived.';
       else th.archived = hide;
+      return true;
+    }
+    /* Pinning and muting are chat's too. A pin is the channel's, and a mute is yours alone. */
+    if (name === 'pin' || name === 'unpin') {
+      const on = name === 'pin';
+      if (Boolean(th.pinned) === on) s.notice = on ? 'This thread is pinned already. Write /unpin to let it go.' : 'This thread is not pinned.';
+      else pin(th, on);
+      return true;
+    }
+    if (name === 'mute' || name === 'unmute') {
+      const on = name === 'mute';
+      if (Boolean(th.muted) === on) s.notice = on ? 'This thread is muted already. Write /unmute to hear from it again.' : 'This thread is not muted.';
+      else th.muted = on;
       return true;
     }
     /* Ending a command, dropping a wait, and cancelling, pausing and starting a trigger, are asked of the agent, as a button asks it. Nothing is posted. */
@@ -3581,6 +3647,8 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'menu') s.menu = !s.menu;
     else if (k === 'rename') { if (yoursToName(thread())) s.naming = { value: thread().title ?? '' }; }
     else if (k === 'archive') { if (yoursToName(thread())) thread().archived = !thread().archived; }
+    else if (k === 'pin') { if (yoursToName(thread())) { s.notice = null; pin(thread(), !thread().pinned); } }
+    else if (k === 'mute') { if (yoursToName(thread())) thread().muted = !thread().muted; }
     else if (k === 'arch') s.arch = !s.arch;
     else if (k === 'recent' && db[v].place.kind === 'dm') openFrom(db[v].place.agent, v);
     else if (k === 'thread' || k === 'recent') {
@@ -3721,12 +3789,12 @@ const body = document.body;
 const frames = [];
 
 for (const frame of document.querySelectorAll('.board .frame')) {
-  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, crowd, recent } = frame.dataset;
+  const { kind, mode, route } = frame.dataset;
   frame.innerHTML = kind === 'phone'
     ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
     : `<div class="screen host"></div>`;
   const screen = frame.querySelector('.screen');
-  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, crowd, recent });
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, { ...frame.dataset });
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
@@ -3783,7 +3851,7 @@ function drawBoard() {
     [icon('wait'), 'waiting', '--ink-3'], [icon('done'), 'done', '--moss-ink'],
     [icon('fail'), 'failed', '--red-ink'], [icon('bang'), 'interrupted, not run again', '--red-ink'],
     [icon('clock'), 'a trigger: set, or fired', '--ink-2'], [icon('prompt'), 'a command in the background ended', '--ink-2'], [icon('eye'), 'you are only reading', '--ink-2'], [icon('flip'), `the agent's view`, '--ink-2'],
-    [icon('more'), 'rename or archive', '--ink-2'], [icon('clip'), 'attach', '--ink-2'], [icon('doc'), 'a file', '--ink-3'],
+    [icon('more'), 'rename, pin, mute or archive', '--ink-2'], [icon('clip'), 'attach', '--ink-2'], [icon('doc'), 'a file', '--ink-3'],
     ['<i class="sigil bm-disc pg-you s12" style="width:12px;height:12px"></i>', 'you', '--ink-2'],
   ].map(([m, word, color]) => `<div><span class="slot" style="color:var(${color})">${m}</span>${word}</div>`).join('');
 
