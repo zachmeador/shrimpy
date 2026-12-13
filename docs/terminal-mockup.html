@@ -146,11 +146,25 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>03</span>A busy room</h2>
+    <h2><span>03</span>Rooms</h2>
     <p class="cap">Each agent at work gets its name and its latest step, and Ctrl+O opens them all. Under them the dock keeps to a line for each kind of thing: who is working, and the soonest trigger with a count. <code>/status</code> lists everything that is still going in the thread.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="100" data-rows="30" data-mode="dusk" data-route="room:ops/thread:ops-window"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="room:ops/thread:ops-window" data-status="1"></div></div>
+    </div>
+    <p class="cap">A room is the agents in it. It goes by their names, each in its agent's color, until someone names it, and a named room is <code>#name</code> as before. Ctrl+N on the first screen starts one by picking who is in it: → picks an agent or lets it go, and the last row says what that set is.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-level="1"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="new:room" data-with="lighthouse,scout" data-at="start"></div></div>
+    </div>
+    <p class="cap">A set you already have a room with opens that room, so one set has one room, and one agent alone is your DM with it. Any other set gets a room, with a first thread to write in.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="new:room" data-with="lighthouse,scout,shrimpy" data-at="start"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="room:ch-7d21/thread:deck-saves"></div></div>
+    </div>
+    <p class="cap"><code>/room</code> and a name, written in any of its threads, names a room, and changes its name the same way.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="day" data-route="room:ch-7d21/thread:deck-saves" data-typed="/room the deck"></div></div>
     </div>
   </section>
 
@@ -399,6 +413,13 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>The pinned threads of a channel stand first in its list under their own label,</b> and ↑ ↓ go through them first. That is a room's list and an agent's chat tab. The tag a pinned thread had there is gone. In observe and among the archived it keeps the tag, since its place there doesn't say so.</li>
           <li><b>A muted thread says so by its name,</b> in the list and at its head, and still counts what is new.</li>
           <li><b>Unpinning a room's last pinned thread leaves a note above the input,</b> in the words the web mockup has. It is the terminal's, so nothing is posted.</li>
+        </ul>
+        <h3 style="margin-top:18px">Rooms made by who is in them, drawn on 2026-12-13 from your note of 2026-12-12, and not built</h3>
+        <ul>
+          <li><b>A room goes by its agents' names until someone names it,</b> each name in its agent's color, where the <a href="web-client-mockup.html">web mockup</a> has their sigils. A named room is <code>#name</code> as before. The web mockup's notes say what a room is now, and what that leaves open.</li>
+          <li><b>Ctrl+N on the first screen starts a room,</b> as it starts a thread from a list, and the rooms' label names the key. Until now it started a thread in the open list from there too.</li>
+          <li><b>Who is in it is picked from the agents that are running.</b> → picks an agent or lets it go, and the last row says what the set is: your DM with one agent, a room you already have, or a new one. → on that row opens it, or starts it with a first thread to write in.</li>
+          <li><b><code>/room</code> and a name names a room,</b> written in any of its threads, as <code>/rename</code> names a thread. It is listed only in a room's threads, and leaves no line.</li>
         </ul>
       </div>
       <div class="card">
@@ -1017,9 +1038,10 @@ const AWAY = { shrimpy: '2.0.0', pi: 'Pi 1.5.2', gateway: 'Pi 1.6.0' };
 const awayWords = (a) => `The gateway turned the agent ${a} away: it runs Shrimpy ${AWAY.shrimpy} on ${AWAY.pi}, and the gateway runs Shrimpy ${VERSION} on ${AWAY.gateway}. Programs that link need the same Pi packages: update Shrimpy where the agent ${a} runs to ${VERSION}.`;
 
 const ROOMS = {
-  ops: { members: ['you', 'lighthouse', 'scout', 'shrimpy'], threads: ['ops-main', 'ops-window', 'ops-deploy', 'ops-router'] },
-  house: { members: ['you', 'pantry', 'shrimpy'], threads: ['house-main'] },
-  'reef-notes': { members: ['crab', 'scout'], threads: ['reef-main'] },
+  ops: { name: 'ops', members: ['you', 'lighthouse', 'scout', 'shrimpy'], threads: ['ops-main', 'ops-window', 'ops-deploy', 'ops-router'] },
+  house: { name: 'house', members: ['you', 'pantry', 'shrimpy'], threads: ['house-main'] },
+  'ch-7d21': { members: ['you', 'game', 'shrimpy'], threads: ['deck-saves'] },
+  'reef-notes': { name: 'reef-notes', members: ['crab', 'scout'], threads: ['reef-main'] },
 };
 
 const at = (who) => `<span class="mention pg-${AGENTS[who].pig}">@${who}</span>`;
@@ -1365,6 +1387,14 @@ const THREADS = {
       { who: 'pantry', at: 'Nov 20 18:02', html: `<p>Dinner tonight is the leek thing. It takes 40 minutes, so start by 6:45 to eat at 7:30.</p>`, reactions: [{ emoji: '👍', by: [ME] }] },
     ],
   },
+  'deck-saves': {
+    place: { kind: 'room', room: 'ch-7d21' }, pinned: true, title: 'where the saves live', when: 'Nov 20 21:30',
+    messages: [
+      { who: 'you', at: 'Nov 20 21:26', html: `<p>you two: where should the deck's save files live, on the deck or on the NAS?</p>` },
+      { who: 'game', at: 'Nov 20 21:28', html: `<p>On the deck, with a copy to the NAS each night. A save that is only on the NAS is no use on a train.</p>` },
+      { who: 'shrimpy', at: 'Nov 20 21:30', html: `<p>Agreed. I asked lighthouse to add the copy to its nightly run. 🦐</p>` },
+    ],
+  },
   'reef-main': {
     place: { kind: 'room', room: 'reef-notes' }, pinned: true, when: 'Nov 20 23:52',
     messages: [
@@ -1375,11 +1405,11 @@ const THREADS = {
 };
 
 const LISTS = {
-  shrimpy: { yours: ['sh-update', 'sh-night', 'sh-roms', 'sh-main'], elsewhere: ['sh-game-update', 'sh-crab-update', 'ops-window', 'ops-deploy', 'sh-game-roms', 'ops-router', 'ops-main'] },
+  shrimpy: { yours: ['sh-update', 'sh-night', 'sh-roms', 'sh-main'], elsewhere: ['sh-game-update', 'sh-crab-update', 'ops-window', 'ops-deploy', 'sh-game-roms', 'deck-saves', 'ops-router', 'ops-main'] },
   lighthouse: { yours: ['lh-backup', 'lh-iso', 'lh-main', 'lh-nightly', 'lh-ups', 'lh-disk', 'lh-hello'], elsewhere: ['ops-window', 'ops-deploy', 'lh-scout-q'] },
   scout: { yours: ['sc-door', 'sc-life', 'sc-module', 'sc-screens', 'sc-papers'], elsewhere: ['ops-window', 'ops-deploy', 'reef-main', 'lh-scout-q', 'ops-router'] },
   pantry: { yours: ['pa-week', 'pa-main'], elsewhere: ['house-main'] },
-  game: { yours: ['ga-saves'], elsewhere: ['sh-game-update', 'sh-game-roms'] },
+  game: { yours: ['ga-saves'], elsewhere: ['sh-game-update', 'sh-game-roms', 'deck-saves'] },
   crab: { yours: [], elsewhere: [] },
 };
 
@@ -1456,6 +1486,7 @@ const PIN = 'Keep this thread first in its list, for everyone here.';
 const UNPIN = 'Let this thread go back among the others.';
 const MUTE = 'Send nothing from this thread to your devices.';
 const UNMUTE = 'Let this thread reach your devices again.';
+const ROOM = 'Name this room: /room <name>';
 const KILL = 'End a command this thread runs in the background.';
 const DROP = 'Stop waiting on an agent this thread waits on.';
 const CANCEL = 'Cancel a one-time trigger that comes to this thread.';
@@ -1474,6 +1505,7 @@ const COMMANDS = {
   pin: { dm: PIN, room: PIN },
   rename: { dm: RENAME, room: RENAME },
   resume: { dm: RESUME, room: RESUME },
+  room: { dm: ROOM, room: ROOM },
   status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
   stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
@@ -1570,7 +1602,7 @@ const KEYS = [
   ['→', 'open what is chosen'],
   ['← esc', 'back a level'],
   ['tab', 'the other view: chat or observe, or the agent\'s'],
-  ['ctrl+n', 'a new thread'],
+  ['ctrl+n', 'a new thread, or on the first screen a room'],
   ['in a thread'],
   ['enter', 'send what is typed'],
   ['←', 'through what is typed, then back'],
@@ -1613,6 +1645,7 @@ function term(win, o) {
     input: '', caret: 0, slash: null, notice: null, status: null, scroll: 0, armed: false, stale: Boolean(o.stale), down: Boolean(o.down || o.refused), clock: 22, made: 0,
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
     pics: Boolean(o.pics), pieces: [], recent: [],
+    picked: (o.with || '').split(',').filter(Boolean),
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -1665,6 +1698,13 @@ function term(win, o) {
   // A new thread of a room goes after its pinned ones, which chat lists first.
   const afterPins = (threads, id) => { const at = threads.findIndex((t) => !db[t].pinned); threads.splice(at < 0 ? threads.length : at, 0, id); };
   const youAreIn = (th) => th.place.kind === 'dm' || (th.place.kind === 'room' && rooms[th.place.room].members.includes('you'));
+  const agentsOf = (id) => rooms[id].members.filter((m) => m !== 'you');
+  const roomName = (id) => (rooms[id].name ? `#${rooms[id].name}` : listed(agentsOf(id).map(nameOf)));
+  const roomSegs = (id) => (rooms[id].name ? [[`#${rooms[id].name}`, BOLD]]
+    : agentsOf(id).flatMap((a, i, all) => [...(i ? [[i === all.length - 1 ? ' and ' : ', ', DIM]] : []), [nameOf(a), { f: pig(a), b: 1 }]]));
+  const membersOf = (id) => (rooms[id].name ? rooms[id].members.map(nameOf).sort().join(', ') : rooms[id].members.includes('you') ? `with ${ME}` : '');
+  const roomWith = (picked) => Object.keys(rooms).find((id) => rooms[id].members.includes('you') && agentsOf(id).length === picked.length && picked.every((a) => agentsOf(id).includes(a)));
+  const starts = () => (s.picked.length > 1 && !roomWith(s.picked) ? 'start' : 'open');
   const agentsIn = (th) => {
     const p = th.place;
     if (p.kind === 'dm') return [p.agent];
@@ -1677,13 +1717,13 @@ function term(win, o) {
     const p = th.place;
     if (p.kind === 'dm') return 'your DM';
     if (p.kind === 'between') return `DM with ${p.a === viewer ? p.b : p.a}`;
-    return `#${p.room}`;
+    return roomName(p.room);
   };
   const channelOf = (th) => {
     const p = th.place;
     if (p.kind === 'dm') return `your DM with ${p.agent}`;
     if (p.kind === 'between') return `DM between ${listed([p.a, p.b].sort())}`;
-    return `#${p.room}`;
+    return roomName(p.room);
   };
 
   /* ---- what is still going between turns ---- */
@@ -1753,7 +1793,7 @@ function term(win, o) {
   /** The threads the open list holds, archived ones too. */
   const inList = () => {
     const p = s.place;
-    if (!p) return [];
+    if (!p || p.kind === 'new') return [];
     if (p.kind === 'room') return rooms[p.id].threads;
     if (!AGENTS[p.id].running) return [];
     return s.tab === 'chat' ? lists[p.id].yours : lists[p.id].elsewhere;
@@ -1761,13 +1801,14 @@ function term(win, o) {
   /** The rows the keys move through: an agent's name, which opens its page, the threads, then the row of the archived ones, then those while it is open. */
   const pinsIn = (ids) => (s.place && (s.place.kind === 'room' || s.tab === 'chat') ? ids.filter((id) => db[id].pinned) : []);
   const listRows = () => {
+    if (s.place && s.place.kind === 'new') return [...ORDER.filter((a) => AGENTS[a].running).map((a) => `pick:${a}`), ...(s.picked.length ? ['start'] : [])];
     const all = inList(), shut = shelved(all), row = (t) => `thread:${t}`;
     const head = s.place && s.place.kind === 'agent' ? ['page'] : [];
     const pins = pinsIn(live(all));
     return [...head, ...pins.map(row), ...live(all).filter((t) => !pins.includes(t)).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
   };
   const seat = () => {
-    s.cur[1] = Math.max(0, railRows().indexOf(s.place ? `${s.place.kind}:${s.place.id}` : ''));
+    if (!s.place || s.place.kind !== 'new') s.cur[1] = Math.max(0, railRows().indexOf(s.place ? `${s.place.kind}:${s.place.id}` : ''));
     const rows = listRows(), at = rows.indexOf(`thread:${s.thread}`);
     s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page'));
   };
@@ -1791,7 +1832,7 @@ function term(win, o) {
   /** The commands that can be written in the open thread, with those that end, cancel, pause or start something only while it has something for them. */
   const cmds = (th) => {
     const trig = triggersOn(s.thread);
-    return commandsIn(th, { kill: Boolean((th.procs || []).length), drop: Boolean((th.watches || []).length), cancel: trig.some((t) => t.once), pause: trig.some((t) => !t.once && t.on), resume: trig.some((t) => !t.once && !t.on) });
+    return commandsIn(th, { kill: Boolean((th.procs || []).length), drop: Boolean((th.watches || []).length), cancel: trig.some((t) => t.once), pause: trig.some((t) => !t.once && t.on), resume: trig.some((t) => !t.once && !t.on), room: th.place.kind === 'room' });
   };
   seat();
   if (o.level) s.level = Number(o.level);
@@ -1865,14 +1906,16 @@ function term(win, o) {
       y += hgt;
     });
     y = label(x, y + 1, w, 'rooms');
+    right(x, y - 1, w, [[' ', {}], ['ctrl+n', INK2], [' new', DIM]]);
     Object.entries(rooms).forEach(([id, room], j) => {
       const i = ORDER.length + j;
       const mine = room.members.includes('you');
       const busy = room.threads.some((t) => busyIn(db[t]));
-      const who = `${mine ? '' : 'read-only · '}${room.members.filter((m) => m !== 'you').map(nameOf).sort().join(', ')}`;
+      const who = [mine ? '' : 'read-only', room.name ? agentsOf(id).map(nameOf).sort().join(', ') : ''].filter(Boolean).join(' · ');
+      const hgt = wide || !who ? 1 : 2;
       mark(x, y, w, hgt, focus, s.cur[1] === i, Boolean(s.place) && s.place.kind === 'room' && s.place.id === id);
-      g.text(x + 2, y, `#${id}`, BOLD);
-      g.text(wide ? x + 20 : x + 2, wide ? y : y + 1, cut(who, wide ? w - 32 : w - 4), DIM);
+      const end = g.segs(x + 2, y, cutSegs(roomSegs(id), w - 6), x + w - 1);
+      g.text(wide ? Math.max(x + 20, end + 2) : x + 2, wide ? y : y + 1, cut(who, wide ? w - 32 : w - 4), DIM);
       right(x, y, w - 1, [lampSeg(busy)]);
       hit(x, y, w, hgt, rows[i]);
       y += hgt;
@@ -1934,16 +1977,37 @@ function term(win, o) {
     return y;
   }
 
+  function drawNew(x, w, h, focus) {
+    const picked = s.picked, same = roomWith(picked), names = listed(picked.map(nameOf));
+    g.text(x + 1, 0, 'new room', BOLD);
+    g.text(x + 1, 1, cut('Pick the agents to talk with.', w - 2), DIM);
+    let y = label(x, 3, w, 'agents'), i = 0;
+    for (const a of ORDER.filter((each) => AGENTS[each].running)) {
+      mark(x, y, w, 1, focus, s.cur[2] === i++, false);
+      g.segs(x + 2, y, [[picked.includes(a) ? '✓ ' : '  ', INK], [nameOf(a), { f: pig(a), b: 1 }]], x + w - 1);
+      hit(x, y++, w, 1, `pick:${a}`);
+    }
+    if (!picked.length) return;
+    const found = picked.length === 1 ? `${names} alone is your DM with it.` : same ? `You have a room with ${names}: ${rooms[same].name ? roomName(same) : 'it has no name'}.` : `You have no room with ${names} yet.`;
+    const lines = wrap([[found, INK2]], w - 6 - wd(starts()));
+    mark(x, y + 1, w, lines.length, focus, s.cur[2] === i, false);
+    lines.forEach((ln, j) => g.segs(x + 2, y + 1 + j, ln, x + w - 1));
+    right(x, y + 1, w - 1, [[starts(), BOLD]]);
+    hit(x, y + 1, w, lines.length, 'start');
+  }
+
   function drawList(x, w, h, focus) {
     g.fill(x, 0, w, h, 'list');
     const p = s.place;
     if (!p) return;
+    if (p.kind === 'new') { drawNew(x, w, h, focus); return; }
     let y = 0, i = 0;
     if (p.kind === 'room') {
       const room = rooms[p.id], mine = room.members.includes('you');
-      g.text(x + 1, y, `#${p.id}`, BOLD);
-      if (mine) right(x, y, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
-      g.text(x + 1, y + 1, cut(`${mine ? '' : 'read-only · '}${room.members.map(nameOf).sort().join(', ')}`, w - 2), DIM);
+      const hint = !mine ? [] : w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]];
+      g.segs(x + 1, y, cutSegs(roomSegs(p.id), w - 3 - segW(hint)), x + w - 1);
+      if (mine) right(x, y, w, hint);
+      g.text(x + 1, y + 1, cut(`${mine ? '' : 'read-only · '}${membersOf(p.id)}`, w - 2), DIM);
       y = channelRows(x, y + 3, w, live(room.threads), i, focus, true);
       shelf(x, y + 1, w, live(room.threads).length, focus, shelved(room.threads), null);
       return;
@@ -2071,7 +2135,7 @@ function term(win, o) {
       if (m.reactions) L([[m.reactions.map((r) => `${r.emoji} ${r.by.join(', ')}`).join('  '), DIM]], { pad: 2 });
       for (const r of m.receipts || []) for (const ln of wrap([[r.bad ? '✗ ' : '· ', { f: r.bad ? 'red' : 'ink3' }], [r.text, { f: r.bad ? 'red' : 'ink3' }]], mx - 2)) L(ln, { pad: 2 });
     }
-    if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind === 'room' ? `in #${th.place.room}` : `with ${th.place.agent}`}. Type below to start it.`, DIM]]); }
+    if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}. Type below to start it.`, DIM]]); }
     out.push(...workLines(th, mx));
     return out;
   }
@@ -2221,7 +2285,7 @@ function term(win, o) {
     if (!s.stale) for (const q of th.queued || []) L([[`queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} answered` : q.text}`, DIM]], { one: true });
     if (!s.stale) out.push(...stillLines(th));
     if (th.place.kind === 'between') L([['Read-only. A DM has two members and takes no more.', DIM]]);
-    else if (!can) L([['Read-only. To join: ', DIM], [`shrimpy rooms add "#${th.place.room}" ${ME}`, CODE]], { one: true });
+    else if (!can) L([['Read-only. To join: ', DIM], [`shrimpy rooms add "${roomName(th.place.room)}" ${ME}`, CODE]], { one: true });
     else if (s.stale) L([]);
     else {
       const edge = busy.length ? 'Ochre' : 'line2';
@@ -2268,7 +2332,7 @@ function term(win, o) {
 
   function drawEmpty(x, w, h) {
     const art = halves(BITS.shrimp);
-    const words = !s.place ? 'Pick an agent or a room.' : 'Pick a thread.';
+    const words = !s.place ? 'Pick an agent or a room.' : s.place.kind === 'new' ? '' : 'Pick a thread.';
     const y = Math.max(1, Math.floor((h - 9) / 2));
     art.forEach((ln, i) => g.text(x + Math.floor((w - 12) / 2), y + i, ln, { f: 'press' }));
     const say = cut(words, w - 4);
@@ -2405,10 +2469,10 @@ function term(win, o) {
       const where = `${placeFor(th, viewing)} · ${titleOf(th)}`;
       g.segs(x + 1, 0, cutSegs([[nameOf(viewing), { f: pig(viewing), b: 1 }], [` · watching ${where}`, INK], ...stale], room), x + w - 1);
     } else {
-      const who = p.kind === 'dm' ? [p.agent, { f: pig(p.agent), b: 1 }] : [channelOf(th), BOLD];
+      const who = p.kind === 'dm' ? [[p.agent, { f: pig(p.agent), b: 1 }]] : p.kind === 'room' ? roomSegs(p.room) : [[channelOf(th), BOLD]];
       const tags = [th.muted ? ' muted ' : '', th.archived ? ' archived ' : ''].filter(Boolean);
-      drawTags(g.segs(x + 1, 0, cutSegs([who, [' · ', DIM], [th.messages.length || th.title ? titleOf(th) : 'new thread', INK], ...stale], room - tagsW(tags)), x + w - 1), 0, tags);
-      const sub = p.kind === 'dm' ? `your DM${th.model ? ` · ${th.model}` : ''}` : p.kind === 'room' ? rooms[p.room].members.map(nameOf).sort().join(', ') : 'read-only';
+      drawTags(g.segs(x + 1, 0, cutSegs([...who, [' · ', DIM], [th.messages.length || th.title ? titleOf(th) : 'new thread', INK], ...stale], room - tagsW(tags)), x + w - 1), 0, tags);
+      const sub = p.kind === 'dm' ? `your DM${th.model ? ` · ${th.model}` : ''}` : p.kind === 'room' ? membersOf(p.room) : 'read-only';
       g.text(x + 1, 1, cut(sub, w - 2), DIM);
       top = 3;
     }
@@ -2445,6 +2509,7 @@ function term(win, o) {
       : s.level === 3 ? [['←', 'back']]
       : s.refused ? [['enter', 'update this machine']]
       : s.down ? []
+      : s.level === 2 && s.place.kind === 'new' ? [['↑↓', 'choose'], ['→', listRows()[s.cur[2]] === 'start' ? starts() : 'pick'], ['←', 'back']]
       : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), ['←', 'back']]
       : [['↑↓', 'choose'], ['→', 'open']];
     if (!s.keys) keys.push(['ctrl+g', 'keys']);
@@ -2587,16 +2652,20 @@ function term(win, o) {
       if (Boolean(th.archived) === hide) s.notice = hide ? 'This thread is archived already. Write /unarchive to bring it back.' : 'This thread is not archived.';
       else th.archived = hide;
     } else if (name === 'pin' || name === 'unpin') {
-      const on = name === 'pin', room = th.place.kind === 'room' ? th.place.room : null;
+      const on = name === 'pin', room = th.place.kind === 'room' ? th.place.room : null, named = room && rooms[room].name ? roomName(room) : null;
       if (Boolean(th.pinned) === on) s.notice = on ? 'This thread is pinned already. Write /unpin to let it go.' : 'This thread is not pinned.';
       else {
         th.pinned = on;
-        if (room && !on && !rooms[room].threads.some((id) => db[id].pinned)) s.notice = `#${room} has no pinned thread now. An agent that writes to #${room} and names no thread is asked which one it means.`;
+        if (room && !on && !rooms[room].threads.some((id) => db[id].pinned)) s.notice = `${named || 'This room'} has no pinned thread now. An agent that writes to ${named || 'it'} and names no thread is asked which one it means.`;
       }
     } else if (name === 'mute' || name === 'unmute') {
       const on = name === 'mute';
       if (Boolean(th.muted) === on) s.notice = on ? 'This thread is muted already. Write /unmute to hear from it again.' : 'This thread is not muted.';
       else th.muted = on;
+    } else if (name === 'room' && th.place.kind === 'room') {
+      const to = rest.join(' ').replace(/^#/, '').slice(0, 200), room = rooms[th.place.room];
+      if (to) room.name = to;
+      else s.notice = room.name ? `This room is called #${room.name}. To rename it, write /room and a name.` : `This room has no name, so it goes by its agents' names. To name it, write /room and a name.`;
     } else s.notice = `/${name} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
   }
 
@@ -2661,7 +2730,7 @@ function term(win, o) {
 
   function newThread() {
     const p = s.place;
-    if (!p || (p.kind === 'agent' && !AGENTS[p.id].running) || (p.kind === 'room' && !rooms[p.id].members.includes('you'))) return;
+    if (!p || p.kind === 'new' || (p.kind === 'agent' && !AGENTS[p.id].running) || (p.kind === 'room' && !rooms[p.id].members.includes('you'))) return;
     const id = `new-${++s.made}`;
     db[id] = { place: p.kind === 'agent' ? { kind: 'dm', agent: p.id } : { kind: 'room', room: p.id }, when: 'now', messages: [] };
     if (p.kind === 'agent') { lists[p.id].yours.unshift(id); s.tab = 'chat'; } else afterPins(rooms[p.id].threads, id);
@@ -2678,8 +2747,8 @@ function term(win, o) {
   function go(action) {
     const cut2 = action.indexOf(':');
     const [k, v] = cut2 < 0 ? [action, ''] : [action.slice(0, cut2), action.slice(cut2 + 1)];
-    if (k === 'agent' || k === 'room') {
-      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = s.file = null; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); }
+    if (k === 'agent' || k === 'room' || k === 'new') {
+      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = s.file = null; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); s.picked = []; }
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
@@ -2693,6 +2762,18 @@ function term(win, o) {
       const p = db[v].place;
       if (p.kind === 'dm') go(`jump:${p.agent}/${v}`);
       else { go(`room:${p.room}`); go(`thread:${v}`); }
+    } else if (k === 'pick') s.picked = s.picked.includes(v) ? s.picked.filter((a) => a !== v) : [...s.picked, v];
+    else if (k === 'start') {
+      const picked = s.picked, same = roomWith(picked);
+      if (picked.length === 1) go(`agent:${picked[0]}`);
+      else if (same) go(`room:${same}`);
+      else {
+        const id = `ch-new${++s.made}`;
+        rooms[id] = { members: ['you', ...picked], threads: [] };
+        go(`room:${id}`);
+        newThread();
+        db[s.thread].pinned = true;
+      }
     } else if (k === 'jump') {
       /* A thread opens from the list of an agent that takes part in it, on the tab that holds it, with the archived ones open if it is one. */
       const [a, id] = v.split('/');
@@ -2752,7 +2833,7 @@ function term(win, o) {
     }
     if (ctrl && k === 'd') { if (!s.input) quit(); return true; }
     s.armed = false;
-    if (ctrl && k === 'n') { newThread(); return true; }
+    if (ctrl && k === 'n') { if (s.level === 1 && !s.down) go('new:room'); else newThread(); return true; }
     if (ctrl && k === 'v') { if (s.level === 3 && canWrite(thread())) fromClipboard(); return true; }
     if (ctrl && k === 'o') { s.full.tools = !s.full.tools; return true; }
     if (ctrl && k === 't') { s.full.thinking = !s.full.thinking; return true; }
