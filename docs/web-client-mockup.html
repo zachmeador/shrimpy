@@ -3350,8 +3350,8 @@ function mount(host, kind, mode, route, flags = {}) {
   const foundRowsHTML = () => (s.place.kind === 'search' ? hitsHTML() : homeRowsHTML(s.place.id));
   /** What is looked for: each word, in lower case, and the words inside quotes as one. */
   const termsOf = (query) => [...query.toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g)].map((m) => m[1] ?? m[2]);
-  /** The messages that have every term, the newest first, as chat's search answers: none that is deleted, and nothing but what someone wrote. */
-  const hitsOf = (terms) => Object.entries(db).flatMap(([id, th]) => th.messages.map((m, at) => ({ id, at, m })))
+  /** The messages that have every term, the newest first, as chat's search answers: none that is deleted, and nothing but what someone wrote. A frame with six agents has no threads of the six it leaves out. */
+  const hitsOf = (terms) => Object.entries(db).filter(([, th]) => agentsIn(th).every((a) => order.includes(a))).flatMap(([id, th]) => th.messages.map((m, at) => ({ id, at, m })))
     .filter(({ m }) => m.who && m.html && !m.deleted && terms.every((t) => plain(m.html).toLowerCase().includes(t)))
     .sort((x, y) => minutesOf(y.m.at) - minutesOf(x.m.at));
   /** Text that is already escaped, with each term in it marked. */
