@@ -1028,17 +1028,17 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet" id="agent-page">
     <h2><span>06</span>An agent's page</h2>
-    <p class="cap">While no thread is open, an agent's page stands where the thread would: how the agent stands, where it runs, its triggers and its home. Every trigger is there: a standing one as its file, with the thread it comes to, a switch and a way to run it now, and the one-time ones under them. The list beside it holds only conversations, in two tabs: chat is your DM with the agent, and observe is everything else it takes part in.</p>
+    <p class="cap">While no thread is open, an agent's page stands where the thread would: how the agent stands, where it runs and its triggers. Every trigger is there: a standing one as its file, with the thread it comes to, a switch and a way to run it now, and the one-time ones under them. The list beside it has three tabs: chat is your DM with the agent, observe is everything else it takes part in, and files is its home.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:lighthouse"></div></div>
     </div></div>
-    <p class="cap" style="margin-top:44px">On a phone the page opens from the agent's name or sigil at the top of its list. A file in the home opens where the page was, and back goes to the page.</p>
+    <p class="cap" style="margin-top:44px">On a phone the page opens from the agent's name or sigil at the top of its list. A file of its home opens from the files tab, where a thread would, and back goes to the tab.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:pantry"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:pantry" data-page="1"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:pantry" data-file="lists/saturday.md"></div></div>
     </div></div>
-    <p class="cap" style="margin-top:44px">While a file or a folder of the home is open, the column beside it holds the home in place of the agent's threads: a field to find in, then its tree. A Markdown file opens as it reads. A link in it opens the file it names, by its path or, as Obsidian writes one, by its name alone, and a link to nothing is dotted. Under a note are the notes that link to it.</p>
+    <p class="cap" style="margin-top:44px">An agent's home is the third tab of its list, files: a field to find in, then its tree. A file opens where a thread would. A Markdown file opens as it reads. A link in it opens the file it names, by its path or, as Obsidian writes one, by its name alone, and a link to nothing is dotted. Under a note are the notes that link to it.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md"></div></div>
     </div></div>
@@ -1057,11 +1057,11 @@ body:not([data-view="live"]) .live { display: none; }
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="day" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-source="1"></div></div>
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/bayer-4x4.svg"></div></div>
     </div></div>
-    <p class="cap" style="margin-top:44px">On a phone each is a page: a note, a folder, and the field with the tree under it, behind the find button in the head. A picture opens whole, and where a note has several, the arrows go between them.</p>
+    <p class="cap" style="margin-top:44px">On a phone the files tab is the level before a file, as a list of threads is before a thread. A picture opens whole, and where a note has several, the arrows go between them.</p>
     <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/" data-level="2"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/"></div></div>
-      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md" data-finder="1" data-find="tide"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="agent:scout" data-file="vault/one-bit/makers/ines-aurell.md" data-view="moon-over-the-flats"></div></div>
     </div></div>
     <p class="cap" style="margin-top:44px">A link to a file in an agent's message opens it. The viewer only reads, so a file is changed by asking its agent: the plus in a file's head, or Ctrl+N, starts a thread with the file's path in the input.</p>
@@ -1239,12 +1239,12 @@ body:not([data-view="live"]) .live { display: none; }
       <div class="card" data-follow><div class="wool"></div>
         <h3>Chosen here</h3>
         <ol>
-          <li><b>An agent's list has two tabs,</b> chat and observe, since 2026-11-24 (24 below). Until then it was two groups, your threads and elsewhere, from your note of 2026-11-17.</li>
+          <li><b>An agent's list has two tabs for its threads,</b> chat and observe, since 2026-11-24 (24 below), and since 2026-12-13 a third for its files (82 below). Until then it was two groups, your threads and elsewhere, from your note of 2026-11-17.</li>
           <li><b>At a desk the agent's view sits beside the conversation.</b> On a phone it turns the thread over, as Tab does in the terminal.</li>
           <li><b>The two lists fold into a strip of sigils,</b> from a tablet's width up, on the button at the top of the rail or Ctrl+\, the key the terminal mockup folds on. The pointer, a tap or the focus brings them back over the thread, and they go when it leaves or a thread is picked. Each device remembers its own fold.</li>
           <li><b>Each agent has a pigment and a sigil.</b> The terminal draws every agent in one color. A sigil is one bitmap of twelve by twelve that each client draws its own way, as you said on 2026-11-21: "i actually really like this if the sigil is defined once and rendered for cli/web". The <a href="terminal-mockup.html">terminal mockup</a> draws the same ones in dots. It is in the agent's <code>agent.json</code>, made at random when the agent is made, and the agent can change it.</li>
           <li><b>The tide.</b> One lantern for each agent, lit while it works, above the list of agents.</li>
-          <li><b>An agent's triggers and home are on its page</b> since 2026-11-24 (29 below), where they were tabs beside its threads.</li>
+          <li><b>An agent's triggers are on its page</b> since 2026-11-24 (29 below), where they were a tab beside its threads. Its home was on the page too until 2026-12-13, and is a tab again (82 below).</li>
           <li><b>A thread's dock keeps to a line for each kind of thing:</b> who is working, what is queued, and what is still going between turns (34 below). Where several agents work at once, one block of work is open and the others are a line each.</li>
           <li><b>A room you only read has a join button</b> beside the command it stands for.</li>
           <li><b>A stale view loses its color</b> and gets a dotted ground, under the sentence the terminal already says, with when it tries next.</li>
@@ -1276,7 +1276,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>An agent's page stands where a thread would while none is open,</b> in place of "Pick a thread". It opens from the agent's name or sigil at the top of its list, which is how a phone gets to it, and the line of facts under the name is gone. Ctrl+N and the plus still start a thread.</li>
           <li><b>The page says how the agent stands, whether it is an admin, its machine, its model, its version and where its home is.</b> Where the agent's row says it works in two sessions, the page names them.</li>
           <li><b>The machine is drawn as if it were known,</b> and nothing records it yet. Showing it takes new versions of the hello, to carry the machine's name, its system and the user the agent runs as, and of the roster, to keep what an agent's last hello said, so an agent that is off still says where it lives.</li>
-          <li><b>The triggers and the home are on the page,</b> so the list holds only conversations. The triggers are what the triggers tab showed. The home is its parts, <code>SOUL.md</code>, <code>context/</code>, <code>skills/</code>, <code>vault/</code> and <code>breadcrumbs/</code>, then the folders the agent made. A folder and a file open where the page was (82 to 84 below), with back to the page. <code>agent.json</code> and <code>triggers/</code> aren't listed, since the page shows them, and neither is <code>state/</code>, which is the program's and holds the token.</li>
+          <li><b>The triggers and the home are on the page,</b> so the list holds only conversations. The triggers are what the triggers tab showed. The home is its parts, <code>SOUL.md</code>, <code>context/</code>, <code>skills/</code>, <code>vault/</code> and <code>breadcrumbs/</code>, then the folders the agent made. Since 2026-12-13 the home is a tab of the list and no longer on the page (82 below). <code>agent.json</code> and <code>triggers/</code> aren't listed, since the page shows them, and neither is <code>state/</code>, which is the program's and holds the token.</li>
           <li><b>An agent that is off, or that the gateway turned away for its release, says so on its page,</b> with where it lives or what to update, and its triggers and home aren't shown. The note that was at the top of its list is on the page now, and its row says "turned away" where it said "not running".</li>
         </ol>
         <h3 style="margin-top:18px">The 3.0 harness, drawn on 2026-11-26 from its plan, <code>BRANCH-PLAN.md</code> in git at <code>33e5aaa9</code>, and not built</h3>
@@ -1297,10 +1297,10 @@ body:not([data-view="live"]) .live { display: none; }
         <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-12 from your note of that day, again on 2026-12-13 after what you said of it, and not built</h3>
         <ol start="81">
           <li><b>It is a viewer.</b> Nothing here edits a file. A file is changed by asking its agent, so the plus in a file's head, or Ctrl+N, starts a thread with that agent with the file's path in the input.</li>
-          <li><b>While a file or a folder of the home is open, the list's column holds the home</b> in place of the agent's threads: a field to find in, then the tree, with what is open marked in it. So the list holds only conversations, as 29 has it, while a thread or the page is open. The home is still entered from the page, and chat and observe lead back out of it. On a phone the column is a page of its own, behind the find button in the head of a file or a folder.</li>
-          <li><b>A folder opens as a page,</b> from the tree, from the agent's page and from a file's path. Its <code>README.md</code> or <code>index.md</code> is drawn first, as it reads, then what the folder holds, by name or by when it changed. GitHub puts the list first. Here the README is first because it is the agent's own map of the folder, and at a desk the tree beside it is the list.</li>
+          <li><b>The home is the third tab of an agent's list, files,</b> beside chat and observe, as you said on 2026-12-13: a field to find in, then the tree, with what is open marked in it. It was on the agent's page since 2026-11-24, and a tab before that. A file or a folder opens where a thread would, from the tab, from a link or from a message, and the list turns to the tab. On a phone the tab is the level before a file, as a list of threads is before a thread. I named the tab files, and the folder it shows is still the agent's home.</li>
+          <li><b>A folder opens as a page,</b> from the tree and from a file's path. Its <code>README.md</code> or <code>index.md</code> is drawn first, as it reads, then what the folder holds, by name or by when it changed. GitHub puts the list first. Here the README is first because it is the agent's own map of the folder, and at a desk the tree beside it is the list.</li>
           <li><b>A Markdown file opens as it reads,</b> drawn as a message's Markdown is, with its front matter set apart above it. <code>source</code> in its head shows it as it is written. Any other text file is as before.</li>
-          <li><b>A link opens the file it names:</b> by a path, or by a name alone as Obsidian writes one, <code>[[name]]</code>, <code>[[name|words]]</code> and <code>[[name#heading]]</code>, found anywhere in the home. A link to nothing is dotted. Back retraces, and from the first file it goes to the page. A link to the web opens in the browser. A link to a file in an agent's message opens it too, where today it is only its words.</li>
+          <li><b>A link opens the file it names:</b> by a path, or by a name alone as Obsidian writes one, <code>[[name]]</code>, <code>[[name|words]]</code> and <code>[[name#heading]]</code>, found anywhere in the home. A link to nothing is dotted. Back retraces, and on a phone from the first file it goes to the tab. A link to the web opens in the browser. A link to a file in an agent's message opens it too, where today it is only its words.</li>
           <li><b>Under a note are the notes that link to it.</b></li>
           <li><b>A picture of the home shows in place:</b> a PNG, JPEG, GIF or WebP, and an SVG, which the client can draw from the text it is given today. Pictures that stand together are a grid, and one that is a link opens what it links to. Any other opens whole, with arrows between a note's pictures. A picture on the web is never fetched, as you said: it stays a link.</li>
           <li><b>HTML in a Markdown file is drawn as GitHub draws it,</b> as you said. GitHub doesn't publish its list, so its renderer was asked on 2026-12-13, through the Markdown call of its API, with a file of test tags. It keeps <code>b</code>, <code>i</code>, <code>em</code>, <code>strong</code>, <code>s</code>, <code>del</code>, <code>ins</code>, <code>sub</code>, <code>sup</code>, <code>kbd</code>, <code>mark</code>, <code>q</code>, <code>samp</code>, <code>var</code>, <code>tt</code>, <code>span</code>, <code>div</code>, <code>p</code>, <code>section</code>, <code>blockquote</code>, <code>pre</code>, <code>code</code>, <code>details</code> and <code>summary</code>, lists, tables, <code>ruby</code>, <code>picture</code>, <code>img</code> and <code>a</code>, with <code>align</code>, <code>width</code>, <code>height</code>, <code>title</code>, <code>open</code>, <code>start</code>, <code>colspan</code> and <code>rowspan</code>, and never <code>style</code> or <code>class</code>. Anything else leaves its words, <code>figure</code>, <code>small</code>, <code>u</code>, <code>center</code>, <code>font</code>, <code>video</code> and <code>button</code> among them. <code>script</code>, <code>style</code>, <code>iframe</code>, <code>textarea</code> and <code>title</code> show as they are written. The same holds in a message, since one renderer draws both.</li>
@@ -2647,9 +2647,12 @@ function mount(host, kind, mode, route, flags = {}) {
   if (flags.file || flags.dir) {
     s.file = flags.file || null;
     s.dir = flags.file ? null : flags.dir;
-    s.level = flags.finder ? 2 : 3;
+    s.level = 3;
+    s.tab = 'files';
     showDirs(flags.file || flags.dir);
   }
+  if (flags.tab) s.tab = flags.tab;
+  if (flags.level) s.level = Number(flags.level);
 
   host.innerHTML = `<div class="app"><div class="panes">
     <aside class="pane rail"></aside>
@@ -2815,7 +2818,7 @@ function mount(host, kind, mode, route, flags = {}) {
           <div class="titles"><h1>${A.name}${A.admin ? '<span class="tag">admin</span>' : ''}</h1><p class="sub${d.busy ? ' busy' : ''}">${d.text}</p></div></div>
         ${A.running ? `<button class="ib" data-go="new" title="New thread · ctrl+n" aria-label="New thread">${icon('plus')}</button>` : ''}
       </header>
-      <nav class="tabs ${pg(a)}" role="tablist">${['chat', 'observe'].map((t) => `<button role="tab" data-go="tab:${t}" aria-selected="${tab === t}">${t}</button>`).join('')}</nav></div>`;
+      <nav class="tabs ${pg(a)}" role="tablist">${['chat', 'observe', 'files'].map((t) => `<button role="tab" data-go="tab:${t}" aria-selected="${tab === t}">${t}</button>`).join('')}</nav></div>`;
   }
 
   function agentListHTML(a) {
@@ -2850,7 +2853,7 @@ function mount(host, kind, mode, route, flags = {}) {
       ${s.arch ? ids.map((id) => threadRow(id, viewer)).join('') : ''}`;
   }
 
-  const listHTML = () => (!s.place ? '' : s.place.kind === 'agent' ? (inHome() ? homeListHTML(s.place.id) : agentListHTML(s.place.id)) : roomListHTML(s.place.id));
+  const listHTML = () => (!s.place ? '' : s.place.kind === 'agent' ? (s.tab === 'files' ? homeListHTML(s.place.id) : agentListHTML(s.place.id)) : roomListHTML(s.place.id));
 
   /* ---- an agent's home, to look through ---- */
 
@@ -2888,11 +2891,6 @@ function mount(host, kind, mode, route, flags = {}) {
       return `<div class="frow dir" aria-current="${s.dir === path}" style="--depth:${depth}"><button class="tw" data-go="dir:${path}" aria-expanded="${open}" aria-label="${open ? 'Shut' : 'Open'} ${name} here">${icon('fold')}</button><button class="nm" data-go="folder:${path}">${name}</button></div>${open ? treeHTML(a, dir[name], path, depth + 1) : ''}`;
     }).join('');
   }
-  /** The top of a home, on the agent's page. */
-  const topHTML = (a) => Object.keys(partsOf(a)).map((name) => (name.endsWith('/')
-    ? `<button class="frow dir" data-go="folder:${name}" style="--depth:0">${icon('fold')}<span>${name}</span></button>`
-    : `<button class="frow" data-go="file:${name}" style="--depth:0"><span class="slot"></span><span>${name}</span><time>${changedOf(a, name)}</time></button>`)).join('');
-
   function homeHeadHTML(a, path) {
     const folder = path.endsWith('/');
     const file = fileAt(a, path);
@@ -2903,10 +2901,9 @@ function mount(host, kind, mode, route, flags = {}) {
       : [sizeAt(file), `changed ${changedOf(a, path)}`].filter(Boolean).join('<span class="dot">·</span>');
     const from = s.trail.at(-1);
     const what = folder ? 'folder' : 'file';
-    return `<button class="ib" data-go="back" aria-label="Back to ${from ? leafOf(from) : `${a}'s page`}">${icon('back')}</button>
+    return `<button class="ib${from ? '' : ' only-narrow'}" data-go="back" aria-label="Back to ${from ? leafOf(from) : `${a}'s files`}">${icon('back')}</button>
       <div class="titles ${pg(a)}"><h1 class="path"><span><button class="crumb who" data-go="page" title="${a}'s page">${a}</button><span class="dot">·</span><span class="rest">${crumbs}${name}${folder ? '/' : ''}</span></span></h1><p class="sub">${sub}</p></div>
-      <div class="acts"><button class="ib only-narrow" data-go="finder" title="Find in ${a}'s home" aria-label="Find in ${a}'s home">${icon('find')}</button>
-        ${AGENTS[a].running ? `<button class="ib" data-go="new" title="New thread about this ${what} · ctrl+n" aria-label="New thread about this ${what}">${icon('plus')}</button>` : ''}
+      <div class="acts">${AGENTS[a].running ? `<button class="ib" data-go="new" title="New thread about this ${what} · ctrl+n" aria-label="New thread about this ${what}">${icon('plus')}</button>` : ''}
         ${!folder && (isNote(path, file) || isDrawing(path, file)) ? `<button class="btn" data-go="source" aria-pressed="${s.source}" title="The file as it is written">source</button>` : ''}</div>`;
   }
 
@@ -3087,8 +3084,9 @@ function mount(host, kind, mode, route, flags = {}) {
     : `<h2 class="label"><span>home</span>${ordersHTML('order', s.order, ['tree', 'changed'])}</h2>${s.order === 'changed' ? changedHTML(a) : `<div class="tree">${treeHTML(a, partsOf(a), '', 0)}</div>`}`);
 
   function homeListHTML(a) {
-    const words = `Find in ${AGENTS[a].name}'s home`;
-    return `${agentTopHTML(a, null)}
+    const A = AGENTS[a], words = `Find in ${A.name}'s home`;
+    if (!A.running || a === away) return `${agentTopHTML(a, s.tab)}<div class="body"><div class="scroll"><p class="hint">${a === away ? `The gateway turned ${A.name} away` : `${A.name} is not running`}, so its home can't be read.</p></div></div>`;
+    return `${agentTopHTML(a, s.tab)}
       <div class="finder"><label class="find-box stepbox">${icon('find')}<input class="find" type="text" value="${esc(s.q)}" placeholder="${words}" aria-label="${words}" spellcheck="false" autocomplete="off"></label></div>
       <div class="body"><div class="scroll hrows">${homeRowsHTML(a)}</div></div>`;
   }
@@ -3114,6 +3112,7 @@ function mount(host, kind, mode, route, flags = {}) {
     openAt(path);
     s.mark = mark;
     s.at = at;
+    s.tab = 'files';
     s.thread = null; s.level = 3; s.turned = false; s.notice = s.status = null; s.peek = false; s.view = null;
   }
   function openAt(path) {
@@ -3124,18 +3123,16 @@ function mount(host, kind, mode, route, flags = {}) {
     s.mark = s.at = null;
     showDirs(path);
   }
-  /** Leaves the home for the page, a thread or a list. */
+  /** Shuts what is open of the home, for the page or a thread. */
   function leave() {
     s.file = s.dir = s.mark = s.at = s.view = null;
     s.trail = [];
-    s.q = '';
-    s.order = 'tree';
     s.source = false;
   }
 
   /* ---- an agent's page, where a thread would be while none is open ---- */
 
-  /** The parts of a home the page lists: the ones every home has, then the folders the agent made. agent.json and triggers/ are on the page already, and state/ is the program's. */
+  /** The parts of a home the files tab lists: the ones every home has, then the folders the agent made. agent.json and triggers/ are on the agent's page, and state/ is the program's. */
   const PARTS = ['SOUL.md', 'context/', 'skills/', 'vault/', 'breadcrumbs/'];
   const NOT_LISTED = ['agent.json', 'triggers/', 'state/'];
   function partsOf(a) {
@@ -3188,8 +3185,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const none = `<p class="hint">${A.name} has no triggers. Ask it to make one${others.length ? `, or ask ${listed(others)}` : ''}.</p>`;
     return `<div class="col page">${about}
       ${procs ? `<h2 class="label">processes</h2>${procs}` : ''}
-      <h2 class="label">triggers</h2>${cards || onces ? cards + onces : none}
-      <h2 class="label">home</h2><div class="tree">${topHTML(a)}</div></div>`;
+      <h2 class="label">triggers</h2>${cards || onces ? cards + onces : none}</div>`;
   }
 
   /* ---- a thread ---- */
@@ -3605,7 +3601,7 @@ function mount(host, kind, mode, route, flags = {}) {
     app.dataset.peek = String(s.fold && s.peek);
     rail.innerHTML = railHTML();
     /* A list that is drawn again stays where it was scrolled to. */
-    const which = s.place ? `${s.place.kind}:${s.place.id}:${inHome() ? 'home' : s.tab}` : '';
+    const which = s.place ? `${s.place.kind}:${s.place.id}:${s.tab}` : '';
     const was = list.querySelector('.scroll');
     const top = atFoot ? 1e6 : was && which === listOf ? was.scrollTop : 0;
     /* The field keeps the focus and the caret while the column is drawn again around it. */
@@ -3617,7 +3613,7 @@ function mount(host, kind, mode, route, flags = {}) {
     if (rows) rows.scrollTop = top;
     if (caret && list.querySelector('.find')) { list.querySelector('.find').focus(); list.querySelector('.find').setSelectionRange(...caret); }
     /* What is open stays in sight in the tree. */
-    const open = inHome() && rows ? rows.querySelector('[aria-current="true"]') : null;
+    const open = s.tab === 'files' && rows ? rows.querySelector('[aria-current="true"]') : null;
     if (open && (open.offsetTop < rows.scrollTop || open.offsetTop + open.offsetHeight > rows.scrollTop + rows.clientHeight)) rows.scrollTop = open.offsetTop - rows.clientHeight / 3;
     renderThread();
     drawTide(true);
@@ -3906,7 +3902,7 @@ function mount(host, kind, mode, route, flags = {}) {
       return;
     }
     if (k === 'unview') { s.view = null; shown.innerHTML = ''; return; }
-    if (k === 'agent' || k === 'room') { s.place = { kind: k, id: v }; s.level = 2; s.tab = 'chat'; s.thread = null; leave(); s.dirs = new Set(); s.turned = false; s.notice = s.status = null; s.peek = s.fold; s.arch = false; }
+    if (k === 'agent' || k === 'room') { s.place = { kind: k, id: v }; s.level = 2; s.tab = 'chat'; s.thread = null; leave(); s.q = ''; s.order = 'tree'; s.dirs = new Set(); s.turned = false; s.notice = s.status = null; s.peek = s.fold; s.arch = false; }
     else if (k === 'menu') s.menu = !s.menu;
     else if (k === 'rename') { if (yoursToName(thread())) s.naming = { value: thread().title ?? '' }; }
     else if (k === 'archive') { if (yoursToName(thread())) thread().archived = !thread().archived; }
@@ -3918,7 +3914,6 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'hop') { const slash = v.indexOf('/'); s.place = { kind: 'agent', id: v.slice(0, slash) }; s.tab = 'chat'; s.dirs = new Set(); leave(); enter(v.slice(slash + 1)); }
     else if (k === 'order') s.order = v;
     else if (k === 'sort') s.sort = v;
-    else if (k === 'finder') s.level = 2;
     else if (k === 'source') s.source = !s.source;
     else if (k === 'dir') { if (!s.dirs.delete(v)) s.dirs.add(v); }
     else if (k === 'open') s.open[v] = !s.open[v];
@@ -3933,12 +3928,11 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'work') s.work = v;
     else if (k === 'fold') { s.fold = !s.fold; s.peek = false; }
     else if (k === 'back' && s.fold && s.peek) s.peek = false;
-    else if (k === 'back' && inHome() && s.level === 2) s.level = 3;
-    else if (k === 'back' && inHome()) { const to = s.trail.pop(); if (to) openAt(to); else leave(); }
+    else if (k === 'back' && inHome() && s.level === 3 && s.trail.length) openAt(s.trail.pop());
     else if (k === 'back') { if (s.level > 1) s.level -= 1; if (s.level < 3) s.turned = false; }
     else if (k === 'turn') s.turned = !s.turned;
     else if (k === 'watch') s.watching = v;
-    else if (k === 'tab') { leave(); s.tab = v; }
+    else if (k === 'tab') s.tab = v;
     else if (k === 'new') {
       /* From a file or a folder, the thread starts with its path in the input. */
       const about = inHome() ? here() : null;
@@ -3955,7 +3949,6 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'board') { host.dispatchEvent(new CustomEvent('board', { bubbles: true })); return; }
     else if (k === 'send') { const ta = slot.querySelector('textarea'); if (ta && send(ta.value)) { ta.value = ''; ta.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     render();
-    if (k === 'finder') { const field = list.querySelector('.find'); if (field) field.focus(); }
     if (k === 'rename') focusName();
     if (k === 'mode') host.dispatchEvent(new CustomEvent('mode', { bubbles: true }));
   }
@@ -4006,11 +3999,11 @@ function mount(host, kind, mode, route, flags = {}) {
     if (e.key === 'Escape' && (s.view || s.pick)) { go(s.view ? 'unview' : 'shut'); return; }
     if (s.view && inHome() && seen.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); go(`step:${e.key === 'ArrowLeft' ? -1 : 1}`); return; }
     if (e.target.matches('.find')) {
-      /* Enter opens the first thing found. Esc empties the field, and on a phone leaves an empty one for the file. */
+      /* Enter opens the first thing found, and Esc empties the field. */
       const first = list.querySelector('.hrows [data-go]');
       if (e.key === 'Enter' && s.q.trim() && first) { e.preventDefault(); go(first.dataset.go); }
       else if (e.key === 'Escape' && s.q) { s.q = ''; render(); }
-      else if (e.key === 'Escape') { e.target.blur(); if (s.level === 2) go('back'); }
+      else if (e.key === 'Escape') e.target.blur();
       return;
     }
     if (e.target.tagName === 'TEXTAREA') {
@@ -4070,12 +4063,12 @@ const body = document.body;
 const frames = [];
 
 for (const frame of document.querySelectorAll('.board .frame')) {
-  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, source, dir, find, order, mark, finder, asking } = frame.dataset;
+  const { kind, mode, route, turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, source, dir, find, order, mark, tab, level, asking } = frame.dataset;
   frame.innerHTML = kind === 'phone'
     ? `<div class="screen"><div class="statusbar"><span>16:22</span><i class="px bm-bars"></i></div><div class="host" style="height:100%"></div><div class="homebar"></div></div>`
     : `<div class="screen host"></div>`;
   const screen = frame.querySelector('.screen');
-  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, source, dir, find, order, mark, finder, asking });
+  const inst = mount(frame.querySelector('.host'), kind, mode, route, { turned, stale, slash, going, quiet, file, fold, menu, rename, arch, draft, view, page, away, source, dir, find, order, mark, tab, level, asking });
   const cap = document.createElement('div');
   cap.className = 'frame-cap';
   const size = { desk: '1360 × 820', phone: '390 × 844', pad: '860 × 580', crop: '390 × 580' }[kind];
