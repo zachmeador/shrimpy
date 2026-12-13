@@ -245,7 +245,7 @@
 
 /* --- The rail: agents and rooms, on flecked wool ------------------------- */
 
-.rail { background: var(--ground); border-right: 1px solid var(--line); }
+.rail { container: rail / inline-size; background: var(--ground); border-right: 1px solid var(--line); }
 .rail::before { content: ""; position: absolute; inset: 0; background: var(--tx-fleck) 0 0 / 256px 256px; pointer-events: none; }
 .rail > * { position: relative; }
 
@@ -300,6 +300,16 @@
   --fill: var(--ground);
 }
 .note .retry { display: block; margin-top: 3px; font: 400 var(--t-meta)/1.3 var(--mono); color: var(--ink-3); }
+
+/* A rail this narrow is a strip: each row is its sigil, with its lantern and its new mark beside it. */
+@container rail (max-width: 99px) {
+  :is(.brand, .fold-btn, .row-main, .count, .note, .me .ib) { visibility: hidden; }
+  .recent { display: none; }
+  .label { position: relative; color: transparent; }
+  .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
+  .row { position: relative; }
+  .row-end { position: absolute; left: 44px; top: 0; bottom: 0; flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
+}
 
 /* --- Buttons and small things -------------------------------------------- */
 
@@ -496,6 +506,8 @@
 .step .call { flex: 1; min-width: 0; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .step.whole .call { white-space: pre-wrap; overflow-wrap: anywhere; }
 .step .out { flex-basis: 100%; margin: 0 0 2px 18px; font: inherit; color: var(--ink-3); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Brief, each line of a tool's output keeps to one line. */
+.step.tool:not(.whole) .out { min-width: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
 .step.shown .lbl, .step.note { color: var(--ink-3); }
 .step.shown pre { margin: 2px 0 6px; padding-left: 12px; border-left: 2px solid var(--line-2); font: inherit; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .step.said { padding: 4px 0 6px; font-family: var(--face); }
@@ -516,6 +528,7 @@
 .line { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--t-small); line-height: 1.35; color: var(--ink-2); }
 .line.working { color: var(--busy-ink); }
 .line.queued { color: var(--ink-3); }
+.line.queued .say { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .line .say { flex: 1; min-width: 0; }
 .act { flex: none; padding: 2px 8px 3px; font: 400 var(--t-meta)/1.3 var(--mono); color: var(--ink-2); background: var(--raise); clip-path: var(--step); white-space: nowrap; }
 .act:hover { color: var(--ink); }
@@ -735,11 +748,14 @@ button.srow:hover { color: var(--ink); }
 /* --- A phone wide enough for two columns of agents: a folding one, open ---- */
 
 @container app (min-width: 600px) and (max-width: 719px) {
-  .rail .rows { columns: 2; column-gap: 0; }
-  .rail .rows .row { break-inside: avoid; }
+  .app[data-level="1"] .rows { columns: 2; column-gap: 0; }
+  .app[data-level="1"] .rows .row { break-inside: avoid; }
   .recent .trow { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 44px; }
   .recent .t-sub { grid-column: 2; grid-row: 1; max-width: 24em; }
   .recent .t-end { grid-column: 3; grid-row: 1; min-width: 24px; justify-content: flex-end; }
+  /* Beside a list and a thread the rail stays, as a strip. */
+  .app:not([data-level="1"]) .panes { grid-template-columns: var(--spine-w) minmax(0, 1fr); }
+  .app:not([data-level="1"]) .rail { display: flex; border-right: 1px solid var(--line); }
 }
 
 /* --- Folded: the two lists as a strip of sigils, from a tablet's width up --- */
@@ -752,20 +768,14 @@ button.srow:hover { color: var(--ink); }
   .app[data-fold="true"] .panes { grid-template-columns: var(--spine-w) minmax(0, 1fr); }
   .app[data-fold="true"][data-turned="true"] .panes { grid-template-columns: var(--spine-w) minmax(0, 1fr) var(--watch-w); }
   .app[data-fold="true"] .rail, .app[data-fold="true"] .list { position: absolute; top: 0; bottom: 0; z-index: 6; }
-  .app[data-fold="true"] .rail { display: flex; left: 0; width: var(--rail-w); clip-path: inset(0 calc(100% - var(--spine-w)) 0 0); }
+  .app[data-fold="true"] .rail { display: flex; left: 0; width: var(--spine-w); border-right: 0; }
   .app[data-fold="true"] .list { display: none; left: var(--rail-w); width: var(--list-w); }
   .app[data-fold="true"] .thread { display: flex; grid-column: 2; border-left: 1px solid var(--line); }
   .app[data-fold="true"] .watch { grid-column: 3; border-left: 1px solid var(--line); }
   .app[data-fold="true"] .list .ib.only-narrow, .app[data-fold="true"] .watch .ib.only-narrow { display: none; }
   .app[data-fold="true"] .watch .ib.only-wide { display: grid; }
 
-  .app[data-fold="true"]:not([data-peek="true"]) .rail :is(.brand, .row-main, .count, .note, .recent, .me .ib) { visibility: hidden; }
-  .app[data-fold="true"]:not([data-peek="true"]) .rail .label { position: relative; color: transparent; }
-  .app[data-fold="true"]:not([data-peek="true"]) .rail .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
-  .app[data-fold="true"]:not([data-peek="true"]) .rail .row { position: relative; }
-  .app[data-fold="true"]:not([data-peek="true"]) .rail .row-end { position: absolute; left: 44px; top: 0; bottom: 0; flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
-
-  .app[data-fold="true"][data-peek="true"] .rail { clip-path: none; }
+  .app[data-fold="true"][data-peek="true"] .rail { width: var(--rail-w); border-right: 1px solid var(--line); }
   .app[data-fold="true"][data-peek="true"] .list { display: flex; }
   .app[data-fold="true"][data-peek="true"] .list::after { content: ""; position: absolute; left: calc(100% + 1px); top: 0; bottom: 0; width: 8px; background: var(--relief-to); opacity: 0.55; -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; pointer-events: none; }
 }
@@ -933,6 +943,16 @@ body:not([data-view="live"]) .live { display: none; }
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-recent="lighthouse,scout"></div></div>
       <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="day" data-route="" data-crowd="1" data-recent="lighthouse,pantry,tutor"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">Open, a folding phone also keeps the strip of sigils beside a list and a thread, so every lantern and new mark stays in sight and another agent is one tap away. A sigil opens that agent's list, and back goes up a level as on any phone.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="dusk" data-route="agent:almanac/thread:al-market" data-crowd="1"></div></div>
+      <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="day" data-route="agent:lighthouse" data-crowd="1"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px">While an agent works, a tool's output is its last two lines, each kept to one line, and the agent's view has all of it. What waits for the next turn is one line too: here garden's answer came while almanac was still at it.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:almanac/thread:al-market" data-crowd="1"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="agent:almanac/thread:al-market" data-crowd="1" data-turned="1"></div></div>
     </div></div>
   </section>
 
@@ -1233,6 +1253,12 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>Recent leaves out what you only read:</b> a DM between two agents, and a room you aren't in. Those stay under their agents, in observe, as you said of the terminal's first screen on 2026-10-09.</li>
           <li><b>The switch at recent's label narrows it to the agents picked,</b> one or several, and says who they are. A thread stays while one of them takes part in it.</li>
           <li><b>Where a phone keeps a band down one side for itself, the wool runs under it</b> to the edge of the screen, as it does under the clock at the top, and what is read or tapped stops short of it. The cover screen of an iPhone Duo has such a band down its right side. Today the client is laid out 382 wide of that screen's 466, and the band is one flat color, the thread pane's. Whether a page can draw under that band isn't known. If it can't, the band takes the flat color of the pane beside it.</li>
+        </ol>
+        <h3 style="margin-top:18px">A thread on a folding phone, drawn on 2026-12-12 from your note of that day, and not built</h3>
+        <ol start="49">
+          <li><b>From 600 wide a phone keeps the strip of sigils beside a list and a thread.</b> It is the strip the lists fold into at a desk, and here it stands without being asked, since one level at a time leaves this screen with no way to another agent but back and back again. A sigil opens that agent's or that room's list. The agents' pane is still the whole screen.</li>
+          <li><b>Brief, a tool's output is its last two lines, each kept to one line,</b> where a long line took as many as it wrapped to. At every width. The agent's view shows all of it, as before.</li>
+          <li><b>What waits for a turn or a step is one line.</b> A message of yours is cut where the line ends, since the thread has it whole. An agent's answer that came during a turn reads as the line it will leave: "garden answered". The client today shows the first 200 characters of what the agent will be shown, which for an answer starts with the thread's IDs. Saying what waits takes a new version of the agent's status, which has only its text.</li>
         </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
@@ -2268,6 +2294,32 @@ const THREADS = {
       { who: 'garden', at: 'Nov 20 20:12', html: `<p>Tuesday night goes to -2 °C. Bring the rosemary in, and take the hose off the tap.</p>` },
     ],
   },
+  'al-market': {
+    place: { kind: 'dm', agent: 'almanac' }, title: 'the market next saturday', when: '16:14',
+    messages: [
+      { who: 'you', at: '16:14', html: `<p>is next saturday dry enough for the market? and ask garden what has to be picked before then</p>` },
+    ],
+    work: {
+      almanac: { activity: 'answering', steps: [
+        { kind: 'thinking', text: 'Two things: whether next Saturday is dry, and what garden wants picked first. Find the market in the calendar, then the forecast.' },
+        { kind: 'tool', name: 'bash', call: `grep -n "market" vault/calendar/2026-11.md`, status: 'done', out: ['12:- Nov 14: the market, 09:00 to 13:00. Stall 14, by the fountain. Sold out of squash by eleven.', '31:- Nov 28: the market, 09:00 to 13:00. Stall 14, by the fountain. Bring the scales and the float.'] },
+        { kind: 'tool', name: 'bash', call: `curl -s http://homebox.lan:8123/forecast.json | jq -c '.days[5:8][]'`, status: 'done', out: ['{"date":"2026-11-26","min":4,"max":9,"rain_mm":6.4,"wind_kmh":22,"text":"Rain until the afternoon"}', '{"date":"2026-11-27","min":-2,"max":6,"rain_mm":0,"wind_kmh":9,"text":"Dry and cold, frost overnight"}', '{"date":"2026-11-28","min":1,"max":7,"rain_mm":0.2,"wind_kmh":12,"text":"Dry, a few clouds"}'] },
+        { kind: 'thinking', text: 'Saturday is dry, and Friday night freezes. Ask garden what the frost would take.' },
+        { kind: 'tool', name: 'post', call: '@garden  What has to be picked before a frost on Friday night?', status: 'done', out: [`Posted in a new thread, ${idOf('al-garden-q')}. What garden answers there wakes you here.`] },
+        { kind: 'tool', name: 'bash', call: `sleep 40; shrimpy read ${idOf('al-garden-q')} | tail -2`, status: 'done', out: ['almanac  16:15  What has to be picked before a frost on Friday night?', 'garden   16:16  The last tomatoes, the squash and the basil. The kale and the leeks can stay out: a frost sweetens them.'] },
+        { kind: 'thinking', text: 'garden answered. Put the two together: pick on Friday, and the market on Saturday is dry.' },
+        { kind: 'tool', name: 'thread', call: `archive  ${idOf('al-garden-q')}`, status: 'done', out: ['Archived.'] },
+      ] },
+    },
+    queued: [{ when: 'next_turn', from: 'garden' }],
+  },
+  'al-garden-q': {
+    place: { kind: 'between', a: 'almanac', b: 'garden' }, when: '16:16', archived: true, asker: 'almanac',
+    messages: [
+      { who: 'almanac', at: '16:15', html: `<p>What has to be picked before a frost on Friday night?</p>` },
+      { who: 'garden', at: '16:16', html: `<p>The last tomatoes, the squash and the basil. The kale and the leeks can stay out: a frost sweetens them.</p>` },
+    ],
+  },
   'reef-main': {
     place: { kind: 'room', room: 'reef-notes' }, pinned: true, when: 'Nov 20 23:52',
     messages: [
@@ -2284,9 +2336,9 @@ const LISTS = {
   pantry: { yours: ['pa-fridge', 'pa-week', 'pa-main'], elsewhere: ['house-main'] },
   game: { yours: ['ga-saves'], elsewhere: ['sh-game-update', 'sh-game-roms'] },
   crab: { yours: [], elsewhere: [] },
-  almanac: { yours: [], elsewhere: [] },
+  almanac: { yours: ['al-market'], elsewhere: ['al-garden-q'] },
   courier: { yours: ['co-parcel'], elsewhere: [] },
-  garden: { yours: ['gd-frost'], elsewhere: [] },
+  garden: { yours: ['gd-frost'], elsewhere: ['al-garden-q'] },
   ledger: { yours: [], elsewhere: [] },
   radio: { yours: [], elsewhere: [] },
   tutor: { yours: ['tu-verbs'], elsewhere: [] },
@@ -3072,7 +3124,8 @@ function mount(host, kind, mode, route, flags = {}) {
       const stop = youAreIn(th) ? ' · write <kbd>/stop</kbd> to stop' : '';
       out += `<p class="line working"><span class="walk"><i></i></span><span class="say">${who} ${busy.length > 1 ? 'are' : 'is'} working${doing}${stop}</span>${youAreIn(th) || s.stale ? '' : '<button class="act end" data-go="halt" title="Stop the turn in this thread">stop</button>'}</p>`;
     }
-    for (const q of th.queued || []) out += `<p class="line queued"><span>queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${esc(q.text)}</span></p>`;
+    /* What waits is one line: a message of yours as it starts, and an agent's answer as the line it will leave in the thread. */
+    for (const q of th.queued || []) out += `<p class="line queued"><span class="say">queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} answered` : esc(q.text)}</span></p>`;
     return out + (s.stale ? '' : stillHTML(th));
   }
 
@@ -3146,6 +3199,8 @@ function mount(host, kind, mode, route, flags = {}) {
     /* The lanterns stop short of a band the phone keeps down its right side, and the water runs under it. */
     const gap = 11, right = W - 10 - Math.round((parseFloat(getComputedStyle(app).getPropertyValue('--safe-right')) || 0) / STITCH);
     if (place) for (const old of rail.querySelectorAll('.lantern')) old.remove();
+    /* A strip has the water, and each agent's lantern is at its sigil. */
+    if (cv.clientWidth < 100) return;
     order.forEach((a, i) => {
       const cx = right - (order.length - 1 - i) * gap;
       const d = agentDetail(a);
@@ -3632,7 +3687,7 @@ function mount(host, kind, mode, route, flags = {}) {
   function peek(on, wait) {
     clearTimeout(peekTimer);
     if (!s.fold || s.peek === on) return;
-    peekTimer = setTimeout(() => { s.peek = on; app.dataset.peek = String(on); }, wait);
+    peekTimer = setTimeout(() => { s.peek = on; app.dataset.peek = String(on); drawTide(true); }, wait);
   }
   for (const pane of [rail, list]) {
     pane.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { over = true; peek(true, 90); } });
