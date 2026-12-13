@@ -215,23 +215,23 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet" id="agent-page">
     <h2><span>08</span>An agent's page</h2>
-    <p class="cap">An agent's list holds only conversations, in two tabs that Tab switches: chat is your DM with the agent, and observe is everything else it takes part in. Its name is the list's first row, and → opens its page: how the agent stands, where it runs, its triggers and its home. Where there is room, the page stands beside the list while no thread is open.</p>
+    <p class="cap">An agent's list has three tabs that Tab goes through: chat is your DM with the agent, observe is everything else it takes part in, and files is its home. Its name is the list's first row, and → opens its page: how the agent stands, where it runs and its triggers. Where there is room, the page stands beside the list while no thread is open.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:lighthouse" data-at="page"></div></div>
     </div>
-    <p class="cap">At 80 columns the page takes the screen, as a thread does. On it the arrows move through what it lists: → on a trigger opens the thread it comes to, → on a folder or a file of the home opens it where the page was, and ← goes back.</p>
+    <p class="cap">At 80 columns the page takes the screen, as a thread does. On it the arrows move through what it lists: → on a trigger opens the thread it comes to, and ← goes back.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:lighthouse" data-page="1"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:pantry" data-file="lists/saturday.md"></div></div>
     </div>
-    <p class="cap">A file or a folder of the home opens where the page was, and the list's column beside it holds the home: its tree, with what is open marked. A Markdown file opens as it reads. ↑ ↓ choose among its links, by a path or by a name alone, and → opens one. A link to nothing is dim, and under a note are the notes that link to it.</p>
+    <p class="cap">The files tab is the agent's home: a field to find in, then its tree, with what is open marked. A file or a folder opens where a thread would. A Markdown file opens as it reads. ↑ ↓ choose among its links, by a path or by a name alone, and → opens one. A link to nothing is dim, and under a note are the notes that link to it.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md" data-pics="1" data-item="1"></div></div>
     </div>
-    <p class="cap">← from a file moves the keys to the tree. There ↑ ↓ choose, → opens a file, or a folder beside the tree, and ← shuts a folder or goes back to the page. Typing there finds in the whole home: files by name, then the lines that hold the words, and a line opens its file at the words. Tab turns the tree into every file by when it changed.</p>
+    <p class="cap">← from a file moves the keys to the tab. There ↑ ↓ choose, → opens a file, or a folder beside the tree, and ← shuts a folder or goes back. Typing there finds in the whole home: files by name, then the lines that hold the words, and a line opens its file at the words. The row at the top of the tree opens the files that changed last.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-find="bands" data-mark="bands" data-level="2"></div></div>
-      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/makers/" data-order="changed" data-level="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/makers/" data-recent="1" data-level="2"></div></div>
     </div>
     <p class="cap">A folder opens as a page: its <code>README.md</code> or <code>index.md</code> as it reads, then what is in it. Pictures that stand together are a grid where the terminal draws pictures, each with its name under it, and a line each where it doesn't.</p>
     <div class="fit">
@@ -243,7 +243,7 @@ html[data-view="live"] body { overflow: hidden; }
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-item="2"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-source="1"></div></div>
     </div>
-    <p class="cap">At 80 columns each takes the screen: ← from a file goes to the tree, and from the tree to the page. Ctrl+N from a file or a folder starts a thread with the agent, with its path typed.</p>
+    <p class="cap">At 80 columns each takes the screen, and ← from a file goes to the tab. Ctrl+N from a file or a folder starts a thread with the agent, with its path typed.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md" data-level="2"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/fog.md" data-asking="1"></div></div>
@@ -391,10 +391,11 @@ html[data-view="live"] body { overflow: hidden; }
         <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-13 from your note of 2026-12-12, again that day after what you said of it, and not built</h3>
         <ul>
           <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s viewer, in cells.</b> A Markdown file opens as it reads, a folder opens as a page with its README first, a link opens the file it names by a path or by a name alone, the notes that link to a note are under it, and nothing edits. That mockup's notes say what it asks of the agent. Tab turns a file over to its source, as it turns a thread over to the agent's view.</li>
-          <li><b>While a file or a folder is open, the list's column holds the home's tree</b> in place of the agent's threads, as in the web mockup. At 80 columns the tree is the level between a file and the page.</li>
-          <li><b>↑ ↓ choose among what a file or a folder's page offers:</b> its links, a part that folds, a folder's rows. → opens one where this one was. ← goes back to the file or folder it was opened from, then to the tree.</li>
-          <li><b>In the tree → opens a file, and opens a folder beside the tree</b> with the keys left in the tree, so the arrows can go on down it. → on the folder that is open goes into its page. ← shuts an open folder, and anywhere else goes back to the page. That is my pick, to change once it is in use.</li>
-          <li><b>Typing in the tree finds in the whole home,</b> since nothing else there takes letters: files by name, then the lines that hold the words. Esc or ← empties the field. <code>/</code> is left out of it, as it is a command everywhere else. Tab turns the tree into every file by when it changed.</li>
+          <li><b>The home is the third tab of an agent's list, files,</b> as in the web mockup, and Tab goes through the three. At 80 columns the tab is the level before a file, as a list of threads is before a thread. The agent's page no longer lists the home.</li>
+          <li><b>↑ ↓ choose among what a file or a folder's page offers:</b> its links, a part that folds, a folder's rows. → opens one where this one was. ← goes back to the file or folder it was opened from, then to the tab.</li>
+          <li><b>In the tree → opens a file, and opens a folder beside the tree</b> with the keys left in the tree, so the arrows can go on down it. → on the folder that is open goes into its page. ← shuts an open folder, and anywhere else goes back, as from any list. That is my pick, to change once it is in use.</li>
+          <li><b>Typing in the tree finds in the whole home,</b> since nothing else there takes letters: files by name, then the lines that hold the words. Esc or ← empties the field. <code>/</code> is left out of it, as it is a command everywhere else.</li>
+          <li><b>The row at the top of the tree opens the files that changed last,</b> in place, as the row of archived threads does at the foot of a list. The web mockup has that as a second order of the tree, on a switch. Here Tab is the tabs' key, so it is a row.</li>
           <li><b>A picture shows in place where the terminal draws pictures,</b> and is a line with its name and size where it doesn't. Pictures that stand together are a grid, each with its name under it, or a line each, and → on one opens what it links to. An SVG is never drawn here: a terminal's pictures are dots, and nothing in the client turns an SVG into dots.</li>
           <li><b>HTML is drawn as far as cells go.</b> A <code>details</code> is a line that → opens in place, <code>kbd</code> is a key, <code>sup</code> and <code>sub</code> are <code>^</code> and <code>_</code>, any other tag leaves its words, and what GitHub shows as it is written is shown that way.</li>
           <li><b>Ctrl+N from a file or a folder starts a thread with its agent, with its path typed.</b></li>
@@ -1755,7 +1756,7 @@ const KEYS = [
   ['↑ ↓', 'choose'],
   ['→', 'open what is chosen'],
   ['← esc', 'back a level'],
-  ['tab', 'the other view: chat or observe, or the agent\'s'],
+  ['tab', 'the other view: the next tab, or the agent\'s'],
   ['ctrl+n', 'a new thread'],
   ['in a thread'],
   ['enter', 'send what is typed'],
@@ -1791,7 +1792,7 @@ function term(win, o) {
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
     pics: Boolean(o.pics), pieces: [],
     source: Boolean(o.source), lcur: Number(o.item) || 0, seek: o.mark ? 'found' : o.item ? 'chosen' : null, trail: [],
-    dir: null, q: o.find || '', order: o.order === 'changed' ? 'changed' : 'tree', tcur: 0, mark: o.mark || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
+    dir: null, q: o.find || '', recent: Boolean(o.recent), tcur: 0, mark: o.mark || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -1803,8 +1804,10 @@ function term(win, o) {
   if (o.file || o.dir) {
     s.file = o.file || null;
     s.dir = o.file ? null : o.dir;
+    s.tab = 'files';
     openTo(o.file || o.dir);
   }
+  if (o.tab) s.tab = o.tab;
   function openTo(path) { path.split('/').slice(0, -1).reduce((base, part) => { s.dirs.add(`${base}${part}/`); return `${base}${part}/`; }, ''); }
   const away = o.away || null;
   const draft = o.draft && s.thread ? DRAFTS[o.draft] : null;
@@ -2072,11 +2075,20 @@ function term(win, o) {
     if (s.arch) ids.reduce((at, t, j) => threadRow(x, at, w, t, i + 1 + j, focus, viewer), y + 1);
   }
 
+  /** An agent's list has three tabs, which Tab goes through: its chats with you, the rest it takes part in, and the files of its home. */
+  function tabsLine(x, y, w) {
+    const on = { f: 'ink', bg: 'raise' };
+    g.segs(x + 1, y, [[' chat ', s.tab === 'chat' ? on : DIM], [' observe ', s.tab === 'observe' ? on : DIM], [' files ', s.tab === 'files' ? on : DIM], ['  ', {}], ['tab', INK2]], x + w - 1);
+    hit(x + 1, y, 6, 1, 'tab:chat');
+    hit(x + 7, y, 9, 1, 'tab:observe');
+    hit(x + 16, y, 7, 1, 'tab:files');
+  }
+
   function drawList(x, w, h, focus) {
     g.fill(x, 0, w, h, 'list');
     const p = s.place;
     if (!p) return;
-    if (p.kind === 'agent' && inHome()) { drawHome(x, w, h, focus); return; }
+    if (p.kind === 'agent' && s.tab === 'files') { drawHome(x, w, h, focus); return; }
     let y = 0, i = 0;
     if (p.kind === 'room') {
       const room = rooms[p.id], mine = room.members.includes('you');
@@ -2097,10 +2109,7 @@ function term(win, o) {
     if (A.running) right(x, y, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
     g.text(x + 9, y + 1, cut(d.text, w - 10), d.busy && !s.stale ? BUSY : DIM);
     y += 4;
-    const on = { f: 'ink', bg: 'raise' };
-    g.segs(x + 1, y, [[' chat ', s.tab === 'chat' ? on : DIM], [' observe ', s.tab === 'observe' ? on : DIM], ['  ', {}], ['tab', INK2]], x + w - 1);
-    hit(x + 1, y, 6, 1, 'tab:chat');
-    hit(x + 7, y, 9, 1, 'tab:observe');
+    tabsLine(x, y, w);
     y += 2;
     /* Chat is your DM with the agent, so its threads don't say where they are. Observe is everything else the agent takes part in. */
     const chat = s.tab === 'chat', ids = inList(), viewer = chat ? null : a;
@@ -2477,11 +2486,6 @@ function term(win, o) {
       for (const o of once) out.push({ s: [[o.when.padEnd(14), DIM], [o.note, INK2], [` · ${inThread(o.thread)}`, DIM]], one: true, sel: sel++, go: `jump:${a}/${o.thread}`, path: `once:${o.thread}/${o.agent}/${o.when}` });
       out.push({ s: [] });
     }
-    out.push(ruleLine('home', mx));
-    for (const name of Object.keys(homeParts(a))) {
-      const dir = name.endsWith('/');
-      out.push({ s: [[dir ? '▸ ' : '  ', DIM], [name, dir ? BOLD : INK2]], right: dir ? null : [[changedOf(a, name), DIM]], sel: sel++, go: `${dir ? 'folder' : 'file'}:${name}`, path: name, one: true });
-    }
     return out;
   }
 
@@ -2508,6 +2512,8 @@ function term(win, o) {
 
   /** Whether a file or a folder of an agent's home is open, and which. */
   const inHome = () => Boolean(s.place && s.place.kind === 'agent' && (s.file || s.dir));
+  /** Whether the list is on its files tab. */
+  const onFiles = () => Boolean(s.place && s.place.kind === 'agent' && s.tab === 'files');
   const here = () => s.file || s.dir;
   const leafOf = (path) => path.replace(/\/$/, '').split('/').at(-1);
   const isNote = (path) => path.endsWith('.md') && typeof fileAt(s.place.id, path) === 'string';
@@ -2727,9 +2733,10 @@ function term(win, o) {
         ...(lines.length ? [{ label: `lines · ${lines.length}` }] : []), ...lines.slice(0, 12).map((l) => ({ go: `line:${l.path}`, top: from(l.line), sub: l.path, end: '', words })),
       ];
     }
-    if (s.order === 'changed') return filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path)).slice(0, 40)
-      .map((f) => ({ go: `file:${f.path}`, path: f.path, top: leafOf(f.path), sub: folderOf(f.path), end: f.when }));
-    const out = [];
+    /* The files that changed last, the newest first: a row at the top of the tree that opens them in place. */
+    const out = [{ go: 'recent', fold: true }];
+    if (s.recent) out.push(...filesOf(a).map((f) => ({ path: f.path, when: changedOf(a, f.path) })).sort((x, y) => stampOf(y.when) - stampOf(x.when) || x.path.localeCompare(y.path)).slice(0, 8)
+      .map((f) => ({ go: `file:${f.path}`, path: f.path, top: leafOf(f.path), sub: folderOf(f.path), end: f.when, recent: true })), { gap: true });
     const walk = (dir, base, depth) => {
       const names = Object.keys(dir);
       if (!names.length && depth) out.push({ none: '(empty)', depth });
@@ -2742,33 +2749,33 @@ function term(win, o) {
     walk(homeParts(a), '', 0);
     return out;
   }
-  const chosenRows = () => columnRows().filter((r) => r.go);
-  /** Puts the keys of the column on what is open, where the column lists it. */
+  /** What the keys move through on the files tab: the agent's name, which opens its page, then the rows. */
+  const chosenRows = () => [{ go: 'page', head: true }, ...columnRows().filter((r) => r.go)];
+  /** Puts the keys of the tab on what is open, where the tree lists it. */
   function seatHome() {
-    const at = chosenRows().findIndex((r) => r.path === here());
-    if (at >= 0) s.tcur = at;
+    const rows = chosenRows(), at = rows.findIndex((r) => r.path === here() && !r.recent);
+    s.tcur = at >= 0 ? at : Math.min(s.tcur, rows.length - 1);
   }
 
-  /** The home in the list's column: who it is, the two orders, the field, and the rows. */
+  /** The files tab of an agent's list: who it is, the tabs, the field, and the rows. */
   function drawHome(x, w, h, focus) {
     const a = s.place.id, A = AGENTS[a], d = agentDetail(a);
+    mark(x, 0, w, 3, focus, s.tcur === 0, !inHome() && !s.thread && (s.level === 3 || (!s.fold && s.cols >= TWO)));
     hit(x, 0, w, 3, 'page');
-    SIGIL[a].forEach((ln, j) => g.text(x + 1, j, ln, { f: Pig(a) }));
-    g.text(x + 9, 0, A.name, { f: pig(a), b: 1 });
-    right(x, 0, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
+    SIGIL[a].forEach((ln, j) => g.text(x + 1, j, ln, { f: A.running ? Pig(a) : 'line2' }));
+    g.text(x + 9, 0, A.name, A.running ? { f: pig(a), b: 1 } : { f: 'ink3', b: 1 });
+    if (A.running) right(x, 0, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
     g.text(x + 9, 1, cut(d.text, w - 10), d.busy && !s.stale ? BUSY : DIM);
-    const on = { f: 'ink', bg: 'raise' };
-    g.segs(x + 1, 4, [[' tree ', s.order === 'tree' && !s.q ? on : DIM], [' changed ', s.order === 'changed' && !s.q ? on : DIM], ['  ', {}], ['tab', s.q ? DIM : INK2]], x + w - 1);
-    hit(x + 1, 4, 6, 1, 'order:tree');
-    hit(x + 7, 4, 9, 1, 'order:changed');
+    tabsLine(x, 4, w);
+    if (!linkedAgent(a)) { note(x, 6, w, [[`${a === away ? `The gateway turned ${A.name} away` : `${A.name} is not running`}, so its home can't be read.`, DIM]]); return; }
     /* The field: what is typed while the keys are in this column finds in the whole home. */
     g.text(x + 1, 6, 'find', DIM);
     const end = g.text(x + 6, 6, cut(s.q, w - 9), INK, x + w - 1);
     if (focus) g.text(end, 6, '▏', { f: 'Coral' });
     if (!s.q) g.text(end + (focus ? 1 : 0), 6, cut('type to find', w - 9), { f: 'line2' }, x + w - 1);
-    const rows = columnRows(), sel = rows.filter((r) => r.go);
+    const rows = columnRows(), sel = [{ go: 'page', head: true }, ...rows.filter((r) => r.go)];
     s.tcur = Math.max(0, Math.min(sel.length - 1, s.tcur));
-    const tall = rows.map((r, i) => (r.label ? (i ? 2 : 1) : r.top !== undefined ? 2 : 1));
+    const tall = rows.map((r, i) => (r.label ? (i ? 2 : 1) : r.fold ? (s.recent ? 1 : 2) : r.top !== undefined ? 2 : 1));
     const span = (from, to) => tall.slice(from, to + 1).reduce((n, each) => n + each, 0);
     const cur = rows.indexOf(sel[s.tcur]), top = 8;
     let start = 0;
@@ -2777,6 +2784,14 @@ function term(win, o) {
     for (let i = start; i < rows.length && y < h; i++) {
       const r = rows[i];
       if (r.label) { y = label(x, y + (i > start ? 1 : 0), w, r.label); continue; }
+      if (r.gap) { y += 1; continue; }
+      if (r.fold) {
+        mark(x, y, w, 1, focus, sel[s.tcur] === r, false);
+        g.segs(x + 2, y, [[s.recent ? '▾ ' : '▸ ', DIM], ['changed lately', INK2]], x + w - 1);
+        hit(x, y, w, 1, r.go);
+        y += s.recent ? 1 : 2;
+        continue;
+      }
       if (r.none) { if (r.depth) { g.text(x + 4 + r.depth * 2, y, r.none, DIM); y += 1; } else y = note(x, y, w, [[r.none, DIM]]); continue; }
       const open = r.path !== undefined && r.path === here();
       if (r.top !== undefined) {
@@ -2815,14 +2830,13 @@ function term(win, o) {
     s.thread = null; s.onPage = true; s.scroll = 0; s.lcur = 0; s.source = false; s.input = ''; s.caret = 0; s.slash = null;
     s.mark = mark;
     s.seek = at || (mark ? 'found' : null);
+    s.tab = 'files';
     if (!stay) { s.level = 3; if (!s.q) seatHome(); }
   }
-  /** Leaves the home for the page, a thread or a list. */
+  /** Shuts what is open of the home, for the page or a thread. */
   function leaveHome() {
     s.file = s.dir = s.mark = s.seek = null;
     s.trail = [];
-    s.q = '';
-    s.order = 'tree';
     s.source = false;
   }
 
@@ -2886,7 +2900,7 @@ function term(win, o) {
       : s.level === 3 && canWrite(th) ? [['enter', 'send'], ['/', 'commands'], [s.input ? 'esc' : '←', 'back']]
       : s.level === 3 && inHome() ? [...(homeItems().length ? [['↑↓', 'choose'], ['→', 'open']] : []), ['←', 'back'], ...(AGENTS[s.place.id].running ? [['ctrl+n', 'new thread']] : [])]
       : s.level === 3 && !th && s.place && s.place.kind === 'agent' && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], ['←', 'back']]
-      : s.level === 2 && inHome() ? [['↑↓', 'choose'], ['→', 'open'], s.q ? ['esc', 'clear'] : ['←', 'back'], ...(s.q ? [] : [['tab', s.order === 'tree' ? 'changed' : 'tree']])]
+      : s.level === 2 && onFiles() && linkedAgent(s.place.id) ? [['↑↓', 'choose'], ['→', 'open'], s.q ? ['esc', 'clear'] : ['←', 'back']]
       : s.level === 3 ? [['←', 'back']]
       : s.refused ? [['enter', 'update this machine']]
       : s.down ? []
@@ -3116,7 +3130,7 @@ function term(win, o) {
     const cut2 = action.indexOf(':');
     const [k, v] = cut2 < 0 ? [action, ''] : [action.slice(0, cut2), action.slice(cut2 + 1)];
     if (k === 'agent' || k === 'room') {
-      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = null; leaveHome(); s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); }
+      if (!s.place || s.place.kind !== k || s.place.id !== v) { keep(); s.thread = null; leaveHome(); s.q = ''; s.recent = false; s.tcur = 0; s.input = ''; s.caret = 0; s.tab = 'chat'; s.side = 0; s.arch = false; s.onPage = false; s.pcur = 0; s.dirs = new Set(); }
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
@@ -3145,10 +3159,15 @@ function term(win, o) {
       const [path, at] = v.split('#');
       enter(path, { push: k === 'link', at, mark: k === 'line' ? s.q : null });
     } else if (k === 'dir') { if (!s.dirs.delete(v)) s.dirs.add(v); s.level = 2; }
-    else if (k === 'order') { s.order = v; s.q = ''; s.tcur = 0; s.level = 2; }
+    else if (k === 'recent') { s.recent = !s.recent; s.level = 2; }
     else if (k === 'fold') { if (!s.folds.delete(v)) s.folds.add(v); }
     else if (k === 'source') { s.source = !s.source; s.scroll = 0; }
-    else if (k === 'tab') { s.tab = v; s.cur[2] = Math.min(s.cur[2], Math.max(0, listRows().length - 1)); s.level = 2; }
+    else if (k === 'tab') {
+      s.tab = v;
+      s.level = 2;
+      if (v !== 'files') s.cur[2] = Math.min(s.cur[2], Math.max(0, listRows().length - 1));
+      else if (!s.q) seatHome();
+    }
     else if (k === 'side') { const th = thread(); if (th) { s.side = (s.side + 1) % (viewers(th).length + 1); s.scroll = 0; } }
     else if (k === 'end') s.scroll = 0;
     else if (k === 'cmd') { s.input = `/${v}`; s.slash = { names: [v], at: 0 }; send(); }
@@ -3159,22 +3178,10 @@ function term(win, o) {
 
   /** What is typed in a thread stays with it while another is open. */
   function keep() { if (s.thread) drafts[s.thread] = s.input; }
-  /** Back a level. In a home that is from a file to the one it was opened from, then to the tree, then to the agent's page. */
+  /** Back a level. From a file of a home that is to the one it was opened from, then to the files tab. */
   function out() {
-    if (inHome() && s.level === 3) {
-      const back = s.trail.pop();
-      if (back) Object.assign(s, back, { source: false, mark: null, seek: null });
-      else { s.level = 2; if (!s.q) seatHome(); }
-      return;
-    }
-    if (inHome()) {
-      const top = here().split('/')[0] + (here().includes('/') ? '/' : '');
-      leaveHome();
-      s.level = 3;
-      s.pcur = (pageLines(s.place.id, 200).find((ln) => ln.path === top) || { sel: s.pcur }).sel;
-      return;
-    }
-    if (s.level > 1) { s.level -= 1; seat(); }
+    if (inHome() && s.level === 3 && s.trail.length) { Object.assign(s, s.trail.pop(), { source: false, mark: null, seek: null }); return; }
+    if (s.level > 1) { s.level -= 1; seat(); if (s.level === 2 && onFiles() && !s.q) seatHome(); }
   }
   function edit(from, count, text = '') {
     const typed = [...s.input];
@@ -3206,21 +3213,23 @@ function term(win, o) {
     if (ctrl) return false;
     if (k === 'PageUp' || k === 'PageDown') { s.scroll += (k === 'PageUp' ? 1 : -1) * Math.max(1, s.rows - 8); return true; }
     /* Esc closes the list of commands when it is open, and otherwise goes back a level, whatever is typed. */
-    if (k === 'Escape') { if (s.slash) s.slash = null; else if (s.level === 2 && inHome() && s.q) { s.q = ''; s.tcur = 0; } else out(); return true; }
-    if (s.level === 2 && inHome()) {
-      /* In the home's column the arrows move through its rows, and anything typed goes to the field. */
+    if (k === 'Escape') { if (s.slash) s.slash = null; else if (s.level === 2 && onFiles() && s.q) { s.q = ''; s.tcur = 0; } else out(); return true; }
+    if (s.level === 2 && onFiles() && linkedAgent(s.place.id)) {
+      /* On the files tab the arrows move through its rows, and anything typed goes to the field. */
       const rows = chosenRows(), row = rows[s.tcur];
       if (k === 'ArrowDown' || k === 'ArrowUp') s.tcur = Math.max(0, Math.min(rows.length - 1, s.tcur + (k === 'ArrowDown' ? 1 : -1)));
       else if (k === 'ArrowRight' || k === 'Enter') {
         /* A folder opens beside the tree and the keys stay in the tree. Once it is the one open, → goes into its page. */
-        if (row && row.dir && s.dir !== row.path) enter(row.path, { stay: true });
+        if (row && row.head) go('page');
+        else if (row && row.fold) s.recent = !s.recent;
+        else if (row && row.dir && s.dir !== row.path) enter(row.path, { stay: true });
         else if (row && row.dir) s.level = 3;
         else if (row) go(row.go);
       }
       else if (k === 'ArrowLeft') { if (s.q) { s.q = ''; s.tcur = 0; } else if (row && row.dir && s.dirs.has(row.path)) s.dirs.delete(row.path); else out(); }
-      else if (k === 'Tab') { if (!s.q) { s.order = s.order === 'tree' ? 'changed' : 'tree'; s.tcur = 0; seatHome(); } }
+      else if (k === 'Tab') go('tab:chat');
       else if (k === 'Backspace') { s.q = [...s.q].slice(0, -1).join(''); s.tcur = 0; if (!s.q) seatHome(); }
-      else if ([...k].length === 1 && k !== '/') { s.q += k; s.tcur = 0; }
+      else if ([...k].length === 1 && k !== '/') { s.q += k; s.tcur = 1; }
       else return false;
       return true;
     }
@@ -3229,7 +3238,7 @@ function term(win, o) {
       if (k === 'ArrowDown' || k === 'ArrowUp') s.cur[s.level] = Math.max(0, Math.min(rows.length - 1, s.cur[s.level] + (k === 'ArrowDown' ? 1 : -1)));
       else if (k === 'ArrowRight' || k === 'Enter') { if (rows[s.cur[s.level]]) go(rows[s.cur[s.level]]); }
       else if (k === 'ArrowLeft') out();
-      else if (k === 'Tab' && s.level === 2 && s.place.kind === 'agent') go(`tab:${s.tab === 'chat' ? 'observe' : 'chat'}`);
+      else if (k === 'Tab' && s.level === 2 && s.place.kind === 'agent') go(`tab:${{ chat: 'observe', observe: 'files', files: 'chat' }[s.tab]}`);
       else return false;
       return true;
     }
@@ -3311,7 +3320,7 @@ function term(win, o) {
   canvas.addEventListener('drop', (e) => { if (!takes()) return; e.preventDefault(); canvas.focus(); attach([...e.dataTransfer.files]); });
 
   if (o.status && thread()) s.status = statusOf(thread());
-  if (inHome() && !s.q) seatHome();
+  if (onFiles() && !s.q) seatHome();
   if (o.asking && inHome()) newThread();
   if (o.slash) { s.input = '/'; s.caret = 1; slash(); }
   if (o.typed) { s.input = o.typed; s.caret = [...s.input].length; slash(); }
