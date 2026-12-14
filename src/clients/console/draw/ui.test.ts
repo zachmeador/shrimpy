@@ -36,7 +36,7 @@ import {
   workingView,
   zach,
 } from "../../state/testing/index.ts";
-import { READ_ONLY_TAG, sessionLevel, threadLevel, versionLine } from "../../view/index.ts";
+import { agentsLevel, READ_ONLY_TAG, sessionLevel, threadLevel, versionLine } from "../../view/index.ts";
 import { type Drawing, type Screen, startDrawing } from "./index.ts";
 import { ALL_KEYS, CLOSE_KEYS, KEYS_TITLE, QUIT_AGAIN, SELF, turnHint } from "./words.ts";
 
@@ -134,6 +134,36 @@ const inThread = (threadId: string, parts: Partial<Model> = {}): Model => {
   const dm = { kind: "agent" as const, id: scout.id };
   return scoutsList({ open: { list: dm, item: { kind: "thread", place: dm, thread: threadId, side: undefined } }, ...parts });
 };
+
+test("the agent's page says what is not working when it is the only level on show", (t) => {
+  const model = scoutsList({ gateway: { state: "down", why: { kind: "lost" } } });
+  const { terminal, lines, screen } = start(t, model);
+  terminal.type(UP);
+  terminal.type(RIGHT);
+
+  assert.equal(screen()?.kind, "page");
+  const [lost] = agentsLevel(model, { now, self: SELF }).notes;
+  assert.ok(lost !== undefined && lines().join(" ").replace(/\s+/g, " ").includes(lost), lines().join("\n"));
+});
+
+test("an agent's view of a room's thread says what is wrong with the agent", (t) => {
+  const room = { kind: "room" as const, id: "ch_2" };
+  const thread = aThread("th_1", { preview: "Check the disk usage" });
+  const model = aModel({
+    listing: aListing([anAgent("scout", "99.0.0"), aChatServer()]),
+    ...scoutSays(),
+    rooms: { ch_2: aRoom("ops", ["scout"], [thread]) },
+    open: { list: room, item: { kind: "thread", place: room, thread: thread.id, side: scout.id } },
+    thread: aThreadView(thread, []),
+    behind: { [scout.id]: sessionView() },
+  });
+  const inThread = threadLevel(model, { now, self: SELF })?.notes ?? [];
+  const [agent] = sessionLevel(model, { now, self: SELF })?.notes.filter((note) => !inThread.includes(note)) ?? [];
+  assert.ok(agent !== undefined, "the session says something of the agent that the room's thread doesn't");
+
+  const { lines } = start(t, model);
+  assert.ok(lines().join(" ").replace(/\s+/g, " ").includes(agent), lines().join("\n"));
+});
 
 test("Right and Enter open what is chosen, a level at a time, and Left goes back", (t) => {
   const first = aModel({ listing: aListing([anAgent("scout"), aChatServer()]), dms: { [scout.id]: aDm("scout", [second, open]) } });
@@ -1049,6 +1079,25 @@ test("/devices lists the person's devices, and /devices take back ends a device'
 
   await within(10_000, device.closed, "the device's link to end");
   await until(() => roster.ways.value.every((way) => way.kind !== "device"), "the roster to have no device");
+});
+
+test("what is typed in a new thread while its first message is sent stays in the thread it makes, and the next new thread starts empty", { timeout: 30_000 }, async (t) => {
+  const rig = await startRig(t);
+  const terminal = new FakeTerminal(100, 30);
+  const drawing = startDrawing({ state: rig.state, terminal, now: () => now, quitWindowMs: 60_000 });
+  stopAfter(t, () => drawing.stop());
+  const lines = (): string[] => visible(drawing.render());
+  await rig.until((model) => model.open.list !== undefined, "the agent's list");
+  rig.state.startThread();
+
+  terminal.type("a fresh topic");
+  terminal.type(ENTER);
+  terminal.type("and one more thing");
+  await rig.until((model) => model.open.item?.thread !== undefined, "the thread to come to be");
+  assert.ok(shows(lines(), "and one more thing"), "what was typed is still in the input");
+
+  rig.state.startThread();
+  assert.ok(!lines().some((line) => line.includes("and one more thing")), "the next new thread's input is empty");
 });
 
 test("a thread on show is marked read as messages come, and one that is not on show is not", { timeout: 30_000 }, async (t) => {

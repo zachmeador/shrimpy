@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { MAX_MESSAGE_LENGTH } from "../../contracts/chat/index.ts";
 import { linkTestAgent, startTestGateway } from "../../contracts/gateway/testing/index.ts";
 import { stopAfter, within } from "../../lib/testing/index.ts";
-import { agentEntries, type Model } from "./index.ts";
+import { agentEntries, draftKey, type Model } from "./index.ts";
 import { startRig } from "./testing/index.ts";
 
 /*
@@ -113,6 +113,51 @@ test("saying something posts it as the person, and a new thread is made with its
   assert.ok(started.open.item?.kind === "thread" && started.open.item.thread !== thread.id);
   await rig.until((each) => textsOf(each).join() === "a fresh topic", "the first message in the view");
   await rig.until((each) => each.dms[scout.id]?.threads.some((one) => one.preview === "a fresh topic") === true, "the thread to be listed");
+});
+
+test("what is written in a new thread while its first message is sent goes with the thread it makes, and the next new thread starts empty", { timeout }, async (t) => {
+  const rig = await startRig(t);
+  await rig.until(listOpen, "the agent's list");
+  const drafts = rig.state.drafts<string>();
+  const draftInOpen = (): string | undefined => {
+    const { item } = rig.state.model().open;
+    assert.ok(item !== undefined);
+    return drafts.get(draftKey(item));
+  };
+
+  rig.state.startThread();
+  const fresh = rig.state.model().open.item;
+  assert.ok(fresh !== undefined);
+  const sending = rig.state.send("a fresh topic");
+  drafts.set(draftKey(fresh), "and one more thing");
+  assert.equal(await sending, true);
+
+  assert.notEqual(rig.state.model().open.item?.thread, undefined, "the thread it made is open");
+  assert.equal(draftInOpen(), "and one more thing");
+  rig.state.startThread();
+  assert.equal(draftInOpen(), undefined);
+});
+
+test("what is written in a new thread while its first message is sent goes with that thread when a new thread is started elsewhere meanwhile", { timeout }, async (t) => {
+  const rig = await startRig(t, { agents: ["scout", "mechanic"] });
+  const scout = await rig.member("scout");
+  const mechanic = await rig.member("mechanic");
+  await rig.until((model) => agentEntries(model).length === 2, "both agents to be listed");
+  const drafts = rig.state.drafts<string>();
+  const withScout = { kind: "agent", id: scout.id } as const;
+
+  rig.state.selectAgent(scout.id);
+  rig.state.startThread();
+  const sending = rig.state.send("a fresh topic");
+  drafts.set(draftKey({ place: withScout, thread: undefined }), "and one more thing");
+  rig.state.startThread({ kind: "agent", id: mechanic.id });
+  assert.equal(await sending, true);
+
+  const listed = await rig.until((model) => model.dms[scout.id]?.threads.some((one) => one.preview === "a fresh topic") === true, "the thread to be listed");
+  const made = listed.dms[scout.id]?.threads.find((one) => one.preview === "a fresh topic");
+  assert.ok(made !== undefined);
+  assert.equal(drafts.get(draftKey({ place: withScout, thread: made.id })), "and one more thing");
+  assert.equal(drafts.get(draftKey({ place: withScout, thread: undefined })), undefined);
 });
 
 test("a message goes with the person's files, which read back from chat, and a command takes none", { timeout }, async (t) => {

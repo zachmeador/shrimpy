@@ -39,6 +39,7 @@ export {
   type TriggerCard,
 } from "./page.ts";
 export type { FileRow } from "./files.ts";
+export { saidOnce } from "./notes.ts";
 export { sessionLevel, type SessionLevel, type SessionOptions, type Side } from "./session.ts";
 export {
   type AgentWork,

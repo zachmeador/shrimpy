@@ -255,12 +255,7 @@ export class Dock implements Component {
 
   render(width: number): string[] {
     const frame = this.#frame;
-    const { paint, levels, model } = frame;
-    const { item } = model.open;
-    if (item === undefined) {
-      this.#lines = [];
-      return [];
-    }
+    const { paint, levels } = frame;
     const mx = measure(width);
     const lines: ThreadLine[] = [];
     const add = (text: string, go?: () => void): void => void lines.push(go === undefined ? { text } : { text, go });

@@ -679,11 +679,20 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
 }
 
 /** The thread's pane with nothing open in it and no agent's page to show: the wordmark pressed into it, and what to do. */
-export function Empty({ words }: { words: string }) {
+export function Empty({ words, notes, retry }: { words: string; notes: string[]; retry: string | undefined }) {
   return (
-    <div class="empty">
-      <Relief sigil={undefined} />
-      <p>{words}</p>
-    </div>
+    <>
+      <div class="empty">
+        <Relief sigil={undefined} />
+        <p>{words}</p>
+      </div>
+      {notes.length > 0 && (
+        <footer class="dock">
+          <div class="dock-col">
+            <Notes notes={notes} retry={retry} />
+          </div>
+        </footer>
+      )}
+    </>
   );
 }

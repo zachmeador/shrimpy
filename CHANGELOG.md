@@ -46,6 +46,9 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Wrong invitation codes weren't limited across connections.
 - Connections still in their TLS handshake didn't count toward the 64 that may wait at once at the gateway's entry or the page's door.
 - An agent on another machine that restarted without its old connection closing was turned away for about 30 seconds and told its home was a copy.
+- Text typed while a new thread's first message was sending moved to the next new thread.
+- Warnings such as a lost gateway or a failed action could show nowhere.
+- On a phone, the page's first tap on an agent or the first Escape could do nothing.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

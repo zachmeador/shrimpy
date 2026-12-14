@@ -2,15 +2,15 @@
  * The page: the three levels laid out for the width it has, the address that
  * follows what is open, and the keys. It reads the views and calls the
  * state's moves, and holds only what a page has: which level is in front, the
- * tab and the file open, what is folded, what is shown in full, the time of
- * day, and what is typed.
+ * tab and the file open, what is folded, what is shown in full, and the time
+ * of day.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { compareShrimpy, linksWith } from "../../contracts/gateway/index.ts";
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import { type Mode, WOOLS } from "../look/index.ts";
 import type { LinkStatus } from "../network/index.ts";
-import { agentEntries, agentNameOf, type ClientState, type Model, type Place, placeKey, placeOfThread, sidesOf, writtenInOpen } from "../state/index.ts";
+import { agentEntries, agentNameOf, type ClientState, draftKey, type Model, type Place, placeKey, placeOfThread, sidesOf, writtenInOpen } from "../state/index.ts";
 import {
   type AgentTab,
   agentsLevel,
@@ -37,6 +37,7 @@ import type { Waiting } from "./composer.tsx";
 import { ListView } from "./list.tsx";
 import { Glyph } from "./marks.tsx";
 import { FileView, PageView } from "./page.tsx";
+import { layoutOf, type Lists, listsAt, notesOnShow, onShow } from "./panes.ts";
 import { askPush, onTapped, type Push, startPush } from "./push.ts";
 import { Rail } from "./rail.tsx";
 import { Empty, ReloadOffer, type StillOpen, ThreadView } from "./thread.tsx";
@@ -147,10 +148,13 @@ function useNow(often: boolean): number {
 /** How wide the element `ref` holds is, as it changes. */
 function useWidth(ref: { readonly current: HTMLElement | null }): number {
   const [width, setWidth] = useState(innerWidth);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = ref.current;
     if (element === null) return;
-    const seen = new ResizeObserver(() => setWidth(element.clientWidth));
+    const seen = new ResizeObserver(([entry]) => {
+      const size = entry?.contentBoxSize[0]?.inlineSize;
+      if (size !== undefined) setWidth(size);
+    });
     seen.observe(element);
     return () => seen.disconnect();
   }, [ref]);
@@ -265,8 +269,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   });
   const [mode, setMode] = useState<Mode>(() => kept("mode", matchMedia("(prefers-color-scheme: light)").matches ? "day" : "dusk", ["dusk", "day"]));
   // The two lists folded into a strip of sigils, and brought back over the thread for a moment.
-  const [fold, setFold] = useState(() => kept("fold", "open", ["open", "folded"]) === "folded");
-  const [peek, setPeek] = useState(false);
+  const [folding, setFolding] = useState<Lists>(() => kept("fold", "open", ["open", "folded"]));
   const [nextAt, setNextAt] = useState(retry.at());
   useEffect(() => {
     setNextAt(retry.at());
@@ -279,8 +282,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   }, []);
   const stale = model.gateway.state === "down" && model.listing !== undefined;
   const now = useNow(stale);
-  const drafts = useRef(new Map<string, string>()).current;
-  const trays = useRef(new Map<string, Waiting[]>()).current;
+  const drafts = useMemo(() => state.drafts<string>(), [state]);
+  const trays = useMemo(() => state.drafts<Waiting[]>(), [state]);
   const files = useMemo(() => fileSource(state), [state]);
   const app = useRef<HTMLDivElement>(null);
 
@@ -468,7 +471,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const shownFile = file === undefined ? undefined : fileLevel(model, file, SELF);
   // The folders open in the tree of the home of the agent whose list is open, which another agent's list leaves shut.
   const folders = page.opened.agent === listAgent ? page.opened.folders : new Set<string>();
-  const shownPage = onPage ? pageLevel(model, { ...at, opened: folders }) : undefined;
+  const agentPage = onPage || file !== undefined ? pageLevel(model, { ...at, opened: folders }) : undefined;
+  const shownPage = onPage ? agentPage : undefined;
 
   const turnable = thread?.turnable === true;
   const turned = front && item?.side !== undefined;
@@ -476,21 +480,21 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
 
   // Each level says what is not working on it, and the page shows a note once, in the first pane on screen that has
   // it: the rail, the list, then the thread and the agent's view beside it. On a phone each level is on its own.
-  const width = useWidth(app);
-  const layout = width < 720 ? "phone" : width < 1100 ? "tablet" : "desk";
-  const railShown = layout === "desk" ? !fold || peek : page.level === 1 && (!fold || peek || layout === "phone");
-  const listShown = layout === "desk" ? !fold || peek : layout === "tablet" ? (fold ? peek : page.level >= 2) : page.level === 2;
+  const layout = layoutOf(useWidth(app));
+  const lists = listsAt(layout, folding);
+  const shown = onShow(layout, { level: page.level, turned: watching !== undefined, lists });
   // The gateway serves the page of its own release, so one newer than the page is taken by reloading, on any level.
   const gatewayRuns = model.listing?.versions?.shrimpy;
   const outOfDate = gatewayRuns !== undefined && (compareShrimpy(gatewayRuns, SHRIMPY_VERSION) ?? 0) > 0 ? pageOutOfDate(gatewayRuns) : undefined;
   const everywhere = (notes: string[]): string[] => (outOfDate === undefined ? notes : [outOfDate, ...notes]);
   const railNotes = everywhere([...(refusal === undefined ? [] : [refusal]), ...agents.notes]);
-  const listRaw = everywhere(listView?.notes ?? []);
-  const shownAbove = new Set([...(railShown ? railNotes : []), ...(listShown ? listRaw : [])]);
-  const unsaid = (notes: string[], said: ReadonlySet<string>): string[] => notes.filter((note) => !said.has(note));
-  const listNotes = unsaid(listRaw, railShown ? new Set(railNotes) : new Set());
-  const threadNotes = unsaid(everywhere(thread?.notes ?? shownPage?.notes ?? []), shownAbove);
-  const watchNotes = unsaid(everywhere(watching?.notes ?? []), new Set([...shownAbove, ...threadNotes]));
+  const listNotes = listView === undefined ? [] : everywhere(listView.notes);
+  const said = notesOnShow(shown, {
+    rail: railNotes,
+    list: listNotes,
+    thread: thread !== undefined ? everywhere(thread.notes) : agentPage !== undefined ? everywhere(agentPage.notes) : listView !== undefined ? listNotes : railNotes,
+    watch: watching === undefined ? [] : everywhere(watching.notes),
+  });
 
   /** Put the next agent's view of the thread beside it, or over it on a phone, and after the last take it away. */
   const turn = (): void => {
@@ -506,21 +510,22 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   };
 
   const toggleFold = (): void => {
-    setFold((before) => {
-      keep("fold", before ? "open" : "folded");
-      return !before;
+    setFolding((before) => {
+      const next = before === "open" ? "folded" : "open";
+      keep("fold", next);
+      return next;
     });
-    setPeek(false);
   };
+  const unpeek = (): void => setFolding((before) => (before === "peeking" ? "folded" : before));
 
   // Folded, the lists come back over the thread while the pointer or the focus is on them, or at a tap on the strip.
   const over = useRef(false);
   const peekTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const peekIn = (on: boolean, wait: number): void => {
     clearTimeout(peekTimer.current);
-    if (fold) peekTimer.current = setTimeout(() => setPeek(on), wait);
+    if (lists !== "open") peekTimer.current = setTimeout(() => setFolding((before) => (before === "open" ? before : on ? "peeking" : "folded")), wait);
   };
-  const lists = useRef<HTMLDivElement>(null);
+  const panes = useRef<HTMLDivElement>(null);
   const peeking = {
     onPointerEnter: (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
@@ -535,7 +540,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     onFocusIn: () => peekIn(true, 0),
     onFocusOut: (event: FocusEvent) => {
       const next = event.relatedTarget as Node | null;
-      const inLists = [...(lists.current?.querySelectorAll(".rail, .list") ?? [])].some((pane) => next !== null && pane.contains(next));
+      const inLists = [...(panes.current?.querySelectorAll(".rail, .list") ?? [])].some((pane) => next !== null && pane.contains(next));
       if (!over.current && !inLists) peekIn(false, 0);
     },
   };
@@ -547,9 +552,9 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     if (event.key === "Escape" && page.menu) {
       event.preventDefault();
       setPage((before) => ({ ...before, menu: false }));
-    } else if (event.key === "Escape" && fold && peek) {
+    } else if (event.key === "Escape" && lists === "peeking") {
       event.preventDefault();
-      setPeek(false);
+      unpeek();
     } else if (event.key === "Escape" && page.level > 1) {
       event.preventDefault();
       back();
@@ -601,7 +606,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const choose = (row: Row): void => {
     const { kind } = row;
     // A list chosen from the strip stays over the thread, for a thread to be chosen from it.
-    setPeek(fold && opensList(kind));
+    if (lists !== "open") setFolding(opensList(kind) ? "peeking" : "folded");
     if (opensList(kind)) go({ kind: "list", list: { kind, id: row.id }, tab: "chat", shown: undefined });
     else if (list !== undefined) {
       go({ kind: "list", list, tab: page.tab, shown: { kind: "thread", thread: row.id, view: false } });
@@ -612,7 +617,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
 
   /** Open a thread from the list of `agentId`, letting `tabHolding` pick chat or observe. */
   const jump = (agentId: string, threadId: string): void => {
-    setPeek(false);
+    unpeek();
     go({ kind: "list", list: { kind: "agent", id: agentId }, tab: "chat", shown: { kind: "thread", thread: threadId, view: false } });
   };
 
@@ -648,13 +653,15 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const reached = listAgent !== undefined && model.agents[listAgent]?.link.state === "up";
   let pane;
   if (shownFile !== undefined) {
-    pane = <FileView key={`${listAgent ?? ""}\n${shownFile.path}`} state={state} file={shownFile} reached={reached} back={back} />;
+    pane = (
+      <FileView key={`${listAgent ?? ""}\n${shownFile.path}`} state={state} file={shownFile} notes={said("thread")} reached={reached} retry={retryLine} back={back} />
+    );
   } else if (shownPage !== undefined) {
     pane = (
       <PageView
         key={listAgent}
         state={state}
-        page={{ ...shownPage, notes: threadNotes }}
+        page={{ ...shownPage, notes: said("thread") }}
         opened={folders}
         startable={listView?.startable === true}
         small={layout === "phone"}
@@ -668,11 +675,11 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
       />
     );
   } else if (front && item !== undefined && thread !== undefined) {
-    const draftKey = `${JSON.stringify(item.place)}\n${item.thread ?? "new"}`;
+    const key = draftKey(item);
     pane = (
       <ThreadView
-        key={draftKey}
-        thread={{ ...thread, notes: threadNotes }}
+        key={key}
+        thread={{ ...thread, notes: said("thread") }}
         threadId={item.thread}
         dm={item.place.kind === "agent"}
         stale={model.chat.state === "down"}
@@ -687,7 +694,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
         composer={{
           drafts,
           trays,
-          draftKey,
+          draftKey: key,
           models,
           // `/rename` alone turns the name into an input, where the thread can be renamed.
           submit: (text, files) => {
@@ -726,7 +733,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     );
   } else {
     // Nothing is open in the thread's place, whatever the state still holds open behind the list in front.
-    pane = <Empty words={nothingOpen({ open: { list: page.level === 1 ? undefined : list, item: undefined } }, NEW_THREAD_KEY) ?? ""} />;
+    pane = <Empty words={nothingOpen({ open: { list: page.level === 1 ? undefined : list, item: undefined } }, NEW_THREAD_KEY) ?? ""} notes={said("thread")} retry={retryLine} />;
   }
 
   return (
@@ -736,22 +743,22 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
           class="app"
           ref={app}
           data-mode={mode}
-          data-level={String(page.level)}
+          data-panes={shown.panes.join(" ")}
           data-turned={String(watching !== undefined)}
           data-stale={String(stale)}
-          data-fold={String(fold)}
-          data-peek={String(fold && peek)}
+          data-fold={String(lists !== "open")}
+          data-peek={String(lists === "peeking")}
         >
-          <div class="panes" ref={lists}>
+          <div class="panes" ref={panes}>
             <aside
               class="pane rail"
               {...peeking}
               onClickCapture={(event) => {
                 // On a touch screen the first tap on the strip brings the lists back, and chooses nothing.
-                if (!fold || peek) return;
+                if (!shown.strip) return;
                 event.preventDefault();
                 event.stopPropagation();
-                setPeek(true);
+                setFolding("peeking");
               }}
             >
               <Rail
@@ -764,7 +771,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                 device={browserLabel(navigator.userAgent)}
                 mode={mode}
                 corner={
-                  <button class="ib fold-btn" type="button" aria-pressed={fold} title={fold ? UNFOLD : FOLD} aria-label={fold ? UNFOLD : FOLD} onClick={toggleFold}>
+                  <button class="ib fold-btn" type="button" aria-pressed={lists !== "open"} title={lists === "open" ? FOLD : UNFOLD} aria-label={lists === "open" ? FOLD : UNFOLD} onClick={toggleFold}>
                     <Glyph name="panes" />
                   </button>
                 }
@@ -788,7 +795,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
             <section class="pane list" {...peeking}>
               {listView !== undefined && (
                 <ListView
-                  list={{ ...listView, notes: listNotes }}
+                  list={{ ...listView, notes: said("list") }}
                   tab={page.tab}
                   archivedOpen={list !== undefined && page.archived === placeKey(list)}
                   current={front ? item?.thread : undefined}
@@ -806,12 +813,12 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                 />
               )}
             </section>
-            <section class="pane thread" onPointerDown={() => setPeek(false)}>
+            <section class="pane thread" onPointerDown={unpeek}>
               {pane}
             </section>
-            <section class="pane watch" onPointerDown={() => setPeek(false)}>
+            <section class="pane watch" onPointerDown={unpeek}>
               {watching !== undefined && (
-                <WatchView session={{ ...watching, notes: watchNotes }} thread={item?.thread} close={back} show={(agent) => state.showView(agent)} view={setViewing} retry={retryLine} />
+                <WatchView session={{ ...watching, notes: said("watch") }} thread={item?.thread} close={back} show={(agent) => state.showView(agent)} view={setViewing} retry={retryLine} />
               )}
             </section>
           </div>

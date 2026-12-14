@@ -48,6 +48,7 @@ export function fakeState(initial: Model): FakeState {
       calls.push(`send ${text}${files.map((file) => ` [${file.name}]`).join("")}`);
       return Promise.resolve(answers.send);
     },
+    drafts: () => new Map(),
     fetchFile(attachment) {
       calls.push(`fetch ${attachment.name}`);
       return Promise.resolve({ problem: { said: "A fake fetches nothing." } });

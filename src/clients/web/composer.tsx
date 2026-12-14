@@ -73,12 +73,12 @@ export function Composer({ drafts, trays, draftKey, placeholder, busy, commands,
     };
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (value === "") drafts.delete(draftKey);
     else drafts.set(draftKey, value);
   }, [value, drafts, draftKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (tray.length === 0) trays.delete(draftKey);
     else trays.set(draftKey, tray);
   }, [tray, trays, draftKey]);

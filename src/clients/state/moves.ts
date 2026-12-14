@@ -16,8 +16,8 @@ export interface Moves {
   openFrom(agentId: string, threadId: string): void;
   /** Close what is open in the open list. */
   close(): void;
-  /** Start a thread in `place`, or in the open list's own place when none is given. It comes to be with its first message. */
-  start(place: Place | undefined): void;
+  /** Start a thread in `place`, or in the open list's own place when none is given, and say which place that was. It comes to be with its first message. */
+  start(place: Place | undefined): Place | undefined;
   /** The new thread that is open came to be, as `threadId`, with its first message. */
   started(threadId: string): void;
   turnOver(): void;
@@ -82,8 +82,9 @@ export function createMoves(store: Store, held: Holdings, startOnLanding = false
     start(given) {
       const place = given ?? store.model().open.list;
       // A channel the person only reads takes no new thread.
-      if (place === undefined || place.kind === "read-only") return;
+      if (place === undefined || place.kind === "read-only") return undefined;
       openItem({ kind: "thread", place, thread: undefined, side: undefined });
+      return place;
     },
     started(threadId) {
       const { open } = store.model();

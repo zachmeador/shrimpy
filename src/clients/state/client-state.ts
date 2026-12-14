@@ -5,6 +5,7 @@ import type { Backoff } from "../../lib/retry/index.ts";
 import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, problemOf } from "../network/index.ts";
 import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
 import { createAsking } from "./asking.ts";
+import { createDrafting } from "./drafts.ts";
 import { readBack } from "./history.ts";
 import { createHoldings } from "./holdings.ts";
 import {
@@ -93,6 +94,7 @@ export interface ClientState {
   write(text: string, files?: readonly FileToSend[]): Promise<boolean>;
   /** Say something in the open thread, or in a new one, with `files`, and say whether it was sent. */
   send(text: string, files?: readonly FileToSend[]): Promise<boolean>;
+  drafts<D>(): Map<string, D>;
   /** The bytes of a file that came with a message, or why chat didn't give them. */
   fetchFile(attachment: Attachment): Promise<Fetched<Uint8Array>>;
   /** An image the session behind the open thread of the agent `agent` names, as the model was shown it, or why the agent didn't give it. */
@@ -190,7 +192,8 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   });
   const stopLink = link.onChange(() => store.changed());
   const moves = createMoves(store, held, options.startOnLanding === true);
-  const sending = createSending(store, held, moves, options.sendMs ?? SEND_MS);
+  const drafting = createDrafting();
+  const sending = createSending(store, held, moves, drafting, options.sendMs ?? SEND_MS);
   const renaming = createRenaming(store, held, options.sendMs ?? SEND_MS);
   const asking = createAsking(store, held, options.now ?? Date.now, askAgent);
   let closed = false;
@@ -512,6 +515,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
       }
     },
     send: (text, files) => sending.send(text, files),
+    drafts: () => drafting.drafts(),
     async fetchFile(attachment) {
       try {
         const bytes = await fetchFile(attachment.size, async (offset, length) =>

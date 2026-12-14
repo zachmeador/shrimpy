@@ -137,10 +137,12 @@ body { background: var(--pane); color: var(--ink); font: 400 var(--t-ui)/1.45 va
 }
 .app[data-turned="true"] .panes { grid-template-columns: var(--rail-w) var(--list-w) minmax(0, 1fr) var(--watch-w); }
 .pane { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.app:not([data-panes~="rail"]) .rail,
+.app:not([data-panes~="list"]) .list,
+.app:not([data-panes~="thread"]) .thread,
+.app:not([data-panes~="watch"]) .watch { display: none; }
 .body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .scroll { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
-.watch { display: none; }
-.app[data-turned="true"] .watch { display: flex; }
 
 /* --- The rail: agents and rooms, on flecked wool ------------------------- */
 
@@ -566,31 +568,24 @@ button.srow:hover { color: var(--ink); }
 
 /* --- Narrower: two panes --------------------------------------------------- */
 
-@container app (max-width: 1099px) {
+@container app (width < 1100px) {
   .panes, .app[data-turned="true"] .panes { grid-template-columns: var(--list-w) minmax(0, 1fr); }
-  .app[data-level="1"] .list, .app:not([data-level="1"]) .rail { display: none; }
-  .app[data-turned="true"] .thread { display: none; }
   .list .ib.only-narrow, .watch .ib.only-narrow { display: grid; }
   .watch .ib.only-wide { display: none; }
   .watch { border-left: 0; }
 }
-@container app (min-width: 1100px) and (max-width: 1299px) {
+@container app (1100px <= width < 1300px) {
   .app[data-turned="true"] .panes { grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--watch-w); }
-  .app[data-turned="true"] .list { display: none; }
 }
 
 /* --- A phone: one level at a time ------------------------------------------ */
 
-@container app (max-width: 719px) {
+@container app (width < 720px) {
   .panes, .app[data-turned="true"] .panes {
     grid-template-columns: minmax(0, 1fr);
     --t-ui: 15px; --t-read: 16px; --t-small: 13.5px; --row: 58px;
   }
-  .pane, .app[data-turned="true"] .watch { display: none; border: 0; }
-  .app[data-level="1"] .rail,
-  .app[data-level="2"] .list,
-  .app[data-level="3"]:not([data-turned="true"]) .thread,
-  .app[data-level="3"][data-turned="true"] .watch { display: flex; }
+  .pane { border: 0; }
   .thread .ib.only-narrow { display: grid; }
   .brand { left: 18px; }
   .label { margin: 18px 18px 4px; }
@@ -627,14 +622,14 @@ button.srow:hover { color: var(--ink); }
 .fold-btn { display: none; position: absolute; right: 8px; top: calc(8px + var(--safe-top, 0px)); }
 .fold-btn[aria-pressed="true"] { color: var(--ink-2); }
 
-@container app (min-width: 720px) {
+@container app (width >= 720px) {
   .fold-btn { display: grid; }
   .app[data-fold="true"] .panes { grid-template-columns: var(--spine-w) minmax(0, 1fr); }
   .app[data-fold="true"][data-turned="true"] .panes { grid-template-columns: var(--spine-w) minmax(0, 1fr) var(--watch-w); }
   .app[data-fold="true"] .rail, .app[data-fold="true"] .list { position: absolute; top: 0; bottom: 0; z-index: 6; }
-  .app[data-fold="true"] .rail { display: flex; left: 0; width: var(--rail-w); clip-path: inset(0 calc(100% - var(--spine-w)) 0 0); }
-  .app[data-fold="true"] .list { display: none; left: var(--rail-w); width: var(--list-w); }
-  .app[data-fold="true"] .thread { display: flex; grid-column: 2; border-left: 1px solid var(--line); }
+  .app[data-fold="true"] .rail { left: 0; width: var(--rail-w); clip-path: inset(0 calc(100% - var(--spine-w)) 0 0); }
+  .app[data-fold="true"] .list { left: var(--rail-w); width: var(--list-w); }
+  .app[data-fold="true"] .thread { grid-column: 2; border-left: 1px solid var(--line); }
   .app[data-fold="true"] .watch { grid-column: 3; border-left: 1px solid var(--line); }
   .app[data-fold="true"] .list .ib.only-narrow, .app[data-fold="true"] .watch .ib.only-narrow { display: none; }
   .app[data-fold="true"] .watch .ib.only-wide { display: grid; }
@@ -646,7 +641,6 @@ button.srow:hover { color: var(--ink); }
   .app[data-fold="true"]:not([data-peek="true"]) .rail .row-end { position: absolute; left: 44px; top: 0; bottom: 0; flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
 
   .app[data-fold="true"][data-peek="true"] .rail { clip-path: none; }
-  .app[data-fold="true"][data-peek="true"] .list { display: flex; }
   .app[data-fold="true"][data-peek="true"] .list::after { content: ""; position: absolute; left: calc(100% + 1px); top: 0; bottom: 0; width: 8px; background: var(--shade); opacity: 0.55; -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; pointer-events: none; }
 }
 

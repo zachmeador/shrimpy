@@ -1,6 +1,7 @@
 import { type FileToSend, MAX_ATTACHED_BYTES, MAX_ATTACHMENTS, sendFile } from "../../contracts/chat/index.ts";
 import { valueOf } from "../../contracts/gateway/index.ts";
 import { Down, type Problem, problemOf } from "../network/index.ts";
+import type { Drafting } from "./drafts.ts";
 import type { Holdings } from "./holdings.ts";
 import { type AgentEntry, agentEntries, type Model, type Notice, type Place, placeKey } from "./model.ts";
 import type { Moves } from "./moves.ts";
@@ -34,13 +35,15 @@ function rosterAgent(model: Model, id: string): AgentEntry {
  * was not sent. Sending the same again after a failure is the same message, in
  * the same new thread, so that nothing is posted twice.
  */
-export function createSending(store: Store, held: Holdings, moves: Moves, sendMs: number): Sending {
+export function createSending(store: Store, held: Holdings, moves: Moves, drafting: Drafting, sendMs: number): Sending {
   // The thread a person started and could not send a first message in, so that trying again does not make another.
   let started: { place: string; threadId: string } | undefined;
   // The message being sent, so that sending the same again after a failure is the same message.
   let pending: { threadId: string; text: string; requestId: string; files: readonly FileToSend[]; uploads: string[] } | undefined;
   // Which new thread is open, so that a first message that arrives late does not open it over something else.
   let newThreads = 0;
+  const startsIn = new Map<string, number>();
+  const startsOf = (place: Place): number => startsIn.get(placeKey(place)) ?? 0;
 
   /**
    * The ID of the channel a new thread goes in: the person's DM with the agent,
@@ -71,7 +74,8 @@ export function createSending(store: Store, held: Holdings, moves: Moves, sendMs
     startThread(place) {
       newThreads += 1;
       started = undefined;
-      moves.start(place);
+      const at = moves.start(place);
+      if (at !== undefined) startsIn.set(placeKey(at), startsOf(at) + 1);
     },
     async send(text, files = []) {
       const { item } = store.model().open;
@@ -80,6 +84,7 @@ export function createSending(store: Store, held: Holdings, moves: Moves, sendMs
       // The chat server refuses a write in a channel the person only reads, so nothing is asked of it.
       if (place.kind === "read-only") return false;
       const newThread = newThreads;
+      const startsHere = startsOf(place);
       // A chat server that has stopped answering must not leave the message in limbo. Sending it again is safe either way.
       let answered = AbortSignal.timeout(sendMs);
       const call = (): AbortSignal => (answered = AbortSignal.timeout(sendMs));
@@ -103,6 +108,7 @@ export function createSending(store: Store, held: Holdings, moves: Moves, sendMs
         store.endStatus();
         if (item.thread === undefined) {
           started = undefined;
+          if (startsOf(place) === startsHere) drafting.started(place, threadId);
           if (newThreads === newThread) moves.started(threadId);
         }
         return true;

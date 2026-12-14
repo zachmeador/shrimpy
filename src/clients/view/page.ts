@@ -188,7 +188,7 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
     once,
     noTriggers: noTriggers(name, admins.sort((a, b) => a.localeCompare(b))),
     home: running ? tree(model, name, options) : [],
-    notes: notesOf(model, { agent: id, watching: true, looking: running ? "sessions" : undefined, refused: undefined, notice: false }, options.self),
+    notes: notesOf(model, { agent: id, watching: true, looking: running ? "sessions" : undefined, refused: undefined, notice: true }, options.self),
   };
 }
 

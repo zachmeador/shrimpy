@@ -174,19 +174,20 @@ export function startDrawing(options: DrawingOptions): Drawing {
   // The list of commands shows every command that can be written in a thread at once, as the terminal's mockup draws it.
   const editor = new PieceEditor(tui, editorTheme, { paddingX: 1, autocompleteMaxVisible: commandNames("dm").length });
 
-  // What was typed in each thread that is not open, so that opening another thread doesn't lose or misplace it.
-  const drafts = new Map<string, string>();
+  // What was typed in each thread, as it is typed, so that opening another thread doesn't lose or misplace it.
+  const drafts = state.drafts<string>();
   let draftKey: string | undefined;
+  editor.onChange = (typed) => {
+    if (draftKey === undefined) return;
+    if (typed === "") drafts.delete(draftKey);
+    else drafts.set(draftKey, typed);
+  };
   const syncDraft = (open: Open): void => {
     const key = draftKeyOf(open);
     if (key === draftKey) return;
-    if (draftKey !== undefined) {
-      const typed = editor.getText();
-      if (typed === "") drafts.delete(draftKey);
-      else drafts.set(draftKey, typed);
-    }
     draftKey = key;
-    editor.setText(key === undefined ? "" : (drafts.get(key) ?? ""));
+    const draft = key === undefined ? "" : (drafts.get(key) ?? "");
+    if (draft !== editor.getText()) editor.setText(draft);
   };
   /** Put a message that was not sent back where it was typed, ahead of anything typed since. */
   const restore = (key: string | undefined, text: string): void => {

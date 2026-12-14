@@ -25,6 +25,7 @@ export {
   watchesIn,
 } from "./agents.ts";
 export { type ClientState, createClientState } from "./client-state.ts";
+export { draftKey } from "./drafts.ts";
 export { SHOWN_ITEMS } from "./history.ts";
 export { notAttachable } from "./sending.ts";
 export {

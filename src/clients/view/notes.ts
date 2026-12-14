@@ -67,3 +67,12 @@ export function notesOf(model: Model, about: About, self: string): string[] {
   if (about.notice && model.notice !== undefined) warn(noticeText(model.notice, oneLine(agent ?? ""), self));
   return notes;
 }
+
+export function saidOnce(panes: readonly (readonly string[])[]): string[][] {
+  const said = new Set<string>();
+  return panes.map((notes) => {
+    const fresh = [...new Set(notes)].filter((note) => !said.has(note));
+    for (const note of fresh) said.add(note);
+    return fresh;
+  });
+}

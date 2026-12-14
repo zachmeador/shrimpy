@@ -1,4 +1,4 @@
-import { agentEntries, type Item, type Model, type Open, sidesOf } from "../../state/index.ts";
+import { agentEntries, draftKey, type Item, type Model, type Open, sidesOf } from "../../state/index.ts";
 import {
   type AgentsLevel,
   agentsLevel,
@@ -14,6 +14,7 @@ import {
   pageLevel,
   type PageLevel,
   type Row,
+  saidOnce,
   sessionLevel,
   type SessionLevel,
   threadLevel,
@@ -59,16 +60,11 @@ export function notesFor(frame: Frame, level: Level): string[] {
   const of = (each: Level): string[] => {
     if (each === "agents") return levels.agents.notes;
     if (each === "list") return levels.list?.notes ?? [];
-    if (model.open.item === undefined) return levels.page?.notes ?? [];
-    return levels.thread?.notes ?? [];
+    if (model.open.item === undefined) return levels.page?.notes ?? levels.list?.notes ?? levels.agents.notes;
+    return [...(levels.session?.notes ?? []), ...(levels.thread?.notes ?? [])];
   };
-  const said = new Set<string>();
-  for (const each of onShow(frame.width(), frame.folded, frame.front)) {
-    const notes = of(each).filter((note) => !said.has(note));
-    if (each === level) return notes;
-    for (const note of notes) said.add(note);
-  }
-  return [];
+  const shown = onShow(frame.width(), frame.folded, frame.front);
+  return saidOnce(shown.map(of))[shown.indexOf(level)] ?? [];
 }
 
 /** Every level as the views have it now. */
@@ -271,5 +267,5 @@ export function screenOf(frame: Frame): Screen {
 /** The open item, as a key for what was typed in it: a thread the person can write in, by its place and ID, or "new" for one not started. */
 export function draftKeyOf(open: Open): string | undefined {
   const { item } = open;
-  return item !== undefined && item.place.kind !== "read-only" ? `${JSON.stringify(item.place)}\n${item.thread ?? "new"}` : undefined;
+  return item !== undefined && item.place.kind !== "read-only" ? draftKey(item) : undefined;
 }

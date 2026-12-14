@@ -342,13 +342,15 @@ export function PageView({ state, page, opened, startable, small, reached, retry
 interface FileViewProps {
   state: ClientState;
   file: FileLevel;
+  notes: string[];
   /** The agent is reached, so the file is read again once it is. */
   reached: boolean;
+  retry: string | undefined;
   back: () => void;
 }
 
 /** A file of the agent's home, where its page was, with its size as its folder lists it, and back to the page. */
-export function FileView({ state, file, reached, back }: FileViewProps) {
+export function FileView({ state, file, notes, reached, retry, back }: FileViewProps) {
   const { path, shown } = file;
   useEffect(() => {
     state.readFile(path);
@@ -367,6 +369,7 @@ export function FileView({ state, file, reached, back }: FileViewProps) {
       <div class="body">
         <div class="scroll">
           <div class="col">
+            <Notes notes={notes} retry={retry} />
             {shown?.kind === "text" && <pre class="filetext">{shown.text}</pre>}
             {shown?.kind === "image" && <img class="picture" src={`data:${shown.mediaType};base64,${shown.data}`} alt={path} />}
             {shown?.kind === "empty" && <p class="hint">{EMPTY}</p>}
