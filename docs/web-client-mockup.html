@@ -2330,7 +2330,7 @@ const MACHINES = {
 };
 /* An agent the gateway turns away for the release it runs, in the frames that ask for one, and what it ran. */
 const AWAY = { shrimpy: '2.0.0', pi: 'Pi 1.5.2', gateway: 'Pi 1.6.0' };
-const awayWords = (a) => `The gateway turned the agent ${a} away: it runs Shrimpy ${AWAY.shrimpy} on ${AWAY.pi}, and the gateway runs Shrimpy ${VERSION} on ${AWAY.gateway}. Programs that link need the same Pi packages: update Shrimpy where the agent ${a} runs to ${VERSION}.`;
+const awayWords = (a) => `Agent ${a} rejected: ${a} runs Shrimpy ${AWAY.shrimpy} on ${AWAY.pi}, the gateway runs Shrimpy ${VERSION} on ${AWAY.gateway} (Pi versions must match). Update Shrimpy where ${a} runs to ${VERSION}.`;
 
 /* A room is the set of its members, and has a name only once someone gives it one. */
 const ROOMS = {
@@ -2351,14 +2351,14 @@ const NIGHTLY = 'Run the nightly photo snapshot and both checks. Say nothing unl
 const THREADS = {
   'lh-backup': {
     place: { kind: 'dm', agent: 'lighthouse' }, title: 'photo library backup', when: '16:21',
-    model: 'anthropic/claude-opus-5-5', usage: '48,210 tokens in, 2,114 out, cost $0.3120',
+    model: 'anthropic/claude-opus-5-5', usage: '48,210 tokens in, 2,114 out · $0.3120',
     messages: [
       { who: 'you', at: '16:02', html: `<p>did last night's photo backup actually run? the NAS was asleep when i checked this morning</p>` },
       { who: 'lighthouse', at: '16:02', html: `<p>It ran. The snapshot finished at 03:14 and added 212 photos, 1.8 GB. The NAS woke for it and went back to sleep at 03:20, which is why it looked asleep at breakfast.</p><p>The run before it, on Nov 19, was skipped: the drive was 96% full. I cleared old snapshots under the retention rule in <code>context/backups.md</code>, and it is at 81% now.</p>`, reactions: [{ emoji: '👍', by: [ME] }] },
       { who: 'you', at: '16:05', edited: '16:06', html: `<p>good. prove a restore works: pick a random photo from 2019 and compare it byte for byte</p>` },
       { who: 'lighthouse', at: '16:06', html: `<p>Restored <code>2019/08/IMG_4417.heic</code> from the latest snapshot into a temp folder and compared it with the original. They match, and the temp copy is deleted.</p><pre>sha256  9f2c41d0…e41a  original\nsha256  9f2c41d0…e41a  restored</pre>` },
       { who: 'you', at: '16:19', html: `<p class="cmd">/model anthropic/claude-opus-5-5</p>` },
-      { who: 'lighthouse', at: '16:19', html: `<p>This thread runs on anthropic/claude-opus-5-5 now. Before, it ran on ${LAN}.</p>` },
+      { who: 'lighthouse', at: '16:19', html: `<p>Switched model to anthropic/claude-opus-5-5 (was ${LAN}).</p>` },
       { who: 'you', at: '16:21', html: `<p>the offsite copy is the part i don't trust. how far behind is it, and why?</p>` },
     ],
     work: {
@@ -2522,7 +2522,7 @@ const THREADS = {
   },
   'sh-night': {
     place: { kind: 'dm', agent: 'shrimpy' }, title: 'who did what overnight', when: '11:41',
-    usage: '9,804 tokens in, 311 out, cost $0.0000',
+    usage: '9,804 tokens in, 311 out · $0.0000',
     messages: [
       { who: 'you', at: '11:40', html: `<p>who did what while i was asleep?</p>` },
       { who: 'shrimpy', at: '11:41', html: `<p>Two things:</p><ul><li>lighthouse ran <code>nightly</code> at 03:00. Clean.</li><li>scout and crab traded notes in <code>#reef-notes</code> until crab's machine went to sleep at 01:12.</li></ul><p>Nothing needs you. 🦐</p>` },
@@ -2648,7 +2648,7 @@ const THREADS = {
     messages: [
       { who: 'you', at: '13:05', html: `<p>find me a small screen i could hang by the door for the house status. under 5 inches, 1-bit is fine, open drivers, no cloud</p>` },
       { who: 'scout', at: '13:09', html: `<p>Two kinds fit.</p><ol><li><strong>A memory LCD, 2.7 inch</strong>, 400 × 240, 1-bit. It redraws fast and holds a picture on almost no power. It needs a small driver board.</li><li><strong>An e-paper panel, 4.2 inch</strong>, 400 × 300, 1-bit or four grays. Slow to redraw, and easy to read in sun.</li></ol><p>I would take the memory LCD: it is the one that can animate. What I read is in <code>vault/screens.md</code>.</p>` },
-      { who: 'you', at: '13:20', html: `<p>could the memory LCD run a year on two AA cells?</p>`, receipts: [{ bad: true, text: 'scout failed: The model failed: the server closed the connection. Send it again, or try another model with /model.' }] },
+      { who: 'you', at: '13:20', html: `<p>could the memory LCD run a year on two AA cells?</p>`, receipts: [{ bad: true, text: 'scout failed: Model error: the server closed the connection.' }] },
     ],
   },
   'sc-module': {
@@ -2683,7 +2683,7 @@ const THREADS = {
     place: { kind: 'dm', agent: 'pantry' }, title: 'dinner from the fridge', when: '15:55', model: 'lan/gpt-oss-120b',
     messages: [
       { who: 'you', at: '15:48', html: `<p class="cmd">/model lan/gpt-oss-120b</p>` },
-      { who: 'pantry', at: '15:48', html: `<p>This thread runs on lan/gpt-oss-120b now. Before, it ran on ${LAN}.</p>` },
+      { who: 'pantry', at: '15:48', html: `<p>Switched model to lan/gpt-oss-120b (was ${LAN}).</p>` },
       { who: 'you', at: '15:55', html: `<p>what can we make tonight from this? no shopping</p>`, files: [{ name: 'fridge.jpg', size: '2.6 MB', pic: 'fridge' }] },
       { who: 'pantry', at: '15:55', html: `<p>This thread's model takes no pictures, so I have your photo as a file and can't see it. Tell me what is in there, or write <code>/model default</code> and I will look at the photo.</p>` },
     ],
@@ -2951,27 +2951,27 @@ function homeOf(a) {
   return sorted(tree);
 }
 
-const ARCHIVE = 'Hide this thread from the lists.';
-const PIN = 'Keep this thread first in its list, for everyone here.';
-const UNPIN = 'Let this thread go back among the others.';
-const MUTE = 'Send nothing from this thread to your devices.';
-const UNMUTE = 'Let this thread reach your devices again.';
-const RENAME = 'Name this thread: /rename <name>';
-const ROOM = 'Name this room: /room <name>';
-const SEARCH = 'Search every thread: /search <words>';
-const UNARCHIVE = 'Bring this thread back to the lists.';
-const KILL = 'End a command this thread runs in the background.';
-const DROP = 'Stop waiting on an agent this thread waits on.';
-const CANCEL = 'Cancel a one-time trigger that comes to this thread.';
-const PAUSE = 'Pause a trigger that comes to this thread.';
-const RESUME = 'Start a paused trigger of this thread again.';
+const ARCHIVE = 'Archive thread';
+const PIN = 'Pin thread';
+const UNPIN = 'Unpin thread';
+const MUTE = 'Mute thread';
+const UNMUTE = 'Unmute thread';
+const RENAME = 'Rename thread: /rename <name>';
+const ROOM = 'Rename room: /room <name>';
+const SEARCH = 'Search threads: /search <words>';
+const UNARCHIVE = 'Unarchive thread';
+const KILL = 'Kill a background command';
+const DROP = 'Stop waiting on an agent';
+const CANCEL = 'Cancel a one-time trigger';
+const PAUSE = 'Pause a trigger';
+const RESUME = 'Resume a trigger';
 const COMMANDS = {
   archive: { dm: ARCHIVE, room: ARCHIVE },
   cancel: { dm: CANCEL, room: CANCEL },
-  devices: { dm: 'List your devices, or take one back: /devices take back <device>', room: 'List your devices, or take one back: /devices take back <device>' },
+  devices: { dm: 'List or revoke devices', room: 'List or revoke devices' },
   drop: { dm: DROP, room: DROP },
   kill: { dm: KILL, room: KILL },
-  model: { dm: 'Show the model of this thread, or try another one.', room: 'Try another model: name the agent first, as in @scout /model provider/id, or @all for every agent here.' },
+  model: { dm: 'Show or switch model', room: 'Switch model (@agent /model)' },
   mute: { dm: MUTE, room: MUTE },
   pause: { dm: PAUSE, room: PAUSE },
   pin: { dm: PIN, room: PIN },
@@ -2979,8 +2979,8 @@ const COMMANDS = {
   resume: { dm: RESUME, room: RESUME },
   room: { dm: ROOM, room: ROOM },
   search: { dm: SEARCH, room: SEARCH },
-  status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
-  stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
+  status: { dm: 'Show status, model, and usage', room: 'Show agent status and activity' },
+  stop: { dm: 'Stop the active turn', room: 'Stop turns (or @agent /stop)' },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
   unmute: { dm: UNMUTE, room: UNMUTE },
   unpin: { dm: UNPIN, room: UNPIN },
@@ -2997,7 +2997,7 @@ const commandsIn = (th, has = {}) => {
 /** The most one message carries, which is also the most copied into an agent's home. */
 const MOST = 25e6;
 const bytes = (n) => (n < 1e3 ? `${n} B` : n < 1e6 ? `${Math.round(n / 1e3)} kB` : n < 1e9 ? `${+(n / 1e6).toFixed(n < 1e8 ? 1 : 0)} MB` : `${+(n / 1e9).toFixed(1)} GB`);
-const tooBig = (name, size) => `Not attached: ${name} is ${bytes(size)}, and a message carries up to ${bytes(MOST)}.`;
+const tooBig = (name, size) => `Can't attach ${name} (${bytes(size)}): limit is ${bytes(MOST)} per message.`;
 const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', heic: 'image/heic', pdf: 'application/pdf', stl: 'model/stl', mov: 'video/quicktime', md: 'text/markdown' };
 const typeOf = (f) => f.type || TYPES[f.name.split('.').pop().toLowerCase()] || 'application/octet-stream';
 const isPicture = (f) => Boolean(f.pic) || typeOf(f).startsWith('image/');
@@ -3196,8 +3196,8 @@ function mount(host, kind, mode, route, flags = {}) {
   const lampOf = (busy) => (busy ? '<i class="lamp"></i>' : '');
 
   const agentDetail = (a) => {
-    if (a === away) return { text: 'turned away', busy: false };
-    if (!AGENTS[a].running) return { text: 'not running', busy: false };
+    if (a === away) return { text: 'version mismatch', busy: false };
+    if (!AGENTS[a].running) return { text: 'offline', busy: false };
     const all = Object.values(db).filter((th) => worksIn(th, a));
     /* An agent that only waits on another says so, and is idle only when it waits on no one. */
     if (!all.length) return { text: waitingWords(a, false) || 'idle', busy: false };
@@ -3207,7 +3207,7 @@ function mount(host, kind, mode, route, flags = {}) {
   };
   /** How an agent stands, as its page says it: where it works, by name, where its row has only a count, and whom it waits on. */
   const standing = (a) => {
-    if (a === away) return { text: 'turned away for its release', busy: false };
+    if (a === away) return { text: 'version mismatch', busy: false };
     const d = agentDetail(a);
     if (!AGENTS[a].running) return d;
     const waiting = waitingWords(a, true);
@@ -3293,10 +3293,10 @@ function mount(host, kind, mode, route, flags = {}) {
       : [`You have no room with ${listed(picked.map(nameOf))} yet.`, 'start'];
     const starting = s.with === null ? '' : `<div class="picker" role="group" aria-label="The agents to talk with">${order.filter((a) => AGENTS[a].running).map((a) => `<button data-go="with:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>
         <p class="same"><span>${found}</span>${act ? `<button class="act" data-go="start">${act}</button>` : ''}</p>`;
-    const lost = s.stale ? `<p class="note stepbox">Lost the connection to the gateway. The list of agents may be out of date. Trying again.<span class="retry">next try in 8s</span></p>` : '';
+    const lost = s.stale ? `<p class="note stepbox">Gateway disconnected. Reconnecting…<span class="retry">retrying in 8s</span></p>` : '';
     return `<div class="tide"><canvas role="img"></canvas>
         <div class="brand"><i class="px bm-wordmark" role="img" aria-label="shrimpy"></i></div>
-        <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${s.fold ? 'Unfold the lists' : 'Fold the lists away'} · ctrl+\\" aria-label="${s.fold ? 'Unfold the lists' : 'Fold the lists away'}">${icon('panes')}</button></div>
+        <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${s.fold ? 'Show sidebar' : 'Hide sidebar'} · ctrl+\\" aria-label="${s.fold ? 'Show sidebar' : 'Hide sidebar'}">${icon('panes')}</button></div>
       ${lost}
       <div class="body"><div class="scroll">
         ${partHTML('agents', { n: order.length, fresh: order.reduce((sum, a) => sum + unreadOf(a), 0), busy: order.some((a) => agentDetail(a).busy), held: `<div class="rows">${agents}</div>` })}
@@ -3310,7 +3310,7 @@ function mount(host, kind, mode, route, flags = {}) {
       <footer class="me">${sigil('you')}<span class="row-main"><b>${ME}</b><span class="sub">${kind === 'phone' || kind === 'crop' ? 'phone' : 'the Mac'}${s.stale ? ' · out of date' : ''}</span></span>
         ${flags.live ? `<button class="ib" data-go="board" title="Back to the mockup's board" aria-label="Back to the mockup's board">${icon('close')}</button>` : ''}
         <button class="ib" data-go="search" aria-pressed="${current('search', 'all')}" title="Search" aria-label="Search every thread">${icon('find')}</button>
-        <button class="ib" data-go="mode" title="Dusk or day" aria-label="Switch between dusk and day">${icon(s.mode === 'dusk' ? 'moon' : 'sun')}</button></footer>`;
+        <button class="ib" data-go="mode" title="Toggle theme" aria-label="Toggle theme">${icon(s.mode === 'dusk' ? 'moon' : 'sun')}</button></footer>`;
   }
 
   /* ---- the list ---- */
@@ -3356,8 +3356,8 @@ function mount(host, kind, mode, route, flags = {}) {
     const chat = s.tab === 'chat';
     const ids = chat ? mine.yours : mine.elsewhere;
     const viewer = chat ? null : a;
-    const none = chat ? `You have not talked to ${A.name} yet.${A.running ? ' Press Ctrl+N to start a thread.' : ''}`
-      : A.running ? `${A.name} takes part in nothing else yet.` : `${A.name} is not running.`;
+    const none = chat ? `No threads with ${A.name} yet.${A.running ? ' Press Ctrl+N to start one.' : ''}`
+      : A.running ? `No other activity for ${A.name}.` : `${A.name} is offline.`;
     const body = ids.length ? (chat ? channelRows(live(ids), false) : live(ids).map((id) => threadRow(id, viewer)).join('')) + shelfHTML(shelved(ids), viewer) : `<p class="hint">${none}</p>`;
     return `${head}<div class="body"><div class="scroll">${body}</div></div>`;
   }
@@ -3663,7 +3663,7 @@ function mount(host, kind, mode, route, flags = {}) {
 
   function homeListHTML(a) {
     const A = AGENTS[a], words = `Find in ${A.name}'s home`;
-    if (!A.running || a === away) return `${agentTopHTML(a, s.tab)}<div class="body"><div class="scroll"><p class="hint">${a === away ? `The gateway turned ${A.name} away` : `${A.name} is not running`}, so its home can't be read.</p></div></div>`;
+    if (!A.running || a === away) return `${agentTopHTML(a, s.tab)}<div class="body"><div class="scroll"><p class="hint">${a === away ? `${A.name} has a version mismatch` : `${A.name} is offline`}; files are unavailable.</p></div></div>`;
     return `${agentTopHTML(a, s.tab)}
       <div class="finder"><label class="find-box stepbox">${icon('find')}<input class="find" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" value="${esc(s.q)}" placeholder="${words}" aria-label="${words}"></label></div>
       <div class="body"><div class="scroll hrows">${homeRowsHTML(a)}</div></div>`;
@@ -3730,7 +3730,7 @@ function mount(host, kind, mode, route, flags = {}) {
   function pageHTML(a) {
     const A = AGENTS[a], M = MACHINES[a], st = standing(a);
     const linked = A.running && a !== away;
-    const machine = [M.system, `user ${M.user}`, M.gateway ? `the gateway's machine` : '', !linked && a !== away && M.linked ? `last linked at ${M.linked}` : ''].filter(Boolean).join(' · ');
+    const machine = [M.system, M.user, M.gateway ? 'gateway host' : '', !linked && a !== away && M.linked ? `last seen ${M.linked}` : ''].filter(Boolean).join(' · ');
     const facts = [
       ['state', `<span>${st.text}</span>${lampOf(st.busy)}`, `state${st.busy ? ' busy' : ''}`],
       ...(st.also ? [['', `<span class="sub">${st.also}</span>`]] : []),
@@ -3742,26 +3742,25 @@ function mount(host, kind, mode, route, flags = {}) {
     ];
     const about = `<div class="about"><canvas data-relief="${A.sigil}" data-cell="${kind === 'phone' || kind === 'crop' ? 6 : 10}" aria-hidden="true"></canvas>
       <dl>${facts.map(([k, v, cls]) => `<dt>${k}</dt><dd${cls ? ` class="${cls}"` : ''}>${v}</dd>`).join('')}</dl></div>`;
-    if (a === away) return `<div class="col page">${about}<p class="note stepbox">${awayWords(a)} Until then its triggers and its home can't be read.</p></div>`;
-    if (!linked) return `<div class="col page">${about}<p class="note stepbox">${A.name} is not linked to the gateway, so its triggers and its home can't be read. It lives on ${M.host}: start it there.</p></div>`;
+    if (a === away) return `<div class="col page">${about}<p class="note stepbox">${awayWords(a)}</p></div>`;
+    if (!linked) return `<div class="col page">${about}<p class="note stepbox">${A.name} is offline. Start it on ${M.host}.</p></div>`;
     /* A command or a trigger says which thread it belongs to, and that opens it. */
-    const inThread = (id) => `<button class="lk to" data-go="jump:${a}/${id}" title="Open the thread">${esc(placeFor(db[id], a))}<span class="dot">·</span>${esc(titleOf(db[id]))}</button>`;
+    const inThread = (id) => `<button class="lk to" data-go="jump:${a}/${id}" title="Open thread">${esc(placeFor(db[id], a))}<span class="dot">·</span>${esc(titleOf(db[id]))}</button>`;
     const procs = procsOf(a).map((p) => `<article class="file stepbox"><h3>$ ${esc(p.command)}</h3>
         ${s.tails.has(p.id) ? `<pre class="out">${esc(p.out.join('\n'))}</pre>` : ''}
         <p class="last ctl"><span>running ${p.since}<span class="dot">·</span>${p.id}</span>${inThread(p.thread)}<span class="gap"></span>
           <button class="act" data-go="tail:${p.id}" aria-expanded="${s.tails.has(p.id)}">${s.tails.has(p.id) ? 'hide output' : 'output'}</button><button class="act end" data-go="kill:${p.id}">kill</button></p></article>`).join('');
     const cards = (triggers[a] || []).map((t) => {
       const front = `${t.front}${t.thread ? `\nthread: ${idOf(t.thread)}` : ''}${t.on ? '' : '\nenabled: false'}`;
-      const to = t.thread ? inThread(t.thread) : `<button class="lk to" data-go="file:${t.note}" title="Open the note">${t.note}</button>`;
+      const to = t.thread ? inThread(t.thread) : `<button class="lk to" data-go="file:${t.note}" title="Open file">${t.note}</button>`;
       return `<article class="file stepbox${t.on ? '' : ' off'}"><h3>triggers/${t.name}.md${t.on ? '' : '<span class="tag">off</span>'}</h3>
         <pre><i>---\n${esc(front)}\n---</i>${t.body ? `\n${esc(t.body)}` : ''}</pre>
         <p class="last ctl"><span>${t.on ? `next ${t.next}` : 'off'}<span class="dot">·</span>last: ${t.last}</span>${to}<span class="gap"></span>
-          <button class="act" data-go="fire:${a}/${t.name}">run now</button><button class="act toggle" role="switch" aria-checked="${t.on}" data-go="switch:${a}/${t.name}" title="Turn this trigger ${t.on ? 'off' : 'on'}">${t.on ? 'on' : 'off'}</button></p></article>`;
+          <button class="act" data-go="fire:${a}/${t.name}">run now</button><button class="act toggle" role="switch" aria-checked="${t.on}" data-go="switch:${a}/${t.name}" title="${t.on ? 'Disable' : 'Enable'} trigger">${t.on ? 'on' : 'off'}</button></p></article>`;
     }).join('');
     const once = oncesOf(a);
     const onces = !once.length ? '' : `<ul class="onces stepbox"><li class="top">once</li>${once.map((o) => `<li class="titem cp"><time>${o.when}</time><span class="say">${esc(o.note)}</span>${inThread(o.thread)}<button class="act" data-go="cancel:${o.thread}/${o.agent}/${o.when}">cancel</button></li>`).join('')}</ul>`;
-    const others = order.filter((x) => x !== a && AGENTS[x].admin).map(nameOf);
-    const none = `<p class="hint">${A.name} has no triggers. Ask it to make one${others.length ? `, or ask ${listed(others)}` : ''}.</p>`;
+    const none = '<p class="hint">No triggers.</p>';
     return `<div class="col page">${about}
       ${procs ? `<h2 class="label">processes</h2>${procs}` : ''}
       <h2 class="label">triggers</h2>${cards || onces ? cards + onces : none}</div>`;
@@ -3794,7 +3793,7 @@ function mount(host, kind, mode, route, flags = {}) {
   }
   function trayHTML() {
     return s.tray.map((f, i) => `<div class="tray-item">${isPicture(f) ? `<img class="thumb" src="${srcOf(f)}" alt="${esc(f.name)}" title="${esc(f.name)} · ${f.size}">` : `<span class="att stepbox">${icon('doc')}<b>${esc(f.name)}</b><span>${f.size}</span></span>`}
-      <button class="drop" data-go="untray:${i}" title="Take it off" aria-label="Take ${esc(f.name)} off">${icon('close')}</button></div>`).join('');
+      <button class="drop" data-go="untray:${i}" title="Remove" aria-label="Remove ${esc(f.name)}">${icon('close')}</button></div>`).join('');
   }
   function viewerHTML(f) {
     const many = inHome() && seen.length > 1;
@@ -3821,7 +3820,7 @@ function mount(host, kind, mode, route, flags = {}) {
     if (st.kind === 'marker') return `<li class="step marker">-- ${esc(st.text)} --</li>`;
     if (st.kind === 'text') return `<li class="step said prose${st.streaming ? ' streaming' : ''}">${st.html}${filesHTML(st.files)}</li>`;
     const mark = { pending: icon('wait'), running: '<i class="lamp"></i>', done: icon('done'), error: icon('fail'), interrupted: icon('bang') }[st.status];
-    const word = { pending: 'waiting', running: 'running', done: 'done', error: 'failed', interrupted: 'interrupted, not run again' }[st.status];
+    const word = { pending: 'waiting', running: 'running', done: 'done', error: 'failed', interrupted: 'interrupted' }[st.status];
     const out = st.out ? (full.tools ? st.out : st.out.slice(-2)) : [];
     return `<li class="step tool ${st.status}${full.tools ? ' whole' : ''}"><span class="mk">${mark}</span><span class="st">${word}</span><b>${esc(st.name)}</b>${st.bg ? '<span class="bg">background</span>' : ''}<span class="call">${esc(st.call)}</span>${out.length ? `<pre class="out">${esc(out.join('\n'))}</pre>` : ''}</li>`;
   }
@@ -3848,11 +3847,11 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /** The line left by what woke an agent with no message of anyone's: a trigger that fired, a command in the background that ended, or an agent it waited on. */
   function wakeHTML(m) {
-    const mark = m.newmark ? '<div class="mark new">while you were away</div>' : '';
+    const mark = m.newmark ? '<div class="mark new">new</div>' : '';
     const at = `<span class="dot">·</span>${m.at}`;
     if (m.wake === 'answer') {
-      const how = m.how === 'stopped' ? 'was stopped before answering' : 'answered';
-      return `${mark}<p class="trig ${pg(m.from)}"><button data-go="jump:${m.agent}/${m.thread}" title="Open the thread ${nameOf(m.from)} was asked in">${sigil(m.from, 's12')}<span><b>${nameOf(m.from)}</b> ${how}${at}</span><span class="to">${esc(titleOf(db[m.thread]))}</span></button></p>`;
+      const how = m.how === 'stopped' ? 'stopped' : 'replied';
+      return `${mark}<p class="trig ${pg(m.from)}"><button data-go="jump:${m.agent}/${m.thread}" title="Open thread with ${nameOf(m.from)}">${sigil(m.from, 's12')}<span><b>${nameOf(m.from)}</b> ${how}${at}</span><span class="to">${esc(titleOf(db[m.thread]))}</span></button></p>`;
     }
     let head;
     if (m.wake === 'trigger') head = `${icon('clock')}<span><b>trigger ${m.name}</b> fired${at}</span>`;
@@ -3870,7 +3869,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const reactions = m.reactions ? `<div class="reactions">${m.reactions.map((r) => `<span class="react">${r.emoji}<span>${r.by.join(', ')}</span></span>`).join('')}</div>` : '';
     const receipts = (m.receipts || []).map((r) => `<p class="receipt${r.bad ? ' bad' : ''}">${icon(r.bad ? 'fail' : 'bang')}${esc(r.text)}</p>`).join('');
     const said = hit ? m.html.replace(/>([^<]+)/g, (all, words) => `>${marked(words, termsOf(s.query))}`) : m.html;
-    const text = m.deleted ? '<p class="deleted">This message was deleted.</p>' : said;
+    const text = m.deleted ? '<p class="deleted">Message deleted.</p>' : said;
     return `<article class="msg ${pg(m.who)}${m.cont ? ' cont' : ''}${hit ? ' hit' : ''}">${m.cont ? '<span></span>' : sigil(m.who)}
       <div>${m.cont ? '' : `<header><b class="who">${nameOf(m.who)}</b><time>${m.at}</time>${m.edited ? `<span class="edited">edited ${m.edited}</span>` : ''}</header>`}
         ${text ? `<div class="prose${m.streaming ? ' streaming' : ''}">${text}</div>` : ''}${m.deleted ? '' : filesHTML(m.files)}${reactions}${receipts}</div></article>`;
@@ -3919,10 +3918,10 @@ function mount(host, kind, mode, route, flags = {}) {
     const mine = yoursToName(th);
     if (mine && s.naming && !s.naming.room) {
       return `${back}<div class="titles ${p.agent ? pg(p.agent) : ''}"><h1 class="naming">${who}<span class="dot">·</span><span class="rename stepbox">
-        <input type="text" maxlength="200" enterkeyhint="done" value="${esc(s.naming.value)}" placeholder="${esc(titleOf(th))}" aria-label="This thread's name"></span></h1></div>`;
+        <input type="text" maxlength="200" enterkeyhint="done" value="${esc(s.naming.value)}" placeholder="${esc(titleOf(th))}" aria-label="Thread name"></span></h1></div>`;
     }
     const said = `${who}<span class="dot">·</span><span class="rest">${rest}</span>${s.stale ? '<span class="stale-tag">(out of date)</span>' : ''}`;
-    const menu = !mine ? '' : `<button class="ib" data-go="menu" aria-haspopup="menu" aria-expanded="${s.menu}" title="Rename, pin, mute or archive" aria-label="Rename, pin, mute or archive this thread">${icon('more')}</button>`;
+    const menu = !mine ? '' : `<button class="ib" data-go="menu" aria-haspopup="menu" aria-expanded="${s.menu}" title="Thread options" aria-label="Thread options">${icon('more')}</button>`;
     const rows = !mine || !s.menu ? '' : `<div class="menu stepbox" role="menu"><button role="menuitem" data-go="rename">rename</button><button role="menuitem" data-go="pin">${th.pinned ? 'unpin' : 'pin'}</button>
       <button role="menuitem" data-go="mute">${th.muted ? 'unmute' : 'mute'}</button><button role="menuitem" data-go="archive">${th.archived ? 'unarchive' : 'archive'}</button></div>`;
     const tags = [th.muted ? 'muted' : '', th.archived ? 'archived' : ''].filter(Boolean).map((tag) => `<span class="tag">${tag}</span>`).join('');
@@ -3932,15 +3931,15 @@ function mount(host, kind, mode, route, flags = {}) {
   }
 
   function emptyHTML() {
-    if (s.place) return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>${s.place.kind === 'search' ? 'Pick a message to read it where it was said.' : 'Pick a thread.'}</p></div>`;
-    return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>Pick an agent or a room.</p></div>`;
+    if (s.place) return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>${s.place.kind === 'search' ? 'Select a result to open its thread.' : 'Select a thread.'}</p></div>`;
+    return `<div class="empty"><canvas data-relief="wordmark" aria-hidden="true"></canvas><p>Select an agent or room.</p></div>`;
   }
 
   function tbodyHTML(th) {
     if (!th) return emptyHTML();
-    let out = th.earlier ? `<p class="earlier">${th.earlier} earlier messages are not shown.<button class="btn">show them</button></p>` : '';
+    let out = th.earlier ? `<p class="earlier">${th.earlier} earlier messages hidden.<button class="btn">show them</button></p>` : '';
     out += th.messages.map((m, at) => messageHTML(m, Boolean(s.hit && s.hit.thread === s.thread && s.hit.at === at))).join('');
-    if (!th.messages.length) out += `<p class="hint" style="padding:8px 0">New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : rooms[th.place.room].name ? `in ${roomName(th.place.room)}` : `with ${roomName(th.place.room)}`}. Type below to start it.</p>`;
+    if (!th.messages.length) out += `<p class="hint" style="padding:8px 0">New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : rooms[th.place.room].name ? `in ${roomName(th.place.room)}` : `with ${roomName(th.place.room)}`}.</p>`;
     const busy = workingIn(th);
     const open = busy.includes(s.work) ? s.work : busy[0];
     for (const a of busy) out += a === open ? workHTML(a, th.work[a], th.place.kind !== 'dm') : workRowHTML(a, th.work[a]);
@@ -3965,9 +3964,9 @@ function mount(host, kind, mode, route, flags = {}) {
     if (procs.length) {
       /* Open, a lone command's row is the whole command, so nothing under it says it again. Several are counted, and each is named with its output. */
       const open = s.open.proc, lone = procs.length === 1;
-      const head = open && !lone ? `${count(procs.length, 'command')} in the background` : `<code>$ ${esc(procs[0].command)}</code>`;
+      const head = open && !lone ? `${count(procs.length, 'background command')}` : `<code>$ ${esc(procs[0].command)}</code>`;
       const tail = open ? '' : `<span class="age">running ${procs[0].since}</span>${lone ? '' : `<span class="more">${procs.length - 1} more</span>`}`;
-      rows += `<button class="srow${open && lone ? ' whole' : ''}" data-go="open:proc" aria-expanded="${open}" title="Its last output, and a way to end it"><span class="mk"><i class="lamp"></i></span>
+      rows += `<button class="srow${open && lone ? ' whole' : ''}" data-go="open:proc" aria-expanded="${open}" title="Show output"><span class="mk"><i class="lamp"></i></span>
         <span class="what">${head}</span>${tail}${icon('fold')}</button>`;
       if (open) rows += `<ul class="sbody">${procs.map((p) => `<li>${lone ? '' : `<p class="cmd">$ ${esc(p.command)}</p>`}<pre>${esc(p.out.join('\n'))}</pre>
         <p class="foot"><span>${whose(p.agent)}${p.id}<span class="dot">·</span>started ${p.started}<span class="dot">·</span>running ${p.since}</span><button class="act end" data-go="kill:${p.id}">kill</button></p></li>`).join('')}</ul>`;
@@ -3980,9 +3979,9 @@ function mount(host, kind, mode, route, flags = {}) {
       const mine = th.watches.filter((w) => w.agent === by), open = s.open.wait;
       const down = (w) => !AGENTS[w.on].running;
       const name = (w) => `<button class="on ${pg(w.on)}" data-go="jump:${by}/${w.thread}" title="Open ${nameOf(by)}'s thread with ${nameOf(w.on)}">${sigil(w.on, 's12')}${nameOf(w.on)}</button>`;
-      const pair = (w) => `<span class="pair">${name(w)}<span class="age${down(w) ? ' down' : ''}">${w.since}${down(w) ? ' · not running' : ''}</span></span>`;
+      const pair = (w) => `<span class="pair">${name(w)}<span class="age${down(w) ? ' down' : ''}">${w.since}${down(w) ? ' · offline' : ''}</span></span>`;
       rows += `<div class="srow wrap"><span class="mk">${icon('wait')}</span><span class="what">${many ? `${nameOf(by)} is ` : ''}waiting on${open ? '' : mine.map(pair).join(' ')}</span>
-        <button class="unfold" data-go="open:wait" aria-expanded="${open}" title="Each wait, and a way to drop it" aria-label="Each wait, and a way to drop it">${icon('fold')}</button></div>`;
+        <button class="unfold" data-go="open:wait" aria-expanded="${open}" title="Show waits" aria-label="Show waits">${icon('fold')}</button></div>`;
       if (open) rows += `<ul class="sbody tight">${mine.map((w) => `<li class="titem cw"><span class="who">${pair(w)}</span><button class="act" data-go="drop:${id}/${by}/${w.on}" title="Stop waiting on ${nameOf(w.on)}">stop waiting</button></li>`).join('')}</ul>`;
     }
     const trig = triggersOn(id);
@@ -3998,16 +3997,16 @@ function mount(host, kind, mode, route, flags = {}) {
     /* While an agent waits on this thread it says who, and from where. Afterwards the line the answer left where it was asked keeps the link. */
     for (const w of waitsOn(id)) {
       const from = db[w.from];
-      rows += `<div class="srow wrap ${pg(w.by)}"><span class="mk">${icon('wait')}</span><span class="what"><b class="on">${sigil(w.by, 's12')}${nameOf(w.by)}</b>waits on this from
-        <button class="lk to" data-go="jump:${w.by}/${w.from}" title="Open the thread it asked from">${esc(placeFor(from, w.by))}<span class="dot">·</span>${esc(titleOf(from))}</button></span></div>`;
+      rows += `<div class="srow wrap ${pg(w.by)}"><span class="mk">${icon('wait')}</span><span class="what"><b class="on">${sigil(w.by, 's12')}${nameOf(w.by)}</b>waiting on this from
+        <button class="lk to" data-go="jump:${w.by}/${w.from}" title="Open source thread">${esc(placeFor(from, w.by))}<span class="dot">·</span>${esc(titleOf(from))}</button></span></div>`;
     }
-    return rows ? `<section class="still stepbox" aria-label="Still going in this thread">${rows}</section>` : '';
+    return rows ? `<section class="still stepbox" aria-label="Active in thread">${rows}</section>` : '';
   }
 
   function nowHTML(th) {
     if (!th) return '';
     let out = '';
-    if (s.stale && youAreIn(th)) out += `<p class="note stepbox">Lost the connection to the chat server. What is shown may be out of date, and nothing can be sent. Trying again.<span class="retry">next try in 8s</span></p>`;
+    if (s.stale && youAreIn(th)) out += `<p class="note stepbox">Chat server disconnected. Reconnecting…<span class="retry">retrying in 8s</span></p>`;
     if (s.notice) out += `<p class="note stepbox">${s.notice}</p>`;
     if (s.status) out += `<section class="statusblock stepbox"><h3>${s.status.head}</h3>${s.status.rows.map((r) => `<div>${esc(r)}</div>`).join('')}</section>`;
     const busy = workingIn(th);
@@ -4017,24 +4016,24 @@ function mount(host, kind, mode, route, flags = {}) {
       const names = busy.map(nameOf);
       const who = names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : listed(names);
       /* Where you can't write /stop, a button stops the turn: it asks the agent, as the command does. */
-      const stop = youAreIn(th) ? ' · write <kbd>/stop</kbd> to stop' : '';
-      out += `<p class="line working"><span class="walk"><i></i></span><span class="say">${who} ${busy.length > 1 ? 'are' : 'is'} working${doing}${stop}</span>${youAreIn(th) || s.stale ? '' : '<button class="act end" data-go="halt" title="Stop the turn in this thread">stop</button>'}</p>`;
+      const stop = youAreIn(th) ? ' · <kbd>/stop</kbd> to stop' : '';
+      out += `<p class="line working"><span class="walk"><i></i></span><span class="say">${who} ${busy.length > 1 ? 'are' : 'is'} working${doing}${stop}</span>${youAreIn(th) || s.stale ? '' : '<button class="act end" data-go="halt" title="Stop turn">stop</button>'}</p>`;
     }
     /* What waits is one line: a message of yours as it starts, and an agent's answer as the line it will leave in the thread. */
-    for (const q of th.queued || []) out += `<p class="line queued"><span class="say">queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} answered` : esc(q.text)}</span></p>`;
+    for (const q of th.queued || []) out += `<p class="line queued"><span class="say">queued for next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} replied` : esc(q.text)}</span></p>`;
     return out + (s.stale ? '' : stillHTML(th));
   }
 
   function slotHTML(th) {
     if (!th) return '';
-    if (th.place.kind === 'between') return `<p class="readonly stepbox">${icon('eye')}<span>Read-only. A DM has two members and takes no more.</span></p>`;
-    if (!youAreIn(th)) return `<p class="readonly stepbox">${icon('eye')}<span>Read-only. To join: <code>shrimpy rooms add "${roomName(th.place.room)}" ${ME}</code></span><button class="btn" data-go="join:${th.place.room}">join</button></p>`;
+    if (th.place.kind === 'between') return `<p class="readonly stepbox">${icon('eye')}<span>Read-only.</span></p>`;
+    if (!youAreIn(th)) return `<p class="readonly stepbox">${icon('eye')}<span>Read-only. Join with <code>shrimpy rooms add "${roomName(th.place.room)}" ${ME}</code>.</span><button class="btn" data-go="join:${th.place.room}">join</button></p>`;
     const to = th.place.kind === 'dm' ? th.place.agent : roomName(th.place.room);
     const picker = !s.pick ? '' : `<div class="sysmenu" role="menu"><button role="menuitem" data-go="attach">Photo Library</button><button role="menuitem" data-go="attach">Take Photo or Video</button><button role="menuitem" data-go="attach">Choose File</button></div>`;
     return `<ul class="slash stepbox" role="listbox" aria-label="Commands" hidden></ul>${picker}
       <div class="composer stepbox"><div class="tray" hidden></div>
-        <button class="ib clip" data-go="attach" aria-expanded="${s.pick}" title="Attach a picture or a file" aria-label="Attach a picture or a file">${icon('clip')}</button>
-        <textarea rows="1" placeholder="Write to ${to}" aria-label="Write to ${to}"></textarea>
+        <button class="ib clip" data-go="attach" aria-expanded="${s.pick}" title="Attach files" aria-label="Attach files">${icon('clip')}</button>
+        <textarea rows="1" placeholder="Message ${to}" aria-label="Message ${to}"></textarea>
         <button class="send" data-go="send" aria-label="Send" disabled>${icon('send')}</button>
         <input type="file" multiple hidden></div>
       <p class="keys"><b>enter</b> send · <b>/</b> commands · <b>ctrl+n</b> new thread · <b>ctrl+.</b> agent's view · <b>esc</b> back</p>`;
@@ -4048,18 +4047,18 @@ function mount(host, kind, mode, route, flags = {}) {
     const a = all.includes(s.watching) ? s.watching : asked || (s.place && s.place.kind === 'agent' && all.includes(s.place.id) ? s.place.id : workingIn(th)[0] || all[0]);
     const A = AGENTS[a];
     const where = `${placeFor(th, a)} · ${esc(titleOf(th))}`;
-    const picker = all.length > 1 ? `<div class="picker" role="group" aria-label="Whose view">${all.map((x) => `<button data-go="watch:${x}" aria-pressed="${x === a}" title="${nameOf(x)}">${sigil(x)}</button>`).join('')}</div>` : '';
+    const picker = all.length > 1 ? `<div class="picker" role="group" aria-label="Select agent view">${all.map((x) => `<button data-go="watch:${x}" aria-pressed="${x === a}" title="${nameOf(x)}">${sigil(x)}</button>`).join('')}</div>` : '';
     const steps = sessionOf(th, a);
     const work = th.work && th.work[a];
     const waiting = (th.queued || []).length;
-    const foot = !A.running ? 'not running'
-      : [work ? work.activity || 'working' : 'idle', waiting ? `${waiting} waiting` : '', th.model || A.model, th.usage || '3,402 tokens in, 188 out, cost $0.0000'].filter(Boolean).join(' · ');
+    const foot = !A.running ? 'offline'
+      : [work ? work.activity || 'working' : 'idle', waiting ? `${waiting} queued` : '', th.model || A.model, th.usage || '3,402 tokens in, 188 out · $0.0000'].filter(Boolean).join(' · ');
     return `<header class="head ${pg(a)}">
-        <button class="ib only-narrow" data-go="turn" aria-label="Back to the conversation">${icon('back')}</button>
+        <button class="ib only-narrow" data-go="turn" aria-label="Back to thread">${icon('back')}</button>
         <div class="titles"><h1><b class="who">${A.name}</b><span class="dot">·</span><span class="rest">watching ${where}</span></h1></div>
-        ${picker}<button class="ib only-wide" data-go="turn" aria-label="Close the agent's view">${icon('close')}</button>
+        ${picker}<button class="ib only-wide" data-go="turn" aria-label="Close agent's view">${icon('close')}</button>
       </header>
-      <div class="body"><div class="scroll"><div class="col"><ol class="steps">${steps.length ? steps.map((st) => stepHTML(st, { tools: true, thinking: true })).join('') : '<li class="step note">Nothing in this session yet.</li>'}</ol></div></div></div>
+      <div class="body"><div class="scroll"><div class="col"><ol class="steps">${steps.length ? steps.map((st) => stepHTML(st, { tools: true, thinking: true })).join('') : '<li class="step note">No session activity yet.</li>'}</ol></div></div></div>
       <footer class="watch-foot">${esc(foot)}</footer>`;
   }
 
@@ -4358,7 +4357,7 @@ function mount(host, kind, mode, route, flags = {}) {
     for (const a of workingIn(th)) {
       delete th.work[a];
       const asked = th.messages.findLast((m) => m.who && m.who !== a);
-      if (asked) (asked.receipts ||= []).push({ text: `${nameOf(a)} stopped before answering` });
+      if (asked) (asked.receipts ||= []).push({ text: `${nameOf(a)} stopped before replying` });
       for (const w of waitsOn(s.thread).filter((x) => x.on === a)) {
         const from = db[w.from];
         from.watches = from.watches.filter((x) => !(x.thread === s.thread && x.on === a));
@@ -4374,7 +4373,7 @@ function mount(host, kind, mode, route, flags = {}) {
     s.notice = null;
     s.status = null;
     if (!COMMANDS[name] || (name === 'room' && here !== 'room')) {
-      s.notice = `${esc(`/${name}`)} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
+      s.notice = 'Invalid command.';
       return false;
     }
     /* Renaming and archiving are the client's own, as /status is: chat is asked, and nothing is posted. */
@@ -4384,7 +4383,7 @@ function mount(host, kind, mode, route, flags = {}) {
     }
     if (name === 'archive' || name === 'unarchive') {
       const hide = name === 'archive';
-      if (Boolean(th.archived) === hide) s.notice = hide ? 'This thread is archived already. Write /unarchive to bring it back.' : 'This thread is not archived.';
+      if (Boolean(th.archived) === hide) s.notice = hide ? 'Thread is already archived. Use /unarchive to restore it.' : "Thread isn't archived.";
       else th.archived = hide;
       return true;
     }
@@ -4392,35 +4391,35 @@ function mount(host, kind, mode, route, flags = {}) {
     if (name === 'room') {
       const room = rooms[th.place.room];
       if (words) room.name = words.replace(/\s+/g, ' ').replace(/^#/, '').slice(0, 200);
-      else s.notice = room.name ? `This room is called #${esc(room.name)}. To rename it, write /room and a name.` : `This room has no name, so it goes by its agents' names. To name it, write /room and a name.`;
+      else s.notice = room.name ? `Room name: #${esc(room.name)}. Use /room <name> to change it.` : 'Untitled room. Use /room <name> to name it.';
       return true;
     }
     if (name === 'search') { seek(words); return true; }
     /* Pinning and muting are chat's too. A pin is the channel's, and a mute is yours alone. */
     if (name === 'pin' || name === 'unpin') {
       const on = name === 'pin';
-      if (Boolean(th.pinned) === on) s.notice = on ? 'This thread is pinned already. Write /unpin to let it go.' : 'This thread is not pinned.';
+      if (Boolean(th.pinned) === on) s.notice = on ? 'Thread is already pinned. Use /unpin to unpin it.' : "Thread isn't pinned.";
       else pin(th, on);
       return true;
     }
     if (name === 'mute' || name === 'unmute') {
       const on = name === 'mute';
-      if (Boolean(th.muted) === on) s.notice = on ? 'This thread is muted already. Write /unmute to hear from it again.' : 'This thread is not muted.';
+      if (Boolean(th.muted) === on) s.notice = on ? 'Thread is already muted. Use /unmute to unmute it.' : "Thread isn't muted.";
       else th.muted = on;
       return true;
     }
     /* Ending a command, dropping a wait, and cancelling, pausing and starting a trigger, are asked of the agent, as a button asks it. Nothing is posted. */
     if (name === 'kill') {
       const procs = th.procs || [], p = words ? procs.find((x) => x.id === words) : procs[0];
-      if (!procs.length) s.notice = 'This thread runs no command in the background.';
-      else if (!p || (!words && procs.length > 1)) s.notice = `This thread runs ${procs.length} commands in the background: ${listed(procs.map((x) => x.id))}. Write /kill and one of them.`;
+      if (!procs.length) s.notice = 'No background commands running.';
+      else if (!p || (!words && procs.length > 1)) s.notice = `Multiple background commands: ${listed(procs.map((x) => x.id))}. Use /kill <id>.`;
       else kill(p.id);
       return true;
     }
     if (name === 'drop') {
       const names = [...new Set((th.watches || []).map((w) => w.on))], on = words ? names.find((x) => x === words.replace(/^@/, '')) : names[0];
-      if (!names.length) s.notice = 'This thread waits on no one.';
-      else if (!on || (!words && names.length > 1)) s.notice = `This thread waits on ${count(names.length, 'agent')}: ${listed(names)}. Write /drop and one of them.`;
+      if (!names.length) s.notice = 'Not waiting on any agents.';
+      else if (!on || (!words && names.length > 1)) s.notice = `Waiting on multiple agents: ${listed(names)}. Use /drop <agent>.`;
       else th.watches = th.watches.filter((w) => w.on !== on);
       return true;
     }
@@ -4428,8 +4427,8 @@ function mount(host, kind, mode, route, flags = {}) {
       const fits = { cancel: (t) => t.once, pause: (t) => !t.once && t.on, resume: (t) => !t.once && !t.on }[name];
       const called = (t) => (t.once ? t.when : t.name);
       const fit = triggersOn(s.thread).filter(fits), t = words ? fit.find((x) => called(x) === words) : fit[0];
-      if (!fit.length) s.notice = `No ${{ cancel: 'one-time trigger', pause: 'trigger that is on', resume: 'paused trigger' }[name]} comes to this thread.`;
-      else if (!t || (!words && fit.length > 1)) s.notice = `${fit.length} of them come to this thread: ${listed(fit.map(called))}. Write /${name} and one of them.`;
+      if (!fit.length) s.notice = `No ${{ cancel: 'pending one-time', pause: 'active', resume: 'paused' }[name]} triggers in this thread.`;
+      else if (!t || (!words && fit.length > 1)) s.notice = `Multiple triggers: ${listed(fit.map(called))}. Use /${name} ${name === 'cancel' ? '<id>' : '<name>'}.`;
       else if (t.once) th.once = th.once.filter((o) => !(o.agent === t.agent && o.when === t.when));
       else triggers[t.agent].find((x) => x.name === t.name).on = name === 'resume';
       return true;
@@ -4437,19 +4436,19 @@ function mount(host, kind, mode, route, flags = {}) {
     if (name === 'status') {
       /* What is still going here: each command in the background, each agent waited on and each trigger. */
       const going = (who) => [
-        ...(th.procs || []).map((p) => `${who ? `${nameOf(p.agent)} runs` : 'Runs'} in the background, for ${p.since}: $ ${p.command}`),
-        ...(th.watches || []).map((w) => `${who ? `${nameOf(w.agent)} waits` : 'Waits'} on ${w.on} since ${w.at}${AGENTS[w.on].running ? '' : `, and ${w.on} is not running`}`),
-        ...triggersOn(s.thread).map((t) => `${who ? `${nameOf(t.agent)}: ` : ''}${t.once ? `${who ? 'once' : 'Once'} at ${t.when}: ${t.say}` : `${who ? 'trigger' : 'Trigger'} ${t.name}, ${t.say}, ${t.on ? `next ${t.when}` : 'paused'}`}`),
+        ...(th.procs || []).map((p) => `${who ? `${nameOf(p.agent)} · background` : 'Background'} (${p.since}): $ ${p.command}`),
+        ...(th.watches || []).map((w) => `${who ? `${nameOf(w.agent)} · waiting` : 'Waiting'} on ${w.on} since ${w.at}${AGENTS[w.on].running ? '' : ' (offline)'}`),
+        ...triggersOn(s.thread).map((t) => `${who ? `${nameOf(t.agent)} · ` : ''}${t.once ? `${who ? 'once' : 'Once'} at ${t.when}: ${t.say}` : `${who ? 'trigger' : 'Trigger'} ${t.name} (${t.say}, ${t.on ? `next ${t.when}` : 'paused'})`}`),
       ];
-      s.status = { head: `status · shown only to you · read 2026-11-21T16:${String(s.clock).padStart(2, '0')}:04-05:00`, rows: here === 'room'
-        ? [...agents.map((x) => `${nameOf(x)} · ${AGENTS[x].running ? 'running' : 'not running'} · ${th.work && th.work[x] ? 'working in this thread' : 'not working in this thread'}`), ...going(true)]
-        : [`${a} · Shrimpy ${VERSION} · running`, ...(th.work && th.work[a] ? [`Doing now: ${th.work[a].activity}`] : []), `Inputs waiting: ${(th.queued || []).length || 'none'}`,
-          `Model: ${th.model || AGENTS[a].model}${th.model ? ` (chosen for this thread; ${a}'s default is ${AGENTS[a].model})` : ''}`, `This session: ${th.usage || '3,402 tokens in, 188 out, cost $0.0000'}`,
-          ...going(false), `Other sessions working: ${Object.values(db).filter((t) => t !== th && t.work && t.work[a]).length || 'none'}`] };
+      s.status = { head: `status · only visible to you · 2026-11-21T16:${String(s.clock).padStart(2, '0')}:04-05:00`, rows: here === 'room'
+        ? [...agents.map((x) => `${nameOf(x)} · ${!AGENTS[x].running ? 'offline' : th.work && th.work[x] ? 'working' : 'idle'}`), ...going(true)]
+        : [`${a} · online · Shrimpy ${VERSION}`, ...(th.work && th.work[a] ? [`Status: ${th.work[a].activity}`] : []), `Queued: ${(th.queued || []).length || 'none'}`,
+          `Model: ${th.model || AGENTS[a].model}${th.model ? ` (default: ${AGENTS[a].model})` : ''}`, `Usage: ${th.usage || '3,402 tokens in, 188 out · $0.0000'}`,
+          ...going(false), `Other active sessions: ${Object.values(db).filter((t) => t !== th && t.work && t.work[a]).length || 'none'}`] };
       return true;
     }
     if (name === 'devices') {
-      s.status = { head: `devices · shown only to you · read 2026-11-21T16:${String(s.clock).padStart(2, '0')}:04-05:00`, rows: ['the Mac · dev_k7q29fxd', 'phone · dev_m3t8w2ra', 'To take one back, write /devices take back <device>. It is let go at once.'] };
+      s.status = { head: `devices · only visible to you · 2026-11-21T16:${String(s.clock).padStart(2, '0')}:04-05:00`, rows: ['the Mac · dev_k7q29fxd', 'phone · dev_m3t8w2ra', 'Revoke a device with /devices revoke <device>.'] };
       return true;
     }
     if (name === 'stop') {
@@ -4458,18 +4457,18 @@ function mount(host, kind, mode, route, flags = {}) {
       timers.forEach(clearTimeout);
       timers = [];
       const asked = th.messages.findLast((m) => m.who === 'you' && !m.html.includes('/stop'));
-      for (const x of stopped) { delete th.work[x]; if (asked) (asked.receipts ||= []).push({ text: `${nameOf(x)} stopped before answering` }); }
+      for (const x of stopped) { delete th.work[x]; if (asked) (asked.receipts ||= []).push({ text: `${nameOf(x)} stopped before replying` }); }
       th.queued = [];
       /* A stop ends the turn and nothing else, so what is still going here is said once. */
       const trig = triggersOn(s.thread).length;
-      const left = [(th.procs || []).length ? `${count(th.procs.length, 'process')}, which /kill ends` : '', (th.watches || []).length ? `waiting on ${listed([...new Set(th.watches.map((w) => w.on))])}` : '', trig ? count(trig, 'trigger') : ''].filter(Boolean);
-      if (left.length) s.notice = `${stopped.length ? '/stop ended the turn, and nothing else' : 'No turn is running here, and /stop ends nothing else'}. Still going here: ${listed(left)}.`;
+      const left = [(th.procs || []).length ? `${count(th.procs.length, 'background command')} (/kill)` : '', (th.watches || []).length ? `waiting on ${listed([...new Set(th.watches.map((w) => w.on))])} (/drop)` : '', trig ? count(trig, 'trigger') : ''].filter(Boolean);
+      if (left.length) s.notice = `${stopped.length ? 'Turn stopped.' : 'No active turn.'} Still active: ${listed(left)}.`;
       return true;
     }
     if (!words) {
       s.notice = th.model
-        ? `This thread uses ${th.model}, a model chosen for this thread. ${a}'s default is ${AGENTS[a].model}. Write /model default to follow ${a}'s model again, or /model and a space to choose another.`
-        : `This thread uses ${AGENTS[a].model}, ${a}'s default model. To choose another, write /model and a space.`;
+        ? `Model: ${th.model} (default: ${AGENTS[a].model}). Use /model default to reset.`
+        : `Model: ${AGENTS[a].model} (default).`;
       return true;
     }
     const before = th.model || AGENTS[a].model;
@@ -4477,14 +4476,14 @@ function mount(host, kind, mode, route, flags = {}) {
     post(th, text);
     th.messages.at(-1).html = `<p class="cmd">${esc(text)}</p>`;
     th.model = next === AGENTS[a].model ? undefined : words;
-    th.messages.push({ who: a, at: clock(), html: `<p>This thread runs on ${esc(next)} now. Before, it ran on ${esc(before)}.</p>` });
+    th.messages.push({ who: a, at: clock(), html: `<p>Switched model to ${esc(next)} (was ${esc(before)}).</p>` });
     return true;
   }
 
   function send(text) {
     const th = thread();
     if (!th || (!text.trim() && !s.tray.length)) return false;
-    if (s.stale) { s.notice = 'Not sent: lost the connection to the chat server. Your message is still in the editor.'; renderThread(); return false; }
+    if (s.stale) { s.notice = 'Not sent: chat server disconnected.'; renderThread(); return false; }
     const cmd = /^\s*(?:@\S+\s+)*\/([\p{L}\p{N}_-]+)(.*)$/su.exec(text);
     if (cmd) { const took = command(th, cmd[1].toLowerCase(), cmd[2].trim(), text.trim()); render(); if (s.naming) focusName(); else if (current('search', 'all')) focusFind(false); return took; }
     s.notice = null;
@@ -4796,7 +4795,7 @@ function drawBoard() {
   document.getElementById('marks').innerHTML = [
     ['<i class="lamp"></i>', 'working', '--busy-ink'], ['<i class="fleck"></i>', 'new to you', '--coral-ink'],
     [icon('wait'), 'waiting', '--ink-3'], [icon('done'), 'done', '--moss-ink'],
-    [icon('fail'), 'failed', '--red-ink'], [icon('bang'), 'interrupted, not run again', '--red-ink'],
+    [icon('fail'), 'failed', '--red-ink'], [icon('bang'), 'interrupted', '--red-ink'],
     [icon('clock'), 'a trigger: set, or fired', '--ink-2'], [icon('prompt'), 'a command in the background ended', '--ink-2'], [icon('eye'), 'you are only reading', '--ink-2'], [icon('flip'), `the agent's view`, '--ink-2'],
     [icon('more'), 'rename, pin, mute or archive', '--ink-2'], [icon('clip'), 'attach', '--ink-2'], [icon('doc'), 'a file', '--ink-3'], [icon('find'), 'search', '--ink-2'],
     ['<i class="sigil bm-disc pg-you s12" style="width:12px;height:12px"></i>', 'you', '--ink-2'],

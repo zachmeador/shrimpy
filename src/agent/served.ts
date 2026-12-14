@@ -39,7 +39,7 @@ export interface ServedParts {
 
 const EMPTY: SessionPage = { items: [], before: null };
 
-const STOPPING = "The agent is stopping and is not taking new input.";
+const STOPPING = "Agent is stopping.";
 
 async function answering<T>(work: () => Promise<T>): Promise<Answer<T>> {
   try {

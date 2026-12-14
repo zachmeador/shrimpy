@@ -34,7 +34,7 @@ export function notesOf(model: Model, about: About, self: string): string[] {
   const agentId = about.agent;
   const agent = agentId === undefined ? undefined : agentNameOf(model, agentId);
   const gatewayDown = model.gateway.state === "down";
-  if (model.gateway.state === "down") warn(gatewayNote(model.gateway.why, self));
+  if (model.gateway.state === "down") warn(gatewayNote(model.gateway.why));
   const linked = model.listing?.programs ?? [];
   const chat = linked.findLast((program) => program.kind === "chat");
   const running = agentId === undefined ? undefined : linked.findLast((program) => program.kind === "agent" && program.member === agentId);
@@ -53,7 +53,7 @@ export function notesOf(model: Model, about: About, self: string): string[] {
   }
   const link = agentId === undefined ? undefined : model.agents[agentId]?.link;
   if (about.looking !== undefined && agent !== undefined && link?.state === "down" && !(gatewayDown && link.why.kind === "not-linked")) {
-    warn(release(link.why, "agent") ?? agentNote(oneLine(agent), link.why, about.looking, model.homes?.(agent)));
+    warn(release(link.why, "agent") ?? agentNote(oneLine(agent), link.why, model.homes?.(agent)));
   }
   if (about.refused !== undefined && agent !== undefined) warn(refusalNote(agent, about.refused));
 
@@ -64,7 +64,7 @@ export function notesOf(model: Model, about: About, self: string): string[] {
     warn(running === undefined ? undefined : newerNote({ kind: "agent", name: agent ?? "" }, running.shrimpy, gateway));
   }
 
-  if (about.notice && model.notice !== undefined) warn(noticeText(model.notice, oneLine(agent ?? ""), self));
+  if (about.notice && model.notice !== undefined) warn(noticeText(model.notice, oneLine(agent ?? "")));
   return notes;
 }
 

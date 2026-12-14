@@ -27,7 +27,7 @@ import type {
  * harmless here, whoever calls.
  */
 
-/** What a session is doing: "idle", "working", "answering", "running bash" or "retrying after: …". */
+/** What a session is doing: "idle", "working", "answering", "running bash" or "retrying: …". */
 export function activityWords(activity: SessionActivity): string {
   switch (activity.kind) {
     case "idle":
@@ -39,7 +39,7 @@ export function activityWords(activity: SessionActivity): string {
     case "tool":
       return `running ${oneLine(activity.name)}`;
     case "retrying":
-      return `retrying after: ${oneLine(activity.error)}`;
+      return `retrying: ${oneLine(activity.error)}`;
   }
 }
 
@@ -71,7 +71,7 @@ export function placeWords(place: SessionPlace, address: string, you?: string): 
   return `${placeLabel(place, you)} · ${threadName(place, address).label}`;
 }
 
-/** How a tool call stands: "waiting", "running", "done", "failed" or "interrupted, not run again". */
+/** How a tool call stands: "waiting", "running", "done", "failed" or "interrupted". */
 export function toolStatusWords(status: ToolStatus): string {
   switch (status) {
     case "pending":
@@ -83,7 +83,7 @@ export function toolStatusWords(status: ToolStatus): string {
     case "error":
       return "failed";
     case "interrupted":
-      return "interrupted, not run again";
+      return "interrupted";
   }
 }
 
@@ -104,10 +104,10 @@ export const imageWords = (mimeType: string): string => `[image: ${oneLine(mimeT
 /** A model as Shrimpy writes it, and as `/model` and `--model` take it: its provider, a slash and its ID. */
 export const modelWords = (model: ModelId): string => `${oneLine(model.provider)}/${oneLine(model.id)}`;
 
-/** What a session has used: "1,234 tokens in, 56 out, cost $0.0012". */
+/** What a session has used: "1,234 tokens in, 56 out · $0.0012". */
 export function usageWords(usage: SessionStatus["usage"]): string {
   const count = (tokens: number): string => tokens.toLocaleString("en-US");
-  return `${count(usage.input)} tokens in, ${count(usage.output)} out, cost $${usage.cost.toFixed(4)}`;
+  return `${count(usage.input)} tokens in, ${count(usage.output)} out · $${usage.cost.toFixed(4)}`;
 }
 
 /** The prompt a one-shot trigger brings, on one line. */

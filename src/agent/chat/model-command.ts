@@ -24,8 +24,7 @@ function modelAskOf(words: string): ModelAsk {
   return model === undefined ? { kind: "unclear" } : { kind: "use", model };
 }
 
-const UNCLEAR =
-  "Write /model provider/id to choose a model for this thread, or /model default to follow my default model again. /model alone says which model the thread runs on.";
+const UNCLEAR = "Usage: /model, /model <provider/id>, or /model default";
 
 /**
  * What a person's `/model` does in a thread, and the one line the agent says
@@ -44,14 +43,14 @@ export async function actOnModel(admissions: Admissions, thread: { threadId: str
   if (ask.kind === "show") {
     const { used, home } = await admissions.modelOf(thread.threadId);
     return sameModel(used, home)
-      ? `This thread runs on ${modelWords(used)}, my default model.`
-      : `This thread runs on ${modelWords(used)}. My default model is ${modelWords(home)}.`;
+      ? `Model: ${modelWords(used)} (default).`
+      : `Model: ${modelWords(used)} (default: ${modelWords(home)}).`;
   }
   try {
     const { before, now } = await admissions.useModel(thread, ask.kind === "default" ? null : ask.model);
     return sameModel(before, now)
-      ? `Nothing changed: this thread already runs on ${modelWords(now)}.`
-      : `This thread runs on ${modelWords(now)} now. Before, it ran on ${modelWords(before)}.`;
+      ? `Already using ${modelWords(now)}.`
+      : `Switched model to ${modelWords(now)} (was ${modelWords(before)}).`;
   } catch (error) {
     if (isRefusal(error)) return error.message;
     throw error;

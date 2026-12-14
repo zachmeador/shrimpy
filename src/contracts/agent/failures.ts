@@ -3,48 +3,40 @@ import { MAX_RECEIPT_DETAIL_LENGTH } from "../chat/index.ts";
 import type { FailureReason } from "./shapes.ts";
 
 /**
- * The most of a detail a sentence carries, so that what to do still fits in a
- * receipt, whose detail chat holds to 500 characters.
+ * Maximum detail length embedded in a failure string so the full message still
+ * fits inside chat's 500-character receipt detail limit.
  */
 const DETAIL_CHARACTERS = 300;
 
-/** A detail as the end of a sentence, on one line and cut to fit. */
 function detailSentence(detail: string): string {
   return asSentence(cutEnd(singleSpaced(detail), DETAIL_CHARACTERS, { ending: "…" }));
 }
 
-/** The part of a sentence that says what more there is to know, when there is: ": detail.", or ".". */
 const andDetail = (detail: string | null): string => (detail === null || detail.trim() === "" ? "." : `: ${detailSentence(detail)}`);
 
-/**
- * Why a turn ended without an answer, as one sentence or two for a person, with
- * what to do. `reason` is why, as a session's status and an unanswered
- * settlement carry it, and `detail` is what more the agent knows, or null.
- * Every client and the agent's receipts say a reason this way, so it reads the
- * same wherever it is shown.
- */
+/** User-facing reason a turn ended without a reply, shared by receipts and `/status`. */
 export function failureWords(reason: FailureReason, detail: string | null): string {
   switch (reason) {
     case "model_failed":
-      return `The model failed${andDetail(detail)} Send it again, or try another model with /model.`;
+      return `Model error${andDetail(detail)}`;
     case "sign_in_failed":
       return detail === null || detail.trim() === "" ? "Sign-in failed." : asSentence(singleSpaced(detail));
     case "no_model":
       return `No model available${andDetail(detail)} Choose one with /model.`;
     case "stopped":
-      return "The work was stopped before it answered. Send it again to start over.";
+      return "Stopped before replying.";
     case "kept_crashing":
-      return "The agent stopped unexpectedly too many times while working on this, so it gave up. Check that it stays running, then send it again.";
+      return "Agent crashed repeatedly.";
     case "internal_error":
-      return `The agent hit an internal error${andDetail(detail)} Send it again to try once more.`;
+      return `Internal error${andDetail(detail)}`;
     case "updated":
-      return `The agent could not go on with this after it was updated${andDetail(detail)} Send it again to start over.`;
+      return `Interrupted by update${andDetail(detail)}`;
     case "turn_ahead_failed":
-      return "It was taken back before the agent reached it, because the turn ahead of it failed. Send it again.";
+      return "Skipped because the previous turn failed.";
     case "other":
       return detail === null || detail.trim() === ""
-        ? "The turn ended without an answer."
-        : `The turn ended without an answer (${withoutPeriod(detailSentence(detail))}).`;
+        ? "Turn ended without a reply."
+        : `Turn ended without a reply: ${detailSentence(detail)}`;
   }
 }
 

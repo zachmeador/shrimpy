@@ -67,7 +67,7 @@ export const NAME_TO_REMOVE = "Give name (or one-time ID once_...) to remove a t
 export const cancelledOnce = (id: string): string => `Cancelled one-time trigger ${id}.`;
 export const removed = (name: string): string => `Removed trigger ${name}.`;
 export const couldNotRemove = (name: string, why: string): string => `Could not remove trigger ${name}: ${why}`;
-export const noPendingOnce = (id: string): string => `There is no pending one-time trigger called ${id}.`;
+export const noPendingOnce = (id: string): string => `No pending one-time trigger "${id}".`;
 
 export const IN_OR_AT = "Give in or at, not both. in is a delay like 5m; at is an ISO 8601 time with an offset like 2026-10-05T09:00:00-04:00.";
 export const unreadableDelay = (delay: string): string => `in: "${delay}" is not a delay I can read. Write a whole number and a unit: 30s, 5m, 2h or 1d.`;
@@ -96,5 +96,5 @@ export const checkFailed = (what: string, end: string): string =>
 export const NO_THREAD_TO_RUN_IN = "The trigger has no thread to run in.";
 export const CHANGED_WHILE_MADE = "The trigger was changed while its occurrence was being made, so it did not run.";
 export const LAST_STILL_GOING = "The last occurrence was still going.";
-export const noTrigger = (name: string): string => `This agent has no trigger called ${name}.`;
-export const changedWhileRun = (name: string): string => `The trigger ${name} was changed as it was being run, so it did not run. Run it again.`;
+export const noTrigger = (name: string): string => `No trigger named "${name}".`;
+export const changedWhileRun = (name: string): string => `Trigger "${name}" changed while starting; try again.`;

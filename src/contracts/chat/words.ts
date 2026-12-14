@@ -7,30 +7,26 @@ import type { Thread } from "./thread.ts";
 
 /**
  * What a receipt says that a person needs to know, with `who` that left it:
- * "scout failed: …", "scout stopped before answering", "scout skipped this
- * message: …", "scout skipped this message, because its work was stopped" or
- * "scout answered. …", in the terminal and the commands alike, which each frame
- * it their own way. An answer is the message that follows, so an answered
- * receipt says something only with a detail, and a silent receipt is data
- * nobody is shown. The name and the detail are put on one line and made
- * harmless here.
+ * "scout failed: …", "scout stopped before replying", "scout skipped: …",
+ * "scout skipped (stopped)", or "scout: …", in the clients and CLI alike.
+ * An answered receipt with no detail and a silent receipt produce no line.
  */
 export function receiptWords(receipt: Receipt, who: string): string | undefined {
   const name = oneLine(who);
   switch (receipt.status) {
     case "answered":
-      return receipt.detail === null ? undefined : `${name} answered. ${oneLine(receipt.detail)}`;
+      return receipt.detail === null ? undefined : `${name}: ${oneLine(receipt.detail)}`;
     case "silent":
       return undefined;
     case "failed":
       return `${name} failed: ${oneLine(receipt.detail ?? "")}`;
     case "stopped":
-      return `${name} stopped before answering`;
+      return `${name} stopped before replying`;
     // A skipped receipt has no reason only when work was stopped.
     case "skipped":
       return receipt.detail === null
-        ? `${name} skipped this message, because its work was stopped`
-        : `${name} skipped this message: ${oneLine(receipt.detail)}`;
+        ? `${name} skipped (stopped)`
+        : `${name} skipped: ${oneLine(receipt.detail)}`;
   }
 }
 
@@ -62,11 +58,11 @@ export function processWakeWords(wake: Pick<Extract<WakeLine, { kind: "process" 
 export function answerWakeWords(status: Extract<WakeLine, { kind: "answer" }>["status"]): string {
   switch (status) {
     case "answered":
-      return "answered";
+      return "replied";
     case "silent":
       return "sent no reply";
     case "stopped":
-      return "was stopped before answering";
+      return "stopped";
     case "failed":
       return "failed";
   }
@@ -84,29 +80,22 @@ export function wakeLineWords(wake: WakeLine, at: string): string {
   }
 }
 
-/** Why chat takes whoever asks for nobody: the roster has no member for them. */
-export const ONLY_MEMBERS = "Only the network's members use chat, and the roster has no member for whoever is asking.";
+/** Why chat rejects an unrecognized caller. */
+export const ONLY_MEMBERS = "Not a member of this network.";
 
 /** What a member in no rooms is told. */
-export const NO_ROOMS = "You are in no rooms.";
+export const NO_ROOMS = "Not in any rooms.";
 
-/**
- * That the caller is in no room called `name`, written without its `#`, and
- * the rooms it is in, by their names: "You are not in a room called #ops. The
- * rooms you are in: #general." A room the caller isn't in is not told apart
- * from one there is none of. The agent's tools and the commands each frame it
- * their own way.
- */
 export function notInRoom(name: string, rooms: readonly string[]): string {
-  const where = rooms.length === 0 ? NO_ROOMS : `The rooms you are in: ${rooms.map(roomLabel).join(", ")}.`;
-  return `You are not in a room called ${roomLabel(name)}. ${where}`;
+  const where = rooms.length === 0 ? NO_ROOMS : `Your rooms: ${rooms.map(roomLabel).join(", ")}.`;
+  return `Not in room ${roomLabel(name)}. ${where}`;
 }
 
-/** That whoever reads it has no DM with `name` yet, which each client follows with its own way to start a thread. */
-export const notTalkedTo = (name: string): string => `You have not talked to ${oneLine(name)} yet.`;
+/** Empty DM state, which each client follows with its own hint to start a thread. */
+export const notTalkedTo = (name: string): string => `No threads with ${oneLine(name)} yet.`;
 
-/** What a thread with no messages yet shows, and what it is called while it has no name. */
-export const NO_MESSAGES = "(no messages yet)";
+/** Fallback label for an untitled thread with no messages yet. */
+export const NO_MESSAGES = "(no messages)";
 
 /** What a thread is called: its name, or the start of its first message, or that it has none yet, on one line. */
 export function titleOf(thread: Pick<Thread, "name" | "preview">): string {
@@ -152,7 +141,7 @@ export const memberNames = (members: readonly { readonly name: string }[]): stri
   members.map((member) => oneLine(member.name)).sort((a, b) => a.localeCompare(b));
 
 /** Why a DM can't be joined. */
-export const DM_TAKES_NO_MORE = "A DM has two members and takes no more.";
+export const DM_TAKES_NO_MORE = "DMs are limited to two members.";
 
 /**
  * What a channel is called to the member reading it, whose ID is `you`: a room

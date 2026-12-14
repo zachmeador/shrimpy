@@ -27,6 +27,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it.
 - The runtime directory is `/run/user/<uid>/shrimpy` when `/run/user/<uid>` exists and `/tmp/shrimpy-<uid>` otherwise, whatever `XDG_RUNTIME_DIR` says, so commands from `sudo -iu`, `su` or cron find the programs a service started.
 - `--agent` works anywhere in a command.
+- Web and terminal client copy (notices, tooltips, menus, status lines, and failure messages) is shorter and uses standard UI wording; `/devices take back <device>` is now `/devices revoke <device>`.
 
 ### Fixed
 

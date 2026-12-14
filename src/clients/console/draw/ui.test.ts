@@ -800,7 +800,7 @@ test("text from other members and from tools can't reach the terminal, wherever 
   const own = new RegExp("\\u001b\\[[0-9;:]*m|\\u001b_pi:[^\\u0007]*\\u0007|\\u001b\\]8;;\\u0007", "g");
   const text = drawn.join("\n").replace(own, "");
   assert.doesNotMatch(text, new RegExp("[\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f]"));
-  for (const wanted of ["Evil", "text", "detail", "reply", "\u{1F44D}", "answer", "thinking", "output", "note", "said", "shown", "queued", "mechanic", "thread", "refused", "ops", "lab", "lurker", "later", "path", "Gemma"]) {
+  for (const wanted of ["Evil", "text", "detail", "reply", "\u{1F44D}", "answer", "thinking", "output", "note", "said", "shown", "queued", "mechanic", "thread", "refused", "ops", "lab", "lurker", "later", "scuot", "Gemma"]) {
     assert.ok(text.includes(wanted), wanted);
   }
   // A tool's arguments show as JSON, where the payload's words are harmless text. Its sequences must never arrive as sequences.
@@ -1046,7 +1046,7 @@ test("an agent's DM thread with another agent is in what its list observes", (t)
   assert.deepEqual(asked(state), ["open th_b"], "the thread was the one chosen");
 });
 
-test("/devices lists the person's devices, and /devices take back ends a device's link", { timeout: 30_000 }, async (t) => {
+test("/devices lists the person's devices, and /devices revoke ends a device's link", { timeout: 30_000 }, async (t) => {
   const gateway = await startTestGateway(t, { listen: [{ host: "127.0.0.1", port: 0 }] });
   const rig = await startRig(t);
   const [address] = gateway.listening.listen;
@@ -1074,7 +1074,7 @@ test("/devices lists the person's devices, and /devices take back ends a device'
   terminal.type("/devices");
   terminal.type(ENTER);
   await until(() => drawn().includes(hostname()), "the device to be listed by its label");
-  terminal.type(`/devices take back ${hostname()}`);
+  terminal.type(`/devices revoke ${hostname()}`);
   terminal.type(ENTER);
 
   await within(10_000, device.closed, "the device's link to end");
@@ -1387,7 +1387,7 @@ test("waiting shows plain words with no lantern, names /drop for offline agents,
   const waitRow = lines().findIndex((line) => line.includes("○ waiting on"));
   assert.ok(waitRow >= 0, drawn());
   const waitLine = lines()[waitRow] ?? "";
-  assert.ok(waitLine.includes("not running") && waitLine.includes("/drop crab"), waitLine);
+  assert.ok(waitLine.includes("offline") && waitLine.includes("/drop crab"), waitLine);
   const waitCol = waitLine.indexOf("○ waiting on");
   for (const each of click(waitCol + 2, waitRow)) terminal.type(each);
   assert.equal(state.calls.at(-1), `open from ${scout.id} th_dm`, "clicking waiting line jumps to the watched DM");
@@ -1403,9 +1403,9 @@ test("waiting shows plain words with no lantern, names /drop for offline agents,
     thread: aThreadView(dmBetween, [aMessage("msg_2", scout, "please update", { sentAt: at(14, 58) })], 0, true),
   });
   assert.ok(drawn().includes("shrimpy sessions stop th_dm --agent mechanic"), drawn());
-  const reverseRow = lines().findIndex((line) => line.includes("waits on this from"));
+  const reverseRow = lines().findIndex((line) => line.includes("waiting on this from"));
   assert.ok(reverseRow >= 0, drawn());
-  const reverseCol = lines()[reverseRow]!.indexOf("waits on this from");
+  const reverseCol = lines()[reverseRow]!.indexOf("waiting on this from");
   for (const each of click(reverseCol, reverseRow)) terminal.type(each);
   assert.equal(state.calls.at(-1), `open from ${scout.id} th_1`, "clicking reverse watch jumps back to the calling thread");
 });
@@ -1439,14 +1439,14 @@ test("wake lines stack without blank gaps, expand brought output on Ctrl+O, and 
   assert.ok(drawn().includes("◷ trigger nightly fired"), drawn());
   assert.ok(drawn().includes("✗ scout failed: rate limit"), "receipts stay under wake lines");
   assert.ok(drawn().includes("$ make test") && drawn().includes("exited 2 after 2 minutes"), drawn());
-  assert.ok(drawn().includes("✓ mechanic answered") && drawn().includes("ROM sync"), drawn());
-  assert.ok(drawn().includes("! mechanic was stopped before answering") && drawn().includes("Disk check"), drawn());
+  assert.ok(drawn().includes("✓ mechanic replied") && drawn().includes("ROM sync"), drawn());
+  assert.ok(drawn().includes("! mechanic stopped") && drawn().includes("Disk check"), drawn());
   assert.ok(!drawn().includes("snapshot ok") && !drawn().includes("FAIL suite.test.ts"), "brought text is hidden while brief");
 
   // Consecutive wake lines stack with no blank line between them.
   const procRow = lines().findIndex((line) => line.includes("$ make test"));
-  const ansRow = lines().findIndex((line) => line.includes("✓ mechanic answered"));
-  const stoppedRow = lines().findIndex((line) => line.includes("! mechanic was stopped"));
+  const ansRow = lines().findIndex((line) => line.includes("✓ mechanic replied"));
+  const stoppedRow = lines().findIndex((line) => line.includes("! mechanic stopped"));
   assert.equal(ansRow, procRow + 1, "process and answer wake lines stack");
   assert.equal(stoppedRow, ansRow + 1, "consecutive answer wake lines stack");
 
@@ -1506,7 +1506,7 @@ test("dock triggers, thread-control commands in autocomplete, and /stop still-go
     .map((line) => line.split("│").at(-1) ?? "")
     .join(" ")
     .replace(/\s+/g, " ");
-  assert.ok(pane.includes("/stop ended the turn") && pane.includes("1 process, which /kill ends") && pane.includes("waiting on mechanic"), drawn());
+  assert.ok(pane.includes("Turn stopped.") && pane.includes("1 background command (/kill)") && pane.includes("waiting on mechanic (/drop)"), drawn());
 });
 
 test("an agent's page shows processes, triggers, and once triggers, fetches output on Ctrl+O, and walks all rows with arrows", (t) => {
@@ -1535,7 +1535,7 @@ test("an agent's page shows processes, triggers, and once triggers, fetches outp
   assert.ok(drawn().includes("triggers/nightly.md") && drawn().includes("triggers/disk.md (off)"), drawn());
   assert.ok(drawn().includes("breadcrumbs/disk.md"), drawn());
   assert.ok(drawn().includes("once") && drawn().includes("Check logs"), drawn());
-  assert.ok(!drawn().includes("has no triggers"), drawn());
+  assert.ok(!drawn().includes("No triggers."), drawn());
 
   // Ctrl+O fetches process output once on the page and displays it under ▏.
   terminal.type(CTRL_O);
@@ -1567,7 +1567,7 @@ test("an agent's page shows processes, triggers, and once triggers, fetches outp
 
   // noTriggers is hidden while once has entries, and shown only when both standing and once are empty.
   state.show(pageModel({ processes: [], triggers: [] }));
-  assert.ok(!drawn().includes("has no triggers"), "hidden while once triggers exist");
+  assert.ok(!drawn().includes("No triggers."), "hidden while once triggers exist");
   state.show(pageModel({ processes: [], triggers: [], onceTriggers: [] }));
-  assert.ok(drawn().includes("has no triggers"), "shown when both standing and once triggers are empty");
+  assert.ok(drawn().includes("No triggers."), "shown when both standing and once triggers are empty");
 });

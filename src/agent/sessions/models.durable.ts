@@ -25,7 +25,7 @@ async function usable(models: Models): Promise<readonly Model<Api>[]> {
   try {
     return await usableModels(models);
   } catch (error) {
-    refuse(`The agent can't tell which models it can use: ${why(error)}`);
+    refuse(`Couldn't load available models: ${why(error)}`);
   }
 }
 
@@ -44,15 +44,15 @@ export async function requireModel(models: Models, wanted: ModelRef): Promise<vo
   const ofProvider = found.filter(({ provider }) => provider === wanted.provider).map(({ id }) => id);
   if (ofProvider.length > 0) {
     refuse(
-      `The provider "${wanted.provider}" has no model "${wanted.modelId}" that this agent can use. ` +
-        `It can use: ${upTo(ofProvider.sort(compare)).join(", ")}.`,
+      `Unknown model "${wanted.modelId}" for provider "${wanted.provider}". ` +
+        `Available: ${upTo(ofProvider.sort(compare)).join(", ")}.`,
     );
   }
   const providers = [...new Set(found.map(({ provider }) => provider))].sort(compare);
-  if (providers.length === 0) refuse("This agent can't use any model yet: no provider has a key, a sign-in or a model server.");
+  if (providers.length === 0) refuse("No models configured. Add a provider key, sign-in, or model server.");
   const reason =
     models.getProvider(wanted.provider) === undefined
-      ? `it has no provider called "${wanted.provider}"`
-      : `it has no key or sign-in for "${wanted.provider}"`;
-  refuse(`This agent can't use ${modelWords({ provider: wanted.provider, id: wanted.modelId })}: ${reason}. It can use models of: ${upTo(providers).join(", ")}.`);
+      ? `unknown provider "${wanted.provider}"`
+      : `not signed in to "${wanted.provider}"`;
+  refuse(`Can't use ${modelWords({ provider: wanted.provider, id: wanted.modelId })}: ${reason}. Available providers: ${upTo(providers).join(", ")}.`);
 }

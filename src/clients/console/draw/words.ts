@@ -1,130 +1,102 @@
 import { type InFull, thinkingShown, toolCallsShown } from "../../view/index.ts";
 
 /*
- * Every sentence and label the console shows that names one of its keys or a
- * gesture, in one place. A key is a pair: the key as it is written, and what it
- * does, which the drawing styles apart. Everything else the console says comes
- * from the views the clients share.
+ * Terminal client key hints, help modal, and update prompt. Shared copy lives
+ * in src/clients/view/words.ts.
  */
 
-/** What the console calls itself in a sentence the views say, such as that a program runs another version of Shrimpy. */
+/** How the console refers to itself in version-mismatch banners. */
 export const SELF = "this console";
 
-/** A key, as it is written, and what it does. */
+/** A key and its short label. */
 export type Hint = readonly [key: string, does: string];
 
-/** What the keys that move you do where they are, for the last line. */
 export interface KeysHere {
-  /** There is an input: Enter sends, and a slash starts a command. */
   send: boolean;
-  /** There are rows to choose and open. */
   choose: boolean;
-  /** Left and Esc go back a level. */
   back: boolean;
-  /** Something is typed in the input, which Left crosses before it goes back. */
   typed: boolean;
-  /** The keys are in the first level, where Ctrl+D is how to leave. */
   first: boolean;
-  /** The first level offers to update this machine, which Enter does. */
   update: boolean;
 }
 
-/**
- * The last line: the keys that move you from where the keys are, then the list
- * of every key. While something is typed, the key that goes back at once is
- * Esc, since Left crosses what is typed first.
- */
 export function keyHints(here: KeysHere): Hint[] {
   const hints: Hint[] = [];
   if (here.update) hints.push(UPDATE_KEY);
   if (here.send) hints.push(["enter", "send"], ["/", "commands"]);
-  if (here.choose) hints.push(["↑↓", "choose"], ["→", "open"]);
+  if (here.choose) hints.push(["↑↓", "select"], ["→", "open"]);
   if (here.back) hints.push([here.typed ? "esc" : "←", "back"]);
   hints.push(["ctrl+g", "keys"]);
   if (here.first) hints.push(["ctrl+d", "quit"]);
   return hints;
 }
 
-/** What Enter does on the first screen while the gateway turns the console away for the release it runs. */
-const UPDATE_KEY: Hint = ["enter", "update this machine"];
+const UPDATE_KEY: Hint = ["enter", "update"];
 
-/** What the first screen offers then, as words before the key, the key, and words after it, for Shrimpy `version`. */
 export const updateOffer = (version: string): [before: string, key: string, after: string] => [
   "Press ",
   UPDATE_KEY[0],
-  ` to install Shrimpy ${version} here and open the terminal again.`,
+  ` to update to Shrimpy ${version}.`,
 ];
 
-/** The last line while the list of keys is open. */
 export const CLOSE_KEYS: Hint = ["esc", "close"];
 
-/** The title of the list of keys. */
 export const KEYS_TITLE = "keys";
 
-/** The list of every key, in groups: a group's name, then its keys. */
 export const ALL_KEYS: readonly (readonly [group: string, keys: readonly Hint[]])[] = [
   [
-    "moving",
+    "navigation",
     [
-      ["↑ ↓", "choose"],
-      ["→", "open what is chosen"],
-      ["← esc", "back a level"],
-      ["tab", "the other view: chat or observe, or the agent's"],
-      ["ctrl+n", "a new thread"],
+      ["↑ ↓", "select"],
+      ["→", "open"],
+      ["← esc", "go back"],
+      ["tab", "switch tab or view"],
+      ["ctrl+n", "new thread"],
     ],
   ],
   [
-    "in a thread",
+    "thread",
     [
-      ["enter", "send what is typed"],
-      ["←", "through what is typed, then back"],
-      ["esc", "back, whatever is typed"],
-      ["/", "commands, and esc closes their list"],
-      ["ctrl+v", "attach the picture or files on the clipboard, or paste its text"],
-      ["ctrl+o", "tool calls and output in full, and back"],
-      ["ctrl+t", "thinking in full, and back to brief"],
-      ["pgup pgdn", "scroll, as the wheel does"],
-      ["ctrl+shift+f", "search the thread, and esc closes it"],
+      ["enter", "send"],
+      ["←", "move left, or go back"],
+      ["esc", "go back"],
+      ["/", "commands"],
+      ["ctrl+v", "paste or attach from clipboard"],
+      ["ctrl+o", "toggle full tool output"],
+      ["ctrl+t", "toggle full thinking"],
+      ["pgup pgdn", "scroll"],
+      ["ctrl+shift+f", "search thread"],
     ],
   ],
   [
-    "the screen",
+    "window",
     [
-      ["ctrl+\\", "side by side, or one level at a time"],
-      ["ctrl+g", "this list, and esc closes it"],
-      ["ctrl+c", "clear what is typed. Twice quits"],
-      ["ctrl+d", "quit when nothing is typed"],
+      ["ctrl+\\", "toggle sidebar"],
+      ["ctrl+g", "toggle keys"],
+      ["ctrl+c", "clear input (twice to quit)"],
+      ["ctrl+d", "quit"],
     ],
   ],
 ];
 
 export const QUIT_AGAIN = "Press Ctrl+C again to quit.";
 
-/** Beside a list a thread can be started from, wide and narrow. */
 export const NEW_THREAD: Hint = ["ctrl+n", "new thread"];
 export const NEW: Hint = ["ctrl+n", "new"];
 
-/** Beside the two tabs of an agent's list. */
 export const TABS_KEY = "tab";
 
-/**
- * Beside a thread with agents' views of the session behind it: where Tab goes
- * from the view on show, which is `at` of `count`, 0 being the conversation.
- */
 export function turnHint(count: number, at: number): Hint {
   if (at === 0) return ["tab", count > 1 ? "agents' views" : "agent's view"];
   if (at < count) return ["tab", `next view · ${String(at)} of ${String(count)}`];
   return ["tab", "conversation"];
 }
 
-/** Beside the work an agent is doing: how tool calls and thinking are shown, and the keys that change it. */
 export const inFullHints = (inFull: InFull): Hint[] => [
   ["ctrl+o", toolCallsShown(inFull.toolCalls)],
   ["ctrl+t", thinkingShown(inFull.thinking)],
 ];
 
-/** On the end of a thread scrolled away from it, to click. */
 export const LATEST = "↓ latest";
 
-/** The key that starts a thread, as the views' sentences about starting one write it. */
 export const NEW_THREAD_KEY = "Ctrl+N";

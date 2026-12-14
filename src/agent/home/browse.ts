@@ -13,15 +13,15 @@ const KEPT = "state";
 
 const megabytes = (bytes: number): string => `${String(bytes / 1_000_000)} MB`;
 
-const outside = (path: string): string => `${path} is outside the home, and only the home's files are shown.`;
-const KEPT_WORDS = "Nothing in state/ is shown: it holds what the agent needs to run, such as its token.";
-const missing = (path: string): string => `There is no ${path} in the home.`;
-const unreadable = (path: string, error: unknown): string => `${path} can't be read: ${why(error)}.`;
+const outside = (path: string): string => `${path} is outside the agent's home.`;
+const KEPT_WORDS = "state/ is hidden.";
+const missing = (path: string): string => `${path} not found.`;
+const unreadable = (path: string, error: unknown): string => `Can't read ${path}: ${why(error)}.`;
 const notAFolder = (path: string): string => `${path} is not a folder.`;
 const notAFile = (path: string): string => `${path} is not a file.`;
 const tooBig = (path: string): string =>
-  `${path} is too big to show: text is shown up to ${megabytes(MAX_TEXT_BYTES)} and an image up to ${megabytes(MAX_IMAGE_BYTES)}.`;
-const notShown = (path: string): string => `${path} is not text or a PNG, JPEG, GIF or WebP image, so it isn't shown.`;
+  `${path} is too large to preview (limit: ${megabytes(MAX_TEXT_BYTES)} text, ${megabytes(MAX_IMAGE_BYTES)} image).`;
+const notShown = (path: string): string => `${path} can't be previewed (not text or PNG/JPEG/GIF/WebP).`;
 
 /** Where the home is, with every link followed, and which paths in it are shown. */
 interface Shown {

@@ -61,27 +61,24 @@ const ANSWERING = { who: "The gateway", where: "on the gateway's machine", self:
 
 const ANSWERS_WITHIN_MS = 2_000;
 
-const CODE_USED = "That invitation was used already. An invitation is good once, so ask for a new one.";
+const CODE_USED = "Invitation already used. Run shrimpy invite for a new one.";
 
-const TOO_MANY_WRONG = "Too many wrong invitation codes were tried in the last minute, so the gateway takes none for now. Try again in a minute.";
+const TOO_MANY_WRONG = "Too many invalid invite codes. Try again in a minute.";
 
 const notInvited = (why: "unknown" | "used" | "limited", unknown: string): string =>
   why === "used" ? CODE_USED : why === "limited" ? TOO_MANY_WRONG : unknown;
 
-const NOT_A_PROGRAM = "That token is a device's, and a device is you, not a program: only an agent links in as a program.";
+const NOT_A_PROGRAM = "That is a device token; only agents can connect as programs.";
 
-const NO_DEVICE_INVITATION =
-  "The gateway has no invitation like that for a device of yours. An invitation is good once, for fifteen minutes and for what it was made for. Check the code, or ask for a new one.";
+const NO_DEVICE_INVITATION = "Invalid or expired invite code. Run shrimpy invite for a new one.";
 
-const NO_MACHINE = "A program, and a machine joining, say in their hello which machine they run on, and this hello says none.";
+const NO_MACHINE = "Handshake is missing machine info.";
 
-const ONLY_THE_PAGE = "The page's door takes the web client's link and nothing else. A program links in at the gateway's socket or its entry.";
+const ONLY_THE_PAGE = "This endpoint only accepts web client connections.";
 
-const BROWSER_NOT_IN =
-  "This browser isn't let in. Ask for an invitation for a device of yours with shrimpy invite, and open the link it prints in this browser.";
+const BROWSER_NOT_IN = "Not signed in. Run shrimpy invite and open the link here.";
 
-const BROWSER_UNKNOWN =
-  "The gateway doesn't know this browser any more: it may have been taken back, or the roster was replaced. Open the link of a new invitation in it to let it in again.";
+const BROWSER_UNKNOWN = "Session revoked or expired. Run shrimpy invite and open the new link here.";
 
 /**
  * Who a connection is, from its hello and the door it came in by, and what the
@@ -101,7 +98,7 @@ export function greeter(deps: HelloDeps): Greeter {
   const passOn = (refusal: Refused): Greeted => ({ answer: { ...turnAway(refusal.words), reason: refusal.reason } });
 
   const unknownToken = away(
-    "The gateway doesn't know that token. It may have been taken back, or belong to a roster that was replaced.",
+    "Unknown token. It may have been revoked, or the roster was replaced.",
     "unknown_token",
   );
 
@@ -110,14 +107,14 @@ export function greeter(deps: HelloDeps): Greeter {
     const gone = roster.removedWith(token);
     if (gone === undefined) return undefined;
     return away(
-      `The agent "${gone.name}" was removed from the roster at ${localTime(gone.removedAt)}. A new invitation for it brings it back, as a new member.`,
+      `Agent "${gone.name}" was removed at ${localTime(gone.removedAt)}. Re-invite it to add it back as a new member.`,
       "removed",
     );
   };
 
   const running = (member: Member): Greeted =>
     away(
-      `The agent "${member.name}" is linked already, and this shows its token, so the gateway takes it for a second copy of the same agent.`,
+      `Agent "${member.name}" is already connected with this token.`,
       "agent_running",
     );
 
@@ -212,7 +209,7 @@ export function greeter(deps: HelloDeps): Greeter {
       return away(
         notInvited(
           invited.why,
-          `The gateway has no invitation like that for ${who.name}. An invitation is good once, for fifteen minutes and for one name. Check the code, or ask for a new one.`,
+          `Invalid or expired invite code for ${who.name}. Run shrimpy invite ${who.name} for a new one.`,
         ),
       );
     }

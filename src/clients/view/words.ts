@@ -18,12 +18,10 @@ import {
 } from "../../contracts/agent/index.ts";
 import {
   addToRoom,
-  AGENT_COMMANDS,
   type AgentCommand,
   ARCHIVED,
   type Channel,
   channelLabel,
-  DM_TAKES_NO_MORE,
   MAX_ATTACHED_BYTES,
   MAX_ATTACHMENTS,
   memberNames,
@@ -40,51 +38,38 @@ import { shortLine } from "./cut.ts";
 import { elapsedOf, whenOf } from "./time.ts";
 
 /*
- * Every sentence a client says, in one place, but for what it says of a
- * session, a receipt, what a thread or a channel is called, what to start and a
- * program of another version, which it takes from the contracts as the commands
- * do, and frames here.
+ * Shared user-facing copy for the web and terminal clients. Session, receipt,
+ * channel, startup, and version strings come from contracts/ and are framed here.
  */
 
 const STOP: AgentCommand = "stop";
 const MODEL: AgentCommand = "model";
-const TAKE_BACK = "/devices take back <device>";
-const DEVICES = `List your devices, or take one back: ${TAKE_BACK}`;
+const REVOKE = "/devices revoke <device>";
 const RENAME: ClientCommand = "rename";
 const UNARCHIVE: ClientCommand = "unarchive";
-const RENAMES = `Name this thread: /${RENAME} <name>`;
-const ARCHIVES = "Hide this thread from the lists.";
-const UNARCHIVES = "Bring this thread back to the lists.";
-const KILL = "End a command running in the background in this thread.";
-const DROP = "Stop waiting on an agent in this thread.";
-const CANCEL = "Cancel a one-time trigger set for this thread.";
-const PAUSE = "Pause a standing trigger that comes to this thread.";
-const RESUME = "Resume a paused trigger that comes to this thread.";
-const UPDATE = "Install the gateway's version of Shrimpy on this machine, and open the terminal again.";
 
 export const behindNote = (gateway: string): string =>
-  `This machine runs Shrimpy ${SHRIMPY_VERSION}, older than the gateway's ${oneLine(gateway)}. Write /update in a thread to install ${oneLine(gateway)} here.`;
+  `Update available: Shrimpy ${oneLine(gateway)} (running ${SHRIMPY_VERSION}). Run /update in any thread.`;
 
 export const MODEL_DEFAULT = "default";
 
 export type Program = { kind: "chat" } | { kind: "gateway" } | { kind: "agent"; name: string };
 
-const CHAT = "the chat server";
+const CHAT = "chat server";
 
 const countOf = (n: number, one: string): string => `${String(n)} ${one}${n === 1 ? "" : one.endsWith("s") ? "es" : "s"}`;
 
-export function gatewayNote(why: Why, self: string): string | undefined {
+export function gatewayNote(why: Why): string | undefined {
   switch (why.kind) {
     case "not-running":
       return NO_GATEWAY;
     case "refused":
-      return `The gateway turned ${self} away: ${oneLine(why.words)}`;
     case "unproven":
       return oneLine(why.words);
     case "lost":
-      return "Lost the connection to the gateway. The list of agents may be out of date. Trying again.";
+      return "Gateway disconnected. Reconnecting…";
     case "unreachable":
-      return `Could not reach the gateway: ${oneLine(why.message)}`;
+      return `Can't reach gateway: ${oneLine(why.message)}`;
     case "connecting":
     case "not-linked":
     case "other-version":
@@ -97,7 +82,7 @@ export function chatNote(why: Why): string | undefined {
     case "not-linked":
       return NO_CHAT_SERVER;
     case "lost":
-      return "Lost the connection to the chat server. What is shown may be out of date, and nothing can be sent. Trying again.";
+      return "Chat server disconnected. Reconnecting…";
     case "unreachable":
       return oneLine(why.message);
     case "connecting":
@@ -112,17 +97,14 @@ export function chatNote(why: Why): string | undefined {
 export function agentNote(
   agent: string,
   why: Why,
-  looking: "work" | "sessions" = "work",
   home?: { found: boolean; where: string },
 ): string | undefined {
   const name = oneLine(agent);
   switch (why.kind) {
     case "not-linked":
-      return `No agent named ${name} is linked to this machine's gateway. ${howToStartAgent(agent, home)}`;
+      return `${name} is offline. ${howToStartAgent(agent, home)}`;
     case "lost":
-      return looking === "work"
-        ? `Lost the connection to ${name}. The work shown may be out of date. Trying again.`
-        : `Lost the connection to ${name}. What is shown may be out of date. Trying again.`;
+      return `Disconnected from ${name}. Reconnecting…`;
     case "unreachable":
       return oneLine(why.message);
     case "connecting":
@@ -137,177 +119,169 @@ export function agentNote(
 const saidAsReason = (said: string): string => withoutPeriod(oneLine(said));
 
 export function refusalNote(agent: string, said: string): string {
-  return `Could not list the sessions of ${oneLine(agent)}: ${saidAsReason(said)}.`;
+  return `Couldn't load sessions for ${oneLine(agent)}: ${saidAsReason(said)}.`;
 }
 
 export function newerNote(what: { kind: "self"; self: string } | Exclude<Program, { kind: "gateway" }>, version: string, gateway: string): string | undefined {
-  const named = what.kind === "self" ? what.self : what.kind === "chat" ? CHAT : `the agent ${oneLine(what.name)}`;
+  const named = what.kind === "self" ? what.self : what.kind === "chat" ? CHAT : oneLine(what.name);
   return newerThanGateway(named, version, gateway);
 }
 
-function because(program: Program, problem: Problem, self: string): string {
-  const who = program.kind === "chat" ? CHAT : program.kind === "gateway" ? "the gateway" : oneLine(program.name);
+function because(program: Program, problem: Problem): string {
+  const who = program.kind === "chat" ? CHAT : program.kind === "gateway" ? "gateway" : oneLine(program.name);
   if ("said" in problem) return saidAsReason(problem.said);
   switch (problem.down.kind) {
     case "connecting":
-      return `not connected to ${who} yet`;
+      return `connecting to ${who}`;
     case "lost":
-      return `lost the connection to ${who}`;
+      return `${who} disconnected`;
     case "not-linked":
-      return program.kind === "chat" ? "no chat server is linked to the gateway" : `${who} is not linked to the gateway`;
+      return `${who} is offline`;
     case "not-running":
-      return "no gateway is running";
+      return "gateway is not running";
     case "refused":
-      return `the gateway turned ${self} away: ${withoutPeriod(oneLine(problem.down.words))}`;
     case "unproven":
       return withoutPeriod(oneLine(problem.down.words));
     case "unreachable":
       return withoutPeriod(oneLine(problem.down.message));
     case "other-version":
-      return `${who} runs another version of Shrimpy than ${self}`;
+      return `${who} version mismatch`;
   }
 }
 
 const ACTIONS: Record<Extract<Notice, { kind: "action-failed" }>["what"], string> = {
-  kill: "end the background command",
+  kill: "kill command",
   drop: "stop waiting",
-  cancel: "cancel the trigger",
-  pause: "pause the trigger",
-  resume: "resume the trigger",
-  fire: "run the trigger",
-  stop: "stop the turn",
+  cancel: "cancel trigger",
+  pause: "pause trigger",
+  resume: "resume trigger",
+  fire: "run trigger",
+  stop: "stop turn",
 };
 
-export function noticeText(notice: Notice, agentName: string, self: string): string {
+export function noticeText(notice: Notice, agentName: string): string {
   const agent = oneLine(agentName);
   switch (notice.kind) {
     case "not-sent":
-      return `Not sent: ${because({ kind: "chat" }, notice.problem, self)}. Your message is still in the editor.`;
+      return `Not sent: ${because({ kind: "chat" }, notice.problem)}.`;
     case "not-attached":
       return notice.why === "big"
-        ? `Not attached: ${oneLine(notice.name)} is ${sizeWords(notice.size)}, and a message carries up to ${sizeWords(MAX_ATTACHED_BYTES)}.`
-        : `Not attached: ${oneLine(notice.name)}, since a message carries up to ${MAX_ATTACHMENTS} files.`;
+        ? `Can't attach ${oneLine(notice.name)} (${sizeWords(notice.size)}): limit is ${sizeWords(MAX_ATTACHED_BYTES)} per message.`
+        : `Can't attach ${oneLine(notice.name)}: limit is ${MAX_ATTACHMENTS} files per message.`;
     case "files-with-command":
-      return "A command takes no files, so nothing was sent. Send the files in a message of their own.";
+      return "Commands can't include attachments.";
     case "not-fetched": {
       const from: Program = notice.agent === undefined ? { kind: "chat" } : { kind: "agent", name: notice.agent };
-      return `Could not open ${notice.name === undefined ? "the picture" : oneLine(notice.name)}: ${because(from, notice.problem, self)}.`;
+      return `Couldn't open ${notice.name === undefined ? "image" : oneLine(notice.name)}: ${because(from, notice.problem)}.`;
     }
     case "no-clipboard":
-      return `The clipboard can't be read from ${self}.`;
+      return "Couldn't read clipboard.";
     case "not-opened":
-      return `Could not open the thread: ${because({ kind: "chat" }, notice.problem, self)}.`;
+      return `Couldn't open thread: ${because({ kind: "chat" }, notice.problem)}.`;
     case "not-joined":
-      return `Could not join the room: ${because({ kind: "chat" }, notice.problem, self)}.`;
+      return `Couldn't join room: ${because({ kind: "chat" }, notice.problem)}.`;
     case "no-command":
-      return (
-        `${oneLine(notice.written)} is no command here. The commands are ${listed(notice.commands.map(oneLine))}. ` +
-        "To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted."
-      );
+      return "Invalid command.";
     case "takes-nothing":
-      return `${oneLine(notice.command)} takes nothing after it. Nothing was posted.`;
+      return `${oneLine(notice.command)} takes no arguments.`;
     case "model-is":
-      return modelIs(agent, notice);
-    case "model-unstarted": {
-      const home = notice.defaultModel === undefined ? "" : ` Its default model is ${modelWords(notice.defaultModel)}.`;
-      return `${agent} has no session in this thread yet.${home} To start the thread on a model, write /${MODEL} and that model.`;
-    }
+      return modelIs(notice);
+    case "model-unstarted":
+      return notice.defaultModel === undefined
+        ? "No session yet."
+        : `No session yet. Default model: ${modelWords(notice.defaultModel)}.`;
     case "model-not-shown":
-      return `Could not read the model of this thread: ${because({ kind: "agent", name: agent }, notice.problem, self)}.`;
+      return `Couldn't get model: ${because({ kind: "agent", name: agent }, notice.problem)}.`;
     case "name-an-agent":
-      return `Nothing was posted. ${oneLine(AGENT_COMMANDS[notice.command].room)}`;
+      return `Specify an agent, e.g. @agent /${notice.command}${notice.command === "model" ? " provider/id" : ""} (or @all).`;
     case "no-member":
-      return `No one in this room is called ${oneLine(notice.written)}. Nothing was posted.`;
+      return `${oneLine(notice.written)} isn't in this room.`;
     case "devices-usage":
-      return `${oneLine(notice.command)} lists your devices, and ${TAKE_BACK} takes one back. Nothing was taken back.`;
+      return `Usage: ${oneLine(notice.command)} or ${REVOKE}`;
     case "taken-back":
-      return `Took back ${oneLine(notice.device)}. Its link to the gateway has ended, and it can't link again until it joins anew.`;
+      return `Revoked ${oneLine(notice.device)}.`;
     case "no-device":
       return notice.devices.length === 0
-        ? `You have no devices, so none is called ${oneLine(notice.written)}.`
-        : `No device of yours is called ${oneLine(notice.written)}. Your devices are ${listed(notice.devices.map(oneLine))}.`;
+        ? "No devices registered."
+        : `No device named ${oneLine(notice.written)}. Devices: ${listed(notice.devices.map(oneLine))}.`;
     case "devices-alike":
-      return `More than one device of yours is called ${oneLine(notice.written)}. Name one by its ID, which /devices lists.`;
+      return `Multiple devices named ${oneLine(notice.written)}. Use the device ID from /devices.`;
     case "not-taken-back":
-      return `Could not take the device back: ${because({ kind: "gateway" }, notice.problem, self)}.`;
+      return `Couldn't revoke device: ${because({ kind: "gateway" }, notice.problem)}.`;
     case "thread-name":
       return notice.name === null
-        ? `This thread has no name, so it shows how it starts. To name it, write /${RENAME} and a name.`
-        : `This thread is called "${oneLine(notice.name)}". To rename it, write /${RENAME} and a name.`;
+        ? `Untitled thread. Use /${RENAME} <name> to name it.`
+        : `Thread name: "${oneLine(notice.name)}". Use /${RENAME} <name> to change it.`;
     case "archived-already":
-      return `This thread is archived already. Write /${UNARCHIVE} to bring it back.`;
+      return `Thread is already archived. Use /${UNARCHIVE} to restore it.`;
     case "not-archived":
-      return "This thread is not archived.";
+      return "Thread isn't archived.";
     case "not-changed":
-      return `Could not ${CHANGES[notice.change]}: ${because({ kind: "chat" }, notice.problem, self)}.`;
+      return `Couldn't ${CHANGES[notice.change]}: ${because({ kind: "chat" }, notice.problem)}.`;
     case "nothing-to-update":
       return notice.gateway === undefined
-        ? `What the gateway runs is known once ${self} links to it. Nothing was updated.`
-        : `This machine runs Shrimpy ${SHRIMPY_VERSION}, and the gateway ${oneLine(notice.gateway)}, so there is nothing to update.`;
+        ? "Not connected to gateway."
+        : `Already up to date (${SHRIMPY_VERSION}; gateway is ${oneLine(notice.gateway)}).`;
     case "stop-still-going": {
       const left = [
-        notice.processes > 0 ? `${countOf(notice.processes, "process")}, which /kill ends` : undefined,
-        notice.waitingOn.length > 0 ? waitingOnLine(notice.waitingOn, true) : undefined,
+        notice.processes > 0 ? `${countOf(notice.processes, "background command")} (/kill)` : undefined,
+        notice.waitingOn.length > 0 ? `${waitingOnLine(notice.waitingOn, true)} (/drop)` : undefined,
         notice.triggers > 0 ? countOf(notice.triggers, "trigger") : undefined,
       ].filter((part): part is string => part !== undefined);
-      const lead = notice.hadTurn ? "/stop ended the turn, and nothing else" : "No turn is running here, and /stop ends nothing else";
-      return `${lead}. Still going here: ${listed(left)}.`;
+      const lead = notice.hadTurn ? "Turn stopped." : "No active turn.";
+      return `${lead} Still active: ${listed(left)}.`;
     }
     case "no-processes":
-      return "This thread runs no command in the background.";
+      return "No background commands running.";
     case "many-processes":
-      return `This thread runs ${countOf(notice.ids.length, "command")} in the background: ${listed(notice.ids.map(oneLine))}. Write /kill and one of them.`;
+      return `Multiple background commands: ${listed(notice.ids.map(oneLine))}. Use /kill <id>.`;
     case "no-watches":
-      return "This thread waits on no one.";
+      return "Not waiting on any agents.";
     case "many-watches":
-      return `This thread waits on ${countOf(notice.agents.length, "agent")}: ${listed(notice.agents.map(oneLine))}. Write /drop and one of them.`;
+      return `Waiting on multiple agents: ${listed(notice.agents.map(oneLine))}. Use /drop <agent>.`;
     case "no-triggers": {
-      const kind = notice.action === "cancel" ? "one-time trigger" : notice.action === "pause" ? "trigger that is on" : "paused trigger";
-      return `No ${kind} comes to this thread.`;
+      const kind = notice.action === "cancel" ? "pending one-time" : notice.action === "pause" ? "active" : "paused";
+      return `No ${kind} triggers in this thread.`;
     }
     case "many-triggers":
-      return `${String(notice.names.length)} of them come to this thread: ${listed(notice.names.map(oneLine))}. Write /${notice.action} and one of them.`;
+      return `Multiple triggers: ${listed(notice.names.map(oneLine))}. Use /${notice.action} ${notice.action === "cancel" ? "<id>" : "<name>"}.`;
     case "action-failed":
-      return `Could not ${ACTIONS[notice.what]}: ${because({ kind: "agent", name: notice.agent }, notice.problem, self)}.`;
+      return `Couldn't ${ACTIONS[notice.what]}: ${because({ kind: "agent", name: notice.agent }, notice.problem)}.`;
   }
 }
 
 const CHANGES: Record<Extract<Notice, { kind: "not-changed" }>["change"], string> = {
-  rename: "rename the thread",
-  archive: "archive the thread",
-  unarchive: "bring the thread back",
+  rename: "rename thread",
+  archive: "archive thread",
+  unarchive: "unarchive thread",
 };
 
-function modelIs(agent: string, notice: Extract<Notice, { kind: "model-is" }>): string {
-  const choose = `/${MODEL} and a space`;
-  if (notice.model === null) return `This thread has no model yet. To choose one, write ${choose}.`;
+function modelIs(notice: Extract<Notice, { kind: "model-is" }>): string {
+  if (notice.model === null) return `No model set. Use /${MODEL} <provider/id> to choose one.`;
   const used = modelWords(notice.model);
-  if (!notice.own) return `This thread uses ${used}, ${agent}'s default model. To choose another, write ${choose}.`;
-  const home = notice.defaultModel === undefined ? "" : ` ${agent}'s default is ${modelWords(notice.defaultModel)}.`;
-  return `This thread uses ${used}, a model chosen for this thread.${home} Write /${MODEL} ${MODEL_DEFAULT} to follow ${agent}'s model again, or ${choose} to choose another.`;
+  if (!notice.own) return `Model: ${used} (default).`;
+  const home = notice.defaultModel === undefined ? "" : ` (default: ${modelWords(notice.defaultModel)})`;
+  return `Model: ${used}${home}. Use /${MODEL} ${MODEL_DEFAULT} to reset.`;
 }
 
 export function farewellLine(agentName: string, threadId: string): string {
   const agent = oneLine(agentName);
   const thread = oneLine(threadId);
-  return (
-    `${agent} is still working in thread ${thread}, and the work continues. ` +
-    `To stop it, open the thread and write /${STOP}, or run: shrimpy sessions stop ${thread} --agent ${agent}`
-  );
+  return `${agent} is still working in ${thread}. Stop it with /${STOP} in the thread or: shrimpy sessions stop ${thread} --agent ${agent}`;
 }
 
 /** Command line shown in the terminal on a read-only thread while an agent is working in it. */
 export function stopReadOnlyCommand(threadId: string, agentName: string): string {
-  return `To stop it, run: shrimpy sessions stop ${shellWord(oneLine(threadId))} --agent ${shellWord(oneLine(agentName))}`;
+  return `Stop with: shrimpy sessions stop ${shellWord(oneLine(threadId))} --agent ${shellWord(oneLine(agentName))}`;
 }
 
 export const THREAD_EMPTY = "No messages yet.";
-export const DELETED = "This message was deleted.";
+export const DELETED = "Message deleted.";
 export const editedAt = (when: string): string => `edited ${when}`;
 export const reactedBy = (names: string[]): string => names.join(", ");
 export const reactionsLine = (reactions: readonly { emoji: string; by: string }[]): string => reactions.map(({ emoji, by }) => `${emoji} ${by}`).join("  ");
 export const FIRED = "fired";
-export const NEW_SINCE = "while you were away";
+export const NEW_SINCE = "new";
 export const NEW_SINCE_SHORT = "new";
 export const versionLine = (): [lead: string, release: string] => [`${SHRIMPY_VERSION} · `, SHRIMPY_RELEASE_NAME];
 export const agentsTitle = (): string => `shrimpy · ${versionLine().join("")}`;
@@ -325,19 +299,19 @@ export const LABELS = {
   home: "home",
 } as const;
 
-export const PICK_LIST = "Pick an agent or a room.";
-export const PICK_THREAD = "Pick a thread.";
+export const PICK_LIST = "Select an agent or room.";
+export const PICK_THREAD = "Select a thread.";
 export const pickOrStart = (key: string): string => `${withoutPeriod(PICK_THREAD)}, or press ${key} to start one.`;
-export const thenStart = (said: string, key: string): string => `${said} Press ${key} to start a thread.`;
-export const notRunning = (agent: string): string => `${oneLine(agent)} is not running.`;
-export const nothingElse = (agent: string): string => `${oneLine(agent)} takes part in nothing else yet.`;
+export const thenStart = (said: string, key: string): string => `${said} Press ${key} to start one.`;
+export const notRunning = (agent: string): string => `${oneLine(agent)} is offline.`;
+export const nothingElse = (agent: string): string => `No other activity for ${oneLine(agent)}.`;
 
 /** Count of additional items of a kind in the thread dock. */
 export const moreCount = (count: number): string => `${String(count)} more`;
 /** Count of additional items listed in `/status` (terminal dock). */
 export const moreListed = (count: number): string => `${moreCount(count)} in /status`;
 /** Heading for multiple background commands when expanded on web. */
-export const backgroundCommandsCount = (count: number): string => `${countOf(count, "command")} in the background`;
+export const backgroundCommandsCount = (count: number): string => countOf(count, "background command");
 
 export function windowTitle(working: number, fresh: number): string {
   return ["🦐 shrimpy", working > 0 ? `${String(working)} working` : "", fresh > 0 ? `${String(fresh)} new` : ""]
@@ -347,25 +321,25 @@ export function windowTitle(working: number, fresh: number): string {
 
 export const watchingWords = (where: string): string => `watching ${oneLine(where)}`;
 export const sessionTitle = (who: string, watching: string): string => `${oneLine(who)} · ${watching}`;
-export const SESSION_EMPTY = "Nothing in this session yet.";
+export const SESSION_EMPTY = "No session activity yet.";
 export const SHOWN = "shown";
 
 /** What a model that takes no pictures was shown in place of one, as Pi words it. */
 export const PICTURE_OMITTED = "(image omitted: model does not support images)";
 export const behindThread = (place: string, title: string): string => `${place} · ${oneLine(title)}`;
-export const NOT_RUNNING = "not running";
-export const TURNED_AWAY = "turned away";
+export const NOT_RUNNING = "offline";
+export const TURNED_AWAY = "version mismatch";
 
 export function sessionFoot(status: SessionStatus, busy: boolean): string {
-  const waiting = status.queued.length > 0 ? `${String(status.queued.length)} waiting` : undefined;
+  const waiting = status.queued.length > 0 ? `${String(status.queued.length)} queued` : undefined;
   const doing = busy ? activityWords(status.activity) : activityWords({ kind: "idle" });
   return [doing, waiting, status.model === null ? undefined : modelWords(status.model), usageWords(status.usage)].filter((part) => part !== undefined).join(" · ");
 }
 
 export const threadCalled = (title: string | undefined): string => (title === undefined ? "new thread" : oneLine(title));
 export const threadTitle = (who: string, called: string): string => `${oneLine(who)} · ${called}`;
-export const newThreadHint = (agent: string): string => `New thread with ${oneLine(agent)}. Type below to start it.`;
-export const newRoomThreadHint = (room: string): string => `New thread in ${roomLabel(room)}. Type below to start it.`;
+export const newThreadHint = (agent: string): string => `New thread with ${oneLine(agent)}.`;
+export const newRoomThreadHint = (room: string): string => `New thread in ${roomLabel(room)}.`;
 
 export const READ_ONLY_TAG = "read-only";
 export const ADMIN_TAG = "admin";
@@ -377,14 +351,14 @@ export function readOnlyDetail(room: Pick<Channel, "members">): string {
 export const membersLine = (members: Channel["members"]): string => memberNames(members).join(", ");
 
 export function readOnlyLine(channel: Pick<Channel, "kind" | "name" | "members">, me: string | undefined): string {
-  if (channel.kind === "dm") return `You are only reading the ${channelLabel(channel)}. ${DM_TAKES_NO_MORE}`;
-  return `You are only reading ${roomLabel(channel.name)}. To join it, run: ${addToRoom(channel.name, me)}`;
+  if (channel.kind === "dm") return `Read-only (${channelLabel(channel)}).`;
+  return `Read-only. Join with ${addToRoom(channel.name, me)}.`;
 }
 
 export const earlierMessages = (count: number, threadId: string): string =>
-  `${String(count)} earlier ${count === 1 ? "message is" : "messages are"} not shown. Read them with: shrimpy read ${oneLine(threadId)}`;
+  `${countOf(count, "earlier message")} hidden. Run shrimpy read ${oneLine(threadId)} to view all.`;
 export const earlierItems = (address: string, agent: string): string =>
-  `Earlier items are not shown. Read the whole session with: shrimpy sessions read ${shellWord(oneLine(address))} --agent ${shellWord(oneLine(agent))}`;
+  `Earlier items hidden. Run shrimpy sessions read ${shellWord(oneLine(address))} --agent ${shellWord(oneLine(agent))} to view all.`;
 
 /** Whom an agent or thread is waiting on: by name, or as a count where a row has no room for the names. */
 export function waitingOnLine(names: readonly string[], full: boolean): string {
@@ -408,8 +382,8 @@ export function agentDetail(sessions: number, elsewhere: SessionSummary[], me: s
 const QUEUED_CHARACTERS = 200;
 
 const QUEUED: Record<QueuedInput["when"], string> = {
-  next_step: "queued for the next step",
-  next_turn: "queued for the next turn",
+  next_step: "queued for next step",
+  next_turn: "queued for next turn",
   other: "queued",
 };
 
@@ -423,7 +397,7 @@ export function workingLine(names: string[], activity: SessionActivity | undefin
   const who = counted ? `${String(names.length)} agents` : each.length > 3 ? upTo(each, 2).join(", ") : listed(each);
   const verb = names.length > 1 ? "are" : "is";
   const doing = activity === undefined || activity.kind === "idle" || activity.kind === "working" ? undefined : activityWords(activity);
-  return `${who} ${verb} working${doing === undefined ? "" : ` · ${doing}`}${inThread ? ` · write /${STOP} to stop` : ""}`;
+  return `${who} ${verb} working${doing === undefined ? "" : ` · ${doing}`}${inThread ? ` · /${STOP} to stop` : ""}`;
 }
 
 export interface SaidPart {
@@ -432,7 +406,12 @@ export interface SaidPart {
 }
 
 const THREAD_COMMANDS = [...new Set([...commandNames("dm"), ...commandNames("room")])];
-const COMMAND = new RegExp(`(?<=: )shrimpy [^,]*?(?=\\.?$|, )|(?<=^|\\s)(?:${THREAD_COMMANDS.join("|")})(?=$|[\\s.,:;])`, "g");
+const CLI_SUBCOMMANDS = "agent|chat|gateway|invite|join|login|logout|read|rooms|sessions|up|update";
+const SHRIMPY_ARG = `(?:"[^"]*"|'[^']*'|\\<[^\\>]+\\>|(?!(?:and|or|to|where|on|from|in|for|then|here)\\b)(?:[^\\s.,;:()]|[.,;:](?=[^\\s.,;:()]))+)`;
+const COMMAND = new RegExp(
+  `(?<=^|[\\s(:])shrimpy\\s+(?:${CLI_SUBCOMMANDS})(?:\\s+${SHRIMPY_ARG})*|(?<=^|[\\s(])(?:${THREAD_COMMANDS.join("|")})(?=$|[\\s.,:;)])`,
+  "g",
+);
 
 export function commandParts(sentence: string): SaidPart[] {
   const parts: SaidPart[] = [];
@@ -447,102 +426,101 @@ export function commandParts(sentence: string): SaidPart[] {
 }
 
 export const CLIENT_COMMAND_LINES = {
-  archive: { dm: ARCHIVES, room: ARCHIVES },
-  cancel: { dm: CANCEL, room: CANCEL },
-  devices: { dm: DEVICES, room: DEVICES },
-  drop: { dm: DROP, room: DROP },
-  kill: { dm: KILL, room: KILL },
-  pause: { dm: PAUSE, room: PAUSE },
-  rename: { dm: RENAMES, room: RENAMES },
-  resume: { dm: RESUME, room: RESUME },
+  archive: { dm: "Archive thread", room: "Archive thread" },
+  cancel: { dm: "Cancel a one-time trigger", room: "Cancel a one-time trigger" },
+  devices: { dm: "List or revoke devices", room: "List or revoke devices" },
+  drop: { dm: "Stop waiting on an agent", room: "Stop waiting on an agent" },
+  kill: { dm: "Kill a background command", room: "Kill a background command" },
+  pause: { dm: "Pause a trigger", room: "Pause a trigger" },
+  rename: { dm: `Rename thread: /${RENAME} <name>`, room: `Rename thread: /${RENAME} <name>` },
+  resume: { dm: "Resume a trigger", room: "Resume a trigger" },
   status: {
-    dm: "Show what the agent is doing, its model, tokens, cost, and what is still going.",
-    room: "Show which agents here are running and working, and what is still going.",
+    dm: "Show status, model, and usage",
+    room: "Show agent status and activity",
   },
-  unarchive: { dm: UNARCHIVES, room: UNARCHIVES },
-  update: { dm: UPDATE, room: UPDATE },
+  unarchive: { dm: "Unarchive thread", room: "Unarchive thread" },
+  update: { dm: "Update Shrimpy on this machine", room: "Update Shrimpy on this machine" },
 } as const satisfies Record<ClientCommand, { dm: string; room: string }>;
 
-export const defaultModelLine = (agent: string, model: ModelId): string => `${oneLine(agent)}'s model: ${modelWords(model)}`;
+export const defaultModelLine = (agent: string, model: ModelId): string => `${oneLine(agent)}'s default (${modelWords(model)})`;
 
-const chosenFor = (agent: string, defaultModel: ModelId | undefined): string =>
-  defaultModel === undefined
-    ? " (chosen for this thread)"
-    : ` (chosen for this thread; ${agent}'s default is ${modelWords(defaultModel)})`;
+const chosenFor = (defaultModel: ModelId | undefined): string =>
+  defaultModel === undefined ? " (thread override)" : ` (default: ${modelWords(defaultModel)})`;
 
-export const statusHeader = (at: number, what: "status" | "devices" = "status"): string => `${what} · shown only to you · read ${localTime(at)}`;
+export const statusHeader = (at: number, what: "status" | "devices" = "status"): string => `${what} · only visible to you · ${localTime(at)}`;
 
 const howMany = (count: number): string => (count === 0 ? "none" : String(count));
 
 export function agentStatusRows(status: AgentStatus, at: number): string[] {
   const name = oneLine(status.name);
-  const rows = [status.running ? `${name} · Shrimpy ${oneLine(status.version ?? "")} · running` : `${name} · ${NOT_RUNNING}`];
-  if (status.doing !== undefined) rows.push(`Doing now: ${activityWords(status.doing)}`);
+  const rows = [
+    status.running
+      ? `${name} · online${status.version !== undefined && status.version !== "" ? ` · Shrimpy ${oneLine(status.version)}` : ""}`
+      : `${name} · ${NOT_RUNNING}`,
+  ];
+  if (status.doing !== undefined) rows.push(`Status: ${activityWords(status.doing)}`);
   if (!status.reached) {
-    if (status.running) rows.push(`Not connected to ${name} just now, so its inputs, model and usage are not shown.`);
+    if (status.running) rows.push(`Disconnected from ${name}; session details unavailable.`);
     return rows;
   }
   if (status.session !== undefined) {
     const { queued, model, own, defaultModel, usage } = status.session;
     rows.push(
-      `Inputs waiting: ${howMany(queued)}`,
-      `Model: ${model === null ? "none" : modelWords(model)}${own ? chosenFor(name, defaultModel) : ""}`,
-      `This session: ${usageWords(usage)}`,
+      `Queued: ${howMany(queued)}`,
+      `Model: ${model === null ? "none" : modelWords(model)}${own ? chosenFor(defaultModel) : ""}`,
+      `Usage: ${usageWords(usage)}`,
     );
   } else if (status.doing !== undefined) {
-    rows.push(`${name} has no session in this thread yet.`);
+    rows.push("No session in this thread yet.");
   }
   const failure = status.session?.failure ?? null;
   if (failure !== null) rows.push(`Last turn: ${oneLine(failureWords(failure.reason, failure.detail))}`);
   for (const proc of status.processes) {
-    rows.push(`Runs in the background, for ${elapsedOf(proc.startedAt, at)}: $ ${oneLine(proc.command)} (${oneLine(proc.id)})`);
+    rows.push(`Background (${elapsedOf(proc.startedAt, at)}): $ ${oneLine(proc.command)} (${oneLine(proc.id)})`);
   }
   for (const { watch, running } of status.watches) {
-    const down = running ? "" : `, and ${oneLine(watch.onAgentName)} is not running`;
-    rows.push(`Waits on ${oneLine(watch.onAgentName)} since ${localTime(watch.startedAt)}${down}`);
+    const down = running ? "" : ` (${NOT_RUNNING})`;
+    rows.push(`Waiting on ${oneLine(watch.onAgentName)} since ${localTime(watch.startedAt)}${down}`);
   }
   for (const trigger of status.session?.onceTriggers ?? []) {
     rows.push(`Once at ${localTime(trigger.due)}: ${onceTriggerPrompt(trigger)}`);
   }
   for (const trigger of status.standingTriggers) {
     const next = trigger.next === null ? "paused" : `next ${localTime(trigger.next)}`;
-    rows.push(`Trigger ${oneLine(trigger.name)}, ${describeSchedule(trigger.schedule)}, ${next}`);
+    rows.push(`Trigger ${oneLine(trigger.name)} (${describeSchedule(trigger.schedule)}, ${next})`);
   }
-  if (status.othersWorking !== undefined) rows.push(`Other sessions working: ${howMany(status.othersWorking)}`);
+  if (status.othersWorking !== undefined) rows.push(`Other active sessions: ${howMany(status.othersWorking)}`);
   return rows;
 }
 
 export function devicesRows(status: DevicesStatus): string[] {
   if (status.devices.length === 0) {
-    return ["You have no devices. Another machine of yours joins with the line that shrimpy invite prints, run there."];
+    return ["No devices. Run shrimpy invite to add one."];
   }
   return [
     ...status.devices.map((device) => (device.label === null ? oneLine(device.id) : `${oneLine(device.label)} · ${oneLine(device.id)}`)),
-    `To take one back, write ${TAKE_BACK}. It is let go at once.`,
+    `Revoke a device with ${REVOKE}.`,
   ];
 }
 
 export function roomStatusRows(status: RoomStatus, at: number): string[] {
   const rows =
     status.agents.length === 0
-      ? ["No agent is in this room."]
-      : status.agents.map(
-          (agent) =>
-            `${oneLine(agent.name)} · ${agent.running ? "running" : NOT_RUNNING} · ${agent.working ? "working in this thread" : "not working in this thread"}`,
-        );
+      ? ["No agents in this room."]
+      : status.agents.map((agent) => `${oneLine(agent.name)} · ${!agent.running ? NOT_RUNNING : agent.working ? "working" : "idle"}`);
   for (const { agent, process } of status.processes) {
-    rows.push(`${oneLine(agent)} runs in the background, for ${elapsedOf(process.startedAt, at)}: $ ${oneLine(process.command)} (${oneLine(process.id)})`);
+    rows.push(`${oneLine(agent)} · background (${elapsedOf(process.startedAt, at)}): $ ${oneLine(process.command)} (${oneLine(process.id)})`);
   }
   for (const { agent, watch, running } of status.watches) {
-    const down = running ? "" : `, and ${oneLine(watch.onAgentName)} is not running`;
-    rows.push(`${oneLine(agent)} waits on ${oneLine(watch.onAgentName)} since ${localTime(watch.startedAt)}${down}`);
+    const down = running ? "" : ` (${NOT_RUNNING})`;
+    rows.push(`${oneLine(agent)} · waiting on ${oneLine(watch.onAgentName)} since ${localTime(watch.startedAt)}${down}`);
   }
   for (const { agent, trigger } of status.onceTriggers) {
-    rows.push(`${oneLine(agent)}: once at ${localTime(trigger.due)}: ${onceTriggerPrompt(trigger)}`);
+    rows.push(`${oneLine(agent)} · once at ${localTime(trigger.due)}: ${onceTriggerPrompt(trigger)}`);
   }
   for (const { agent, trigger } of status.standingTriggers) {
     const next = trigger.next === null ? "paused" : `next ${localTime(trigger.next)}`;
-    rows.push(`${oneLine(agent)}: trigger ${oneLine(trigger.name)}, ${describeSchedule(trigger.schedule)}, ${next}`);
+    rows.push(`${oneLine(agent)} · trigger ${oneLine(trigger.name)} (${describeSchedule(trigger.schedule)}, ${next})`);
   }
   return rows;
 }
@@ -552,14 +530,14 @@ export const OUT_OF_DATE_MARK = `(${OUT_OF_DATE})`;
 export const toolCallsShown = (full: boolean): string => `tool calls: ${full ? "full" : "brief"}`;
 export const thinkingShown = (full: boolean): string => `thinking: ${full ? "full" : "brief"}`;
 export const THINKING = "thinking";
-export const hiddenSteps = (count: number): string => `${String(count)} earlier ${count === 1 ? "step" : "steps"} not shown`;
-export const hiddenLines = (count: number): string => `${String(count)} earlier ${count === 1 ? "line" : "lines"}`;
-export const hiddenCharacters = (count: number): string => `${String(count)} earlier ${count === 1 ? "character" : "characters"} not shown`;
-export const moreCharacters = (count: number): string => `${String(count)} more ${count === 1 ? "character" : "characters"} not shown`;
+export const hiddenSteps = (count: number): string => `${countOf(count, "earlier step")} hidden`;
+export const hiddenLines = (count: number): string => countOf(count, "earlier line");
+export const hiddenCharacters = (count: number): string => `${countOf(count, "earlier character")} hidden`;
+export const moreCharacters = (count: number): string => `${countOf(count, "more character")} hidden`;
 
 export function answerNote(ended: AnswerEnding | undefined): string | undefined {
   const words = endingWords(ended);
-  return words === undefined ? undefined : `answer ${words}`;
+  return words === undefined ? undefined : `reply ${words}`;
 }
 
 export interface InFull {
@@ -567,40 +545,37 @@ export interface InFull {
   thinking: boolean;
 }
 
-export const nextTry = (seconds: number): string => `next try in ${String(seconds)}s`;
-export const writeTo = (who: string): string => `Write to ${oneLine(who)}`;
+export const nextTry = (seconds: number): string => `retrying in ${String(seconds)}s`;
+export const writeTo = (who: string): string => `Message ${oneLine(who)}`;
 export const EMPTY = "(empty)";
 
-export const homeNote = (agent: string, problem: Problem, self: string): string =>
-  `Could not read the home of ${oneLine(agent)}: ${because({ kind: "agent", name: agent }, problem, self)}.`;
+export const homeNote = (agent: string, problem: Problem): string =>
+  `Couldn't read ${oneLine(agent)}'s files: ${because({ kind: "agent", name: agent }, problem)}.`;
 
-export const processOutputNote = (agent: string, problem: Problem, self: string): string =>
-  `Could not read output from ${oneLine(agent)}: ${because({ kind: "agent", name: agent }, problem, self)}.`;
+export const processOutputNote = (agent: string, problem: Problem): string =>
+  `Couldn't read output: ${because({ kind: "agent", name: agent }, problem)}.`;
 
-export const noTriggers = (agent: string, admins: string[]): string =>
-  `${oneLine(agent)} has no triggers. Ask it to make one${admins.length === 0 ? "" : `, or ask ${listed(admins.map(oneLine), "or")}`}.`;
+export const NO_TRIGGERS = "No triggers.";
 
 export const FACTS = { state: "state", admin: "admin", machine: "machine", model: "model", version: "version", home: "home" } as const;
-export const TURNED_AWAY_FOR_RELEASE = "turned away for its release";
+export const TURNED_AWAY_FOR_RELEASE = "version mismatch";
 export const workingAt = (places: readonly string[]): string => (places.length === 0 ? "working" : `working · ${listed(places.map(oneLine))}`);
 export const yesNo = (yes: boolean): string => (yes ? "yes" : "no");
 
 export const machineLine = (machine: Machine, gateways: boolean, lastLinked: string | undefined): string =>
-  [oneLine(machine.system), `user ${oneLine(machine.account)}`, gateways ? "the gateway's machine" : undefined, lastLinked === undefined ? undefined : `last linked at ${lastLinked}`]
+  [oneLine(machine.system), oneLine(machine.account), gateways ? "gateway host" : undefined, lastLinked === undefined ? undefined : `last seen ${lastLinked}`]
     .filter((part) => part !== undefined)
     .join(" · ");
 
 export function notLinkedNote(agent: string, host: string | undefined, start: string): string {
-  const said = `${oneLine(agent)} is not linked to the gateway, so its triggers and its home can't be read.`;
-  return host === undefined ? `${said} ${start}` : `${said} It lives on ${oneLine(host)}: start it there.`;
+  const name = oneLine(agent);
+  return host === undefined ? `${name} is offline. ${start}` : `${name} is offline. Start it on ${oneLine(host)}.`;
 }
-
-export const turnedAwayNote = (why: string): string => `${why} Until then its triggers and its home can't be read.`;
 
 export function triggerWhen(trigger: Pick<TriggerSummary, "next" | "last" | "lastCheck">, now: number): string {
   const next = trigger.next === null ? "off" : `next ${whenOf(trigger.next, now)}`;
   const last =
-    trigger.last !== null ? `last: ${lastWords(trigger.last, whenOf(trigger.last.firedAt, now))}` : trigger.lastCheck === null ? "not run yet" : "no occurrence yet";
+    trigger.last !== null ? `last: ${lastWords(trigger.last, whenOf(trigger.last.firedAt, now))}` : trigger.lastCheck === null ? "not run yet" : "no runs yet";
   return `${next} · ${last}`;
 }
 
@@ -608,13 +583,12 @@ const PLATFORMS = ["iPhone", "iPad", "Android", "Mac", "Windows", "Linux"];
 
 export function browserLabel(userAgent: string): string {
   const platform = PLATFORMS.find((name) => userAgent.includes(name));
-  return platform === undefined ? "a browser" : `a browser on ${platform}`;
+  return platform === undefined ? "Web" : `Web (${platform})`;
 }
 
-export const unreadableJoin = (status: number): string =>
-  `The gateway answered the invitation's code with something this page can't read (HTTP ${String(status)}). Reload the page, or ask for a new invitation.`;
+export const unreadableJoin = (status: number): string => `Sign-in failed (HTTP ${String(status)}).`;
 
-export const SOMETHING_NEW = "Something new in Shrimpy";
+export const SOMETHING_NEW = "New message in Shrimpy";
 
 export const notificationTitle = (from: string, room: string | null): string =>
   room === null ? oneLine(from) : `${oneLine(from)} in ${roomLabel(room)}`;

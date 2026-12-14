@@ -69,7 +69,7 @@ export function createWatches(harness: Harness): Watches {
     async cancel(id) {
       await harness.commit(async (tx) => {
         const doc = await tx.doc(WatchesDoc);
-        if (!Object.hasOwn(doc.open, id)) refuse(`There is no open watch called ${id}.`);
+        if (!Object.hasOwn(doc.open, id)) refuse(`No open watch "${id}".`);
         doc.open = without(doc.open, id);
       }, context);
     },

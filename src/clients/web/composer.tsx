@@ -13,7 +13,7 @@ import { sizeWords } from "../../lib/text/index.ts";
 import { type Notice, notAttachable } from "../state/index.ts";
 import { type CommandLine, commandsFitting, commandWord, type ModelLine, modelsFitting, modelWord, offersModels } from "../view/index.ts";
 import { Glyph } from "./marks.tsx";
-import { CONTROLS, takeOff } from "./words.ts";
+import { CONTROLS, removeFile } from "./words.ts";
 
 /** A file that waits to be sent: what goes to chat, and an address to show it by while it waits, for a picture. */
 export interface Waiting {
@@ -246,7 +246,7 @@ export function Composer({ drafts, trays, draftKey, placeholder, busy, commands,
                     <span>{sizeWords(each.file.bytes.byteLength)}</span>
                   </span>
                 )}
-                <button class="drop" type="button" title={CONTROLS.takeOff} aria-label={takeOff(each.file.name)} onClick={() => drop(each)}>
+                <button class="drop" type="button" title={CONTROLS.remove} aria-label={removeFile(each.file.name)} onClick={() => drop(each)}>
                   <Glyph name="close" />
                 </button>
               </div>

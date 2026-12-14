@@ -24,12 +24,11 @@ import {
   FACTS,
   homeNote,
   machineLine,
-  noTriggers,
+  NO_TRIGGERS,
   NOT_RUNNING,
   notLinkedNote,
   triggerWhen,
   TURNED_AWAY_FOR_RELEASE,
-  turnedAwayNote,
   waitingOnLine,
   workingAt,
   yesNo,
@@ -147,8 +146,7 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
   if (where !== null) facts.push({ label: FACTS.home, value: oneLine(where.home), sub: undefined, working: false });
 
   const why = away === undefined || model.listing?.versions === undefined ? undefined : whyTurnedAway(away, model.listing.versions);
-  const note = running ? undefined : why === undefined ? notLinkedNote(name, machine?.host, howToStartAgent(name, model.homes?.(name))) : turnedAwayNote(why);
-  const admins = (model.listing?.members ?? []).filter((each) => each.kind === "agent" && each.admin && each.id !== id).map((each) => each.name);
+  const note = running ? undefined : (why ?? notLinkedNote(name, machine?.host, howToStartAgent(name, model.homes?.(name))));
 
   const processes: ProcessCard[] =
     running && !stale
@@ -160,7 +158,7 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
           started: whenOf(proc.startedAt, options.now),
           threadId: proc.threadId,
           threadLabel: oneLine(threadReferenceLabel(model, id, proc.threadId)),
-          output: outputShown(model.processOutputs[processOutputKey(id, proc.id)], name, options.self),
+          output: outputShown(model.processOutputs[processOutputKey(id, proc.id)], name),
         }))
       : [];
 
@@ -184,9 +182,9 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
     facts,
     note,
     processes,
-    triggers: running ? model.agents[id]?.triggers?.map((trigger) => card(model, id, trigger, options.now, name, options.self)) : undefined,
+    triggers: running ? model.agents[id]?.triggers?.map((trigger) => card(model, id, trigger, options.now, name)) : undefined,
     once,
-    noTriggers: noTriggers(name, admins.sort((a, b) => a.localeCompare(b))),
+    noTriggers: NO_TRIGGERS,
     home: running ? tree(model, name, options) : [],
     notes: notesOf(model, { agent: id, watching: true, looking: running ? "sessions" : undefined, refused: undefined, notice: true }, options.self),
   };
@@ -203,7 +201,7 @@ function standing(model: Model, entry: AgentEntry | undefined, stale: boolean): 
   return { ...fact, value: workingAt([...new Set(places)]), sub: waiting, working: true };
 }
 
-function card(model: Model, agentId: string, trigger: TriggerSummary, now: number, agent: string, self: string): TriggerCard {
+function card(model: Model, agentId: string, trigger: TriggerSummary, now: number, agent: string): TriggerCard {
   const path = triggerFile(trigger.name);
   const when = triggerWhen(trigger, now);
   const target: TriggerCard["target"] =
@@ -212,7 +210,7 @@ function card(model: Model, agentId: string, trigger: TriggerSummary, now: numbe
       : { kind: "file", path: `breadcrumbs/${trigger.name}.md` };
   const read = model.home.files[path];
   if (read === undefined) return { name: trigger.name, agent: agentId, on: trigger.on, path, file: undefined, when, target };
-  if ("problem" in read) return { name: trigger.name, agent: agentId, on: trigger.on, path, file: { note: homeNote(agent, read.problem, self) }, when, target };
+  if ("problem" in read) return { name: trigger.name, agent: agentId, on: trigger.on, path, file: { note: homeNote(agent, read.problem) }, when, target };
   return {
     name: trigger.name,
     agent: agentId,
@@ -235,7 +233,7 @@ function tree(model: Model, agent: string, options: PageOptions): HomeRow[] {
     const read = model.home.folders[path];
     if (read === undefined) return;
     if ("problem" in read) {
-      rows.push({ path, name: homeNote(agent, read.problem, options.self), depth, kind: "note", open: false });
+      rows.push({ path, name: homeNote(agent, read.problem), depth, kind: "note", open: false });
       return;
     }
     const entries = path === "" ? topOf(read.value) : [...read.value].sort((a, b) => Number(b.kind === "folder") - Number(a.kind === "folder"));
@@ -265,7 +263,7 @@ export interface FileLevel {
   shown: { kind: "text"; text: string } | { kind: "image"; mediaType: string; data: string } | { kind: "empty" } | { kind: "note"; note: string } | undefined;
 }
 
-export function fileLevel(model: Model, path: string, self: string): FileLevel | undefined {
+export function fileLevel(model: Model, path: string, _self?: string): FileLevel | undefined {
   const { list } = model.open;
   if (list?.kind !== "agent") return undefined;
   const name = agentNameOf(model, list.id);
@@ -274,7 +272,7 @@ export function fileLevel(model: Model, path: string, self: string): FileLevel |
   const entry = folder !== undefined && "value" in folder ? folder.value.find((each) => each.name === path.slice(at + 1)) : undefined;
   const file = model.home.files[path];
   let shown: FileLevel["shown"];
-  if (file !== undefined && "problem" in file) shown = { kind: "note", note: homeNote(name, file.problem, self) };
+  if (file !== undefined && "problem" in file) shown = { kind: "note", note: homeNote(name, file.problem) };
   else if (file?.value.kind === "image") shown = { kind: "image", mediaType: file.value.mediaType, data: file.value.data };
   else if (file !== undefined) shown = file.value.text === "" ? { kind: "empty" } : { kind: "text", text: plain(file.value.text) };
   return {

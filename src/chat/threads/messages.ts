@@ -52,7 +52,7 @@ export function post(
       const uploads = finishedUploads(tx, caller, files);
       const total = uploads.reduce((sum, file) => sum + file.size, 0);
       if (total > MAX_ATTACHED_BYTES) {
-        refuse(`A message carries files of at most ${sizeWords(MAX_ATTACHED_BYTES)} in all, and these are ${sizeWords(total)}.`);
+        refuse(`Attachments exceed ${sizeWords(MAX_ATTACHED_BYTES)} limit (${sizeWords(total)}).`);
       }
       return tx.appendMessage({
         threadId: id,

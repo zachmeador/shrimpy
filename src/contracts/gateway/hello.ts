@@ -184,9 +184,9 @@ export function welcomeIn(raw: unknown, linked: Linked, answering?: string): Wel
  */
 export function unreadableAnswer(value: unknown, who = "The gateway"): string {
   const theirs = readVersions(value);
-  const what = `${who} answered the hello with something this Shrimpy doesn't know.`;
-  if (theirs === undefined) return what;
-  return `${what} It runs Shrimpy ${theirs.shrimpy} on ${describePi(theirs.pi)}, and this runs Shrimpy ${SHRIMPY_VERSION} on ${describePi(PI_PACKAGES)}.`;
+  const what = `Incompatible response from ${who.toLowerCase()}`;
+  if (theirs === undefined) return `${what}.`;
+  return `${what} (Shrimpy ${theirs.shrimpy} on ${describePi(theirs.pi)}; local is ${SHRIMPY_VERSION} on ${describePi(PI_PACKAGES)}).`;
 }
 
 /** What this code runs: its Shrimpy version and its Pi packages. */
@@ -201,9 +201,8 @@ export function linksWith(theirs: Versions): boolean {
   return gapBetween(theirs, OURS) === undefined;
 }
 
-/** What whoever answers says to a hello it can't read: `answerer` is what it calls itself, such as "this gateway". */
-const notAHello = (answerer: string): string =>
-  `That isn't a hello ${answerer} knows, so the other end may be another version of Shrimpy, or not Shrimpy at all.`;
+const notAHello = (): string =>
+  "Unrecognized handshake; the client may be an incompatible version of Shrimpy.";
 
 /** Who answers a hello, where it runs and what it calls itself, as the words for a caller name them: "The gateway", "on the gateway's machine", "this gateway". */
 export type Answering = { who: string; where: string; self: string };
@@ -219,11 +218,11 @@ function unservedHello(caller: Versions, answering: Answering): string {
   const order = compareShrimpy(caller.shrimpy, SHRIMPY_VERSION);
   const what =
     order === undefined || order === 0
-      ? `update Shrimpy ${answering.where} or here, so both run the same build`
+      ? `Update Shrimpy ${answering.where} or here to match`
       : order > 0
-        ? `update Shrimpy ${answering.where} to ${theirs}`
-        : `update Shrimpy here to ${SHRIMPY_VERSION}`;
-  return `${answering.who} doesn't serve what this hello asks for. It runs Shrimpy ${SHRIMPY_VERSION}, and this runs Shrimpy ${theirs}: ${what}.`;
+        ? `Update Shrimpy ${answering.where} to ${theirs}`
+        : `Update Shrimpy here to ${SHRIMPY_VERSION}`;
+  return `Incompatible version (${answering.who.toLowerCase()} runs ${SHRIMPY_VERSION}, client runs ${theirs}). ${what}.`;
 }
 
 /**
@@ -243,7 +242,7 @@ function otherRelease(caller: Versions, answering: Answering): string | undefine
  */
 export function takeHello(raw: unknown, answering: Answering): { hello: Hello } | { away: string; apart?: Versions } {
   const versions = readVersions(raw);
-  if (versions === undefined) return { away: notAHello(answering.self) };
+  if (versions === undefined) return { away: notAHello() };
   const other = otherRelease(versions, answering);
   if (other !== undefined) return { away: other, apart: versions };
   const hello = readHello(raw);
@@ -251,34 +250,30 @@ export function takeHello(raw: unknown, answering: Answering): { hello: Hello } 
 }
 
 /**
- * Why the gateway, which runs `gateway`, turned `program` away, or undefined
- * when they link: which side to update, and to what, when the versions tell.
+ * Why the gateway, which runs `gateway`, rejected `program`, or undefined when
+ * they can link.
  */
 export function whyTurnedAway(program: TurnedAwayProgram, gateway: Versions): string | undefined {
-  const name = program.kind === "chat" ? "the chat server" : `the agent ${oneLine(program.name)}`;
-  const why = apart({ name: "it", where: `where ${name} runs`, versions: program }, { name: "the gateway", where: "on the gateway's machine", versions: gateway });
-  return why === undefined ? undefined : `The gateway turned ${name} away: ${why}`;
+  const label = program.kind === "chat" ? "Chat server" : `Agent ${oneLine(program.name)}`;
+  const who = program.kind === "chat" ? "chat server" : oneLine(program.name);
+  const why = apart({ name: who, where: `where ${who} runs`, versions: program }, { name: "the gateway", where: "on the gateway's machine", versions: gateway });
+  return why === undefined ? undefined : `${label} rejected: ${why}`;
 }
 
-/**
- * What a client that calls itself `self`, such as "this page", says when what
- * it holds of `what`, such as "the agent scout", waits because `what` serves
- * another version of it. `version` is the Shrimpy `what` runs, or undefined
- * when the gateway doesn't say. The words say where to update, and to what.
- */
-export function waitingOnVersion(what: string, version: string | undefined, self: string): string {
+/** Version-mismatch message shown when a peer serves an incompatible contract version. */
+export function waitingOnVersion(what: string, version: string | undefined, _self: string): string {
   const name = oneLine(what);
   const subject = capitalize(name);
   if (version === undefined) {
-    return `${subject} runs another release of Shrimpy than ${self}, which runs ${SHRIMPY_VERSION}, and the two disagree on what it shows. Update both to the same release.`;
+    return `Version mismatch with ${name} (local is ${SHRIMPY_VERSION}). Update both to the same version.`;
   }
   const order = compareShrimpy(version, SHRIMPY_VERSION);
   if (order === undefined || order === 0) {
-    return `${subject} runs Shrimpy ${oneLine(version)}, as ${self} does, but another build of it, and the two disagree on what it shows. Update both to the same build.`;
+    return `${subject} is on a different build of Shrimpy ${oneLine(version)}. Update both to the same build.`;
   }
   return order < 0
-    ? `${subject} runs Shrimpy ${oneLine(version)}, older than ${self}'s ${SHRIMPY_VERSION}, and can't show what changed since. Update Shrimpy where ${name} runs to ${SHRIMPY_VERSION}.`
-    : `${subject} runs Shrimpy ${oneLine(version)}, newer than ${self}'s ${SHRIMPY_VERSION}, and no longer shows what ${self} asks for. Update Shrimpy here to ${oneLine(version)}.`;
+    ? `${subject} is on Shrimpy ${oneLine(version)} (older than ${SHRIMPY_VERSION}). Update Shrimpy where ${name} runs to ${SHRIMPY_VERSION}.`
+    : `${subject} is on Shrimpy ${oneLine(version)} (newer than ${SHRIMPY_VERSION}). Update Shrimpy here to ${oneLine(version)}.`;
 }
 
 /** One of two programs, as the words for why they don't link name it: who, and where it runs, as in "update Shrimpy here". */
@@ -290,14 +285,14 @@ function apart(first: Party, second: Party): string | undefined {
   if (gap === undefined) return undefined;
   const runs = (party: Party): string =>
     `Shrimpy ${oneLine(party.versions.shrimpy)}${gap.pi ? ` on ${describePi(party.versions.pi)}` : ""}`;
-  const why = gap.pi ? "Programs that link need the same Pi packages" : "Releases of different majors don't link";
+  const why = gap.pi ? "Pi versions must match" : "major versions must match";
   const what =
     gap.order === undefined || gap.order === 0
-      ? `update Shrimpy ${second.where} or ${first.where}, so both run the same`
+      ? `Update Shrimpy ${second.where} or ${first.where} to match`
       : gap.order > 0
-        ? `update Shrimpy ${first.where} to ${oneLine(second.versions.shrimpy)}`
-        : `update Shrimpy ${second.where} to ${oneLine(first.versions.shrimpy)}`;
-  return `${first.name} runs ${runs(first)}, and ${second.name} runs ${runs(second)}. ${why}: ${what}.`;
+        ? `Update Shrimpy ${first.where} to ${oneLine(second.versions.shrimpy)}`
+        : `Update Shrimpy ${second.where} to ${oneLine(first.versions.shrimpy)}`;
+  return `${capitalize(first.name)} runs ${runs(first)}, ${second.name} runs ${runs(second)} (${why}). ${what}.`;
 }
 
 /**
@@ -331,10 +326,7 @@ function samePackages(a: PiPackages, b: PiPackages): boolean {
 export function newerThanGateway(what: string, version: string, gateway: string): string | undefined {
   const order = compareShrimpy(version, gateway);
   if (order === undefined || order <= 0) return undefined;
-  return (
-    `Warning: ${oneLine(what)} runs Shrimpy ${oneLine(version)}, newer than the gateway's ${oneLine(gateway)}. ` +
-    `Update Shrimpy on the gateway's machine to ${oneLine(version)}: it serves chat and the roster, so nothing should be newer than it.`
-  );
+  return `Gateway is on Shrimpy ${oneLine(gateway)} (older than ${oneLine(what)}'s ${oneLine(version)}). Update the gateway to ${oneLine(version)}.`;
 }
 
 /** A Shrimpy version as its parts: `1.2.0`, or `1.3.0` and `dev` for a build between releases. */

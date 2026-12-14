@@ -28,7 +28,7 @@ test("the agent's view of a thread says where it is, what the session is doing w
   const view = sessionLevel(model, at);
   assert.ok(view);
   for (const fact of ["#ops", "general"]) assert.ok(view.watching.includes(fact), fact);
-  for (const fact of ["bash", "1 waiting", "local/small", "48,210", "1,902"]) assert.ok(view.foot?.includes(fact), fact);
+  for (const fact of ["bash", "1 queued", "local/small", "48,210", "1,902"]) assert.ok(view.foot?.includes(fact), fact);
   assert.deepEqual(
     view.sides.map((side) => side.agent),
     [scout.id, lurker.id],

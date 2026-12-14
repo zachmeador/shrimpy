@@ -1,6 +1,6 @@
 import { type Component, stripTerminalSequences, type TuiMouseEvent, type TuiMouseEventResult, visibleWidth } from "@earendil-works/pi-tui";
 import { halves, SHRIMP } from "../../look/index.ts";
-import { moreListed, OUT_OF_DATE_MARK, type SessionLevel } from "../../view/index.ts";
+import { moreListed, NOT_RUNNING, OUT_OF_DATE_MARK, type SessionLevel } from "../../view/index.ts";
 import { cutRuns, type Ground, role, type Run, runsWidth, type Tone } from "./paint.ts";
 import { fileLines, pageHead, type PageLine, pageLines } from "./page.ts";
 import type { PieceEditor } from "./pieces.ts";
@@ -307,7 +307,7 @@ export class Dock implements Component {
           ...(index > 0 ? ([[" · ", "ink3"]] as Run[]) : []),
           [watch.onName, { tone: watch.onLook.pigment, bold: true }],
           [` ${watch.since}`, "ink3"],
-          ...(watch.onRunning ? ([] as Run[]) : ([[", not running", role("caution")]] as Run[])),
+          ...(watch.onRunning ? ([] as Run[]) : ([[`, ${NOT_RUNNING}`, role("caution")]] as Run[])),
         ]);
         const lead = still.manyAgents ? `${first.byName} is waiting on ` : "waiting on ";
         const right: Run[] = can && stuck !== undefined ? [[`/drop ${stuck.onName}`, "ink2"]] : [];
@@ -330,7 +330,7 @@ export class Dock implements Component {
       }
       for (const wait of still.waitedBy) {
         one(
-          [["○ ", "ink3"], [wait.byName, { tone: wait.byLook.pigment, bold: true }], [" waits on this from ", "ink3"], [wait.fromLabel, { tone: "ink2", underline: true }]],
+          [["○ ", "ink3"], [wait.byName, { tone: wait.byLook.pigment, bold: true }], [" waiting on this from ", "ink3"], [wait.fromLabel, { tone: "ink2", underline: true }]],
           [],
           () => this.#jump(wait.byAgent, wait.fromThread),
         );

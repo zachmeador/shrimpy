@@ -206,7 +206,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
       paths,
       reload: () => keeping.reload(),
       async setModel(model) {
-        if (options.setModel === undefined) refuse("This agent's model is set where it was started, and can't be changed while it runs.");
+        if (options.setModel === undefined) refuse("Model can't be changed while running.");
         await options.setModel(model);
         return keeping.reload();
       },
@@ -218,7 +218,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
         }
         await keeping.reload();
         const now = (await triggers.list()).find((each) => each.name === name);
-        if (now === undefined) refuse(`The agent has no trigger called ${name} after reading its files again.`);
+        if (now === undefined) refuse(`Trigger "${name}" not found.`);
         return now;
       },
       roster,
@@ -322,7 +322,7 @@ export async function startHomeAgent(
         saveModel(loaded.paths.root, model);
       } catch (error) {
         if (isRefusal(error)) throw error;
-        refuse(`Nothing was changed: ${asError(error).message}`);
+        refuse(`Couldn't update model: ${asError(error).message}`);
       }
     },
     reloadModels: () => runtime.reload(),
@@ -341,12 +341,11 @@ function switchRefused(name: string, error: unknown): string {
     const known = error.known.length === 0 ? "It has none." : `Its triggers are: ${error.known.join(", ")}.`;
     return `${error.message} ${known}`;
   }
-  if (error instanceof TriggerFileError) return `triggers/${name}.md was not changed: ${error.message}.`;
-  return `Nothing was changed: ${asError(error).message}`;
+  if (error instanceof TriggerFileError) return `Couldn't update triggers/${name}.md: ${error.message}.`;
+  return `Couldn't update trigger: ${asError(error).message}`;
 }
 
-const NO_FOLDER_DEFAULT =
-  "Nothing was changed: without a model in agent.json the agent would follow the folder's default model, and the folder has none.";
+const NO_FOLDER_DEFAULT = "No folder default model is set.";
 
 export interface HomePreview extends ContextPreview {
   readonly triggers: number;

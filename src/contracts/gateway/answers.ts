@@ -46,5 +46,5 @@ export function answerOf<T>(value: Schema<T>) {
  * admins are, for a reader who has to find someone to ask.
  */
 export function needsAdmin(what: string, caller: { name: string }, admins: readonly { name: string }[]): Refused {
-  return refused(`${what} takes an admin, and ${caller.name} is not one. Ask an admin: ${listed(admins.map((admin) => admin.name), "or")}.`);
+  return refused(`${what} requires an admin (${caller.name} is not an admin). Admins: ${listed(admins.map((admin) => admin.name), "or")}.`);
 }

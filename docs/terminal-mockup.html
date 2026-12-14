@@ -1251,7 +1251,7 @@ const MACHINES = {
 };
 /* An agent the gateway turns away for the release it runs, in the frames that ask for one, and what it ran. */
 const AWAY = { shrimpy: '2.0.0', pi: 'Pi 1.5.2', gateway: 'Pi 1.6.0' };
-const awayWords = (a) => `The gateway turned the agent ${a} away: it runs Shrimpy ${AWAY.shrimpy} on ${AWAY.pi}, and the gateway runs Shrimpy ${VERSION} on ${AWAY.gateway}. Programs that link need the same Pi packages: update Shrimpy where the agent ${a} runs to ${VERSION}.`;
+const awayWords = (a) => `Agent ${a} rejected: ${a} runs Shrimpy ${AWAY.shrimpy} on ${AWAY.pi}, the gateway runs Shrimpy ${VERSION} on ${AWAY.gateway} (Pi versions must match). Update Shrimpy where ${a} runs to ${VERSION}.`;
 
 const ROOMS = {
   ops: { name: 'ops', members: ['you', 'lighthouse', 'scout', 'shrimpy'], threads: ['ops-main', 'ops-window', 'ops-deploy', 'ops-router'] },
@@ -1271,14 +1271,14 @@ const NIGHTLY = 'Run the nightly photo snapshot and both checks. Say nothing unl
 const THREADS = {
   'lh-backup': {
     place: { kind: 'dm', agent: 'lighthouse' }, title: 'photo library backup', when: '16:21',
-    model: 'anthropic/claude-opus-5-5', usage: '48,210 tokens in, 2,114 out, cost $0.3120',
+    model: 'anthropic/claude-opus-5-5', usage: '48,210 tokens in, 2,114 out · $0.3120',
     messages: [
       { who: 'you', at: '16:02', html: `<p>did last night's photo backup actually run? the NAS was asleep when i checked this morning</p>` },
       { who: 'lighthouse', at: '16:02', html: `<p>It ran. The snapshot finished at 03:14 and added 212 photos, 1.8 GB. The NAS woke for it and went back to sleep at 03:20, which is why it looked asleep at breakfast.</p><p>The run before it, on Nov 19, was skipped: the drive was 96% full. I cleared old snapshots under the retention rule in <code>context/backups.md</code>, and it is at 81% now.</p>`, reactions: [{ emoji: '👍', by: [ME] }] },
       { who: 'you', at: '16:05', edited: '16:06', html: `<p>good. prove a restore works: pick a random photo from 2019 and compare it byte for byte</p>` },
       { who: 'lighthouse', at: '16:06', html: `<p>Restored <code>2019/08/IMG_4417.heic</code> from the latest snapshot into a temp folder and compared it with the original. They match, and the temp copy is deleted.</p><pre>sha256  9f2c41d0…e41a  original\nsha256  9f2c41d0…e41a  restored</pre>` },
       { who: 'you', at: '16:19', html: `<p class="cmd">/model anthropic/claude-opus-5-5</p>` },
-      { who: 'lighthouse', at: '16:19', html: `<p>This thread runs on anthropic/claude-opus-5-5 now. Before, it ran on ${LAN}.</p>` },
+      { who: 'lighthouse', at: '16:19', html: `<p>Switched model to anthropic/claude-opus-5-5 (was ${LAN}).</p>` },
       { who: 'you', at: '16:21', html: `<p>the offsite copy is the part i don't trust. how far behind is it, and why?</p>` },
     ],
     work: {
@@ -1442,7 +1442,7 @@ const THREADS = {
   },
   'sh-night': {
     place: { kind: 'dm', agent: 'shrimpy' }, title: 'who did what overnight', when: '11:41',
-    usage: '9,804 tokens in, 311 out, cost $0.0000',
+    usage: '9,804 tokens in, 311 out · $0.0000',
     messages: [
       { who: 'you', at: '11:40', html: `<p>who did what while i was asleep?</p>` },
       { who: 'shrimpy', at: '11:41', html: `<p>Two things:</p><ul><li>lighthouse ran <code>nightly</code> at 03:00. Clean.</li><li>scout and crab traded notes in <code>#reef-notes</code> until crab's machine went to sleep at 01:12.</li></ul><p>Nothing needs you. 🦐</p>` },
@@ -1568,7 +1568,7 @@ const THREADS = {
     messages: [
       { who: 'you', at: '13:05', html: `<p>find me a small screen i could hang by the door for the house status. under 5 inches, 1-bit is fine, open drivers, no cloud</p>` },
       { who: 'scout', at: '13:09', html: `<p>Two kinds fit.</p><ol><li><strong>A memory LCD, 2.7 inch</strong>, 400 × 240, 1-bit. It redraws fast and holds a picture on almost no power. It needs a small driver board.</li><li><strong>An e-paper panel, 4.2 inch</strong>, 400 × 300, 1-bit or four grays. Slow to redraw, and easy to read in sun.</li></ol><p>I would take the memory LCD: it is the one that can animate. What I read is in <code>vault/screens.md</code>.</p>` },
-      { who: 'you', at: '13:20', html: `<p>could the memory LCD run a year on two AA cells?</p>`, receipts: [{ bad: true, text: 'scout failed: The model failed: the server closed the connection. Send it again, or try another model with /model.' }] },
+      { who: 'you', at: '13:20', html: `<p>could the memory LCD run a year on two AA cells?</p>`, receipts: [{ bad: true, text: 'scout failed: Model error: the server closed the connection.' }] },
     ],
   },
   'sc-module': {
@@ -1768,28 +1768,28 @@ Object.assign(CHANGED.scout, Object.fromEntries(PIECES.flatMap(([id], i) => [[`v
 });
 
 
-const ARCHIVE = 'Hide this thread from the lists.';
-const RENAME = 'Name this thread: /rename <name>';
-const UNARCHIVE = 'Bring this thread back to the lists.';
-const PIN = 'Keep this thread first in its list, for everyone here.';
-const UNPIN = 'Let this thread go back among the others.';
-const MUTE = 'Send nothing from this thread to your devices.';
-const UNMUTE = 'Let this thread reach your devices again.';
-const ROOM = 'Name this room: /room <name>';
-const SEARCH = 'Search every thread: /search <words>';
-const KILL = 'End a command this thread runs in the background.';
-const DROP = 'Stop waiting on an agent this thread waits on.';
-const CANCEL = 'Cancel a one-time trigger that comes to this thread.';
-const PAUSE = 'Pause a trigger that comes to this thread.';
-const RESUME = 'Start a paused trigger of this thread again.';
-const UPDATE = `Install the gateway's version of Shrimpy on this machine, and open the terminal again.`;
+const ARCHIVE = 'Archive thread';
+const RENAME = 'Rename thread: /rename <name>';
+const UNARCHIVE = 'Unarchive thread';
+const PIN = 'Pin thread';
+const UNPIN = 'Unpin thread';
+const MUTE = 'Mute thread';
+const UNMUTE = 'Unmute thread';
+const ROOM = 'Rename room: /room <name>';
+const SEARCH = 'Search threads: /search <words>';
+const KILL = 'Kill a background command';
+const DROP = 'Stop waiting on an agent';
+const CANCEL = 'Cancel a one-time trigger';
+const PAUSE = 'Pause a trigger';
+const RESUME = 'Resume a trigger';
+const UPDATE = 'Update Shrimpy on this machine';
 const COMMANDS = {
   archive: { dm: ARCHIVE, room: ARCHIVE },
   cancel: { dm: CANCEL, room: CANCEL },
-  devices: { dm: 'List your devices, or take one back: /devices take back <device>', room: 'List your devices, or take one back: /devices take back <device>' },
+  devices: { dm: 'List or revoke devices', room: 'List or revoke devices' },
   drop: { dm: DROP, room: DROP },
   kill: { dm: KILL, room: KILL },
-  model: { dm: 'Show the model of this thread, or try another one.', room: 'Try another model: name the agent first, as in @scout /model provider/id, or @all for every agent here.' },
+  model: { dm: 'Show or switch model', room: 'Switch model (@agent /model)' },
   mute: { dm: MUTE, room: MUTE },
   pause: { dm: PAUSE, room: PAUSE },
   pin: { dm: PIN, room: PIN },
@@ -1797,8 +1797,8 @@ const COMMANDS = {
   resume: { dm: RESUME, room: RESUME },
   room: { dm: ROOM, room: ROOM },
   search: { dm: SEARCH, room: SEARCH },
-  status: { dm: 'Show what the agent is doing, its model, tokens and cost.', room: 'Show which agents here are running and working.' },
-  stop: { dm: `Stop the agent's turn in this thread.`, room: `Stop every agent's turn here, or those named first: @scout /stop` },
+  status: { dm: 'Show status, model, and usage', room: 'Show agent status and activity' },
+  stop: { dm: 'Stop the active turn', room: 'Stop turns (or @agent /stop)' },
   unarchive: { dm: UNARCHIVE, room: UNARCHIVE },
   unmute: { dm: UNMUTE, room: UNMUTE },
   unpin: { dm: UNPIN, room: UNPIN },
@@ -1919,26 +1919,26 @@ function drawBeacon(g, cx, y, working, fresh, reach = BEAM.left.length, beat = t
 }
 
 const KEYS = [
-  ['moving'],
-  ['↑ ↓', 'choose'],
-  ['→', 'open what is chosen'],
-  ['← esc', 'back a level, and esc empties a field first'],
-  ['tab', 'next tab, agent\'s view, or a section shut'],
-  ['ctrl+n', 'a new thread, or on the first screen a room'],
-  ['in a thread'],
-  ['enter', 'send what is typed'],
-  ['←', 'through what is typed, then back'],
-  ['esc', 'back, whatever is typed'],
-  ['/', 'commands, and esc closes their list'],
-  ['ctrl+v', 'attach the picture or files on the clipboard'],
-  ['ctrl+o', 'tool calls and output in full, and back'],
-  ['ctrl+t', 'thinking in full, and back to brief'],
-  ['pgup pgdn', 'scroll, as the wheel does'],
-  ['the screen'],
-  ['ctrl+\\', 'side by side, or one level at a time'],
-  ['ctrl+g', 'this list, and esc closes it'],
-  ['ctrl+c', 'clear what is typed. Twice quits'],
-  ['ctrl+d', 'quit when nothing is typed'],
+  ['navigation'],
+  ['↑ ↓', 'select'],
+  ['→', 'open'],
+  ['← esc', 'go back'],
+  ['tab', 'switch tab or view'],
+  ['ctrl+n', 'new thread'],
+  ['thread'],
+  ['enter', 'send'],
+  ['←', 'move left, or go back'],
+  ['esc', 'go back'],
+  ['/', 'commands'],
+  ['ctrl+v', 'paste or attach from clipboard'],
+  ['ctrl+o', 'toggle full tool output'],
+  ['ctrl+t', 'toggle full thinking'],
+  ['pgup pgdn', 'scroll'],
+  ['window'],
+  ['ctrl+\\', 'toggle sidebar'],
+  ['ctrl+g', 'toggle keys'],
+  ['ctrl+c', 'clear input (twice to quit)'],
+  ['ctrl+d', 'quit'],
 ];
 
 const SCRIPT = {
@@ -2091,8 +2091,8 @@ function term(win, o) {
   const lampSeg = (busy) => (busy ? ['▪', { f: lamp() }] : [' ', {}]);
 
   const agentDetail = (a) => {
-    if (a === away) return { text: 'turned away', busy: false };
-    if (!AGENTS[a].running) return { text: 'not running', busy: false };
+    if (a === away) return { text: 'version mismatch', busy: false };
+    if (!AGENTS[a].running) return { text: 'offline', busy: false };
     const all = Object.values(db).filter((th) => worksIn(th, a));
     /* An agent that only waits on another says so, and is idle only when it waits on no one. */
     if (!all.length) return { text: waitingWords(a, false) || 'idle', busy: false };
@@ -2102,7 +2102,7 @@ function term(win, o) {
   };
   /** How an agent stands, as its page says it: where it works, by name, where its row has only a count, and whom it waits on. */
   const standing = (a) => {
-    if (a === away) return { text: 'turned away for its release', busy: false };
+    if (a === away) return { text: 'version mismatch', busy: false };
     const d = agentDetail(a);
     if (!AGENTS[a].running) return d;
     const waiting = waitingWords(a, true);
@@ -2225,16 +2225,16 @@ function term(win, o) {
     drawBeacon(g, cx, 1, workingNow(), s.stale ? 0 : newToYou(), Math.min(BEAM.left.length, cx - x - 2 - wd(WORDMARK[0])));
     let y = 7;
     if (s.refused) {
-      y = note(x, y, w, [[`The gateway turned this console away: The gateway runs Shrimpy ${s.refused} on Pi 1.6.0, and this runs Shrimpy ${VERSION} on Pi 1.5.2. Programs that link need the same Pi packages: update Shrimpy here to ${s.refused}.`, SAND]]);
-      note(x, y, w, [['Press ', INK2], ['enter', { f: 'ink', b: 1 }], [` to install Shrimpy ${s.refused} here and open the terminal again.`, INK2]]);
+      y = note(x, y, w, [[`The gateway runs Shrimpy ${s.refused} on Pi 1.6.0, this runs Shrimpy ${VERSION} on Pi 1.5.2 (Pi versions must match). Update Shrimpy here to ${s.refused}.`, SAND]]);
+      note(x, y, w, [['Press ', INK2], ['enter', { f: 'ink', b: 1 }], [` to update to Shrimpy ${s.refused}.`, INK2]]);
       return;
     }
     if (s.down) {
-      note(x, y, w, [['No gateway is running on this machine. Start Shrimpy with: ', SAND], ['shrimpy up', { f: 'ink', b: 1 }]]);
+      note(x, y, w, [['Gateway is not running. Start it with ', SAND], ['shrimpy up', { f: 'ink', b: 1 }], ['.', SAND]]);
       return;
     }
-    if (s.stale) y = note(x, y, w, [['Lost the connection to the gateway. The list of agents may be out of date. Trying again.', SAND]]) + 1;
-    if (s.behind) y = note(x, y, w, [[`This machine runs Shrimpy ${VERSION}, older than the gateway's ${s.behind}. Write `, SAND], ['/update', { f: 'ink', b: 1 }], [` in a thread to install ${s.behind} here.`, SAND]]) + 1;
+    if (s.stale) y = note(x, y, w, [['Gateway disconnected. Reconnecting…', SAND]]) + 1;
+    if (s.behind) y = note(x, y, w, [[`Update available: Shrimpy ${s.behind} (running ${VERSION}). Run `, SAND], ['/update', { f: 'ink', b: 1 }], [' in any thread.', SAND]]) + 1;
     const wide = w >= 64, hgt = wide ? 1 : 2;
     const at = (row) => railRows().indexOf(row);
     y = part(x, y, w, focus, 'agents', ORDER.length, ORDER.reduce((n, a) => n + unreadOf(a), 0), ORDER.some((a) => agentDetail(a).busy) && !s.stale, Boolean(s.place) && s.place.kind === 'agent');
@@ -2428,8 +2428,8 @@ function term(win, o) {
     /* Chat is your DM with the agent, so its threads don't say where they are. Observe is everything else the agent takes part in. */
     const chat = s.tab === 'chat', ids = inList(), viewer = chat ? null : a;
     if (!ids.length) {
-      const none = chat ? `You have not talked to ${A.name} yet.${A.running ? ' Press Ctrl+N to start a thread.' : ''}`
-        : A.running ? `${A.name} takes part in nothing else yet.` : `${A.name} is not running.`;
+      const none = chat ? `No threads with ${A.name} yet.${A.running ? ' Press Ctrl+N to start one.' : ''}`
+        : A.running ? `No other activity for ${A.name}.` : `${A.name} is offline.`;
       note(x, y, w, [[none, DIM]]);
       return;
     }
@@ -2519,7 +2519,7 @@ function term(win, o) {
   function convoLines(th, mx) {
     const out = [];
     const L = (segs, opts) => out.push({ s: segs, ...opts });
-    if (th.earlier) for (const ln of wrap([[`${th.earlier} earlier messages are not shown. Read them with: `, DIM], [`shrimpy read ${idOf(s.thread)}`, CODE]], mx)) L(ln);
+    if (th.earlier) for (const ln of wrap([[`${th.earlier} earlier messages hidden. Run `, DIM], [`shrimpy read ${idOf(s.thread)}`, CODE], [' to view all.', DIM]], mx)) L(ln);
     let before = null;
     const terms = termsOf(s.search.text);
     for (const [at, m] of (th.messages || []).entries()) {
@@ -2530,14 +2530,14 @@ function term(win, o) {
       if (m.wake) { out.push(...wakeLines(m, mx)); continue; }
       const from = out.length, lit = Boolean(s.hit) && s.hit.thread === s.thread && s.hit.at === at;
       if (!m.cont) L([[nameOf(m.who), { f: pig(m.who), b: 1 }], [`  ${m.at}`, DIM], ...(m.edited ? [[`  edited ${m.edited}`, DIM]] : [])]);
-      if (m.deleted) L([['This message was deleted.', DIM]], { pad: 2 });
+      if (m.deleted) L([['Message deleted.', DIM]], { pad: 2 });
       else for (const ln of proseLines(m.html, mx - 2, lit ? terms : [])) L(ln, { pad: 2 });
       if (!m.deleted) for (const ln of filesLines(m.files, mx - 2)) out.push({ ...ln, pad: 2 });
       if (m.reactions) L([[m.reactions.map((r) => `${r.emoji} ${r.by.join(', ')}`).join('  '), DIM]], { pad: 2 });
       for (const r of m.receipts || []) for (const ln of wrap([[r.bad ? '✗ ' : '· ', { f: r.bad ? 'red' : 'ink3' }], [r.text, { f: r.bad ? 'red' : 'ink3' }]], mx - 2)) L(ln, { pad: 2 });
       if (lit) for (const ln of out.slice(from)) ln.found = ln.hit = true;
     }
-    if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}. Type below to start it.`, DIM]]); }
+    if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}.`, DIM]]); }
     out.push(...workLines(th, mx));
     return out;
   }
@@ -2562,7 +2562,7 @@ function term(win, o) {
     const at = [`  ${m.at}`, DIM];
     if (m.wake === 'answer') {
       const stopped = m.how === 'stopped';
-      return [{ s: [[stopped ? '! ' : '✓ ', { f: stopped ? 'red' : 'ink3' }], [nameOf(m.from), { f: pig(m.from), b: 1 }], [stopped ? ' was stopped before answering' : ' answered', DIM], at, [' · ', DIM], [titleOf(db[m.thread]), { f: 'ink2', u: 1 }]], one: true, go: `jump:${m.agent}/${m.thread}` }];
+      return [{ s: [[stopped ? '! ' : '✓ ', { f: stopped ? 'red' : 'ink3' }], [nameOf(m.from), { f: pig(m.from), b: 1 }], [stopped ? ' stopped' : ' replied', DIM], at, [' · ', DIM], [titleOf(db[m.thread]), { f: 'ink2', u: 1 }]], one: true, go: `jump:${m.agent}/${m.thread}` }];
     }
     let head;
     if (m.wake === 'trigger' || m.wake === 'once') head = { s: [['◷ ', DIM], [m.wake === 'once' ? 'one-time trigger' : `trigger ${m.name}`, { f: 'ochre', b: 1 }], [' fired', DIM], at], one: true };
@@ -2595,7 +2595,7 @@ function term(win, o) {
 
   function viewLines(th, a, mx) {
     const steps = sessionOf(th, a);
-    if (!steps.length) return [{ s: [] }, { s: [['Nothing in this session yet.', DIM]] }];
+    if (!steps.length) return [{ s: [] }, { s: [['No session activity yet.', DIM]] }];
     const out = [];
     const apart = (st) => st && (st.kind === 'shown' || st.kind === 'marker' || st.kind === 'note' || st.kind === 'text');
     steps.forEach((st, i) => {
@@ -2607,20 +2607,20 @@ function term(win, o) {
 
   /** What `/status` reads, as the terminal says it today, and then everything that is still going in the thread. */
   function statusOf(th) {
-    const head = `status · shown only to you · read 16:${String(s.clock).padStart(2, '0')}`;
+    const head = `status · only visible to you · 16:${String(s.clock).padStart(2, '0')}`;
     const going = (who) => [
-      ...(th.procs || []).map((p) => `${who ? `${nameOf(p.agent)} runs` : 'Runs'} in the background, for ${p.since}: $ ${p.command}`),
-      ...(th.watches || []).map((w) => `${who ? `${nameOf(w.agent)} waits` : 'Waits'} on ${w.on} since ${w.at}${AGENTS[w.on].running ? '' : `, and ${w.on} is not running`}`),
-      ...triggersOn(s.thread).map((t) => `${who ? `${nameOf(t.agent)}: ` : ''}${t.once ? `${who ? 'once' : 'Once'} at ${t.when}: ${t.say}` : `${who ? 'trigger' : 'Trigger'} ${t.name}, ${t.say}, ${t.on ? `next ${t.when}` : 'paused'}`}`),
+      ...(th.procs || []).map((p) => `${who ? `${nameOf(p.agent)} · background` : 'Background'} (${p.since}): $ ${p.command}`),
+      ...(th.watches || []).map((w) => `${who ? `${nameOf(w.agent)} · waiting` : 'Waiting'} on ${w.on} since ${w.at}${AGENTS[w.on].running ? '' : ' (offline)'}`),
+      ...triggersOn(s.thread).map((t) => `${who ? `${nameOf(t.agent)} · ` : ''}${t.once ? `${who ? 'once' : 'Once'} at ${t.when}: ${t.say}` : `${who ? 'trigger' : 'Trigger'} ${t.name} (${t.say}, ${t.on ? `next ${t.when}` : 'paused'})`}`),
     ];
     if (th.place.kind === 'room') {
-      const rows = agentsIn(th).map((a) => `${a} · ${AGENTS[a].running ? 'running' : 'not running'} · ${th.work && th.work[a] ? 'working in this thread' : 'not working in this thread'}`);
+      const rows = agentsIn(th).map((a) => `${a} · ${!AGENTS[a].running ? 'offline' : th.work && th.work[a] ? 'working' : 'idle'}`);
       return { head, rows: [...rows, ...going(true)] };
     }
     const a = agentsIn(th)[0], A = AGENTS[a], work = th.work && th.work[a];
-    const rows = [`${a} · Shrimpy ${VERSION} · running`];
-    if (work) rows.push(`Doing now: ${work.activity || 'working'}`);
-    rows.push(`Inputs waiting: ${(th.queued || []).length || 'none'}`, `Model: ${th.model || A.model}${th.model ? ` (chosen for this thread; ${a}'s default is ${A.model})` : ''}`, `This session: ${th.usage || '3,402 tokens in, 188 out, cost $0.0000'}`);
+    const rows = [`${a} · online · Shrimpy ${VERSION}`];
+    if (work) rows.push(`Status: ${work.activity || 'working'}`);
+    rows.push(`Queued: ${(th.queued || []).length || 'none'}`, `Model: ${th.model || A.model}${th.model ? ` (default: ${A.model})` : ''}`, `Usage: ${th.usage || '3,402 tokens in, 188 out · $0.0000'}`);
     return { head, rows: [...rows, ...going(false)] };
   }
 
@@ -2645,7 +2645,7 @@ function term(win, o) {
      */
     for (const by of [...new Set((th.watches || []).map((w) => w.agent))]) {
       const mine = th.watches.filter((w) => w.agent === by), stuck = mine.find((w) => !AGENTS[w.on].running);
-      const on = mine.flatMap((w, i) => [...(i ? [[' · ', DIM]] : []), [nameOf(w.on), { f: pig(w.on), b: 1 }], [` ${w.since}`, DIM], ...(AGENTS[w.on].running ? [] : [[', not running', SAND]])]);
+      const on = mine.flatMap((w, i) => [...(i ? [[' · ', DIM]] : []), [nameOf(w.on), { f: pig(w.on), b: 1 }], [` ${w.since}`, DIM], ...(AGENTS[w.on].running ? [] : [[', offline', SAND]])]);
       out.push({ s: [['○ ', DIM], [`${many ? `${nameOf(by)} is ` : ''}waiting on `, DIM], ...on], one: true, right: can && stuck ? [[`/drop ${stuck.on}`, INK2]] : null, go: `jump:${by}/${mine[0].thread}` });
     }
     const trig = triggersOn(s.thread);
@@ -2657,7 +2657,7 @@ function term(win, o) {
     /* While an agent waits on this thread it says who, and from where. Afterwards the line the answer left where it was asked keeps the link. */
     for (const w of waitsOn(s.thread)) {
       const from = db[w.from];
-      out.push({ s: [['○ ', DIM], [nameOf(w.by), { f: pig(w.by), b: 1 }], [' waits on this from ', DIM], [`${placeFor(from, w.by)} · ${titleOf(from)}`, { f: 'ink2', u: 1 }]], one: true, go: `jump:${w.by}/${w.from}` });
+      out.push({ s: [['○ ', DIM], [nameOf(w.by), { f: pig(w.by), b: 1 }], [' waiting on this from ', DIM], [`${placeFor(from, w.by)} · ${titleOf(from)}`, { f: 'ink2', u: 1 }]], one: true, go: `jump:${w.by}/${w.from}` });
     }
     return out;
   }
@@ -2666,7 +2666,7 @@ function term(win, o) {
     const out = [];
     const L = (segs, opts) => out.push({ s: segs, ...opts });
     const can = youAreIn(th);
-    if (s.stale && can) for (const ln of wrap([['Lost the connection to the chat server. What is shown may be out of date, and nothing can be sent. Trying again.', SAND]], mx)) L(ln);
+    if (s.stale && can) for (const ln of wrap([['Chat server disconnected. Reconnecting…', SAND]], mx)) L(ln);
     if (s.notice) for (const ln of wrap([[s.notice, SAND]], mx)) L(ln);
     if (s.status) {
       L([[s.status.head, DIM]]);
@@ -2677,17 +2677,17 @@ function term(win, o) {
     if (busy.length) {
       const activity = busy.length === 1 ? th.work[busy[0]].activity : null;
       const names = busy.map(nameOf);
-      const rest = `working${activity && activity !== 'working' ? ` · ${activity}` : ''}${can ? ' · write /stop to stop' : ''}`;
+      const rest = `working${activity && activity !== 'working' ? ` · ${activity}` : ''}${can ? ' · /stop to stop' : ''}`;
       const long = names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : listed(names);
       const who = busy.length > 1 && wd(long) + wd(rest) + 10 > mx ? `${busy.length} agents` : long;
       L([[LOADER[tick % 4], {}], [` ${who} ${busy.length > 1 ? 'are' : 'is'} ${rest}`, BUSY]], { one: true });
       /* Where no command can be written, the shell's command stops a turn. */
-      if (!can) L([['To stop it, run: ', DIM], [`shrimpy sessions stop ${idOf(s.thread)} --agent ${busy[0]}`, CODE]], { one: true });
+      if (!can) L([['Stop with: ', DIM], [`shrimpy sessions stop ${idOf(s.thread)} --agent ${busy[0]}`, CODE]], { one: true });
     }
-    if (!s.stale) for (const q of th.queued || []) L([[`queued for the next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} answered` : q.text}`, DIM]], { one: true });
+    if (!s.stale) for (const q of th.queued || []) L([[`queued for next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} replied` : q.text}`, DIM]], { one: true });
     if (!s.stale) out.push(...stillLines(th));
-    if (th.place.kind === 'between') L([['Read-only. A DM has two members and takes no more.', DIM]]);
-    else if (!can) L([['Read-only. To join: ', DIM], [`shrimpy rooms add "${roomName(th.place.room)}" ${ME}`, CODE]], { one: true });
+    if (th.place.kind === 'between') L([['Read-only.', DIM]]);
+    else if (!can) L([['Read-only. Join with ', DIM], [`shrimpy rooms add "${roomName(th.place.room)}" ${ME}`, CODE], ['.', DIM]], { one: true });
     else if (s.stale) L([]);
     else {
       const edge = busy.length ? 'Ochre' : 'line2';
@@ -2735,7 +2735,7 @@ function term(win, o) {
 
   function drawEmpty(x, w, h) {
     const art = halves(BITS.shrimp);
-    const words = !s.place ? 'Pick an agent or a room.' : s.place.kind === 'new' ? '' : s.place.kind === 'search' ? 'Pick a message to read it where it was said.' : 'Pick a thread.';
+    const words = !s.place ? 'Select an agent or room.' : s.place.kind === 'new' ? '' : s.place.kind === 'search' ? 'Select a result to open its thread.' : 'Select a thread.';
     const y = Math.max(1, Math.floor((h - 9) / 2));
     art.forEach((ln, i) => g.text(x + Math.floor((w - 12) / 2), y + i, ln, { f: 'press' }));
     const say = cut(words, w - 4);
@@ -2749,7 +2749,7 @@ function term(win, o) {
   /** The page as lines: how the agent stands beside its sigil, then its triggers and its home. */
   function pageLines(a, mx) {
     const A = AGENTS[a], M = MACHINES[a], st = standing(a), linked = linkedAgent(a);
-    const machine = [M.system, `user ${M.user}`, M.gateway ? `the gateway's machine` : '', !linked && a !== away && M.linked ? `last linked at ${M.linked}` : ''].filter(Boolean).join(' · ');
+    const machine = [M.system, M.user, M.gateway ? 'gateway host' : '', !linked && a !== away && M.linked ? `last seen ${M.linked}` : ''].filter(Boolean).join(' · ');
     const facts = [
       ['state', [[st.text, st.busy ? BUSY : INK], ['  ', {}], lampSeg(st.busy)]],
       ...(st.also ? [['', [[st.also, DIM]]]] : []),
@@ -2768,8 +2768,8 @@ function term(win, o) {
     }
     out.push({ s: [] });
     if (!linked) {
-      const say = a === away ? `${awayWords(a)} Until then its triggers and its home can't be read.`
-        : `${A.name} is not linked to the gateway, so its triggers and its home can't be read. It lives on ${M.host}: start it there.`;
+      const say = a === away ? awayWords(a)
+        : `${A.name} is offline. Start it on ${M.host}.`;
       for (const ln of wrap([[say, SAND]], mx)) out.push({ s: ln });
       return out;
     }
@@ -2790,7 +2790,7 @@ function term(win, o) {
     out.push(ruleLine('triggers', mx));
     const mine = triggers[a] || [], once = oncesOf(a);
     const admins = ORDER.filter((x) => x !== a && AGENTS[x].admin).map(nameOf);
-    if (!mine.length && !once.length) out.push({ s: [[`${A.name} has no triggers. Ask it to make one${admins.length ? `, or ask ${listed(admins)}` : ''}.`, DIM]], one: true }, { s: [] });
+    if (!mine.length && !once.length) out.push({ s: [['No triggers.', DIM]], one: true }, { s: [] });
     for (const t of mine) {
       const bar = ['▏ ', { f: 'line2' }];
       out.push({ s: [[`triggers/${t.name}.md`, t.on ? BOLD : { f: 'ink3', b: 1 }]], right: [[`${t.on ? `next ${t.next}` : 'off'} · last: ${t.last}`, DIM]], sel: sel++, go: t.thread ? `jump:${a}/${t.thread}` : `file:${t.note}`, path: `trigger:${t.name}` });
@@ -3081,7 +3081,7 @@ function term(win, o) {
     if (A.running) right(x, 0, w, w >= 64 ? [['ctrl+n', INK2], [' new thread', DIM]] : [['ctrl+n', INK2], [' new', DIM]]);
     g.text(x + 9, 1, cut(d.text, w - 10), d.busy && !s.stale ? BUSY : DIM);
     tabsLine(x, 4, w);
-    if (!linkedAgent(a)) { note(x, 6, w, [[`${a === away ? `The gateway turned ${A.name} away` : `${A.name} is not running`}, so its home can't be read.`, DIM]]); return; }
+    if (!linkedAgent(a)) { note(x, 6, w, [[`${a === away ? `${A.name} has a version mismatch` : `${A.name} is offline`}; files are unavailable.`, DIM]]); return; }
     /* The field: what is typed while the keys are in this column finds in the whole home. */
     drawField(x, 6, w, s.find, focus, `in ${A.name}'s home`);
     const rows = columnRows(), sel = [{ go: 'page', head: true }, ...rows.filter((r) => r.go)];
@@ -3313,7 +3313,7 @@ function term(win, o) {
     const [name, ...rest] = text.slice(1).split(/\s+/);
     const a = th.place.kind === 'dm' ? th.place.agent : null;
     if (name === 'status') s.status = statusOf(th);
-    else if (name === 'devices') s.status = { head: `devices · shown only to you · read 16:${String(s.clock).padStart(2, '0')}`, rows: ['the Mac · dv_41c0', 'phone · dv_9e12', 'To take one back, write /devices take back <device>. It is let go at once.'] };
+    else if (name === 'devices') s.status = { head: `devices · only visible to you · 16:${String(s.clock).padStart(2, '0')}`, rows: ['the Mac · dv_41c0', 'phone · dv_9e12', 'Revoke a device with /devices revoke <device>.'] };
     else if (name === 'stop') {
       const named = rest.filter((w) => w.startsWith('@')).map((w) => w.slice(1));
       const who = a ? [a] : named.length ? named : agentsIn(th);
@@ -3324,61 +3324,61 @@ function term(win, o) {
       if (last && stopped.length) last.receipts = [...(last.receipts || []), { text: `${listed(stopped.map(nameOf))} stopped.` }];
       /* A stop ends the turn and nothing else, so what is still going here is said once. */
       const trig = triggersOn(s.thread).length;
-      const left = [(th.procs || []).length ? `${count(th.procs.length, 'process')}, which /kill ends` : '', (th.watches || []).length ? `waiting on ${listed([...new Set(th.watches.map((w) => w.on))])}` : '', trig ? count(trig, 'trigger') : ''].filter(Boolean);
-      if (left.length) s.notice = `${stopped.length ? '/stop ended the turn, and nothing else' : 'No turn is running here, and /stop ends nothing else'}. Still going here: ${listed(left)}.`;
+      const left = [(th.procs || []).length ? `${count(th.procs.length, 'background command')} (/kill)` : '', (th.watches || []).length ? `waiting on ${listed([...new Set(th.watches.map((w) => w.on))])} (/drop)` : '', trig ? count(trig, 'trigger') : ''].filter(Boolean);
+      if (left.length) s.notice = `${stopped.length ? 'Turn stopped.' : 'No active turn.'} Still active: ${listed(left)}.`;
     /* Ending a command, dropping a wait, and cancelling, pausing and starting a trigger, are asked of the agent. Nothing is posted. */
     } else if (name === 'kill') {
       const procs = th.procs || [], p = rest[0] ? procs.find((x) => x.id === rest[0]) : procs[0];
-      if (!procs.length) s.notice = 'This thread runs no command in the background.';
-      else if (!p || (!rest[0] && procs.length > 1)) s.notice = `This thread runs ${procs.length} commands in the background: ${listed(procs.map((x) => x.id))}. Write /kill and one of them.`;
+      if (!procs.length) s.notice = 'No background commands running.';
+      else if (!p || (!rest[0] && procs.length > 1)) s.notice = `Multiple background commands: ${listed(procs.map((x) => x.id))}. Use /kill <id>.`;
       else kill(p.id);
     } else if (name === 'drop') {
       const names = [...new Set((th.watches || []).map((w) => w.on))], asked = (rest[0] || '').replace(/^@/, ''), on = asked ? names.find((x) => x === asked) : names[0];
-      if (!names.length) s.notice = 'This thread waits on no one.';
-      else if (!on || (!asked && names.length > 1)) s.notice = `This thread waits on ${count(names.length, 'agent')}: ${listed(names)}. Write /drop and one of them.`;
+      if (!names.length) s.notice = 'Not waiting on any agents.';
+      else if (!on || (!asked && names.length > 1)) s.notice = `Waiting on multiple agents: ${listed(names)}. Use /drop <agent>.`;
       else th.watches = th.watches.filter((w) => w.on !== on);
     } else if (name === 'cancel' || name === 'pause' || name === 'resume') {
       const fits = { cancel: (t) => t.once, pause: (t) => !t.once && t.on, resume: (t) => !t.once && !t.on }[name];
       const called = (t) => (t.once ? t.when : t.name), asked = rest.join(' ');
       const fit = triggersOn(s.thread).filter(fits), t = asked ? fit.find((x) => called(x) === asked) : fit[0];
-      if (!fit.length) s.notice = `No ${{ cancel: 'one-time trigger', pause: 'trigger that is on', resume: 'paused trigger' }[name]} comes to this thread.`;
-      else if (!t || (!asked && fit.length > 1)) s.notice = `${fit.length} of them come to this thread: ${listed(fit.map(called))}. Write /${name} and one of them.`;
+      if (!fit.length) s.notice = `No ${{ cancel: 'pending one-time', pause: 'active', resume: 'paused' }[name]} triggers in this thread.`;
+      else if (!t || (!asked && fit.length > 1)) s.notice = `Multiple triggers: ${listed(fit.map(called))}. Use /${name} ${name === 'cancel' ? '<id>' : '<name>'}.`;
       else if (t.once) th.once = th.once.filter((o) => !(o.agent === t.agent && o.when === t.when));
       else triggers[t.agent].find((x) => x.name === t.name).on = name === 'resume';
     } else if (name === 'model' && a) {
       const A = AGENTS[a];
       s.notice = th.model
-        ? `This thread uses ${th.model}, a model chosen for this thread. ${a}'s default is ${A.model}. Write /model default to follow ${a}'s model again, or /model and a space to choose another.`
-        : `This thread uses ${A.model}, ${a}'s default model. To choose another, write /model and a space.`;
-    } else if (name === 'model') s.notice = `Nothing was posted. ${COMMANDS.model.room}`;
+        ? `Model: ${th.model} (default: ${A.model}). Use /model default to reset.`
+        : `Model: ${A.model} (default).`;
+    } else if (name === 'model') s.notice = 'Specify an agent, e.g. @agent /model provider/id (or @all).';
     /* Renaming and archiving are the terminal's own, as /status is: chat is asked, and nothing is posted. */
     else if (name === 'rename') {
       const to = rest.join(' ').slice(0, 200);
       if (to) th.title = to;
-      else s.notice = th.title ? `This thread is called "${th.title}". To rename it, write /rename and a name.` : 'This thread has no name, so it shows how it starts. To name it, write /rename and a name.';
+      else s.notice = th.title ? `Thread name: "${th.title}". Use /rename <name> to change it.` : 'Untitled thread. Use /rename <name> to name it.';
     } else if (name === 'archive' || name === 'unarchive') {
       const hide = name === 'archive';
-      if (Boolean(th.archived) === hide) s.notice = hide ? 'This thread is archived already. Write /unarchive to bring it back.' : 'This thread is not archived.';
+      if (Boolean(th.archived) === hide) s.notice = hide ? 'Thread is already archived. Use /unarchive to restore it.' : "Thread isn't archived.";
       else th.archived = hide;
     } else if (name === 'pin' || name === 'unpin') {
       const on = name === 'pin', room = th.place.kind === 'room' ? th.place.room : null, named = room && rooms[room].name ? roomName(room) : null;
-      if (Boolean(th.pinned) === on) s.notice = on ? 'This thread is pinned already. Write /unpin to let it go.' : 'This thread is not pinned.';
+      if (Boolean(th.pinned) === on) s.notice = on ? 'Thread is already pinned. Use /unpin to unpin it.' : "Thread isn't pinned.";
       else {
         th.pinned = on;
-        if (room && !on && !rooms[room].threads.some((id) => db[id].pinned)) s.notice = `${named || 'This room'} has no pinned thread now. An agent that writes to ${named || 'it'} and names no thread is asked which one it means.`;
+        if (room && !on && !rooms[room].threads.some((id) => db[id].pinned)) s.notice = `${named || 'This room'} has no pinned thread now.`;
       }
     } else if (name === 'mute' || name === 'unmute') {
       const on = name === 'mute';
-      if (Boolean(th.muted) === on) s.notice = on ? 'This thread is muted already. Write /unmute to hear from it again.' : 'This thread is not muted.';
+      if (Boolean(th.muted) === on) s.notice = on ? 'Thread is already muted. Use /unmute to unmute it.' : "Thread isn't muted.";
       else th.muted = on;
     } else if (name === 'room' && th.place.kind === 'room') {
       const to = rest.join(' ').replace(/^#/, '').slice(0, 200), room = rooms[th.place.room];
       if (to) room.name = to;
-      else s.notice = room.name ? `This room is called #${room.name}. To rename it, write /room and a name.` : `This room has no name, so it goes by its agents' names. To name it, write /room and a name.`;
+      else s.notice = room.name ? `Room name: #${room.name}. Use /room <name> to change it.` : 'Untitled room. Use /room <name> to name it.';
     } else if (name === 'search') {
       go('search:all');
       s.search = { text: rest.join(' '), at: [...rest.join(' ')].length }; s.cur[2] = 0; s.hit = null;
-    } else s.notice = `/${name} is no command here. The commands are ${listed(cmds(th).map((c) => `/${c}`))}. To start a message with a slash, wrap it in backticks or put anything before it. Nothing was posted.`;
+    } else s.notice = 'Invalid command.';
   }
 
   /** Puts each file in what is typed, at the cursor, as one piece. */

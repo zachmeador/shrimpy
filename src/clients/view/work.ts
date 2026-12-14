@@ -254,9 +254,9 @@ function toolStep(item: Extract<SessionItem, { type: "tool" }>, whole: boolean, 
 
 export type OutputShown = string[] | { note: string };
 
-export function outputShown(read: Fetched<ProcessOutput> | undefined, agent: string, self: string): OutputShown | undefined {
+export function outputShown(read: Fetched<ProcessOutput> | undefined, agent: string): OutputShown | undefined {
   if (read === undefined) return undefined;
-  if ("problem" in read) return { note: processOutputNote(agent, read.problem, self) };
+  if ("problem" in read) return { note: processOutputNote(agent, read.problem) };
   const text = plain(read.value.output).trimEnd();
   return text === "" ? [] : text.split("\n");
 }

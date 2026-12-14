@@ -468,7 +468,7 @@ function Still({
               <Sigil look={w.byLook} size="s12" />
               {w.byName}
             </b>
-            {" waits on this from "}
+            {" waiting on this from "}
             <button class="lk to" type="button" title={CONTROLS.waitsFromTitle} onClick={() => jump(w.byAgent, w.fromThread)}>
               {w.fromLabel}
             </button>

@@ -35,7 +35,7 @@ export interface ActionsDeps {
 
 /** The refusal of an invitation nobody could use, from a gateway whose entry listens nowhere. */
 const NOWHERE = refused(
-  "This gateway listens on no address, so nobody could use an invitation. Start it with one, such as its tailnet address.",
+  "Gateway isn't listening on a network address. Start it with --listen <host:port>.",
 );
 
 /** What a caller of `Roster` may do with it, each checked against the roster as it is now, and what the chat server may hand over to tell you. */
@@ -59,7 +59,7 @@ export function createActions(deps: ActionsDeps): Actions {
 
   const you = (): string => roster.you().name;
 
-  const notAMember = refused("Only a member of the network may do that, and a program that isn't one may not.");
+  const notAMember = refused("Only network members can do that.");
 
   const listening = (): Address[] | undefined => {
     const addresses = deps.addresses();
@@ -80,10 +80,7 @@ export function createActions(deps: ActionsDeps): Actions {
     },
     inviteDevice(caller) {
       if (caller.kind !== "person") {
-        return refused(
-          `Only ${you()} may invite a device: whoever uses the invitation comes in as ${you()}, with everything ${you()} may do, ` +
-            "so no agent may ask for one, an admin included.",
-        );
+        return refused(`Only ${you()} can invite a device.`);
       }
       const addresses = deps.addresses();
       const page = deps.page() ?? null;
@@ -110,14 +107,14 @@ export function createActions(deps: ActionsDeps): Actions {
     },
     takeBack(caller, id) {
       const way = roster.ways().find((each) => each.id === id);
-      if (way === undefined) return refused(`There is no way in ${id} on the roster. It may have been taken back already.`);
+      if (way === undefined) return refused(`Device ${id} not found.`);
       if (caller.kind !== "person") {
         const asking = memberOf(caller);
         if (asking === undefined) return notAMember;
         if (way.kind === "device") {
-          return refused(`Only ${you()} may take back a device's token, since a device is ${you()}: no agent may, an admin included.`);
+          return refused(`Only ${you()} can revoke a device token.`);
         }
-        if (!asking.admin) return needsAdmin("Taking back an agent's token", asking, admins());
+        if (!asking.admin) return needsAdmin("Revoking an agent's token", asking, admins());
       }
       roster.takeBack(id);
       host.revoke({ way: id }, deps.context);

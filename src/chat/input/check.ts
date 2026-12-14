@@ -30,18 +30,18 @@ export function label(value: unknown, what: string): string {
 
 /** The text of a message, exactly as sent. */
 export function messageText(value: unknown): string {
-  if (typeof value !== "string" || value.trim() === "") refuse("A message needs some text.");
+  if (typeof value !== "string" || value.trim() === "") refuse("Message can't be empty.");
   if (value.length > MAX_TEXT) {
-    refuse(`A message holds at most ${MAX_TEXT} characters, and this one has ${value.length}.`);
+    refuse(`Message exceeds ${MAX_TEXT} character limit (${value.length}).`);
   }
   return value;
 }
 
 /** The text of a message that carries files, which may have none. */
 export function textWithFiles(value: unknown): string {
-  if (typeof value !== "string") refuse("A message's text must be text, which may be empty when it carries files.");
+  if (typeof value !== "string") refuse("Message text must be a string.");
   if (value.length > MAX_TEXT) {
-    refuse(`A message holds at most ${MAX_TEXT} characters, and this one has ${value.length}.`);
+    refuse(`Message exceeds ${MAX_TEXT} character limit (${value.length}).`);
   }
   return value;
 }
@@ -75,7 +75,7 @@ export function mediaType(value: unknown): string {
 /** A file's size: 1 byte to `MAX_ATTACHED_BYTES`. */
 export function fileSize(value: unknown): number {
   const size = whole(value, "size", 1);
-  if (size > MAX_ATTACHED_BYTES) refuse(`A message carries files of at most ${sizeWords(MAX_ATTACHED_BYTES)} in all, and this one is ${sizeWords(size)}.`);
+  if (size > MAX_ATTACHED_BYTES) refuse(`File exceeds ${sizeWords(MAX_ATTACHED_BYTES)} limit (${sizeWords(size)}).`);
   return size;
 }
 

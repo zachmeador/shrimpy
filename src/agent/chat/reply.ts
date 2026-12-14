@@ -76,16 +76,16 @@ export function wakeLineOf(outstanding: Outstanding): WakeLineInput | undefined 
 /** Names a wake line idempotently by the agent's records ID and the input's ID. */
 export const lineRequestId = (recordsId: string, outstanding: Outstanding): string => `line-${recordsId}-${idOf(outstanding)}`;
 
-/** What the receipt of an answer says when the agent ended uncleanly while its turn ran. */
-export const PICKED_UP_AGAIN = "The agent stopped unexpectedly while working on this and picked it up again.";
+/** Receipt detail left when the agent restarted after a crash mid-turn. */
+export const PICKED_UP_AGAIN = "Resumed after crash.";
 
-export const pickedUpAfterUpdate = (version: string): string => `The agent was updated to Shrimpy ${version} while working on this and picked it up again.`;
+export const pickedUpAfterUpdate = (version: string): string => `Resumed after updating to ${version}.`;
 
 /** The receipt left when chat refused the reply, which says so with chat's words. */
 export const replyRefused = (words: string): LeftReceipt => ({
   status: "failed",
   reply: null,
-  detail: receiptDetail(`The reply could not be posted: ${words}`),
+  detail: receiptDetail(`Couldn't post reply: ${words}`),
 });
 
 export function replyRequestId(recordsId: string, threadId: string, answer: string, part: number): string {

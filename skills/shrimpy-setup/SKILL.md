@@ -55,7 +55,7 @@ With nothing set, the page is at `http://127.0.0.1:7448/`, and only a browser on
 { "page": { "listen": "<host>:7448", "certificate": "<certificate file>", "key": "<key file>" } }
 ```
 
-The browser has to trust the certificate. `shrimpy gateway serve --help` says more. The person takes a browser back with `/devices take back`, written in a thread.
+The browser has to trust the certificate. `shrimpy gateway serve --help` says more. The person revokes a browser with `/devices revoke`, written in a thread.
 
 ## See what is running
 
@@ -92,7 +92,7 @@ If it asks for an API key, stop it the same way. A key is the person's to type i
 
 ## When a command says
 
-- **No gateway is running**, or **no chat server is linked**: nothing is up. The person runs `shrimpy up`.
+- **Gateway is not running**, or **Chat server is offline**: nothing is up. The person runs `shrimpy up`.
 - **The agent X is on the roster but is not running**: the person runs `shrimpy agent serve <agent>`. For an agent that lives elsewhere, which has no home here, they run `shrimpy up` where it lives.
 - **Nobody called X is on the roster**: the name is wrong, or that agent hasn't run yet. An agent joins the roster the first time it runs, or when `shrimpy join` is run for it where it lives, and the message lists the agents there are.
 - **The name "X" is taken**: another member has the name, and people and agents share names. Change `name` in the agent's `agent.json` to one nobody has. The person starts the agent again.
@@ -101,11 +101,11 @@ If it asks for an API key, stop it the same way. A key is the person's to type i
 - **was written by a release of Shrimpy older than X**: the chat store, the roster or an agent's Pi storage is too old for this release to migrate. Update through X, as the shrimpy-update skill says.
 - **was written by another version of Shrimpy**: an agent's Pi storage holds records this version can't read, and nothing converts it. The message names what to move: `state/agent.sqlite` in the agent's home, with the files beside it. The person moves it into an archive folder beside the Shrimpy folder, or asks you to, and starts the agent again; `shrimpy up` does that by itself. The agent starts with no sessions, keeping its home's files.
 - **The agent's records in … could not be read**: something other than a version is wrong with the agent's Pi storage, such as damage or a bug, and the message says what the engine said. Don't move or delete the storage, since every session of the agent is in it. Tell the person.
-- **The gateway doesn't know that token**: the token was taken back, or the gateway's roster was replaced since this home joined. For an agent apart, an admin makes a new invitation with `shrimpy invite <name>` and runs its `shrimpy join <link>` line where the agent lives to replace its token. For an agent beside the gateway, deleting the file the message names lets it make a new token, which reclaims its entry if its token was taken back. Leave that to the person.
-- **The agent … was removed from the roster**: an admin removed it, so it stopped and doesn't start again. It comes back as a new member: apart from the gateway with a new invitation and its `shrimpy join <link>` line, and beside it by deleting the file the message names. Leave that to the person, who may want it gone.
+- **Unknown token**: the token was revoked, or the gateway's roster was replaced since this home joined. For an agent apart, an admin makes a new invitation with `shrimpy invite <name>` and runs its `shrimpy join <link>` line where the agent lives to replace its token. For an agent beside the gateway, deleting the file the message names lets it make a new token, which reclaims its entry if its token was revoked. Leave that to the person.
+- **Agent … was removed**: an admin removed it, so it stopped and doesn't start again. It comes back as a new member: apart from the gateway with a new invitation and its `shrimpy join <link>` line, and beside it by deleting the file the message names. Leave that to the person, who may want it gone.
 - **Can't reach the gateway**, said by the chat server or by an agent apart: it keeps trying, and says so once more when the gateway is back. Nobody can come in to chat meanwhile. If it stays down, the person runs `shrimpy up` on the gateway's machine.
 - **The gateway at … may not be yours**: what answers at the gateway's address shows another key than the one the invitation had, so it is sent nothing. Another program may have the address while the gateway is down, or the gateway made a new key, as it does when its data directory is gone or moved into an archive. An agent apart keeps trying, and is back once its own gateway answers there again. If the gateway's key changed on purpose, an admin makes a new invitation with `shrimpy invite <name>` and runs its `shrimpy join <link>` line where the agent lives, which gives the home the gateway's current key and replaces its token. Leave the rest to the person.
-- **The agent "X" is linked already**: another home holds the same token, so the gateway takes the two for one agent. That happens when a home is copied. The message says how to make the copy an agent of its own. Don't start an agent's home twice.
+- **Agent "X" is already connected with this token**: another home holds the same token, so the gateway takes the two for one agent. That happens when a home is copied. The message says how to make the copy an agent of its own. Don't start an agent's home twice.
 - **Another process owns the agent home**: an agent already runs there. Use it.
 - **A gateway is already running**, **another gateway is using the roster**, **a chat server is already running**, **a chat server is linked already**, or **another chat server is using the data**: one is up already. Use it.
 - **The agent has no model to start with**: name one in `agent.json`, or put one in `providers/default-model.json`.
@@ -119,7 +119,7 @@ If it asks for an API key, stop it the same way. A key is the person's to type i
 - **too long for a socket**: set `SHRIMPY_RUNTIME_DIR` to a shorter directory, for every shrimpy command.
 - **The runtime directory … is a symbolic link**, **is not a directory** or **belongs to another account**, or **Other accounts can open the runtime directory**: Shrimpy keeps its sockets only in a directory that no other account can open. Do what the message says: make the directory private with `chmod 700`, remove what is in the way, or set `SHRIMPY_RUNTIME_DIR` to a directory only the person can open, for every shrimpy command. A directory that belongs to another account was made by someone else, so tell the person.
 - **runs Shrimpy 0.0.1, but this command is 0.0.0**: programs of two versions are up together. Restart them together.
-- **Programs that link need the same Pi packages**: a program of another release tried to link. The message says which side to update, and to what.
+- **Pi versions must match**: a program of another release tried to link. The message says which side to update, and to what.
 - **not valid JSON**, **unsupported keys** or **is required**: the file it names has a mistake, and the message says where.
 
 When you're done, say what you changed and the one command to run next.

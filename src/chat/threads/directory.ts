@@ -59,7 +59,7 @@ export function createRoom(deps: ChatDeps, caller: Member, name: unknown, member
   const members = membersOf(deps, caller, identifiers(memberIds, "members", MAX_MEMBERS, 0));
   return deps.store.transaction((tx) => {
     if (tx.roomNamed(title) !== undefined) {
-      refuse(`There is a room called "${title}" already. Room names are unique, whatever the case. Choose another.`);
+      refuse(`Room "${title}" already exists.`);
     }
     for (const member of members) tx.saveMember(member);
     return toChannel(tx.createRoom(title, [caller, ...members], deps.now()), caller);
@@ -73,7 +73,7 @@ export function createRoom(deps: ChatDeps, caller: Member, name: unknown, member
  */
 function roomOf(tx: Transaction, deps: ChatDeps, caller: Member, channelId: string): ChannelRecord {
   const channel = readsOthers(deps, caller) ? readableChannel(tx, deps, caller, channelId) : visibleChannel(tx, deps, caller, channelId);
-  if (channel.kind !== "room") refuse(`${DM_TAKES_NO_MORE} Make a room to talk with more.`);
+  if (channel.kind !== "room") refuse(`${DM_TAKES_NO_MORE} Create a room instead.`);
   return channel;
 }
 
@@ -116,7 +116,7 @@ export function createThread(deps: ChatDeps, caller: Member, channel: unknown, n
  */
 function unchangedSince(thread: ThreadRecord, revision: number, holds: (thread: ThreadRecord) => boolean): void {
   if (thread.revision !== revision && !holds(thread)) {
-    refuse(`The thread has changed since revision ${String(revision)}, and is at revision ${String(thread.revision)}. Look at it again first.`);
+    refuse(`Thread changed concurrently (expected revision ${String(revision)}, current ${String(thread.revision)}).`);
   }
 }
 

@@ -21,7 +21,7 @@ export interface Sending {
 
 /** What went wrong with a change asked of chat: `error`, or that chat did not answer before `answered` ran out. */
 export const chatProblem = (error: unknown, answered: AbortSignal): Problem =>
-  problemOf(answered.aborted ? new Down({ kind: "unreachable", message: "the chat server did not answer" }) : error);
+  problemOf(answered.aborted ? new Down({ kind: "unreachable", message: "chat server timed out" }) : error);
 
 /** The agent on the roster with member ID `id`. */
 function rosterAgent(model: Model, id: string): AgentEntry {
@@ -52,7 +52,7 @@ export function createSending(store: Store, held: Holdings, moves: Moves, drafti
   async function channelOf(place: Exclude<Place, { kind: "read-only" }>, signal: AbortSignal): Promise<string> {
     const model = store.model();
     if (place.kind === "room") {
-      if (model.rooms[place.id] === undefined) throw new Error("You are not in that room.");
+      if (model.rooms[place.id] === undefined) throw new Error("Not a member of that room.");
       return place.id;
     }
     const dm = model.dms[place.id];

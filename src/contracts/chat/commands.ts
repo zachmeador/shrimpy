@@ -21,13 +21,13 @@ export interface AgentCommandLines {
 
 export const AGENT_COMMANDS = {
   model: {
-    dm: "Show the model of this thread, or try another one.",
-    room: "Try another model: name the agent first, as in @scout /model provider/id, or @all for every agent here.",
+    dm: "Show or switch model",
+    room: "Switch model (@agent /model)",
     withoutMention: "nobody",
   },
   stop: {
-    dm: "Stop the agent's work in this thread.",
-    room: "Stop every agent here, or those named first: @scout /stop",
+    dm: "Stop the active turn",
+    room: "Stop turns (or @agent /stop)",
     withoutMention: "everyone",
   },
 } as const satisfies Record<string, AgentCommandLines>;

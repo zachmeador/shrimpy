@@ -97,7 +97,7 @@ export type Written =
   | { do: "status" }
   /** `/devices` alone: the client lists the person's devices. */
   | { do: "devices" }
-  /** `/devices take back` and a device: the client takes back the device `device` names, by its label or ID. */
+  /** `/devices revoke` and a device: the client revokes the device `device` names, by its label or ID. */
   | { do: "take-back"; device: string }
   /** `/model` alone: the client says which model the thread runs on. */
   | { do: "model" }
@@ -120,8 +120,8 @@ export type Written =
   /** It is posted nowhere, and the text goes back where it was typed. */
   | { do: "refuse"; notice: Notice };
 
-/** What follows `/devices` to take a device back: the words and the device. */
-const TAKE_BACK = /^take\s+back\s+(.+)$/isu;
+/** What follows `/devices` to revoke a device: `revoke` and the device label or ID. */
+const REVOKE = /^revoke\s+(.+)$/isu;
 
 /** A slash first, the name after it, and whatever follows the name. A name is made of what the names of the commands for agents are made of. */
 const SLASH_FIRST = /^\s*\/([\p{L}\p{N}_-]*)(.*)$/su;
@@ -164,7 +164,7 @@ function clientCommand(name: ClientCommand, rest: string, standing: Standing): W
   switch (name) {
     case "devices": {
       if (rest === "") return { do: "devices" };
-      const device = TAKE_BACK.exec(rest)?.[1]?.trim();
+      const device = REVOKE.exec(rest)?.[1]?.trim();
       return device === undefined || device === "" ? { do: "refuse", notice: { kind: "devices-usage", command: "/devices" } } : { do: "take-back", device };
     }
     case "status":

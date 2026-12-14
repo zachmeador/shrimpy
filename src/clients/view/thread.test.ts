@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { activityWords, modelWords, type SessionActivity } from "../../contracts/agent/index.ts";
 import type { Model } from "../state/index.ts";
 import { aChatServer, aDm, agentMember, agentView, aListing, aModel, anAgent, aRoom, aSession, aThread, aThreadView, onThread, sessionView, workingView } from "../state/testing/index.ts";
-import { agentsLevel, listLevel, pageLevel, threadLevel } from "./index.ts";
+import { agentsLevel, commandParts, listLevel, pageLevel, threadLevel } from "./index.ts";
 
 /*
  * What the open thread's level says of the sessions behind it, from what each agent's session says of itself.
@@ -142,4 +142,17 @@ test("the thread an agent waits from is named as that agent's sessions have it, 
 
   const [waiting] = threadLevel(model, at)?.still.waitedBy ?? [];
   assert.match(waiting?.fromLabel ?? "", /deploys/);
+});
+
+test("commandParts highlights CLI and slash commands without matching an agent named shrimpy", () => {
+  const cmds = (text: string): string[] => commandParts(text).filter((part) => part.command).map((part) => part.text);
+  assert.deepEqual(cmds("shrimpy is offline. Start it with shrimpy agent serve shrimpy or shrimpy up."), [
+    "shrimpy agent serve shrimpy",
+    "shrimpy up",
+  ]);
+  assert.deepEqual(cmds('Read-only. Join with shrimpy rooms add "#ops" j.doe.'), ['shrimpy rooms add "#ops" j.doe']);
+  assert.deepEqual(cmds("Turn stopped. Still active: 1 background command (/kill) and waiting on scout (/drop)."), [
+    "/kill",
+    "/drop",
+  ]);
 });

@@ -36,9 +36,9 @@ export function toOutcome(
   const failure = failureOf(record, failed);
   if (failure.reason === "stopped") return record.entry === undefined ? { kind: "skipped" } : { kind: "stopped" };
   if (failure.reason === "turn_ahead_failed") {
-    if (ahead === undefined) return { kind: "skipped", reason: failureWords("turn_ahead_failed", null) };
+    if (ahead === undefined) return { kind: "skipped", reason: "Previous turn failed." };
     const why = failureOf(ahead, failed);
-    return { kind: "skipped", reason: `The turn ahead of it failed. ${failureWords(why.reason, why.detail)}` };
+    return { kind: "skipped", reason: `Previous turn failed: ${failureWords(why.reason, why.detail)}` };
   }
   return { kind: "failed", reason: failureWords(failure.reason, failure.detail) };
 }

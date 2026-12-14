@@ -273,7 +273,7 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
   else if (here.channel?.kind === "dm") sub = [READ_ONLY_TAG];
   else if (here.channel !== undefined) sub = [membersLine(here.channel.members)];
 
-  const still = stillOf(model, threadId, members, dm, now, options.self);
+  const still = stillOf(model, threadId, members, dm, now);
   const called = threadCalled(thread === undefined ? threadId : titleOf(thread));
   const archived = thread?.archived === true;
   const stopCommand = reading && threadId !== undefined && only !== undefined ? stopReadOnlyCommand(threadId, only.name) : undefined;
@@ -313,7 +313,6 @@ function stillOf(
   members: readonly Member[],
   dm: boolean,
   now: number,
-  self: string,
 ): ThreadStill {
   const manyAgents = !dm && members.filter((member) => member.kind === "agent").length > 1;
   if (threadId === undefined || model.chat.state === "down") {
@@ -328,7 +327,7 @@ function stillOf(
       command: oneLine(process.command),
       since: elapsedOf(process.startedAt, now),
       started: whenOf(process.startedAt, now),
-      output: outputShown(model.processOutputs[processOutputKey(agent, process.id)], agentName, self),
+      output: outputShown(model.processOutputs[processOutputKey(agent, process.id)], agentName),
     };
   });
   const watches: StillWatch[] = watchesIn(model, threadId).map(({ agent, watch }) => ({
