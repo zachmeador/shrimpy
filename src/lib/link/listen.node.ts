@@ -15,8 +15,7 @@ import { TLSSocket } from "node:tls";
 import type { JsonValue } from "@earendil-works/chord/json";
 import { type WebSocket, WebSocketServer } from "ws";
 import { selfSignedCertificate } from "../tls/node.ts";
-import type { Linked } from "./linked.ts";
-import { linkOver, MAX_FRAME, textOf } from "./linked.node.ts";
+import { linkOver, MAX_FRAME, type NodeLinked, textOf } from "./linked.node.ts";
 import type { Place } from "./place.ts";
 
 /** A certificate a browser trusts, with its private key, both as PEM text. */
@@ -41,12 +40,12 @@ export type ListenPlace =
 /**
  * What a listener does with a hello: the answer to send, and what takes the
  * link after it. With nothing to take it, the connection closes once the
- * answer is sent.
+ * answer is sent. Or not yet: the hello is greeted again once `askAgain`
+ * settles.
  */
-export interface Greeted {
-  readonly answer: JsonValue;
-  readonly take?: (linked: Linked) => void;
-}
+export type Greeted =
+  | { readonly answer: JsonValue; readonly take?: (linked: NodeLinked) => void }
+  | { readonly askAgain: Promise<unknown> };
 
 export interface ListenOptions {
   /** How long a connection has to finish TLS, and then to send its hello. A quarter of a minute each if not given. */
@@ -98,10 +97,12 @@ export function fromItsOwnPage(request: IncomingMessage): boolean {
  * unless the listener serves a page and the request comes from it. The first
  * frame of a connection is its hello, as JSON text, and `greet` decides from
  * it and the request's headers what to answer and whether a link follows. It
- * is called once per connection and decides at once: the answer and the link
- * are made in the same turn, so two connections are never decided at the same
- * time and no frame after the hello is missed. A connection that sends
- * anything else first, or nothing in time, is dropped.
+ * decides at once: the answer and the link are made in the same turn, so two
+ * connections are never decided at the same time and no frame after the hello
+ * is missed. When it can't decide yet, it is called again with the same hello
+ * and `again` true once the promise it gave settles, and the connection waits
+ * as before. A connection that sends anything else first, anything while it
+ * waits, or nothing in time, is dropped.
  *
  * Until a link takes it, a connection is nobody's, and what it can make the
  * listener hold is bounded: at most 64 such connections at once, counted from
@@ -112,7 +113,7 @@ export function fromItsOwnPage(request: IncomingMessage): boolean {
  */
 export async function listen(
   place: ListenPlace,
-  greet: (hello: unknown, headers: IncomingHttpHeaders) => Greeted,
+  greet: (hello: unknown, headers: IncomingHttpHeaders, again: boolean) => Greeted,
   options: ListenOptions = {},
 ): Promise<Listener> {
   const helloMs = options.helloMs ?? HELLO_MS;
@@ -191,12 +192,26 @@ export async function listen(
         socket.terminate();
         return;
       }
+      greetWith(hello, false);
+    });
+
+    function greetWith(hello: unknown, again: boolean): void {
       let greeted: Greeted;
       try {
-        greeted = greet(hello, request.headers);
+        greeted = greet(hello, request.headers, again);
       } catch (error) {
         socket.terminate();
         options.onError?.(error);
+        return;
+      }
+      if ("askAgain" in greeted) {
+        const early = (): void => socket.terminate();
+        socket.once("message", early);
+        const greetAgain = (): void => {
+          socket.off("message", early);
+          if (socket.readyState === socket.OPEN) greetWith(hello, true);
+        };
+        void greeted.askAgain.then(greetAgain, greetAgain);
         return;
       }
       socket.send(JSON.stringify(greeted.answer));
@@ -215,7 +230,7 @@ export async function listen(
         socket.terminate();
         options.onError?.(error);
       }
-    });
+    }
   };
 
   // A connection's time for its hello starts once TLS is done where there is TLS, and at once elsewhere.

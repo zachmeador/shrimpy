@@ -42,6 +42,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - `shrimpy models` and `/model` left out GitHub Copilot models the account doesn't list, including the one the agent runs on.
 - Wrong invitation codes weren't limited across connections.
 - Connections still in their TLS handshake didn't count toward the 64 that may wait at once at the gateway's entry or the page's door.
+- An agent on another machine that restarted without its old connection closing was turned away for about 30 seconds and told its home was a copy.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

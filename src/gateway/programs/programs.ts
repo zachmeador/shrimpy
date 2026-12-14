@@ -4,7 +4,7 @@ import type { NativeWatchHandle } from "@earendil-works/chord/watch";
 import { AgentPresence } from "../../contracts/agent/index.ts";
 import { ChatPresence } from "../../contracts/chat/index.ts";
 import { agent, chat, type Machine, type Principal, type Program, type Revocation, type TurnedAwayProgram } from "../../contracts/gateway/index.ts";
-import type { Linked } from "../../lib/link/index.ts";
+import type { NodeLinked } from "../../lib/link/node.ts";
 
 export interface ProgramsOptions {
   readonly host: Host<Principal, Revocation>;
@@ -30,9 +30,9 @@ export interface Programs {
   /** Whether a chat server is linked now. */
   chatLinked(): boolean;
   /** Take the link of the agent `principal` is, whose hello from `machine` was welcomed, as the route to it while it lasts. */
-  takeAgent(principal: Extract<Principal, { kind: "agent" }>, name: string, shrimpy: string, machine: Machine, linked: Linked): void;
+  takeAgent(principal: Extract<Principal, { kind: "agent" }>, name: string, shrimpy: string, machine: Machine, linked: NodeLinked): void;
   /** Take the chat server's link, whose hello from `machine` was welcomed, as the route to it while it lasts. */
-  takeChat(shrimpy: string, machine: Machine, linked: Linked): void;
+  takeChat(shrimpy: string, machine: Machine, linked: NodeLinked): void;
   /** The programs linked now, oldest first. */
   list(): Program[];
   /** The gateway turned `program` away for the release it runs: keep it until it links, or its agent leaves the roster. */
@@ -45,6 +45,7 @@ export interface Programs {
   followRoster(): void;
   /** Drop the agent's own link at once, as when its token is taken back. */
   dropAgent(member: string): void;
+  dropAgentUnlessItAnswers(member: string, withinMs: number): Promise<void>;
   /** Whether a route refused `error` because its program isn't linked, which is no failure of the gateway's. */
   notLinked(error: unknown): boolean;
   /** Let go of every presence and drop every link. */
@@ -60,7 +61,7 @@ interface ProgramLink {
   readonly machine: Machine;
   readonly address: Address;
   readonly principal: Principal;
-  readonly linked: Linked;
+  readonly linked: NodeLinked;
 }
 
 /** The gateway's hold of one program's presence, and whether it is live. */
@@ -205,6 +206,12 @@ export function createPrograms(options: ProgramsOptions): Programs {
     followRoster,
     dropAgent(member) {
       linkedNow.get(member)?.linked.drop();
+    },
+    async dropAgentUnlessItAnswers(member, withinMs) {
+      const linked = linkedNow.get(member)?.linked;
+      if (linked === undefined || (await linked.answers(withinMs))) return;
+      linked.drop();
+      await linked.closed;
     },
     notLinked: (error) => typeof error === "object" && error !== null && refusals.has(error),
     close() {

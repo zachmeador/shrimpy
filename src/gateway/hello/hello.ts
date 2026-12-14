@@ -19,8 +19,7 @@ import {
   type Who,
 } from "../../contracts/gateway/index.ts";
 import { newToken } from "../../contracts/gateway/node.ts";
-import type { Linked } from "../../lib/link/index.ts";
-import type { Greeted } from "../../lib/link/node.ts";
+import type { Greeted, NodeLinked } from "../../lib/link/node.ts";
 import { localTime } from "../../lib/time/index.ts";
 import type { Invitations } from "../invitations/index.ts";
 import type { Programs } from "../programs/index.ts";
@@ -32,7 +31,7 @@ export type Door = "socket" | "entry";
 /** What the gateway answers, and decides, for each door. */
 export interface Greeter {
   /** What the gateway answers a hello that came in by `door`. */
-  readonly greet: (door: Door) => (raw: unknown) => Greeted;
+  readonly greet: (door: Door) => (raw: unknown, headers: unknown, again: boolean) => Greeted;
   /**
    * What the gateway answers a hello at the page's door, which only the web
    * client says: `kept` is the token the browser keeps in its cookie for the
@@ -59,6 +58,8 @@ export interface HelloDeps {
 }
 
 const ANSWERING = { who: "The gateway", where: "on the gateway's machine", self: "this gateway" };
+
+const ANSWERS_WITHIN_MS = 2_000;
 
 const CODE_USED = "That invitation was used already. An invitation is good once, so ask for a new one.";
 
@@ -136,7 +137,7 @@ export function greeter(deps: HelloDeps): Greeter {
     return { answer: welcome(you), take: (linked) => host.accept(linked.link, { principal }, context) };
   };
 
-  const agentProgram = (who: Extract<Who, { kind: "agent" }>, shrimpy: string, machine: Machine, door: Door): Greeted => {
+  const agentProgram = (who: Extract<Who, { kind: "agent" }>, shrimpy: string, machine: Machine, door: Door, again: boolean): Greeted => {
     const found = roster.recognize(who.token);
     if (found?.way.kind === "device") return away(NOT_A_PROGRAM);
     const gone = found === undefined ? removedAway(who.token) : undefined;
@@ -144,7 +145,10 @@ export function greeter(deps: HelloDeps): Greeter {
     // A token this roster doesn't know is refused over the entry, and also on the gateway's socket when the home already
     // belonged to this roster (its token was taken back or replaced).
     if (found === undefined && (door !== "socket" || who.roster === roster.id)) return unknownToken;
-    if (found !== undefined && programs.agentLinked(found.member.id)) return running(found.member);
+    if (found !== undefined && programs.agentLinked(found.member.id)) {
+      if (again) return running(found.member);
+      return { askAgain: programs.dropAgentUnlessItAnswers(found.member.id, ANSWERS_WITHIN_MS) };
+    }
     let member: Member;
     if (found !== undefined) {
       member = found.member;
@@ -162,7 +166,7 @@ export function greeter(deps: HelloDeps): Greeter {
     const way = roster.recognize(who.token)?.way;
     if (way?.kind !== "token") return unknownToken;
     const principal = { kind: "agent", member: member.id, way } as const;
-    const take = (linked: Linked): void => {
+    const take = (linked: NodeLinked): void => {
       roster.linked(member.id, { machine, home: who.home }, Date.now());
       programs.takeAgent(principal, member.name, shrimpy, machine, linked);
     };
@@ -273,7 +277,7 @@ export function greeter(deps: HelloDeps): Greeter {
   };
 
   return {
-    greet: (door) => (raw) => {
+    greet: (door) => (raw, _headers, again) => {
       const said = read(raw, door);
       if ("greeted" in said) return said.greeted;
       const { hello } = said;
@@ -282,7 +286,7 @@ export function greeter(deps: HelloDeps): Greeter {
         case "client":
           return client(who.token, door);
         case "agent":
-          return hello.machine === null ? away(NO_MACHINE) : agentProgram(who, hello.shrimpy, hello.machine, door);
+          return hello.machine === null ? away(NO_MACHINE) : agentProgram(who, hello.shrimpy, hello.machine, door, again);
         case "chat":
           return hello.machine === null ? away(NO_MACHINE) : chatProgram(hello.shrimpy, hello.machine, door);
         case "join":

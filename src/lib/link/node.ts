@@ -12,4 +12,5 @@
  * dialing from a page, and keeping a link.
  */
 export { type Dialed, type DialPlace, dial, nobodyThere, OtherKeyError } from "./dial.node.ts";
+export { type NodeLinked } from "./linked.node.ts";
 export { type Certificate, fromItsOwnPage, type Greeted, type Listener, type ListenOptions, listen } from "./listen.node.ts";
