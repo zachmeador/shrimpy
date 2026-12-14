@@ -249,13 +249,14 @@ async function collectReadable(
   return { entries, hasMore };
 }
 
-const USER_MESSAGE_LABELS = { user: words.INPUT, heard: words.HEARD, updated: words.UPDATE } as const;
+const USER_MESSAGE_LABELS = { user: words.INPUT, heard: words.HEARD, updated: words.UPDATE, restarted: words.RESTART } as const;
 
 function extractSearchable(read: ReadEntry): { kind: string; at: number | undefined; text: string } | undefined {
   switch (read.kind) {
     case "user":
     case "heard":
-    case "updated": {
+    case "updated":
+    case "restarted": {
       const text = contentText(read.message.content).trim();
       return text === "" ? undefined : { kind: USER_MESSAGE_LABELS[read.kind], at: read.message.timestamp, text };
     }
@@ -284,6 +285,7 @@ function renderEntry({ entry, read }: Readable): RenderedEntry {
     case "user":
     case "heard":
     case "updated":
+    case "restarted":
       return { id, at: read.message.timestamp, kind: USER_MESSAGE_LABELS[read.kind], body: bound(contentText(read.message.content).trim()) };
     case "assistant": {
       const { text, hasReply } = assistantSearchText(read.message);

@@ -70,6 +70,7 @@ export const othersDmPlace = (channel: string, named: string, threadId: string):
 export const INPUT = "input";
 export const HEARD = "heard";
 export const UPDATE = "update";
+export const RESTART = "restart";
 export const ASSISTANT = "assistant";
 export const TOOL_CALL = "tool call";
 export const COMPACTION = "compaction";

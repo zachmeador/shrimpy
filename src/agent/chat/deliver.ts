@@ -1,6 +1,6 @@
 import type { LeftReceipt, Message } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
-import { isChat, type Outstanding, readFinalText, type TurnOutcome } from "../inputs/index.ts";
+import { isChat, type Outstanding, readFinalText, type Restart, type TurnOutcome } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
 import { inParts, lineRequestId, PICKED_UP_AGAIN, pickedUpAfterUpdate, receiptDetail, replyRefused, replyRequestId, wakeLineOf } from "./reply.ts";
 
@@ -92,15 +92,18 @@ async function postReply(
         first ??= posted;
       }
       if (first === undefined) return { status: "silent", reply: null, detail: null };
-      const { restarted } = outcome;
-      const detail = restarted === undefined ? null : restarted.kind === "crash" ? PICKED_UP_AGAIN : pickedUpAfterUpdate(restarted.version);
-      return { status: "answered", reply: first.id, detail };
+      return { status: "answered", reply: first.id, detail: pickedUp(outcome.restarted) };
     }
     case "stopped":
       return { status: "stopped", reply: null, detail: null };
     case "skipped":
       return { status: "skipped", reply: null, detail: outcome.reason === undefined ? null : receiptDetail(outcome.reason) };
     case "failed":
-      return { status: "failed", reply: null, detail: receiptDetail(outcome.reason) };
+      return { status: "failed", reply: null, detail: receiptDetail(outcome.reason, pickedUp(outcome.restarted) ?? undefined) };
   }
+}
+
+function pickedUp(restarted: Restart | undefined): string | null {
+  if (restarted === undefined) return null;
+  return restarted.kind === "crash" ? PICKED_UP_AGAIN : pickedUpAfterUpdate(restarted.version);
 }

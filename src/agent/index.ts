@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type AgentEndpoint, type ModelId, removedAtStart } from "../contracts/agent/index.ts";
 import { loadHome, NoTriggerError, readMembership, readTriggers, saveModel, switchTrigger, TriggerFileError } from "../contracts/agent/node.ts";
 import { createLiveRoster } from "../contracts/gateway/index.ts";
@@ -149,6 +150,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     ];
     checkStorageVersion({ documents: DOCUMENTS, extensions }, AGENT_STORAGE);
     host.install(...extensions);
+    await turn.findRestarts(host.harness, BACKGROUND_CONTEXT);
     const wakes = createWakes();
     const look = keepLook(report);
     const keeping = followFiles({

@@ -26,9 +26,11 @@ import {
   type SimpleStreamOptions,
   type Tool,
   type ToolResultMessage,
+  type UserMessage,
 } from "@earendil-works/pi-ai";
 import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import type { AgentOptions } from "../index.ts";
+import { restartedPrompt } from "../inputs/index.ts";
 
 export {
   type AgentConnection,
@@ -244,7 +246,7 @@ export function fauxModels(options: {
     const digest = createHash("sha1").update(JSON.stringify(request.messages)).digest("hex");
     appendFileSync(
       join(options.home, "requests.jsonl"),
-      `${JSON.stringify({ pid: process.pid, roles: request.messages.map((m) => m.role), digest })}\n`,
+      `${JSON.stringify({ pid: process.pid, roles: request.messages.map((m) => m.role), digest, messages: request.messages })}\n`,
     );
     return script(request.messages, options.home);
   };
@@ -260,22 +262,24 @@ export function fauxModels(options: {
  * identifies the messages sent. An agent in another process may be writing the
  * file as it is read: a line with no newline yet is left for the next read.
  */
-export function loggedRequests(home: string): { pid: number; digest: string }[] {
+export function loggedRequests(home: string): { pid: number; digest: string; messages: Message[] }[] {
   return readFileSync(join(home, "requests.jsonl"), "utf8")
     .split("\n")
     .slice(0, -1)
-    .map((line) => JSON.parse(line) as { pid: number; digest: string });
+    .map((line) => JSON.parse(line) as { pid: number; digest: string; messages: Message[] });
 }
 
 /** The text of the latest user message, as the model is given it: what was written, with who, when and where before it. */
 export function latestUserText(messages: readonly Message[]): string {
-  for (const message of messages.toReversed()) {
-    if (message.role !== "user") continue;
-    if (typeof message.content === "string") return message.content;
-    return message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
-  }
-  return "";
+  const latest = messages.findLast((message): message is UserMessage => message.role === "user" && !isRestartMessage(message));
+  return latest === undefined ? "" : userText(latest);
 }
+
+function userText(message: UserMessage): string {
+  return typeof message.content === "string" ? message.content : message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
+}
+
+export const isRestartMessage = (message: Message): boolean => message.role === "user" && userText(message) === restartedPrompt(message.timestamp);
 
 /**
  * What was written, without who wrote it, when or where: the last line of the
@@ -290,6 +294,7 @@ export function writtenLast(messages: readonly Message[]): string {
 /** The newest tool result after the latest user message, if any. */
 function pendingToolResult(messages: readonly Message[]): ToolResultMessage | undefined {
   for (const message of messages.toReversed()) {
+    if (isRestartMessage(message)) continue;
     if (message.role === "user") return undefined;
     if (message.role === "toolResult") return message;
   }

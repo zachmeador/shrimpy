@@ -27,8 +27,11 @@ function cutPoint(text: string, limit: number): number {
   return Math.max(cutEnd(text, limit).length, 1);
 }
 
-/** `text` as the detail of a receipt: cut to what chat takes, with an ellipsis when it was cut. */
-export const receiptDetail = (text: string): string => cutEnd(text, MAX_RECEIPT_DETAIL_LENGTH, { ending: "…" });
+/** `text` as the detail of a receipt: cut to what chat takes, with an ellipsis when it was cut, and then `after` whole. */
+export const receiptDetail = (text: string, after?: string): string =>
+  after === undefined
+    ? cutEnd(text, MAX_RECEIPT_DETAIL_LENGTH, { ending: "…" })
+    : `${cutEnd(text, MAX_RECEIPT_DETAIL_LENGTH - after.length - 1, { ending: "…" })} ${after}`;
 
 /** The wake line for an input that leaves one in its thread (trigger, process, or settled watch), or undefined for chat events. */
 export function wakeLineOf(outstanding: Outstanding): WakeLineInput | undefined {

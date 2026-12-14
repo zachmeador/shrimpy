@@ -165,9 +165,8 @@ test("a turn an update paused is told why, and its answer's receipt says so", { 
   const next = await startAgentRig(t, { home: rig.home, chat: rig.chat, tokensPerSecond: 400, version: updated, onRequest: (request) => sent.push(request) });
   const receipt = await next.receiptOn(asked);
   assert.deepEqual([receipt.status, receipt.detail], ["answered", pickedUpAfterUpdate(updated)]);
-  await next.receiptOn(await next.say("anything else?"));
-  const told = sent.some((request) => request.messages.some((message) => message.role === "user" && JSON.stringify(message.content).includes(updated)));
-  assert.ok(told, "the model is told of the update at its next step, which may come with the next message");
+  const told = sent[0]?.messages.filter((message) => message.role === "user" && JSON.stringify(message.content).includes(updated));
+  assert.equal(told?.length, 1, "the model is told of the update at its next step, once");
 });
 
 /** Nothing is left running in the process group that `leader` started, within a moment. */

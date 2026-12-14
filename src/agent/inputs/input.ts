@@ -446,4 +446,4 @@ export type TurnOutcome =
   | { kind: "answered"; answer: string; text: string; restarted?: Restart; attachments?: string[] }
   | { kind: "stopped" }
   | { kind: "skipped"; reason?: string }
-  | { kind: "failed"; reason: string };
+  | { kind: "failed"; reason: string; restarted?: Restart };

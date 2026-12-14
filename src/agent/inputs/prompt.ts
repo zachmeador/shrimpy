@@ -61,6 +61,10 @@ export function updatedPrompt({ was, now }: VersionChange, at: number): string {
   return `Shrimpy was updated from ${was} to ${now} at ${localTime(at)}, which restarted you.`;
 }
 
+export function restartedPrompt(at: number): string {
+  return `You stopped unexpectedly and were restarted at ${localTime(at)}, picking up where you left off.`;
+}
+
 /**
  * What a tool that leaves something to come back later tells the model: that it
  * can end its turn, and what becomes of what it writes last.

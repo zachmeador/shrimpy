@@ -10,6 +10,7 @@ import {
   answered,
   assistantItems,
   attachThread,
+  isRestartMessage,
   loggedRequests,
   releaseGate,
   SCOUT,
@@ -44,6 +45,13 @@ const untilAsked = (home: string, count: number) =>
   eventually(() => (existsSync(join(home, "requests.jsonl")) ? loggedRequests(home).length : 0), (asked) => asked >= count, {
     what: `the model to be asked ${String(count)} time(s)`,
   });
+
+/** Wait until a message waits behind the turn that is running in `thread`. */
+async function untilQueued(t: TestContext, home: string, thread: string): Promise<void> {
+  const watching = await attachThread(t, home, thread);
+  await waitForView(watching.session, (view) => view.status.queued.length === 1);
+  await watching.connection.close();
+}
 
 /** Wait until the slow command has started `count` times. */
 const untilAttempts = (home: string, count: number) =>
@@ -121,6 +129,84 @@ test("killed while a tool runs: the tool is reported and not run again, and the 
   assert.equal(replies.length, 1);
   assert.ok(replies[0]?.text.includes("isError=true"));
   assert.equal(attempts(home), 1);
+});
+
+test("killed while a tool runs: the model is told it was restarted, once", { timeout }, async (t) => {
+  const { home, start } = await setUp(t);
+  stopAfter(t, () => stopOrphanedShell(home));
+  const first = await start("mixed", 400);
+  const talk = await talkTo(t, SCOUT);
+  const asked = await talk.say("run the slow command");
+  await untilAttempts(home, 1);
+  await first.kill("SIGKILL");
+
+  await start("mixed", 400);
+  await talk.receiptOn(asked);
+  const notes = loggedRequests(home).map((request) => request.messages.filter(isRestartMessage).length);
+  assert.deepEqual(notes, [0, 1], "the model is told at its next step, once");
+});
+
+test("killed while the model answers, then while a tool runs for two messages: the model is told once, at the tool's next step", { timeout }, async (t) => {
+  const { home, start } = await setUp(t);
+  stopAfter(t, () => stopOrphanedShell(home));
+  const first = await start("mixed", 40);
+  const talk = await talkTo(t, SCOUT);
+  const streamed = await talk.say("stream a long answer");
+  await talk.untilWorking();
+  const waited = await talk.say("run the slow command");
+  await untilQueued(t, home, talk.thread.id);
+  await first.kill("SIGKILL");
+
+  const second = await start("mixed", 4000);
+  await untilAttempts(home, 1);
+  const joined = await talk.say("run the slow command again");
+  await untilAttempts(home, 2);
+  await second.kill("SIGKILL");
+
+  const third = await start("mixed", 4000);
+  for (const said of [streamed, waited, joined]) assert.equal((await talk.receiptOn(said)).detail, PICKED_UP_AGAIN);
+  const notes = (pid: number) => loggedRequests(home).filter((request) => request.pid === pid).map((request) => request.messages.filter(isRestartMessage).length);
+  const before = [...notes(first.pid), ...notes(second.pid)];
+  assert.ok(before.every((count) => count === 0), `no note for the answer Pi sent again: ${String(before)}`);
+  const after = notes(third.pid);
+  assert.ok(after.length > 0 && after.every((count) => count === 1), `one note for the turn both messages were in, from its next step: ${String(after)}`);
+});
+
+test("killed while a message waits, then stopped in an orderly way during its turn: nothing says that turn was cut short", { timeout }, async (t) => {
+  const { home, start } = await setUp(t);
+  stopAfter(t, () => stopOrphanedShell(home));
+  const first = await start("mixed", 40);
+  const talk = await talkTo(t, SCOUT);
+  const streamed = await talk.say("stream a long answer");
+  await talk.untilWorking();
+  const waited = await talk.say("run the slow command");
+  await untilQueued(t, home, talk.thread.id);
+  await first.kill("SIGKILL");
+
+  const second = await start("mixed", 4000, { graceMs: 100 });
+  await untilAttempts(home, 1);
+  await second.kill("SIGTERM");
+
+  await start("mixed", 4000);
+  assert.equal((await talk.receiptOn(streamed)).detail, PICKED_UP_AGAIN);
+  const receipt = await talk.receiptOn(waited);
+  assert.deepEqual([receipt.status, receipt.detail], ["answered", null], "the crash came before its turn, and an orderly stop is no crash");
+  assert.equal(loggedRequests(home).filter((request) => request.messages.some(isRestartMessage)).length, 0);
+});
+
+test("killed while the model answers, then the model fails: the failed receipt says the turn was picked up again", { timeout }, async (t) => {
+  const { home, start } = await setUp(t);
+  const first = await start("gatedFail", 400);
+  const talk = await talkTo(t, SCOUT);
+  const asked = await talk.say("hello");
+  await untilAsked(home, 1);
+  await first.kill("SIGKILL");
+
+  await start("gatedFail", 400);
+  releaseGate(home);
+  const receipt = await talk.receiptOn(asked);
+  assert.equal(receipt.status, "failed");
+  assert.ok(receipt.detail?.endsWith(PICKED_UP_AGAIN), receipt.detail ?? "");
 });
 
 test("killed between the turn ending and the reply being posted: the reply arrives once when the agent is back", { timeout }, async (t) => {

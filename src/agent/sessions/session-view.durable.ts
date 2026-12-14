@@ -12,7 +12,7 @@ import {
   type SessionStatus,
   type WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf, UpdatedEntry } from "../transcript/durable.ts";
+import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, UpdatedEntry } from "../transcript/durable.ts";
 import { failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
@@ -93,7 +93,8 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
     switch (read?.kind) {
       case "user":
       case "heard":
-      case "updated": {
+      case "updated":
+      case "restarted": {
         const images = imagesOf(entry, blind.has(entry.id));
         items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: textOf(read.message.content, { between: "\n\n" }), images });
         break;
@@ -216,7 +217,7 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
     activity: toActivity(live),
     busy: live.run !== undefined,
     queued: inbox.items
-      .filter((item) => !(item.mode === "write" && (item.entry.kind === HeardEntry.kind || item.entry.kind === UpdatedEntry.kind)))
+      .filter((item) => !(item.mode === "write" && isNote(item.entry.kind)))
       .map(toQueued),
     model: agent.model ? { provider: agent.model.provider, id: agent.model.modelId } : null,
     ownModel: isOwnModel(agent.model, home),
@@ -227,6 +228,8 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
     failure: live.runFailure === undefined ? null : failureOf(live.runFailure),
   };
 }
+
+const isNote = (kind: unknown): boolean => kind === HeardEntry.kind || kind === UpdatedEntry.kind || kind === RestartedEntry.kind;
 
 function toActivity(live: LiveState): SessionActivity {
   if (live.generation?.retry !== undefined) {

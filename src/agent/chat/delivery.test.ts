@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Refusal } from "../../lib/refusal/index.ts";
 import { until } from "../../lib/testing/index.ts";
+import { MAX_RECEIPT_DETAIL_LENGTH } from "../../contracts/chat/index.ts";
 import { startChatRig } from "./testing/index.ts";
+import { PICKED_UP_AGAIN } from "./reply.ts";
 
 const timeout = 15_000;
 const never = new AbortController().signal;
@@ -66,6 +68,18 @@ test("a reply that chat refuses for good is not posted again, and the event gets
   assert.equal(rig.errors.length, 1);
   assert.ok(rig.errors[0]?.message.includes(said.event) && rig.errors[0].message.includes("th_gone"));
   assert.equal(rig.faults.calls("post"), 1, "and it was not asked again");
+});
+
+test("a failed turn that was picked up again keeps the sentence saying so, however long its reason", { timeout }, async (t) => {
+  const rig = await startChatRig(t);
+  const said = await rig.say("hello");
+  const failed = { kind: "failed", reason: `The model failed: ${"overloaded ".repeat(60)}`, restarted: { kind: "crash" } } as const;
+
+  while ((await rig.delivery.tell(rig.outstanding(said), failed, never)) === "later") continue;
+
+  const { detail } = await rig.receiptOn(said);
+  assert.ok(detail !== null && detail.length <= MAX_RECEIPT_DETAIL_LENGTH, String(detail));
+  assert.ok(detail.startsWith("The model failed: overloaded") && detail.endsWith(`… ${PICKED_UP_AGAIN}`), detail);
 });
 
 test("while chat is away, and once the agent has left chat, a reply waits for a later try", { timeout }, async (t) => {

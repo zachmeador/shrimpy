@@ -37,14 +37,13 @@ import {
   threadOf,
   type TurnOutcome,
   unshownPicture,
-  updatedPrompt,
-  type VersionChange,
 } from "../inputs/index.ts";
 import { ABORTED, type Pictures, tasksOfKind } from "../host/durable.ts";
 import { keepSkipped, sessionAddress, sessionIn, SessionsDoc } from "../records/durable.ts";
-import { UpdatedEntry } from "../transcript/durable.ts";
 import { chatPause, type Delivery } from "./delivery.ts";
+import { failureOf } from "./failure.durable.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
+import { restartNotes } from "./restart.durable.ts";
 import { CUT_OFF, forReply, toOutcome } from "./turn.durable.ts";
 
 /** The name of the task that follows one input, from the moment it is taken up until its source is told how it ended. */
@@ -52,6 +51,8 @@ export const TURN_TASK = "shrimpy.turn";
 
 /** The name of the task that waits for an input's turn to end, for the task that follows the input. */
 const WAIT_TASK = "shrimpy.turn-wait";
+
+const RESTARTED = "restarted";
 
 /**
  * Where an input's task is: handing the input over, following its turn, which
@@ -69,8 +70,7 @@ export function phaseOf(record: TaskRecord<JsonValue, JsonValue, JsonValue>): Tu
 }
 
 type Runtime = TaskRuntime<Outstanding, TurnState, Ending, object>;
-type Waiting = { phase: "wait"; version?: string; restarted?: Restart };
-type WaitRuntime = TaskRuntime<Outstanding, Waiting, TurnOutcome, object>;
+type Waiting = { phase: "wait"; version?: string };
 /** What reading how an input ended takes of a task's runtime: the input's task's, or its wait's. */
 type Reader = Pick<Runtime, "conversationId" | "entry" | "entries" | "snapshot">;
 type Turn<P extends TurnState = TurnState> = RunningTask<Outstanding, P, Ending>;
@@ -164,42 +164,43 @@ export interface TurnTaskOptions {
  */
 export function turnTask(options: TurnTaskOptions) {
   const { delivery, pictures, version } = options;
+  const restarts = restartNotes(version, WAIT_TASK);
 
   /**
    * The task that waits for an input's turn to end and says how it ended. It
    * holds the wait in memory, so the engine counts it each time the agent ends
-   * unexpectedly while the turn runs, and ends it at its limit. That count also
-   * says whether the turn an answer ends was cut short: it was if the agent
-   * ended uncleanly while the input was being answered, and not if the input was
-   * only waiting for its turn. Whatever goes wrong in it is the task that follows
-   * the input's to tell.
+   * unexpectedly while the turn runs, and ends it at its limit. Whether a restart
+   * cut its turn short is what the agent found at its start, kept as a memo,
+   * which leaves that count as it is. Whatever goes wrong in it is the task that
+   * follows the input's to tell.
    */
   const wait = defineTask<Outstanding, Waiting, TurnOutcome>({
     name: WAIT_TASK,
-    version: 1,
+    version: 2,
     initial: () => ({ phase: "wait", version }),
     phases: {
       wait: async (waiting, runtime, context) => {
+        const cut = restarts.markOf(runtime.taskId);
+        if (cut !== undefined) await runtime.memo(RESTARTED, cut, context);
+        if (waiting.state.checkpoint.version !== version) {
+          await runtime.commit(() => ({ status: "running", checkpoint: { phase: "wait", version } }), context);
+          return;
+        }
         const session = await sessionOf(waiting.input, runtime, context);
-        const submission = await session.submit(foundAgain(waiting.input), context);
-        const { status } = await submission.status(context);
-        const { version: was, restarted } = waiting.state.checkpoint;
-        if (status === "placed" && was !== undefined && was !== version) {
-          await tellUpdated(session, runtime, { was, now: version }, context);
-          return;
-        }
-        if (status === "queued" && was !== version) {
-          await runtime.commit(() => ({ status: "running", checkpoint: { ...waiting.state.checkpoint, version } }), context);
-          return;
-        }
-        const crashed = (waiting.restarts ?? 0) > 0 && status === "placed";
-        const why: Restart | undefined = crashed ? { kind: "crash" } : restarted;
-        const outcome = await outcomeOf(await submission.wait(context), runtime, context);
-        const result: TurnOutcome = why !== undefined && outcome.kind === "answered" ? { ...outcome, restarted: why } : outcome;
+        const settled = await (await session.submit(foundAgain(waiting.input), context)).wait(context);
+        const outcome = await outcomeOf(settled, runtime, context);
+        const why = await runtime.memo<Restart>(RESTARTED, context);
+        const marked = why !== undefined && (outcome.kind === "answered" || outcome.kind === "failed") && wentOn(settled);
+        const result: TurnOutcome = marked ? { ...outcome, restarted: why } : outcome;
         await runtime.commit(() => ({ status: "terminal", outcome: { status: "completed", result } }), context);
       },
     },
     abort: (_waiting, runtime, context) => runtime.commit(() => ABORTED, context),
+    migrate: (input, checkpoint, fromVersion) => {
+      if (fromVersion !== 1) throw new Error(`Unsupported ${WAIT_TASK} migration from version ${String(fromVersion)}`);
+      const { version: was } = checkpoint as { version?: string };
+      return { input: input as Outstanding, checkpoint: was === undefined ? { phase: "wait" } : { phase: "wait", version: was } };
+    },
   });
 
   /** Run a phase so that nothing unexpected leaves it: report the failure, and let `recover` end the task. */
@@ -314,7 +315,8 @@ export function turnTask(options: TurnTaskOptions) {
     },
   });
 
-  return { task, extension: defineExtension({ name: "turns", tasks: [task, wait] }) };
+  const extension = defineExtension({ name: "turns", tasks: [task, wait, restarts.task], hooks: [restarts.hook] });
+  return { task, extension, findRestarts: restarts.find };
 }
 
 /** The task that follows an input, to create one in the commit that takes the input up. */
@@ -336,14 +338,10 @@ async function modelChange(runtime: Runtime, context: Context): Promise<ModelCha
   return found.change;
 }
 
-async function tellUpdated(session: ConversationHandle, runtime: WaitRuntime, change: VersionChange, context: Context): Promise<void> {
-  const at = runtime.now();
-  const entry = { kind: UpdatedEntry.kind, model: [{ role: "user" as const, content: updatedPrompt(change, at), timestamp: at }], data: change };
-  await runtime.commit(async (tx) => {
-    const { run } = await tx.doc(LiveDoc, runtime.conversationId);
-    if (run !== undefined) await session.admit(tx, { type: "write", requestId: `updated:${change.now}:${String(run.first ?? run.taskId)}`, entry });
-    return { status: "running", checkpoint: { phase: "wait", version: change.now, restarted: { kind: "update", version: change.now } } };
-  }, context);
+function wentOn(settled: SettledSubmissionRecord): boolean {
+  if (settled.status === "done") return true;
+  const { reason } = failureOf(settled);
+  return reason !== "kept_crashing" && reason !== "updated";
 }
 
 /**

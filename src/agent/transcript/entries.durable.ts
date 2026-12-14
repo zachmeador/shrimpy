@@ -30,12 +30,15 @@ export const HeardEntry = defineEntry<{
 
 export const UpdatedEntry = defineEntry<VersionChange>("shrimpy.updated");
 
-type EntryKind = "user" | "heard" | "updated" | "assistant" | "system" | "tool_result" | "compaction" | "reset";
+export const RestartedEntry = defineEntry("shrimpy.restarted");
+
+type EntryKind = "user" | "heard" | "updated" | "restarted" | "assistant" | "system" | "tool_result" | "compaction" | "reset";
 
 const KINDS = new Map<string, EntryKind>([
   [UserEntry.kind, "user"],
   [HeardEntry.kind, "heard"],
   [UpdatedEntry.kind, "updated"],
+  [RestartedEntry.kind, "restarted"],
   [AssistantEntry.kind, "assistant"],
   [SystemEntry.kind, "system"],
   [ToolResultEntry.kind, "tool_result"],
@@ -53,7 +56,7 @@ export type ReadToolResult = {
 };
 
 export type ReadEntry =
-  | { readonly kind: "user" | "heard" | "updated"; readonly message: UserMessage }
+  | { readonly kind: "user" | "heard" | "updated" | "restarted"; readonly message: UserMessage }
   | { readonly kind: "assistant"; readonly message: AssistantMessage }
   | ReadToolResult
   | { readonly kind: "compaction" | "reset"; readonly at: number | undefined };
@@ -65,6 +68,7 @@ export function readEntry(entry: EntryRecord): ReadEntry | undefined {
     case "user":
     case "heard":
     case "updated":
+    case "restarted":
       return message?.role === "user" ? { kind, message } : undefined;
     case "assistant":
       return message?.role === "assistant" ? { kind, message } : undefined;
