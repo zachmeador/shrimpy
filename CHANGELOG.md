@@ -17,6 +17,8 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - `shrimpy models` lists the models an agent can use, in the form `agent init --model` takes.
 - `shrimpy up` restarts the gateway or the chat server when either exits unexpectedly, without stopping agents.
 - Watch view shows a reply's pictures and files under its text, in the web and terminal clients.
+- `shrimpy login` with no provider lists the folder's sign-ins first.
+- `shrimpy logout <provider>` signs the folder out of a provider.
 
 ### Changed
 
@@ -49,6 +51,9 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Text typed while a new thread's first message was sending moved to the next new thread.
 - Warnings such as a lost gateway or a failed action could show nowhere.
 - On a phone, the page's first tap on an agent or the first Escape could do nothing.
+- A failed sign-in didn't name the provider or how to sign in again.
+- A turn whose model was unavailable said to sign in.
+- An `openai-codex` agent was told to run `shrimpy login openai-codex`, which can't sign in to it.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

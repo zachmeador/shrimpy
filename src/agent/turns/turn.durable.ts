@@ -4,7 +4,7 @@ import type { Cursor, EntryId, EntryQuery, EntryRecord, Page, RunFailure, Settle
 import { failureWords } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
 import { answerEnding, answerText, readEntry } from "../transcript/durable.ts";
-import { failureOf } from "./failure.durable.ts";
+import { type FailedRequest, failureOf } from "./failure.durable.ts";
 
 /**
  * What a failed receipt says when the agent stopped unexpectedly too many times
@@ -23,15 +23,21 @@ export const CUT_OFF = failureWords("kept_crashing", null);
  * reason says so, with why that turn failed when the session still says:
  * `ahead`.
  */
-export function toOutcome(record: SettledSubmissionRecord, answer: EntryRecord | undefined, ahead?: RunFailure, attachments: readonly string[] = []): TurnOutcome {
+export function toOutcome(
+  record: SettledSubmissionRecord,
+  answer: EntryRecord | undefined,
+  ahead?: RunFailure,
+  attachments: readonly string[] = [],
+  failed?: FailedRequest,
+): TurnOutcome {
   if (record.status === "done") {
     return { kind: "answered", answer: String(record.answer), text: answerText(answer), ...(attachments.length === 0 ? {} : { attachments: [...attachments] }) };
   }
-  const failure = failureOf(record);
+  const failure = failureOf(record, failed);
   if (failure.reason === "stopped") return record.entry === undefined ? { kind: "skipped" } : { kind: "stopped" };
   if (failure.reason === "turn_ahead_failed") {
     if (ahead === undefined) return { kind: "skipped", reason: failureWords("turn_ahead_failed", null) };
-    const why = failureOf(ahead);
+    const why = failureOf(ahead, failed);
     return { kind: "skipped", reason: `The turn ahead of it failed. ${failureWords(why.reason, why.detail)}` };
   }
   return { kind: "failed", reason: failureWords(failure.reason, failure.detail) };

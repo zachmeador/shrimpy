@@ -16,7 +16,7 @@ import { type ContextPreview, previewContext } from "./context/index.ts";
 import { homeReader } from "./following.ts";
 import { createHistory } from "./history/durable.ts";
 import { homePaths, keptFiles, lookAtHome, readBreadcrumbs, workspaceCopier, writeBreadcrumb } from "./home/index.ts";
-import { AGENT_STORAGE, buildModels, checkStorageVersion, type HostOptions, type ModelReload, openHost } from "./host/durable.ts";
+import { AGENT_STORAGE, buildModels, checkStorageVersion, type HostOptions, type ModelReload, openHost, type SignInOf } from "./host/durable.ts";
 import { type Joined, join, type JoinOptions } from "./join.ts";
 import { followWorkspace, type LiveChat } from "./links/index.ts";
 import { keepLook } from "./look.ts";
@@ -38,8 +38,11 @@ export {
   openSignIns,
   type ProviderToSignIn,
   type Question,
+  type SignedIn,
+  signInFix,
   type SignIns,
   type SignInWay,
+  agentStart,
   type WayToSignIn,
 } from "./host/durable.ts";
 export type { JoinOptions } from "./join.ts";
@@ -52,6 +55,7 @@ export interface AgentOptions extends HostOptions {
   setModel?: (model: ModelId | null) => Promise<void>;
   reloadModels?: () => Promise<ModelReload>;
   modelFiles?: readonly string[];
+  signInOf?: SignInOf;
   homeFile?: string;
   lookEveryMs?: number;
   join?: JoinOptions;
@@ -103,9 +107,15 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     const breadcrumbs = () => readBreadcrumbs(paths);
     const files = keptFiles(paths);
     const messageLimit = options.join?.messageLimit === undefined ? {} : { messageLimit: options.join.messageLimit };
-    const sessions = createSessions(host.harness, { model: options.model, cwd: host.home }, options.models, options.modelFromHome);
+    const sessions = createSessions(host.harness, { model: options.model, cwd: host.home }, options.models, options.modelFromHome, options.signInOf);
     const delivery = createDelivery({ recordsId, onError: report, ...messageLimit });
-    const turn = turnTask({ delivery, pictures: host.pictures, onError: report, version: options.version ?? SHRIMPY_VERSION });
+    const turn = turnTask({
+      delivery,
+      pictures: host.pictures,
+      onError: report,
+      version: options.version ?? SHRIMPY_VERSION,
+      ...(options.signInOf === undefined ? {} : { signInOf: options.signInOf }),
+    });
     const watches = createWatches(host.harness);
     const processes = createProcesses(host.harness, {
       home: options.home,
@@ -316,6 +326,7 @@ export async function startHomeAgent(
       }
     },
     reloadModels: () => runtime.reload(),
+    signInOf: (provider) => runtime.signInOf(provider),
     modelFiles: runtime.files,
     homeFile: loaded.paths.config,
     join: gateway === undefined ? {} : { apart: gateway },

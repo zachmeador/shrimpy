@@ -45,7 +45,7 @@ export {
 } from "./attach.ts";
 export { leaveBreadcrumb } from "./breadcrumbs.ts";
 export { type ChatServer, startChatServer } from "./chat-server.ts";
-export { type ChatRequest, stubChatCompletions } from "./chat-completions.ts";
+export { type ChatRequest, refuseRequests, stubChatCompletions } from "./chat-completions.ts";
 export { startAgentChild } from "./child.ts";
 export { SCOUT } from "./names.ts";
 export { aPng, pngs } from "./pictures.ts";

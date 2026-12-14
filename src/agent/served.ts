@@ -179,6 +179,7 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
             },
             home.model,
             sessions.takesPictures,
+            sessions.signInOf,
           ),
       );
       const refusal = self.derive([allowed, shown], ([no, view]) =>

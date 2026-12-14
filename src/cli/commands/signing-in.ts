@@ -1,12 +1,15 @@
 import { dirname } from "node:path";
-import type { Dialogue, Notice, ProviderToSignIn, SignIns, SignInWay } from "../../agent/index.ts";
+import type { Dialogue, Notice, ProviderToSignIn, SignedIn, SignIns, SignInWay } from "../../agent/index.ts";
 import { modelWords } from "../../contracts/agent/index.ts";
 import { providerPaths, readDefaultModel, saveDefaultModel } from "../../contracts/agent/node.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { upTo } from "../../lib/text/index.ts";
+import { localTime } from "../../lib/time/index.ts";
+import { allHomes } from "../folder/index.ts";
 import type { Io } from "../io/index.ts";
 import { UsageError } from "../usage/index.ts";
 import { firstStop } from "./first-stop.ts";
+import { renderTable } from "./table.ts";
 
 /** How wide a list of IDs is made. */
 const WIDTH = 78;
@@ -26,15 +29,15 @@ export async function signInAtTerminal(
   options: { modelNow?: boolean } = {},
 ): Promise<number> {
   // Loaded here, so that no other command loads the agent program.
-  const { openSignIns } = await import("../../agent/index.ts");
-  const signIns = await openSignIns(providers);
+  const agent = await import("../../agent/index.ts");
+  const signIns = await agent.openSignIns(providers);
   const all = await signIns.providers();
   const named = wanted === undefined ? undefined : findProvider(all, wanted);
   const { signal, release } = firstStop(io);
   const folder = dirname(providers);
   let signedIn = false;
   try {
-    const provider = named ?? (await chooseProvider(io, all, folder, signal));
+    const provider = named ?? (await chooseProvider(io, all, menu(all, await signInLines(signIns, providers, agent.agentStart), folder), signal));
     if (named !== undefined) io.out(`Signing in to ${provider.name}, for every agent started in ${folder}.`);
     if (provider.withheld !== undefined) io.out(`${provider.withheld.name} isn't offered. ${provider.withheld.why}`);
     if (provider.saved !== undefined) {
@@ -63,35 +66,62 @@ export async function signInAtTerminal(
   }
 }
 
+export async function listSignIns(io: Io, providers: string): Promise<number> {
+  const agent = await import("../../agent/index.ts");
+  const signIns = await agent.openSignIns(providers);
+  for (const line of menu(await signIns.providers(), await signInLines(signIns, providers, agent.agentStart), dirname(providers))) io.out(line);
+  return 0;
+}
+
+export async function signOutAtTerminal(io: Io, providers: string, provider: string): Promise<number> {
+  const agent = await import("../../agent/index.ts");
+  const signIns = await agent.openSignIns(providers);
+  const removed = await signIns.signOut(provider);
+  if (removed === undefined) {
+    const held = (await signIns.signedIn()).map(({ id }) => id);
+    io.err(held.length === 0 ? "Not signed in to any provider." : `Not signed in to ${provider}. Signed in: ${held.join(", ")}.`);
+    return 1;
+  }
+  io.out(`Signed out of ${provider}.`);
+  const starting = agentsOn(providers, agent.agentStart).get(provider) ?? [];
+  if (starting.length > 0) io.out(`Agents on ${provider}: ${starting.join(", ")}.`);
+  const offer = (await signIns.providers()).find(({ id }) => id === provider);
+  if (removed.way === "account" && offer !== undefined && !offer.ways.some(({ way }) => way === "account")) {
+    const fix = agent.signInFix({ where: "folder", id: provider, offer, way: "account" });
+    if (fix !== undefined) io.out(fix);
+  }
+  return 0;
+}
+
 function findProvider(all: readonly ProviderToSignIn[], id: string): ProviderToSignIn {
   const found = all.find((provider) => provider.id === id);
   if (found !== undefined) return found;
   throw new UsageError(`No provider has the ID "${id}". Run shrimpy login with no ID to see them.`);
 }
 
-/** The list of subscriptions and the IDs of the other providers, and which one a person means. */
-async function chooseProvider(
-  io: Io,
-  all: readonly ProviderToSignIn[],
-  folder: string,
-  signal: AbortSignal,
-): Promise<ProviderToSignIn> {
+function menu(all: readonly ProviderToSignIn[], signedIn: readonly string[], folder: string): string[] {
   const subscriptions = all.filter((provider) => provider.subscription !== undefined);
-  const others = all.filter((provider) => provider.subscription === undefined);
-  io.out(`Sign in to a model provider for every agent started in ${folder}.`);
-  io.out("");
-  io.out("Subscriptions:");
+  const others = all.filter((provider) => provider.subscription === undefined && provider.ways.length > 0);
   const names = subscriptions.map((provider) => provider.subscription ?? provider.name);
   const nameWidth = Math.max(...names.map((name) => name.length));
-  const idWidth = Math.max(...subscriptions.map((provider) => provider.id.length));
-  subscriptions.forEach((provider, index) => {
-    const marker = provider.saved === undefined ? "" : provider.saved === "key" ? "  (API key saved)" : "  (signed in)";
-    io.out(`  ${index + 1}. ${(names[index] ?? "").padEnd(nameWidth)}  ${provider.id.padEnd(idWidth)}${marker}`.trimEnd());
-  });
-  io.out("");
-  io.out("Any other provider signs in by its ID, with an API key or an account:");
-  for (const line of wrapped(others.map((provider) => provider.id))) io.out(`  ${line}`);
-  io.out("");
+  return [
+    `Sign in to a model provider for every agent started in ${folder}.`,
+    "",
+    ...signedIn,
+    "",
+    "Subscriptions:",
+    ...subscriptions.map((provider, index) => `  ${index + 1}. ${(names[index] ?? "").padEnd(nameWidth)}  ${provider.id}`),
+    "",
+    "Any other provider signs in by its ID, with an API key or an account:",
+    ...wrapped(others.map((provider) => provider.id)).map((line) => `  ${line}`),
+    "",
+  ];
+}
+
+/** Which provider a person means, by its number among the subscriptions or its ID, asked after `shown`. */
+async function chooseProvider(io: Io, all: readonly ProviderToSignIn[], shown: readonly string[], signal: AbortSignal): Promise<ProviderToSignIn> {
+  const subscriptions = all.filter((provider) => provider.subscription !== undefined);
+  for (const line of shown) io.out(line);
   for (;;) {
     const answer = (await io.ask("Which one? Type a number or an ID: ", { signal })).trim();
     const chosen = /^\d+$/.test(answer)
@@ -240,4 +270,36 @@ function wrapped(items: readonly string[]): string[] {
   }
   if (line !== "") lines.push(line);
   return lines;
+}
+
+type AgentStart = (home: string, providers: string) => { readonly name: string; readonly model: { readonly provider: string } | undefined };
+
+async function signInLines(signIns: SignIns, providers: string, agentStart: AgentStart): Promise<string[]> {
+  const held = await signIns.signedIn();
+  if (held.length === 0) return ["Not signed in to any provider."];
+  const agents = agentsOn(providers, agentStart);
+  const rows = held.map((signedIn) => [signedIn.id, signedIn.label, tokenWords(signedIn), (agents.get(signedIn.id) ?? []).join(", ")]);
+  return ["Signed in:", ...renderTable(["", "", "", ""], rows).slice(1).map((line) => `  ${line}`)];
+}
+
+function tokenWords(signedIn: SignedIn): string {
+  if (signedIn.way === "key" || Number.isNaN(new Date(signedIn.expires).getTime())) return "";
+  return `${signedIn.expires > Date.now() ? "expires" : "expired"} ${localTime(signedIn.expires)}`;
+}
+
+function agentsOn(providers: string, agentStart: AgentStart): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const home of allHomes()) {
+    const start = startOf(home, providers, agentStart);
+    if (start?.model !== undefined) found.set(start.model.provider, [...(found.get(start.model.provider) ?? []), start.name]);
+  }
+  return found;
+}
+
+function startOf(home: string, providers: string, agentStart: AgentStart): ReturnType<AgentStart> | undefined {
+  try {
+    return agentStart(home, providers);
+  } catch {
+    return undefined;
+  }
 }

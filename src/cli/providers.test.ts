@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { localTime } from "../lib/time/index.ts";
 import { runCli } from "./index.ts";
 import {
   captureIo,
@@ -67,7 +68,7 @@ test("login signs the folder in with an API key and names a model, and an agent 
   const providers = join(folder, "providers");
   const key = "sk-ant-made-up-for-the-test";
   // The terminal's answers, in order: which provider, its key, and the model agents start with.
-  const terminal = captureIo({ answers: ["anthropic", key, "claude-sonnet-5-5"] });
+  const terminal = captureIo({ terminal: true, answers: ["anthropic", key, "claude-sonnet-5-5"] });
 
   const code = await runCli(["login"], terminal.io);
 
@@ -86,4 +87,40 @@ test("login signs the folder in with an API key and names a model, and an agent 
   assert.equal(await runCli(["agent", "init", "scout"], init.io), 0, init.err.join("\n"));
   const agent = await serve(t, "scout");
   assert.equal(agent.listening.name, "scout");
+});
+
+test("login with no provider, away from a terminal, lists the folder's sign-ins, and logout removes one and says what can't be undone", { timeout }, async (t) => {
+  const folder = useShrimpyDir(t);
+  const providers = join(folder, "providers");
+  mkdirSync(providers, { recursive: true });
+  const later = Date.now() + 86_400_000;
+  const earlier = Date.now() - 86_400_000;
+  writeFileSync(
+    join(providers, "auth.json"),
+    JSON.stringify({
+      "openai-codex": { type: "oauth", access: "made-up", refresh: "made-up", expires: later },
+      openai: { type: "oauth", access: "made-up", refresh: "made-up", expires: earlier },
+      anthropic: { type: "api_key", key: "sk-ant-made-up" },
+    }),
+  );
+  writeFileSync(join(providers, "default-model.json"), JSON.stringify({ provider: "openai", id: "gpt-4.1-mini" }));
+  assert.equal((await shrimpy(["agent", "init", "den", "--name", "Rex", "--model", "anthropic/claude-sonnet-5-5"])).code, 0);
+  assert.equal((await shrimpy(["agent", "init", "scout"])).code, 0);
+
+  const listing = captureIo();
+  assert.equal(await runCli(["login"], listing.io), 0, listing.err.join("\n"));
+  assert.deepEqual(listing.asked, [], "and asks nothing");
+  const row = (id: string): string => listing.out.find((line) => line.trimStart().startsWith(`${id} `)) ?? "";
+  assert.ok(row("openai-codex").includes(localTime(later)), row("openai-codex"));
+  assert.ok(row("openai").includes(localTime(earlier)) && row("openai").endsWith("scout"), row("openai"));
+  assert.ok(row("anthropic").endsWith("Rex"), "an agent goes by the name its agent.json gives it");
+
+  const out = captureIo();
+  assert.equal(await runCli(["logout", "anthropic"], out.io), 0, out.err.join("\n"));
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(providers, "auth.json"), "utf8")) as object), ["openai-codex", "openai"]);
+  assert.match(out.out.join("\n"), /\bRex\b/, "and it names the agents whose starting model is on it");
+  const withheld = captureIo();
+  assert.equal(await runCli(["logout", "openai-codex"], withheld.io), 0, withheld.err.join("\n"));
+  assert.match(withheld.out.join("\n"), /shrimpy login openai\b/, "which can't sign the folder in to openai-codex again");
+  assert.equal(await runCli(["logout", "openai-codex"], captureIo().io), 1, "a provider the folder isn't signed in to is refused");
 });

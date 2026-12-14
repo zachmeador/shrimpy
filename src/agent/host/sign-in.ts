@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { type AuthEvent, type AuthPrompt, createModels, ModelsError, type Provider } from "@earendil-works/pi-ai";
+import { type AuthEvent, type AuthPrompt, type Credential, createModels, ModelsError, type Provider } from "@earendil-works/pi-ai";
 import { type ProviderPaths, providerPaths } from "../../contracts/agent/node.ts";
 import { codeOf } from "../../lib/files/index.ts";
 import { saveFile } from "../../lib/files/node.ts";
@@ -32,6 +32,10 @@ export interface ProviderToSignIn {
   /** The way the folder is signed in to it already, if it is. */
   readonly saved: SignInWay | undefined;
 }
+
+export type SignedIn =
+  | { readonly id: string; readonly label: string; readonly way: "key" }
+  | { readonly id: string; readonly label: string; readonly way: "account"; readonly expires: number };
 
 /** What a sign-in asks the person. */
 export type Question =
@@ -75,12 +79,14 @@ export interface SignIns {
   providers(): Promise<ProviderToSignIn[]>;
   /** The IDs of the models a provider has. */
   modelIds(provider: string): string[];
+  signedIn(): Promise<SignedIn[]>;
   /**
    * Sign the folder in to a provider this way, and save it where every agent
    * started in the folder looks. Nothing is saved when it fails, or `signal`
    * aborts, and the folder is left as it was.
    */
   signIn(provider: string, way: SignInWay, dialogue: Dialogue, signal: AbortSignal): Promise<void>;
+  signOut(provider: string): Promise<SignedIn | undefined>;
 }
 
 /**
@@ -101,13 +107,28 @@ export function signInsOver(offered: readonly Provider[], providers: string, che
   const models = createModels({ credentials, authContext: NO_AMBIENT_AUTH });
   for (const provider of offered) models.setProvider(provider);
   const deviceId = deviceIdIn(paths);
+  const signedIn = async (): Promise<SignedIn[]> => {
+    const held: SignedIn[] = [];
+    for (const { providerId: id } of await credentials.list()) {
+      const credential = await credentials.read(id);
+      const auth = offered.find((provider) => provider.id === id)?.auth;
+      if (credential?.type === "oauth") held.push({ id, label: auth?.oauth?.name ?? id, way: "account", expires: credential.expires });
+      else if (credential !== undefined) held.push({ id, label: auth?.apiKey?.name ?? `${id} API key`, way: "key" });
+    }
+    return held;
+  };
   return {
     async providers() {
-      const saved = new Map<string, SignInWay>();
-      for (const { providerId, type } of await credentials.list()) saved.set(providerId, type === "oauth" ? "account" : "key");
-      return offered.map((provider) => describe(provider, saved.get(provider.id), checked));
+      const saved = new Map((await signedIn()).map(({ id, way }) => [id, way]));
+      return offered.map((provider) => toSignIn(provider, saved.get(provider.id), checked));
     },
     modelIds: (provider) => models.getModels(provider).map(({ id }) => id),
+    signedIn,
+    async signOut(provider) {
+      const removed = (await signedIn()).find(({ id }) => id === provider);
+      if (removed !== undefined) await models.logout(provider);
+      return removed;
+    },
     async signIn(provider, way, dialogue, signal) {
       const found = offered.find(({ id }) => id === provider);
       const withheld = found === undefined ? undefined : withheldOf(found, checked);
@@ -131,7 +152,9 @@ export function signInsOver(offered: readonly Provider[], providers: string, che
   };
 }
 
-function describe(provider: Provider, saved: SignInWay | undefined, checked: ReadonlySet<string>): ProviderToSignIn {
+export const wayOf = (type: Credential["type"]): SignInWay => (type === "oauth" ? "account" : "key");
+
+export function toSignIn(provider: Provider, saved?: SignInWay, checked: ReadonlySet<string> = CHECKED_SUBSCRIPTIONS): ProviderToSignIn {
   const { oauth, apiKey } = provider.auth;
   const withheld = withheldOf(provider, checked);
   const ways: WayToSignIn[] = [];

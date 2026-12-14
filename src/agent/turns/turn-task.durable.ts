@@ -37,10 +37,10 @@ import {
   threadOf,
   type TurnOutcome,
 } from "../inputs/index.ts";
-import { ABORTED, type Pictures, tasksOfKind } from "../host/durable.ts";
+import { ABORTED, type Pictures, type SignInOf, tasksOfKind } from "../host/durable.ts";
 import { keepSkipped, sessionAddress, sessionIn, SessionsDoc } from "../records/durable.ts";
 import { chatPause, type Delivery } from "./delivery.ts";
-import { failureOf } from "./failure.durable.ts";
+import { failedRequestIn, failureOf } from "./failure.durable.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
 import { restartNotes } from "./restart.durable.ts";
 import { CUT_OFF, forReply, toOutcome } from "./turn.durable.ts";
@@ -127,6 +127,7 @@ export interface TurnTaskOptions {
   /** Told of a failure inside a task, which the task turns into the failure its source is told. */
   onError(error: Error): void;
   version: string;
+  signInOf?: SignInOf;
 }
 
 /**
@@ -157,7 +158,7 @@ export interface TurnTaskOptions {
  * telling, which holds nothing, so a crash then cuts nothing off.
  */
 export function turnTask(options: TurnTaskOptions) {
-  const { delivery, pictures, version } = options;
+  const { delivery, pictures, version, signInOf } = options;
   const restarts = restartNotes(version, WAIT_TASK);
 
   /**
@@ -182,7 +183,7 @@ export function turnTask(options: TurnTaskOptions) {
         }
         const session = await sessionOf(waiting.input, runtime, context);
         const settled = await (await session.submit(foundAgain(waiting.input), context)).wait(context);
-        const outcome = await outcomeOf(settled, runtime, context);
+        const outcome = await outcomeOf(settled, runtime, context, signInOf);
         const why = await runtime.memo<Restart>(RESTARTED, context);
         const marked = why !== undefined && (outcome.kind === "answered" || outcome.kind === "failed") && wentOn(settled);
         const result: TurnOutcome = marked ? { ...outcome, restarted: why } : outcome;
@@ -256,7 +257,7 @@ export function turnTask(options: TurnTaskOptions) {
           // The agent ended unexpectedly too often while the input waited. If its turn still runs, that is the work the
           // agent may keep ending in, so it stops, and fails saying why.
           if (ended?.status === "faulted" && cutOff(ended.error.detail)) {
-            return told(runtime, context, await stopped(turn, runtime, context, { kind: "failed", reason: CUT_OFF }));
+            return told(runtime, context, await stopped(turn, runtime, context, signInOf, { kind: "failed", reason: CUT_OFF }));
           }
           throw new Error(errorOf(ended));
         },
@@ -285,7 +286,7 @@ export function turnTask(options: TurnTaskOptions) {
     abort: async (turn, runtime, context) => {
       try {
         const { checkpoint } = turn.state;
-        const outcome = checkpoint.phase === "tell" ? checkpoint.outcome : await stopped(turn, runtime, context);
+        const outcome = checkpoint.phase === "tell" ? checkpoint.outcome : await stopped(turn, runtime, context, signInOf);
         // A stop ends its task, so it has no sleep to wait for chat in: it waits here.
         for (let tries = 0; (await delivery.tell(turn.input, outcome, runtime.signal)) === "later"; tries += 1) {
           await pause(chatPause(tries), runtime.signal);
@@ -382,15 +383,16 @@ export async function withdrawUnhanded(harness: Harness, conversationId: Convers
  * takes back the inputs behind a turn that fails, and the session says why that
  * turn failed until its next turn starts, which is read at once.
  */
-async function outcomeOf(settled: SettledSubmissionRecord, runtime: Reader, context: Context): Promise<TurnOutcome> {
+async function outcomeOf(settled: SettledSubmissionRecord, runtime: Reader, context: Context, signInOf: SignInOf | undefined): Promise<TurnOutcome> {
   if (settled.type === "input" && settled.status === "done") {
     const files = await forReply(settled.answer, (query, limit, cursor, at) => runtime.entries(query, limit, cursor, at), context);
     return toOutcome(settled, await runtime.entry(settled.answer, context), undefined, files);
   }
+  const failed = signInOf === undefined ? undefined : await failedRequestIn(runtime, signInOf, context);
   if (settled.status === "unanswered" && settled.reason === "run_failed") {
-    return toOutcome(settled, undefined, (await runtime.snapshot(LiveDoc, runtime.conversationId, context))?.runFailure);
+    return toOutcome(settled, undefined, (await runtime.snapshot(LiveDoc, runtime.conversationId, context))?.runFailure, [], failed);
   }
-  return toOutcome(settled, undefined);
+  return toOutcome(settled, undefined, undefined, [], failed);
 }
 
 /** Whether a task ended because the agent's unexpected ends cut it off as often as the engine allows. */
@@ -420,14 +422,14 @@ async function handedOver(input: Outstanding, runtime: Runtime, context: Context
  * say how that ended. A turn that was running is told `instead`, when given, in
  * place of having been stopped.
  */
-async function stopped(turn: Turn, runtime: Runtime, context: Context, instead?: TurnOutcome): Promise<TurnOutcome> {
+async function stopped(turn: Turn, runtime: Runtime, context: Context, signInOf: SignInOf | undefined, instead?: TurnOutcome): Promise<TurnOutcome> {
   if ((await handedOver(turn.input, runtime, context)) === undefined) return { kind: "skipped" };
   const session = await sessionOf(turn.input, runtime, context);
   const submission = await session.submit(foundAgain(turn.input), context);
   const { status } = await submission.status(context);
   if (status === "queued") await submission.abort(context);
   else if (status === "placed") await session.abort(context);
-  const outcome = await outcomeOf(await submission.wait(context), runtime, context);
+  const outcome = await outcomeOf(await submission.wait(context), runtime, context, signInOf);
   return status === "placed" && instead !== undefined ? instead : outcome;
 }
 

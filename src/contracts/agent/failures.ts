@@ -1,4 +1,5 @@
 import { asSentence, cutEnd, singleSpaced, withoutPeriod } from "../../lib/text/index.ts";
+import { MAX_RECEIPT_DETAIL_LENGTH } from "../chat/index.ts";
 import type { FailureReason } from "./shapes.ts";
 
 /**
@@ -26,10 +27,10 @@ export function failureWords(reason: FailureReason, detail: string | null): stri
   switch (reason) {
     case "model_failed":
       return `The model failed${andDetail(detail)} Send it again, or try another model with /model.`;
+    case "sign_in_failed":
+      return detail === null || detail.trim() === "" ? "Sign-in failed." : asSentence(singleSpaced(detail));
     case "no_model":
-      return detail === null
-        ? "The agent has no model it can use. Sign in with shrimpy login where it runs, or give it a model it can reach."
-        : `The agent can't use its model, ${detailSentence(detail)} Sign in with shrimpy login where it runs, or give it a model it can reach.`;
+      return `No model available${andDetail(detail)} Choose one with /model.`;
     case "stopped":
       return "The work was stopped before it answered. Send it again to start over.";
     case "kept_crashing":
@@ -45,4 +46,11 @@ export function failureWords(reason: FailureReason, detail: string | null): stri
         ? "The turn ended without an answer."
         : `The turn ended without an answer (${withoutPeriod(detailSentence(detail))}).`;
   }
+}
+
+export function signInDetail(what: string, said: string | undefined, fix: string | undefined): string {
+  const after = fix === undefined ? "." : `. ${fix}`;
+  const room = MAX_RECEIPT_DETAIL_LENGTH - 1 - what.length - ": ".length - after.length;
+  if (said === undefined || room < 2) return `${what}${after}`;
+  return `${what}: ${cutEnd(withoutPeriod(singleSpaced(said)), room, { ending: "…" })}${after}`;
 }

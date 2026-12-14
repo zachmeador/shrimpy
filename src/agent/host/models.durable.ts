@@ -9,15 +9,17 @@ import {
 } from "@earendil-works/pi-ai";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import type { ModelRef } from "@earendil-works/pi-durable";
-import { modelWords } from "../../contracts/agent/index.ts";
-import { type ProviderPaths, providerPaths, readDefaultModel } from "../../contracts/agent/node.ts";
+import { modelWords, signInDetail } from "../../contracts/agent/index.ts";
+import { loadHome, type ProviderPaths, providerPaths, readDefaultModel } from "../../contracts/agent/node.ts";
 import { asError } from "../../lib/errors/index.ts";
 import type { LeftOut } from "../../lib/files/index.ts";
 import { ConfigError } from "../../lib/json-config/index.ts";
 import { listed, upTo } from "../../lib/text/index.ts";
 import { builtinProviders } from "./builtin-providers.ts";
-import { credentialStore, NO_AMBIENT_AUTH } from "./credentials.ts";
+import { credentialStore, heldIn, NO_AMBIENT_AUTH } from "./credentials.ts";
 import { type CustomApi, type CustomProvider, readCustomProviders } from "./custom-providers.ts";
+import { toSignIn, wayOf } from "./sign-in.ts";
+import { signInFix, type SignInPlace, signInTrouble } from "./sign-in-failure.ts";
 
 export interface ModelRuntimeOptions {
   /** The home's models.json: providers it declares. */
@@ -77,6 +79,7 @@ export interface ModelRuntime {
    * that cannot be used leaves the servers it declared as they were.
    */
   reload(): Promise<ModelReload>;
+  signInOf(provider: string): SignInPlace | undefined;
 }
 
 /** The agent has no model to start with, or the one it has cannot be used, and what to do about it. */
@@ -115,11 +118,21 @@ function folderDefault(folder: ProviderPaths | undefined): ModelRef | undefined 
   return fallback === undefined ? undefined : { provider: fallback.provider, modelId: fallback.id };
 }
 
-/** The model its agent.json names, or else the folder's default. With neither the agent has none, and the error says what to do. */
-function startingModel(configFile: string, named: ModelRef | undefined, folder: ProviderPaths | undefined): Start {
+function startOf(configFile: string, named: ModelRef | undefined, folder: ProviderPaths | undefined): Start | undefined {
   if (named !== undefined) return { model: named, file: configFile };
   const fallback = folderDefault(folder);
-  if (fallback !== undefined && folder !== undefined) return { model: fallback, file: folder.defaultModel };
+  return fallback === undefined || folder === undefined ? undefined : { model: fallback, file: folder.defaultModel };
+}
+
+export function agentStart(home: string, providers: string): { readonly name: string; readonly model: ModelRef | undefined } {
+  const { name, paths, model } = loadHome(home);
+  return { name, model: startOf(paths.config, model === undefined ? undefined : { provider: model.provider, modelId: model.id }, providerPaths(providers))?.model };
+}
+
+/** The model its agent.json names, or else the folder's default. With neither the agent has none, and the error says what to do. */
+function startingModel(configFile: string, named: ModelRef | undefined, folder: ProviderPaths | undefined): Start {
+  const start = startOf(configFile, named, folder);
+  if (start !== undefined) return start;
   const explained = `Name one in ${configFile}, as "model": ${EXAMPLE_MODEL}`;
   throw new ModelSetupError(
     folder === undefined
@@ -179,10 +192,8 @@ export async function buildModels(options: ModelRuntimeOptions): Promise<ModelRu
   // A provider the home declares is the home's whole: its server takes no key that the folder holds for that name.
   // The credentials look at this set at every request, so a reload changes it where it is.
   const own = new Set<string>();
-  const credentials = credentialStore(
-    options.authFile,
-    folder === undefined ? undefined : { file: folder.auth, except: own },
-  );
+  const shared = folder === undefined ? undefined : { file: folder.auth, except: own };
+  const credentials = credentialStore(options.authFile, shared);
   // A file that doesn't fit stops the start here, naming itself, and not at the first request.
   await credentials.list();
   const models = createModels({ credentials, authContext: NO_AMBIENT_AUTH });
@@ -236,6 +247,15 @@ export async function buildModels(options: ModelRuntimeOptions): Promise<ModelRu
         leftOut.push(leftOutOf(error, starting?.file ?? options.configFile, known));
         return { model: undefined, fromHome: false, leftOut };
       }
+    },
+    signInOf(id) {
+      let held: Held | undefined;
+      try {
+        held = heldIn(options.authFile, shared, id);
+      } catch {
+        return undefined;
+      }
+      return signInPlace(id, models.getProvider(id), held, declared.get(id)?.file, files);
     },
   };
 }
@@ -307,27 +327,22 @@ async function requireUsable(models: Models, start: Start, declared: Declared, f
 
 function missingKey(provider: Provider, declaredIn: string | undefined, files: Files): string {
   const id = provider.id;
-  const noKey = `The provider "${id}" has no API key.`;
   if (declaredIn !== undefined) {
     return (
-      `${noKey} A server that needs none still takes a placeholder: ` +
+      `The provider "${id}" has no API key. A server that needs none still takes a placeholder: ` +
       `set "apiKey": "local" under providers.${id} in ${declaredIn}.`
     );
   }
+  const place = signInPlace(id, provider, undefined, undefined, files);
+  return signInDetail(signInTrouble("missing", place), undefined, signInFix(place));
+}
+
+type Held = ReturnType<typeof heldIn>;
+
+function signInPlace(id: string, provider: Provider | undefined, held: Held, declaredIn: string | undefined, files: Files): SignInPlace {
   const [own, folder] = files.auth;
-  if (provider.auth.apiKey === undefined) {
-    // Only a sign-in will do. An agent that was told of no folder has only its own file to look in, which a command doesn't write.
-    return folder === undefined
-      ? `The provider "${id}" signs in with an account, and ${own} holds no sign-in for it. ` +
-          'An entry with "type": "oauth" there is used, and renewed when its token runs out.'
-      : `The provider "${id}" signs in with an account, and no sign-in for it is in ${own} or ${folder}. ` +
-          `Run shrimpy login ${id} to sign in, for every agent in the Shrimpy folder.`;
-  }
-  const entry = JSON.stringify({ [id]: { type: "api_key", key: "<your key>" } });
-  if (folder === undefined) return `${noKey} Add one to ${own}, for example ${entry}`;
-  const verb = provider.auth.oauth === undefined ? "add a key" : "sign in or add a key";
-  return (
-    `${noKey} Run shrimpy login ${id} to ${verb}, which keeps it in ${folder} ` +
-    `for every agent in the Shrimpy folder, or put a key in ${own} for this agent alone, for example ${entry}`
-  );
+  if (declaredIn !== undefined) return { where: "declared", id, file: held?.file ?? declaredIn };
+  const way = held === undefined ? undefined : wayOf(held.type);
+  if (folder === undefined || held?.file === own) return { where: "home", id, file: own, way };
+  return { where: "folder", id, offer: provider === undefined ? undefined : toSignIn(provider), way };
 }

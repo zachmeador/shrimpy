@@ -249,6 +249,8 @@ export type Reloaded = Static<typeof ReloadedSchema>;
  * Why a turn ended without an answer, or why an input was left without one:
  *
  * - `model_failed`: the model failed.
+ * - `sign_in_failed`: the agent has no sign-in or key for its model's
+ *   provider, or the provider refused the one it has, or wouldn't renew it.
  * - `no_model`: the agent has no model it can use.
  * - `stopped`: the work was stopped, by someone, or by the agent after it
  *   stopped unexpectedly too many times during the turn.
@@ -262,6 +264,7 @@ export type Reloaded = Static<typeof ReloadedSchema>;
  */
 const FailureReasonSchema = oneOf(
   "model_failed",
+  "sign_in_failed",
   "no_model",
   "stopped",
   "kept_crashing",

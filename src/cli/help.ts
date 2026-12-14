@@ -28,6 +28,7 @@ export function frontPage(): string {
     row("shrimpy up", "start Shrimpy here and keep it running"),
     row("shrimpy status", "what is running and who is on the roster"),
     row("shrimpy login", "sign this folder in to a model provider"),
+    row("shrimpy logout <provider>", "sign this folder out of a model provider"),
     row('shrimpy run <agent> "..."', "ask an agent once and print its answer"),
     "",
     "Agents",

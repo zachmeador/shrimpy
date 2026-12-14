@@ -13,7 +13,8 @@ import {
   type WatchSummary,
 } from "../../contracts/agent/index.ts";
 import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, UpdatedEntry } from "../transcript/durable.ts";
-import { failureOf } from "../turns/durable.ts";
+import type { SignInOf } from "../host/durable.ts";
+import { failedAnswer, failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
 type AnswerItem = Extract<SessionItem, { type: "assistant" }>;
@@ -202,7 +203,7 @@ export interface SessionExtras {
   onceTriggers: readonly OnceTrigger[];
 }
 
-export function statusOf(view: ConversationView, home: ModelRef, extras: SessionExtras): SessionStatus {
+export function statusOf(view: ConversationView, home: ModelRef, extras: SessionExtras, signInOf: SignInOf | undefined): SessionStatus {
   const live = (view.docs["pi.live"] ?? {}) as LiveState;
   const inbox = (view.docs["pi.inbox"] ?? { items: [] }) as InboxState;
   const agent = (view.docs["pi.agent"] ?? {}) as { model?: { provider: string; modelId: string } };
@@ -225,7 +226,10 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
     processes: [...extras.processes],
     watches: [...extras.watches],
     onceTriggers: [...extras.onceTriggers],
-    failure: live.runFailure === undefined ? null : failureOf(live.runFailure),
+    failure:
+      live.runFailure === undefined
+        ? null
+        : failureOf(live.runFailure, signInOf === undefined ? undefined : { answer: failedAnswer([...view.entries].reverse()), signInOf }),
   };
 }
 

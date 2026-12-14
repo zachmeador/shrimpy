@@ -27,7 +27,7 @@
 export { Agent, MAX_IMAGE_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
 export { checkAgentName, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
 export { AGENT_RUNTIME_DIR, type AgentEndpoint, endpointFile, HOME_AGENT } from "./endpoint.ts";
-export { failureWords } from "./failures.ts";
+export { failureWords, signInDetail } from "./failures.ts";
 export { frontmatter, frontmatterBlock, NO_FRONTMATTER } from "./frontmatter.ts";
 export {
   AGENT_HOME_VARIABLE,

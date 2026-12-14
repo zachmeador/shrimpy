@@ -27,7 +27,7 @@ import type {
 } from "../../contracts/agent/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { onCommits } from "../host/durable.ts";
+import { onCommits, type SignInOf } from "../host/durable.ts";
 import { type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
 import { entryById, imagesIn } from "../transcript/durable.ts";
 import { listModels } from "./models.durable.ts";
@@ -50,8 +50,14 @@ export const noSessionYet = (address: string): string => `This agent has no sess
 const noSuchImage = (address: string, entry: number, index: number): string =>
   `The session behind ${address} has no image ${String(index)} in entry ${String(entry)}.`;
 
-export function shownOf(view: ConversationView | null, extras: SessionExtras, home: ModelRef, takesPictures: TakesPictures): SessionShown {
-  return view === null ? NOT_MADE : { made: true, window: windowOf(view, takesPictures), status: statusOf(view, home, extras) };
+export function shownOf(
+  view: ConversationView | null,
+  extras: SessionExtras,
+  home: ModelRef,
+  takesPictures: TakesPictures,
+  signInOf: SignInOf | undefined,
+): SessionShown {
+  return view === null ? NOT_MADE : { made: true, window: windowOf(view, takesPictures), status: statusOf(view, home, extras, signInOf) };
 }
 
 /** The agent's sessions, each sitting behind one real thread and addressed by its thread ID. */
@@ -65,6 +71,7 @@ export interface Sessions {
   image(address: string, entry: number, index: number, context: Context): Promise<SessionPicture>;
   /** Whether a model takes pictures, as the agent's model runtime lists it: one it doesn't list is taken to. */
   readonly takesPictures: TakesPictures;
+  readonly signInOf: SignInOf | undefined;
   steer(address: string, text: string, request: string, context: Context): Promise<Submitted>;
   wait(address: string, submission: number, context: Context): Promise<Settlement>;
   stop(address: string, context: Context): Promise<void>;
@@ -87,7 +94,7 @@ function changesSessions(publication: CommitPublication): boolean {
   return publication.changes.some((change) => change.type === "document" && change.record.kind === SessionsDoc.definition.kind);
 }
 
-export function createSessions(harness: Harness, start: SessionDefaults, models: Models, fromHome = true): Sessions {
+export function createSessions(harness: Harness, start: SessionDefaults, models: Models, fromHome = true, signInOf?: SignInOf): Sessions {
   const takesPictures: TakesPictures = (provider, id) => models.getModel(provider, id)?.input.includes("image") ?? true;
   let homeModel: HomeModel = { model: start.model, fromHome };
   const defaults: SessionDefaults = {
@@ -228,6 +235,8 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
 
     takesPictures,
 
+    signInOf,
+
     async steer(address, text, request, at) {
       const conversation = await conversationOf(address, at);
       const submission = await conversation.submit({ type: "input", content: text, whenBusy: "steer", requestId: request }, at);
@@ -235,7 +244,7 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
     },
 
     async wait(address, submission, at) {
-      return waitForSettlement(harness, await conversationOf(address, at), submission, at);
+      return waitForSettlement(harness, await conversationOf(address, at), submission, signInOf, at);
     },
 
     async stop(address, at) {

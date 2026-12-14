@@ -157,14 +157,13 @@ test("a key added to the folder after the start is used by the next request, wit
   );
 });
 
-test("a sign-in makes an OAuth provider usable, and without one the start names the files it looks in", async (t) => {
+test("a sign-in makes an OAuth provider usable, and without one the start stops", async (t) => {
   const files = home(t);
   const model = { provider: "openai-codex", modelId: "gpt-6.1-sol" };
   const folder = providers(t, { auth: {} });
   await assert.rejects(
     buildModels({ ...files, providers: folder.dir, named: () => model }),
-    (error: Error) =>
-      error instanceof ModelSetupError && error.message.includes(files.authFile) && error.message.includes(folder.authFile),
+    ModelSetupError,
   );
 
   const signedIn = { "openai-codex": { type: "oauth", access: "access", refresh: "refresh", expires: Date.now() + 3_600_000 } };
@@ -212,7 +211,6 @@ test("a model that cannot be used stops the start, saying which file to change",
 
   // With a folder's providers, the message names its files too, and the file a provider is declared in when that is the folder's.
   const folder = providers(t, { models: { providers: { shared: { ...qwen, apiKey: undefined } } } });
-  await unusable("anthropic", "claude-sonnet-5-5", [files.authFile, folder.authFile], folder.dir);
   await unusable("antropic", "x", [files.modelsFile, folder.modelsFile], folder.dir);
   await unusable("shared", "qwen", [folder.modelsFile], folder.dir);
   await unusable("shared", "qwen2", [folder.modelsFile], folder.dir);

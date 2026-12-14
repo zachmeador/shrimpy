@@ -72,20 +72,21 @@ An agent takes its model, servers and keys from two places and nowhere else: not
   `{"providers": {"local": {"baseUrl": "http://localhost:8090/v1", "api": "openai-completions", "apiKey": "local", "models": [{"id": "qwen3.8-27b", "input": ["text", "image"]}]}}}`
 - `auth.json` holds keys for the built-in providers: `state/pi/auth.json` in a home, `providers/auth.json` in the folder. `{"anthropic": {"type": "api_key", "key": "..."}}`. A key is used as written, so `$NAME` and `!command` are refused. A key in the folder serves every agent, and one in a home only that agent. Copy none from another home.
 
-The folder is signed in with `shrimpy login [<provider>]`, with a subscription or an API key, and it asks which model agents start with if `default-model.json` isn't there. A sign-in is renewed when its token runs out.
+The folder is signed in with `shrimpy login [<provider>]`, with a subscription or an API key, and it asks which model agents start with if `default-model.json` isn't there. A sign-in is renewed when its token runs out. `shrimpy login` alone lists the folder's sign-ins, and `shrimpy logout <provider>` removes one.
 
 ## Signing in from a shell
 
 A subscription needs the person at a browser, which can be on any machine. `shrimpy login` reads its answers from standard input, so you can run it for them and pass on what it asks:
 
-1. Make a folder only you can open with `mktemp -d`, and start the sign-in in the background, reading its answers from a file there. Give it the provider the person named, or none to list the subscriptions it offers:
+1. Run `shrimpy login` alone to list the providers, and ask the person which one, unless they named it.
+2. Make a folder only you can open with `mktemp -d`, and start the sign-in to that provider in the background, reading its answers from a file there:
    ```bash
    touch <folder>/answers
-   tail -f <folder>/answers | shrimpy login [<provider>] > <folder>/output 2>&1 &
+   tail -f <folder>/answers | shrimpy login <provider> > <folder>/output 2>&1 &
    ```
-2. Read `<folder>/output`, and answer each question it asks with a line added to the answers: `printf '%s\n' '<answer>' >> <folder>/answers`. Ask the person where the choice is theirs, such as the provider and the model agents start with.
-3. Give them the link and the instructions it prints. When it asks for a code or the address the browser ended on, have them paste it into the chat, and add it to the answers the same way.
-4. When it says the folder is signed in, or that nothing was, stop the `tail`, which ends `shrimpy login` too, and remove the folder.
+3. Read `<folder>/output`, and answer each question it asks with a line added to the answers: `printf '%s\n' '<answer>' >> <folder>/answers`. Ask the person where the choice is theirs, such as the model agents start with.
+4. Give them the link and the instructions it prints. When it asks for a code or the address the browser ended on, have them paste it into the chat, and add it to the answers the same way.
+5. When it says the folder is signed in, or that nothing was, stop the `tail`, which ends `shrimpy login` too, and remove the folder.
 
 If it asks for an API key, stop it the same way. A key is the person's to type into `shrimpy login` at a terminal, since pasted into the chat it would reach your own model provider. Hand them the command.
 
@@ -109,7 +110,7 @@ If it asks for an API key, stop it the same way. A key is the person's to type i
 - **A gateway is already running**, **another gateway is using the roster**, **a chat server is already running**, **a chat server is linked already**, or **another chat server is using the data**: one is up already. Use it.
 - **The agent has no model to start with**: name one in `agent.json`, or put one in `providers/default-model.json`.
 - **names the provider "p", which is not declared**: declare `p` in a `models.json`, the home's or the folder's, or correct the model in the file the message says names it: `agent.json`, or `providers/default-model.json`.
-- **The provider "p" has no API key**, or **signs in with an account** and has no sign-in: the person runs `shrimpy login p`. To give a declared server a key instead, set its `apiKey`.
+- **Not signed in to p**, **p sign-in expired** or **p rejected the API key**: do what the message says, usually the person runs `shrimpy login p`.
 - **has no model "m"**: the message lists the models it has.
 - **is not an agent home**: the path is wrong, or `shrimpy agent init` hasn't run there.
 - **There is no agent called X**: the name is wrong or the agent isn't made yet. The message lists the agents the Shrimpy folder has and the command that makes this one.

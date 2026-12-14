@@ -20,6 +20,7 @@ const FAMILIES = new Map<string, Family>([
   ["up", async () => (await import("./up.ts")).upCommands],
   ["status", async () => (await import("./status.ts")).statusCommands],
   ["login", async () => (await import("./login.ts")).loginCommands],
+  ["logout", async () => (await import("./login.ts")).logoutCommands],
   ["models", async () => (await import("./models.ts")).modelsCommands],
   ["run", async () => (await import("./run.ts")).runCommands],
   ["agent", async () => (await import("./agent.ts")).agentCommands],

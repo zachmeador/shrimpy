@@ -57,7 +57,7 @@ export function credentialStore(file: string, shared?: SharedCredentials): Crede
   const own = fileStore(file);
   if (shared === undefined) return own;
   const folder = fileStore(shared.file);
-  const storesFor = (provider: string): CredentialStore[] => (shared.except.has(provider) ? [own] : [own, folder]);
+  const storesFor = (provider: string): CredentialStore[] => filesFor(file, shared, provider).map((each) => (each === file ? own : folder));
   const holding = async (provider: string, options: AuthOperationOptions | undefined): Promise<CredentialStore> => {
     for (const store of storesFor(provider)) {
       if ((await store.read(provider, options)) !== undefined) return store;
@@ -87,6 +87,18 @@ export function credentialStore(file: string, shared?: SharedCredentials): Crede
       return (await holding(provider, options)).delete(provider, options);
     },
   };
+}
+
+export function heldIn(file: string, shared: SharedCredentials | undefined, provider: string): { file: string; type: Credential["type"] } | undefined {
+  for (const each of filesFor(file, shared, provider)) {
+    const entry = readEntries(each).get(provider);
+    if (entry !== undefined) return { file: each, type: entry.type };
+  }
+  return undefined;
+}
+
+function filesFor(file: string, shared: SharedCredentials | undefined, provider: string): string[] {
+  return shared === undefined || shared.except.has(provider) ? [file] : [file, shared.file];
 }
 
 function fileStore(file: string): CredentialStore {

@@ -1,4 +1,14 @@
+import type { Context } from "@earendil-works/chord/context";
+import type { AssistantMessage } from "@earendil-works/pi-ai";
+import type { Conversation, EntryRecord } from "@earendil-works/pi-durable";
 import type { TurnFailure } from "../../contracts/agent/index.ts";
+import { type SignInOf, signInFailure } from "../host/durable.ts";
+import { answerEnding, readEntry } from "../transcript/durable.ts";
+
+export interface FailedRequest {
+  readonly answer: AssistantMessage | undefined;
+  readonly signInOf: SignInOf;
+}
 
 /**
  * Why a turn ended without an answer, or why an input was left without one, in
@@ -7,11 +17,11 @@ import type { TurnFailure } from "../../contracts/agent/index.ts";
  * word for is `other`, with the engine's reason and detail as the detail, so a
  * client never sees the engine's reason as a value and nothing it said is lost.
  */
-export function failureOf(ended: { readonly reason: string; readonly detail?: unknown }): TurnFailure {
+export function failureOf(ended: { readonly reason: string; readonly detail?: unknown }, failed?: FailedRequest): TurnFailure {
   const detail = describe(ended.detail);
   switch (ended.reason) {
     case "model_error":
-      return { reason: "model_failed", detail };
+      return (detail === null || failed === undefined ? undefined : signInFailure(detail, failed.answer, failed.signInOf)) ?? { reason: "model_failed", detail };
     case "no_model":
       return { reason: "no_model", detail };
     case "aborted":
@@ -34,6 +44,21 @@ export function failureOf(ended: { readonly reason: string; readonly detail?: un
     default:
       return { reason: "other", detail: detail === null ? ended.reason : `${ended.reason}: ${detail}` };
   }
+}
+
+const NEWEST = 20;
+
+export async function failedRequestIn(session: Pick<Conversation, "entries">, signInOf: SignInOf, context: Context): Promise<FailedRequest> {
+  const { items } = await session.entries({ order: "descending" }, NEWEST, undefined, context);
+  return { answer: failedAnswer(items), signInOf };
+}
+
+export function failedAnswer(newestFirst: Iterable<EntryRecord>): AssistantMessage | undefined {
+  for (const entry of newestFirst) {
+    const read = readEntry(entry);
+    if (read?.kind === "assistant") return answerEnding(read.message.stopReason) === "failed" ? read.message : undefined;
+  }
+  return undefined;
 }
 
 /** What the engine says about why an input went unanswered, as text. */

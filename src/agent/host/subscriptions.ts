@@ -18,6 +18,10 @@ const WHY_WITHHELD = new Map<string, string>([
     "anthropic",
     "Anthropic's terms don't let other apps use a Claude subscription. Use an API key instead: Max, Ultra and Team plans include monthly API credits.",
   ],
+  [
+    "openai-codex",
+    "Use openai instead: shrimpy login openai, then switch agents to openai models.",
+  ],
 ]);
 
 const NOT_CHECKED = "Shrimpy offers a subscription only once its vendor's terms are checked for an app like it, and this one's aren't yet.";

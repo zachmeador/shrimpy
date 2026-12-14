@@ -40,3 +40,12 @@ function stream(answer: string): Response {
     "data: [DONE]\n\n";
   return new Response(body, { status: 200, headers: { "content-type": "text/event-stream" } });
 }
+
+export function refuseRequests(t: TestContext, status: number, body: object): string[] {
+  const asked: string[] = [];
+  t.mock.method(globalThis, "fetch", (input: string | URL | Request) => {
+    asked.push(new Request(input).url);
+    return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } }));
+  });
+  return asked;
+}
