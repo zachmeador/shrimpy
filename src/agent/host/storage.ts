@@ -153,8 +153,7 @@ export function checkStorageVersion(
   if (said !== undefined && pi.length === 1 && pi[0] === said.pi && same(documents, said.documents) && same(tasks, said.tasks)) return;
   throw new Error(
     `This code runs Pi ${pi.join(", ")} with ${JSON.stringify({ documents, tasks })}, which isn't what version ${String(format.current)} ` +
-      "of an agent's storage holds. A change to the Pi packages, or to the version of one of Shrimpy's documents or tasks, " +
-      "adds the next version of the storage in src/agent/host/storage.ts, or edits it before the release that adds it.",
+      "of an agent's storage holds. Add the next storage version in src/agent/host/storage.ts when changing Pi packages or document/task versions.",
   );
 }
 

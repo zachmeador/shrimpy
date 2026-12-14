@@ -7,7 +7,7 @@ If `AGENTS-PRIVATE.md` exists at the project root, read it for workspace- and us
 ## Where things are
 
 - **What is open:** the owner's issue tracker, named in `AGENTS-PRIVATE.md` with how its issues are labelled. An important gap you find gets an issue there, and so does a question for the owner. A small one is fixed or left out. What is decided and built is in the code, and why is in the commit messages.
-- **How to run and check it:** [`CONTRIBUTING.md`](CONTRIBUTING.md). The layout rules are in [how Shrimpy is built](docs/how-it-is-built.md), and every command is in the [README](README.md).
+- **How to run and check it:** [`CONTRIBUTING.md`](CONTRIBUTING.md). The architecture overview is in [how Shrimpy is built](docs/how-it-is-built.md), the import rules live in [`lint/boundaries.js`](lint/boundaries.js), and every command is in the [README](README.md).
 - **How the web client looks:** [`docs/web-client-mockup.html`](docs/web-client-mockup.html), the owner's reference since 2026-11-21. Open it in a browser: it has live frames of the client at each width, and the first block of its styles is everything that decides the look. The README's screenshots are taken from it and from [the terminal's mockup](docs/terminal-mockup.html) by `node docs/assets/shoot.ts`, so a change to either mockup runs it again.
 - **`src/`:** three programs (`agent/`, `chat/` and `gateway/`), the clients, the CLI, and the only code they share: `contracts/` and `lib/`.
 - **`skills/`:** the skills Shrimpy ships to its agents.
@@ -16,6 +16,7 @@ If `AGENTS-PRIVATE.md` exists at the project root, read it for workspace- and us
 ## How to work here
 
 - **Build what the owner decided, and raise every mismatch.** If a decision is wrong, unclear or silent, or the code can't follow it, say so to the user. Never settle it quietly in the code. A visible choice you make that no decision covers goes in your report, so it can be reviewed.
+- **Policy lives in `AGENTS.md`.** Don't treat code comments, agent memory notes, or deleted docs as project policy. Code comments explain what the code does, not what the owner decided. If a comment, doc, or test enforces a rule that contradicts `AGENTS.md` or no longer applies to any running setup, flag it and remove it instead of working around it.
 - **Core first.** Effort goes to the shape, which is hard to change later: the three programs and what each owns, the contracts between them, identity and addressing, the conversation model, the home, and the network. Wording, extra tools, skills and terminal affordances are made correct and plain, then tuned through use.
 - **Share truth, not shape.** Unify code when two copies drifting apart would be a bug. Two simple pieces that merely look alike stay separate rather than merging into a shared helper full of options and mode flags, since later changes otherwise couple unrelated callers.
 - **Treat a boundary error as a design problem.** When `lint/boundaries.js` rejects an import, move the concept to the right tier or module instead of adding an exception or re-exporting an internal through a front door. If the rule itself is wrong, raise it rather than working around it.
@@ -50,7 +51,11 @@ Repo docs get a `# 🦐` title; shipped skills in `skills/` do not. Use the shri
 
 Replace old behavior directly instead of carrying both old and new code paths. Never add backward-compatibility shims, deprecated command wrappers, error-only placeholder modules, or dead code unless the owner asks for them.
 
-The one standing migration rule: within a major version, the chat store, the roster, and each agent's storage migrate forward automatically on startup through `src/lib/migration/` (after saving a backup copy). Major releases may instead leave setup conversion to the updating agent, documented in `CHANGELOG.md`.
+Standing migration rules:
+
+- Within a major version, the chat store, the roster, and each agent's storage migrate forward automatically on startup through `src/lib/migration/` after saving a backup copy.
+- Never edit a store or storage version that has already landed on `nightly`. Every format change or Pi upgrade gets the next integer version so `nightly` setups get a backup and run the migration too.
+- Major releases don't carry older migration steps; they may leave setup conversion to the updating agent, documented in `CHANGELOG.md`.
 
 ## Git
 
@@ -71,7 +76,8 @@ Use GitHub Releases for public versions.
 - Tags are semantic versions with a `v` prefix, such as `v0.1.0`.
 - The owner picks the release name (a short aquatic tagline, e.g. **A Rising Tide**). Never invent one—keep the current release name unless the owner gives a new one, and include it in the release title and `CHANGELOG.md` heading.
 - `CHANGELOG.md` is only for what matters to someone running Shrimpy: changes they'll notice, and anything they have to do, such as updating every machine at once. Each gets one short line under Unreleased, in its group: Upgrading for what someone has to do, then Added, Changed and Fixed. It's added in the change that makes it, and git history has the rest. A release's heading there is like `## 🦐 1.0.0 - A Rising Tide - YYYY-MM-DD`, since `shrimpy update` takes the release's name from it.
-- A release writes down every contract it serves in `src/contracts/released.json`, since programs of one major keep serving what any release of it shipped. `npm run check` fails at a release until it has, and prints what to write.
+- Minor releases may bump Pi. Programs only link on the same major and the same Pi packages, so a Pi bump updates every machine together and resets contract compatibility for that Pi version.
+- A release writes down every contract it serves in `src/contracts/released.json`, since programs of one major on the same Pi packages keep serving what any such release shipped. `npm run check` fails at a release until it has, and prints what to write.
 - Public releases on `main` are always full releases, never prereleases, since the install script installs GitHub's latest release, which skips prereleases.
 
 ## Philosophy

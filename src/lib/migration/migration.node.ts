@@ -8,15 +8,7 @@ export interface Step {
   readonly version: number;
 }
 
-/**
- * A store's format as one release has it: the version it writes, the oldest it
- * migrates from, and the steps between. The first change to the format after a
- * release raises the version by one and adds the step to it, and later changes
- * before the next release edit that step. `oldest` is the store's version at the
- * previous major's first release, so a store from this major or the one before
- * migrates, and a major raises it and removes the steps from before it. Until
- * 1.0.0 stores change in place, and `oldest` is the current version.
- */
+/** A store's format: the version this code writes, the oldest version it migrates from, and the ordered steps between them. */
 export interface StoreFormat<S extends Step> {
   readonly current: number;
   readonly oldest: number;

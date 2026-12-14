@@ -1,6 +1,5 @@
 /**
- * The import rules of the source layout, as one ESLint rule. See
- * docs/how-it-is-built.md.
+ * Enforces Shrimpy's module boundaries and import tiers as one ESLint rule.
  */
 import { isBuiltin } from "node:module";
 import { posix } from "node:path";
