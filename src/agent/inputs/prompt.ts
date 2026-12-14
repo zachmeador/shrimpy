@@ -76,9 +76,9 @@ export type PromptPart = { text: string } | { picture: Picture };
 
 /**
  * What the model is shown for an input: its words, with each picture that came
- * with a message it takes up after that message, read from where it is in the
- * home. It travels with the input and is never part of the prompt sections,
- * which stay the same on every request.
+ * with a message after that message, read from where it is in the home. It
+ * travels with the input and is never part of the prompt sections, which stay
+ * the same on every request.
  */
 export function promptFor(outstanding: Outstanding, change?: ModelChange): PromptPart[] {
   const thread = threadOf(outstanding);
@@ -112,8 +112,8 @@ export const promptText = (outstanding: Outstanding, change?: ModelChange): stri
     .flatMap((part) => ("text" in part ? [part.text] : []))
     .join("\n\n");
 
-/** The pictures of a message the model takes up that are in the home, in the order they came. */
-function picturesOf(event: Snapshot): Picture[] {
+/** The pictures of a message the model takes up or is shown that are in the home, in the order they came. */
+function picturesOf(event: Snapshot | Fired): Picture[] {
   if (event.kind !== "posted") return [];
   return (event.attachments ?? []).filter((file): file is Picture => file.picture === true && file.path !== undefined);
 }
@@ -156,19 +156,24 @@ function bodyOf(outstanding: Outstanding): (string | Picture)[] {
 /** The text that opens what was said since the agent last looked, and the line that says which message woke it. */
 const SINCE_LOOKED = "Since you last looked in this thread, oldest first:";
 const THEN_WOKE = "Then this woke you:";
+const BACKLOG_PICTURES = 10;
 
 /**
  * A chat event as the model reads it: any earlier events the agent has not
  * acted on, then what was said since it last looked, then the event. The
- * pictures of the events it takes up follow each one, and what was said since
- * it last looked only names its files.
+ * pictures of each message follow it, except that of what was said since it
+ * last looked only the newest `BACKLOG_PICTURES` are shown and the rest only
+ * named.
  */
 function chatBody({ earlier, backlog, event }: ChatInput): (string | Picture)[] {
-  const blocks: (string | Picture)[] = earlier.flatMap((each) => [written(each), ...picturesOf(each)]);
+  const withPictures = (each: Snapshot | Fired): (string | Picture)[] => [written(each), ...picturesOf(each)];
+  const blocks: (string | Picture)[] = earlier.flatMap(withPictures);
   if (backlog !== undefined && (backlog.messages.length > 0 || backlog.cut > 0)) {
-    blocks.push(SINCE_LOOKED, ...(backlog.cut > 0 ? [notShown(backlog, event)] : []), ...backlog.messages.map(written), THEN_WOKE);
+    const newest = new Set(backlog.messages.flatMap(picturesOf).slice(-BACKLOG_PICTURES));
+    const withNewest = (each: Snapshot | Fired): (string | Picture)[] => [written(each), ...picturesOf(each).filter((picture) => newest.has(picture))];
+    blocks.push(SINCE_LOOKED, ...(backlog.cut > 0 ? [notShown(backlog, event)] : []), ...backlog.messages.flatMap(withNewest), THEN_WOKE);
   }
-  blocks.push(written(event), ...picturesOf(event));
+  blocks.push(...withPictures(event));
   return blocks;
 }
 

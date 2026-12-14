@@ -29,6 +29,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - An agent removed from the roster stayed in its rooms. Agents removed before 3.1 leave them when the chat server starts.
 - `shrimpy up` restarted every agent when a home's `agent.json` was briefly unreadable, such as when its network share dropped for a moment.
 - An agent's `history` tool refused a `query` without an `action`, a thread ID as `ref`, and `ref` with an empty `before`.
+- Pictures in messages an agent hadn't seen before it was woken reached the model only as file names.
 - The `bash` tool ran `sh`, so bash syntax such as `<(...)` and `{a,b}` failed on Debian and Ubuntu.
 - Tool calls in one step could run out of order, so a read could miss a write made earlier in the same step.
 - Replies could include reasoning that a model server left in the text, sometimes with the answer twice.

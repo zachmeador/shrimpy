@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { crc32, deflateSync } from "node:zlib";
-import type { Message } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxText, type Message } from "@earendil-works/pi-ai";
 import { localTime } from "../lib/time/index.ts";
-import { callingTools, type Script, startAgentRig } from "./testing/index.ts";
+import { callingTools, roomWith, type Script, startAgentRig } from "./testing/index.ts";
 
 const timeout = 60_000;
 
@@ -76,4 +76,53 @@ test("a picture you send is saved in the agent's home and shown to the model aft
   const kept = await session.image(named.entry, named.index);
   assert.equal(kept.mediaType, "image/png");
   assert.deepEqual(kept.data, picture);
+});
+
+test("a picture in what was said since the agent last looked is shown to the model after its message", { timeout }, async (t) => {
+  let shown: readonly Message[] = [];
+  const script: Script = (messages) => {
+    shown = messages;
+    return fauxAssistantMessage([fauxText("Seen.")]);
+  };
+  const rig = await startAgentRig(t, { script });
+  const bob = await rig.chat.agent("bob");
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.you]);
+
+  const missed = await rig.send("@bob, here is the board.", [{ name: "board.png", mediaType: "image/png", bytes: aPng(40, 30) }], pinned.id);
+  assert.equal((await rig.receiptOn(await person.post(pinned.id, "@scout, what board was that?"), 30_000)).status, "answered");
+
+  const path = `attachments/${localTime(missed.sentAt).slice(0, 10)}/board.png`;
+  const input = shown.findLast((message) => message.role === "user");
+  assert.ok(input !== undefined && Array.isArray(input.content), "the input has words and a picture");
+  const [before, image, after] = input.content;
+  assert.ok(before?.type === "text" && before.text.includes("@bob, here is the board.") && before.text.includes(`Attached: ${path} in your home, image/png`), "the words of the message it missed say where the picture is");
+  assert.ok(image?.type === "image", "the picture follows the message it came with");
+  assert.ok(after?.type === "text" && after.text.includes("@scout, what board was that?"), "then the message that woke it");
+});
+
+test("of the pictures in what was said since the agent last looked, the newest 10 are shown to the model and the older ones are only named", { timeout }, async (t) => {
+  let shown: readonly Message[] = [];
+  const script: Script = (messages) => {
+    shown = messages;
+    return fauxAssistantMessage([fauxText("Seen.")]);
+  };
+  const rig = await startAgentRig(t, { script });
+  const bob = await rig.chat.agent("bob");
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.you]);
+  const boards = (prefix: string, count: number) =>
+    Array.from({ length: count }, (_, index) => ({ name: `${prefix}-${String(index + 1)}.png`, mediaType: "image/png", bytes: aPng(40, 30) }));
+
+  await rig.send("@bob, the old boards.", boards("old", 3), pinned.id);
+  await rig.send("@bob, the new boards.", boards("new", 9), pinned.id);
+  assert.equal((await rig.receiptOn(await person.post(pinned.id, "@scout, which board is newest?"), 30_000)).status, "answered");
+
+  const input = shown.findLast((message) => message.role === "user");
+  assert.ok(input !== undefined && Array.isArray(input.content), "the input has words and pictures");
+  assert.deepEqual(
+    input.content.map((block) => block.type),
+    ["text", "image", "text", ...Array<string>(9).fill("image"), "text"],
+    "the last of the old message's pictures and every one of the new message's follow their messages",
+  );
+  const [old] = input.content;
+  assert.ok(old?.type === "text" && ["old-1", "old-2", "old-3"].every((name) => old.text.includes(`/${name}.png in your home`)), "the older pictures are named");
 });
