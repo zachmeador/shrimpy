@@ -4,19 +4,27 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
-import { type RequestMessage, Session } from "../../contracts/agent/index.ts";
-import { stopAfter, tempDir } from "../../lib/testing/index.ts";
+import { type RequestMessage, type RequestSummary, Session } from "../../contracts/agent/index.ts";
+import { talkTo } from "../../contracts/chat/testing/index.ts";
+import { eventually, stopAfter, tempDir, useRuntimeDir, waitForView } from "../../lib/testing/index.ts";
 import { homeContext } from "../context/durable.ts";
 import { digestText, homePaths } from "../home/index.ts";
 import { openHost } from "../host/durable.ts";
 import { openSession } from "../records/durable.ts";
 import { createSessions } from "../sessions/durable.ts";
 import {
+  answered,
+  assistantItems,
+  attachThread,
   fauxModels,
   leaveBreadcrumb,
   type ObservedProviderRequest,
+  releaseGate,
   roomWith,
+  SCOUT,
+  startAgentChild,
   startAgentRig,
+  startChatServer,
 } from "../testing/index.ts";
 import { createRequests } from "./durable.ts";
 
@@ -122,6 +130,12 @@ test("captured requests match the exact provider payload across tool rounds and 
   assert.equal(req1.budget.inputs[0]!.source, "chat");
   assert.ok(req2.rawEntries.some((entry) => entry.kind === "tool_result" && entry.status === "included"));
 
+  const { usage } = newest.outcome;
+  assert.ok(usage !== null && usage.cacheRead > 0);
+  assert.equal(req2.budget.actualInputTokens, usage.input + usage.cacheRead + usage.cacheWrite);
+  const asked = (req1.budget.actualInputTokens ?? 0) + req2.budget.actualInputTokens;
+  assert.equal(session.view.status.usage.input, asked, "the session's tokens in are its requests' input");
+
   // Stop and restart the agent on the same home: reconstructed requests remain identical.
   await rig.agent.close({ now: true });
   const restarted = await startAgentRig(t, {
@@ -135,6 +149,61 @@ test("captured requests match the exact provider payload across tool rounds and 
   assert.equal(restartedPage.items.length, 2);
   const restartedReq2 = await afterRestart.request({ id: newest.id });
   assert.deepEqual(restartedReq2, req2, "reconstructed request after restart matches live request");
+});
+
+test("a request cut off by a crash before anything streamed ends interrupted with no answer, and the next attempt keeps its own", { timeout }, async (t) => {
+  useRuntimeDir(t);
+  const home = tempDir(t, "requests-crash");
+  await startChatServer(t);
+  const first = await startAgentChild(t, home, "gated", 400);
+  const talk = await talkTo(t, SCOUT);
+  const asked = await talk.say("hello");
+  await talk.untilWorking();
+  const before = await attachThread(t, home, talk.thread.id);
+  await eventually(() => before.session.requests(), (page) => page.items.some((item) => item.outcome.kind === "in_flight"), {
+    what: "the request to be in flight",
+  });
+  await first.kill("SIGKILL");
+  await before.connection.close().catch(() => undefined);
+
+  releaseGate(home);
+  await startAgentChild(t, home, "gated", 400);
+  assert.equal((await talk.receiptOn(asked)).status, "answered");
+  const { session } = await attachThread(t, home, talk.thread.id);
+  const answer = assistantItems(await waitForView(session, answered)).at(-1);
+  const [retried, cut] = (await session.requests()).items;
+  assert.deepEqual(pairing(cut), { attempt: 1, assistantEntry: null, how: "interrupted" });
+  assert.deepEqual(pairing(retried), { attempt: 2, assistantEntry: answer?.entry, how: "finished" });
+});
+
+test("a request cut off by stopping the agent at once is sent again, and is listed once, with the answer that finished", { timeout }, async (t) => {
+  const rig = await startAgentRig(t, { tokensPerSecond: 40 });
+  const asked = await rig.say("stream a long answer");
+  await rig.untilWorking();
+  const { session: streaming } = await rig.attach();
+  await waitForView(streaming, (view) => (assistantItems(view).at(-1)?.text.length ?? 0) > 60);
+  await rig.agent.close({ now: true });
+
+  const next = await startAgentRig(t, { home: rig.home, chat: rig.chat, tokensPerSecond: 4000 });
+  assert.equal((await next.receiptOn(asked)).status, "answered");
+  const { session } = await next.attach();
+  const [partial, complete] = assistantItems(await waitForView(session, answered));
+  assert.equal(partial?.ended?.how, "interrupted");
+  const { items } = await session.requests();
+  assert.deepEqual(items.map(pairing), [{ attempt: 1, assistantEntry: complete?.entry, how: "finished" }]);
+});
+
+test("a request stopped while it streams ends interrupted, with what streamed as its answer", { timeout }, async (t) => {
+  const rig = await startAgentRig(t, { tokensPerSecond: 40 });
+  await rig.say("stream a long answer");
+  await rig.untilWorking();
+  const { session } = await rig.attach();
+  await waitForView(session, (view) => (assistantItems(view).at(-1)?.text.length ?? 0) > 60);
+  await session.stop();
+  const view = await waitForView(session, (view) => !view.status.busy && assistantItems(view).at(-1)?.ended !== null);
+  const partial = assistantItems(view).at(-1);
+  const [stopped] = (await session.requests()).items;
+  assert.deepEqual(pairing(stopped), { attempt: 1, assistantEntry: partial?.entry, how: "interrupted" });
 });
 
 test("captures post-beforeRequest hook deltas after compaction and records before_head and edited-entry omissions", { timeout }, async (t) => {
@@ -350,6 +419,11 @@ test("reconstructs unrecorded turns gracefully when capture did not run (pre-upg
   assert.ok(rebuilt.effectiveMessages.some((m) => m.role === "user" && m.blocks.some((b) => b.type === "text" && b.text.includes("hello before capture"))));
   assert.ok(rebuilt.tools.some((tool) => tool.name === "read"));
 });
+
+function pairing(item: RequestSummary | undefined) {
+  if (item === undefined) return undefined;
+  return { attempt: item.attempt, assistantEntry: item.assistantEntry, how: item.outcome.kind === "ended" ? item.outcome.how : null };
+}
 
 /** Assert Shrimpy's reconstructed `effectiveMessages` matches the exact messages Pi passed to the provider. */
 function assertMessagesMatchProvider(reconstructed: readonly RequestMessage[], provider: readonly Message[]): void {

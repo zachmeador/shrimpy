@@ -2,22 +2,23 @@ import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool, type Extension } from "@earendil-works/pi-durable";
 import { oneLine } from "../../lib/plain/index.ts";
 import { howLong } from "../../lib/time/index.ts";
-import { answer, failure, FULL_OUTPUT } from "../host/durable.ts";
+import { answer, failure, FULL_OUTPUT, type Shell } from "../host/durable.ts";
 import { DEFAULT_TAIL_LINES } from "./logs.ts";
 import type { ProcessRuntime } from "./manager.durable.ts";
 import { DEFAULT_CHECKIN_MS, DEFAULT_SYNC_WAIT_MS } from "./waits.ts";
 import * as words from "./words.ts";
 
 /** `bash` and `process` tools installed as one extension. */
-export function processTools(runtime: ProcessRuntime): Extension {
+export function processTools(runtime: ProcessRuntime, shell: Shell["name"]): Extension {
   const bash = defineTool({
     name: "bash",
-    description: words.bashDescription(DEFAULT_SYNC_WAIT_MS, DEFAULT_CHECKIN_MS),
+    description: words.bashDescription(shell, DEFAULT_SYNC_WAIT_MS, DEFAULT_CHECKIN_MS),
     parameters: obj({
       command: str({ description: words.BASH_COMMAND }),
       background: opt(bool({ description: words.BASH_BACKGROUND })),
     }),
     outputLimits: { retain: "tail" },
+    executionMode: "sequential",
     async execute({ command, background }, api, context) {
       if (command.trim() === "") return failure(words.EMPTY_COMMAND);
       const result = await runtime.run(command, background === true, api, context);
@@ -66,6 +67,7 @@ export function processTools(runtime: ProcessRuntime): Extension {
       text: opt(str({ description: words.PROCESS_TEXT })),
       eof: opt(bool({ description: words.PROCESS_EOF })),
     }),
+    executionMode: "sequential",
     async execute({ action, id, lines, text, eof }) {
       switch (action) {
         case "list": {

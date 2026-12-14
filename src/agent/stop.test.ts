@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { isRefusal } from "../lib/refusal/index.ts";
 import { until, waitForView, within } from "../lib/testing/index.ts";
+import { pickedUpAfterUpdate } from "./chat/index.ts";
 import {
   answered,
   assistantItems,
   type AgentRig,
   loggedRequests,
+  type ObservedProviderRequest,
   releaseGate,
   startAgentRig,
   toolItems,
@@ -150,6 +152,22 @@ test("stopping during a shell command ends the command, and the next start repor
   assert.equal(toolItems(view)[0]?.status, "interrupted");
   assert.ok((await next.replies())[0]?.text.includes("isError=true"));
   assert.equal(readFileSync(join(rig.home, "runs.log"), "utf8").split("\n").filter((line) => line === "attempt").length, 1);
+});
+
+test("a turn an update paused is told why, and its answer's receipt says so", { timeout }, async (t) => {
+  const rig = await startAgentRig(t, { tokensPerSecond: 400 });
+  const asked = await rig.say("run the slow command");
+  await until(() => existsSync(join(rig.home, "child.pid")), "the command to start");
+  await rig.agent.close({ now: true });
+
+  const sent: ObservedProviderRequest[] = [];
+  const updated = "99.0.0";
+  const next = await startAgentRig(t, { home: rig.home, chat: rig.chat, tokensPerSecond: 400, version: updated, onRequest: (request) => sent.push(request) });
+  const receipt = await next.receiptOn(asked);
+  assert.deepEqual([receipt.status, receipt.detail], ["answered", pickedUpAfterUpdate(updated)]);
+  await next.receiptOn(await next.say("anything else?"));
+  const told = sent.some((request) => request.messages.some((message) => message.role === "user" && JSON.stringify(message.content).includes(updated)));
+  assert.ok(told, "the model is told of the update at its next step, which may come with the next message");
 });
 
 /** Nothing is left running in the process group that `leader` started, within a moment. */

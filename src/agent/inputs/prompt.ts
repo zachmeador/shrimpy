@@ -24,6 +24,7 @@ import {
   type ProcessEvent,
   type Snapshot,
   threadOf,
+  type VersionChange,
   type WatchSettled,
 } from "./input.ts";
 
@@ -54,6 +55,10 @@ export function fitHeard(event: HeardEvent, left: number): { text: string; clipp
   const text = cutEnd(event.text, room, { ending: "…" });
   if (text.length === 0) return undefined;
   return { text: heardPrompt({ ...marked, text }), clipped: true };
+}
+
+export function updatedPrompt({ was, now }: VersionChange, at: number): string {
+  return `Shrimpy was updated from ${was} to ${now} at ${localTime(at)}, which restarted you.`;
 }
 
 /**

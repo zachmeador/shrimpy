@@ -9,6 +9,7 @@ import {
   sameModel,
 } from "./agent-config.ts";
 import { type HomePaths, homePaths } from "./layout.node.ts";
+import { isHome } from "./load.node.ts";
 import type { ModelId } from "./shapes.ts";
 import { makeSigil, pickPigment } from "./sigil.ts";
 import { modelWords } from "./words.ts";
@@ -58,7 +59,7 @@ export function initHome(home: string, options: InitOptions): InitResult {
   // Parsing first means init never writes an agent.json that cannot load.
   const text = formatAgentConfig(config);
   parseAgentConfig(text, paths.config);
-  if (existsSync(paths.config)) checkSame(paths, config);
+  if (isHome(home)) checkSame(paths, config);
 
   const created: string[] = [];
   const folder = (path: string): void => {

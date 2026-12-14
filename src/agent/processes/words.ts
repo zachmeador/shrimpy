@@ -3,14 +3,15 @@ import { CAN_END_TURN } from "../inputs/index.ts";
 const seconds = (ms: number): number => ms / 1000;
 const minutes = (ms: number): number => ms / 60_000;
 
-export const bashDescription = (syncWaitMs: number, checkinMs: number): string =>
-  `Run a shell command from your home directory. By default waits up to ${seconds(syncWaitMs)} seconds and returns combined stdout and stderr; ` +
+export const bashDescription = (shell: "bash" | "sh", syncWaitMs: number, checkinMs: number): string =>
+  `Run ${shell === "bash" ? "a bash" : "an sh"} command from your home. By default waits up to ${seconds(syncWaitMs)} seconds and returns combined stdout and stderr; ` +
   `if still running after ${seconds(syncWaitMs)} seconds it moves to the background and returns its process ID so you can end your turn. ` +
+  `The exit code is the last command's, so use && ${shell === "bash" ? "or set -o pipefail " : ""}when a failure matters. ` +
   "Pass background: true for long-running commands (downloads, builds, coding agents) to start immediately in the background. " +
   "Only a command started with background: true takes input through process; any other gets none, so a command that reads input ends at once. " +
   `Background commands wake this thread when they exit (and once after ${minutes(checkinMs)} minutes if still running).`;
 
-export const BASH_COMMAND = "Shell command to execute in your home directory.";
+export const BASH_COMMAND = "Shell command to execute in your home.";
 export const BASH_BACKGROUND = "Run immediately in the background and wake this thread when it exits. Only these commands take input through process.";
 
 export const EMPTY_COMMAND = "Command is empty.";

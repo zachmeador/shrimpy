@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -7,7 +7,7 @@ import { saveMembership } from "../contracts/agent/node.ts";
 import { startTestChat } from "../contracts/chat/testing/index.ts";
 import { newToken } from "../contracts/gateway/node.ts";
 import { startTestGateway } from "../contracts/gateway/testing/index.ts";
-import { eventually, tempDir, until, within } from "../lib/testing/index.ts";
+import { eventually, stopAfter, tempDir, until, within } from "../lib/testing/index.ts";
 import type { Pace } from "./commands/index.ts";
 import {
   agentHome,
@@ -329,6 +329,32 @@ test("a home made while up runs is started, and a home taken away has its agent 
   const stopped = await up.finished;
   assert.equal(stopped.code, 0, stopped.stderr);
   assert.deepEqual(alive(programs), [false, false, false, false]);
+});
+
+test("an agent whose home can't be read for a moment keeps running, and answers once it can be read again", { timeout }, async (t) => {
+  const model = await startModelServer(t);
+  const scout = await agentInFolder(t, model, "scout");
+  const up = launchUp(t, [], { pace: quick });
+  await up.until(untilLinked("agent", "scout"));
+  const [pid] = pidsOf(await up.programs(), scout);
+  assert.ok(pid !== undefined);
+
+  const mode = statSync(scout).mode & 0o777;
+  stopAfter(t, () => chmodSync(scout, mode));
+  const before = up.output().stderr.length;
+  chmodSync(scout, 0o000);
+  try {
+    readdirSync(scout);
+    t.skip("this system lets a folder with no permissions be read");
+    return;
+  } catch {}
+  const saidWhy = (): boolean => up.output().stderr.slice(before).includes(scout);
+  await up.until(until(() => saidWhy() || !isAlive(pid), "the agent to say why it can't read its home", 30_000));
+  assert.deepEqual(pidsOf(await up.programs(), scout), [pid], "up keeps the agent it had");
+
+  chmodSync(scout, mode);
+  const said = await shrimpy(["run", "scout", "hi"]);
+  assert.equal(said.stdout, "Hello from the test model.\n", said.stderr);
 });
 
 /** Wait until up runs a process for `kind` ("gateway" or "chat") other than `not`, and say which. */

@@ -9,7 +9,7 @@
  * program.
  */
 export { stopAfter, tempDir } from "./cleanup.ts";
-export { type Child, type ChildOutput, type ChildProgram, runChild, startChild } from "./child.ts";
+export { type Child, type ChildOutput, type ChildProgram, killGroupIn, runChild, startChild } from "./child.ts";
 export { countedBackoff } from "./pauses.ts";
 export { type Restartable, startRestartable } from "./restartable.ts";
 export { inRuntimeDir, useRuntimeDir } from "./runtime.ts";

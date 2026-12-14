@@ -44,6 +44,7 @@ export { AgentPresence } from "./presence.ts";
 export { delayMs, delayText, describeSchedule, normalizeDelay, sameSchedule } from "./schedule.ts";
 export { MAX_READ, MAX_REQUESTS, Session } from "./session.ts";
 export {
+  inputTokens,
   type RequestBudget,
   type RequestCompactionBudget,
   type RequestContentBlock,

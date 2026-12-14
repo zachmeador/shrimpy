@@ -4,6 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type CommitPublication, type ConversationId, defineExtension, defineTask } from "@earendil-works/pi-durable";
 import { eventually, stopAfter, tempDir, until } from "../../lib/testing/index.ts";
+import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import { createAdmissions } from "../chat/durable.ts";
 import { openHost } from "../host/durable.ts";
 import { type ChatInput, idOf, isChat, type Snapshot, type TurnOutcome } from "../inputs/index.ts";
@@ -70,7 +71,7 @@ async function open(t: TestContext, home: string, scenario: FauxScenario, option
   const reports: Error[] = [];
   const { models, model } = fauxModels({ home, scenario, tokensPerSecond: options.tokensPerSecond ?? 4000 });
   const host = await openHost({ home, models });
-  const real = turnTask({ delivery, pictures: host.pictures, onError: (error) => reports.push(error) });
+  const real = turnTask({ delivery, pictures: host.pictures, onError: (error) => reports.push(error), version: SHRIMPY_VERSION });
   const turn = options.pace === undefined ? real : paced(real, options.pace);
   host.install(turn.extension);
   let stopped = false;

@@ -27,6 +27,7 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
       before: opt(int({ minimum: 0, description: words.THREAD_BEFORE })),
     }),
     outputLimits: { retain: "tail" },
+    executionMode: "sequential",
     async execute({ action, to, thread, name, archived, limit, before }, api, context) {
       const live = options.chat();
       if (live === undefined) return failure(words.UNREACHABLE);

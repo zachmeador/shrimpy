@@ -236,6 +236,10 @@ export type Backlog = {
  */
 export type ModelChange = { was: ModelId; now: ModelId };
 
+export type VersionChange = { was: string; now: string };
+
+export type Restart = { kind: "crash" } | { kind: "update"; version: string };
+
 /** How many breadcrumbs an input carries at most; remaining changed breadcrumbs wait for later inputs. */
 export const MAX_BREADCRUMBS_PER_INPUT = 10;
 
@@ -439,7 +443,7 @@ export type Ending = {
  * for the reply, as chat's attachments, when it sent any.
  */
 export type TurnOutcome =
-  | { kind: "answered"; answer: string; text: string; cut?: true; attachments?: string[] }
+  | { kind: "answered"; answer: string; text: string; restarted?: Restart; attachments?: string[] }
   | { kind: "stopped" }
   | { kind: "skipped"; reason?: string }
   | { kind: "failed"; reason: string };

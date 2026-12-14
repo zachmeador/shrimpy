@@ -13,7 +13,9 @@ import {
   ToolResultEntry,
   UserEntry,
 } from "@earendil-works/pi-durable";
+import type { VersionChange } from "../inputs/index.ts";
 import { textOf } from "./content.ts";
+import { withoutLeakedReasoning } from "./reasoning.ts";
 
 /**
  * A non-waking message posted or edited in a thread while this session was
@@ -26,11 +28,14 @@ export const HeardEntry = defineEntry<{
   clipped?: true;
 }>("shrimpy.heard");
 
-type EntryKind = "user" | "heard" | "assistant" | "system" | "tool_result" | "compaction" | "reset";
+export const UpdatedEntry = defineEntry<VersionChange>("shrimpy.updated");
+
+type EntryKind = "user" | "heard" | "updated" | "assistant" | "system" | "tool_result" | "compaction" | "reset";
 
 const KINDS = new Map<string, EntryKind>([
   [UserEntry.kind, "user"],
   [HeardEntry.kind, "heard"],
+  [UpdatedEntry.kind, "updated"],
   [AssistantEntry.kind, "assistant"],
   [SystemEntry.kind, "system"],
   [ToolResultEntry.kind, "tool_result"],
@@ -48,7 +53,7 @@ export type ReadToolResult = {
 };
 
 export type ReadEntry =
-  | { readonly kind: "user" | "heard"; readonly message: UserMessage }
+  | { readonly kind: "user" | "heard" | "updated"; readonly message: UserMessage }
   | { readonly kind: "assistant"; readonly message: AssistantMessage }
   | ReadToolResult
   | { readonly kind: "compaction" | "reset"; readonly at: number | undefined };
@@ -59,6 +64,7 @@ export function readEntry(entry: EntryRecord): ReadEntry | undefined {
   switch (kind) {
     case "user":
     case "heard":
+    case "updated":
       return message?.role === "user" ? { kind, message } : undefined;
     case "assistant":
       return message?.role === "assistant" ? { kind, message } : undefined;
@@ -90,7 +96,7 @@ export function imagesIn(entry: EntryRecord): ImageContent[] {
 /** The words of an answer entry, or nothing if the entry holds no answer. */
 export function answerText(answer: EntryRecord | undefined): string {
   const read = answer === undefined ? undefined : readEntry(answer);
-  return read?.kind === "assistant" ? textOf(read.message.content) : "";
+  return read?.kind === "assistant" ? withoutLeakedReasoning(textOf(read.message.content)) : "";
 }
 
 export async function entryById(conversation: Conversation, id: number, context: Context): Promise<EntryRecord | undefined> {

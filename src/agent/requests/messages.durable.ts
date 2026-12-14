@@ -7,13 +7,14 @@ import type {
   RequestContentBlock,
   RequestMessage,
   RequestOmission,
+  RequestOutcome,
   RequestRawEntry,
   RequestTool,
   RequestUsage,
 } from "../../contracts/agent/index.ts";
 import { cutsOutput } from "../host/durable.ts";
 import type { StoredHookDelta } from "../records/durable.ts";
-import { kindOf, readEntry, type ReadToolResult, textOf } from "../transcript/durable.ts";
+import { answerEnding, kindOf, readEntry, type ReadToolResult, textOf } from "../transcript/durable.ts";
 
 /** Compute the minimal delta between Pi's derived context messages and the post-hook messages sent to the model. */
 export function diffHookMessages(base: readonly Message[], actual: readonly Message[]): StoredHookDelta | undefined {
@@ -87,7 +88,7 @@ export function replaySectionMap(messages: readonly Message[]): Map<string, stri
 }
 
 /** Convert Pi's usage struct to Shrimpy's `RequestUsage`. */
-export function toRequestUsage(usage: Usage | undefined): RequestUsage | null {
+function toRequestUsage(usage: Usage | undefined): RequestUsage | null {
   if (usage === undefined) return null;
   return {
     input: usage.input,
@@ -96,6 +97,16 @@ export function toRequestUsage(usage: Usage | undefined): RequestUsage | null {
     cacheWrite: usage.cacheWrite,
     totalTokens: usage.totalTokens,
     cost: usage.cost.total,
+  };
+}
+
+export function endedOutcome(message: AssistantMessage, at: number): Extract<RequestOutcome, { kind: "ended" }> {
+  return {
+    kind: "ended",
+    at,
+    how: answerEnding(message.stopReason),
+    detail: message.errorMessage ?? null,
+    usage: toRequestUsage(message.usage),
   };
 }
 

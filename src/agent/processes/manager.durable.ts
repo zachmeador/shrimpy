@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { once } from "node:events";
 import { closeSync, existsSync } from "node:fs";
 import { uptime } from "node:os";
 import { join } from "node:path";
@@ -10,7 +11,7 @@ import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { homePaths } from "../home/index.ts";
-import { onCommits } from "../host/durable.ts";
+import { onCommits, type Shell } from "../host/durable.ts";
 import type { Breadcrumb, ProcessEvent } from "../inputs/index.ts";
 import { copyOf, ProcessesDoc, sessionIn, SessionsDoc, type StoredProcess, threadOfSession } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
@@ -43,6 +44,7 @@ const BOOT_SLACK_MS = 5_000;
 export interface ProcessesOptions {
   home: string;
   shellEnv: NodeJS.ProcessEnv | undefined;
+  commandShell: Shell;
   turn: TurnTask;
   breadcrumbs(): Promise<readonly Breadcrumb[]>;
   onError(error: Error): void;
@@ -276,7 +278,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
       const { logPath, fd } = openProcessLog(logDir, id);
       let child: ChildProcess;
       try {
-        child = spawn("/bin/sh", ["-c", command], {
+        child = spawn(options.commandShell.path, ["-c", command], {
           cwd: options.home,
           env: envForShell(),
           detached: true,
@@ -293,7 +295,8 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
       const pid = child.pid;
       if (pid === undefined) {
         removeProcessLog(logPath);
-        throw new Error(words.FAILED_TO_START);
+        const [error] = (await once(child, "error")) as [unknown];
+        throw new Error(`${words.FAILED_TO_START} ${asError(error).message}`);
       }
       const startedAt = Date.now();
       const proc: StoredProcess = {
@@ -448,7 +451,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
   };
 
   return {
-    extension: processTools(runtime),
+    extension: processTools(runtime, options.commandShell.name),
 
     list,
 

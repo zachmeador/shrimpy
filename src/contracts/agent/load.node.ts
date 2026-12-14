@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { parseAgentConfig, type ReadAgentConfig } from "./agent-config.ts";
 import { type HomePaths, homePaths } from "./layout.node.ts";
 import type { ModelId } from "./shapes.ts";
@@ -21,9 +21,17 @@ export interface LoadedHome {
   readonly paths: HomePaths;
 }
 
+export function isHome(home: string): boolean {
+  try {
+    return statSync(homePaths(home).config, { throwIfNoEntry: false }) !== undefined;
+  } catch {
+    return true;
+  }
+}
+
 export function loadHome(home: string): LoadedHome {
   const paths = homePaths(home);
-  if (!existsSync(paths.config)) {
+  if (!isHome(home)) {
     throw new Error(
       `${paths.root} is not an agent home: ${paths.config} is missing. ` +
         `Create one with: shrimpy agent init ${paths.root} --model <provider/id>`,

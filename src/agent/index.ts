@@ -6,6 +6,7 @@ import { followFiles } from "../lib/files/node.ts";
 import { createListeners, untilHeard } from "../lib/listeners/index.ts";
 import { isRefusal, refuse } from "../lib/refusal/index.ts";
 import { socketPathFor } from "../lib/runtime/node.ts";
+import { SHRIMPY_VERSION } from "../lib/version/index.ts";
 import { createAdmissions } from "./chat/durable.ts";
 import { channelOfThread, createDelivery, createWakes } from "./chat/index.ts";
 import { chatTools } from "./chat-tools/durable.ts";
@@ -60,6 +61,7 @@ export interface AgentOptions extends HostOptions {
   /** Built-in background process hang check-in delay, in milliseconds. Default 15m; tests shorten it. */
   checkinMs?: number;
   chatWaitMs?: number;
+  version?: string;
 }
 
 export interface RunningAgent {
@@ -102,11 +104,12 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     const messageLimit = options.join?.messageLimit === undefined ? {} : { messageLimit: options.join.messageLimit };
     const sessions = createSessions(host.harness, { model: options.model, cwd: host.home }, options.models, options.modelFromHome);
     const delivery = createDelivery({ recordsId, onError: report, ...messageLimit });
-    const turn = turnTask({ delivery, pictures: host.pictures, onError: report });
+    const turn = turnTask({ delivery, pictures: host.pictures, onError: report, version: options.version ?? SHRIMPY_VERSION });
     const watches = createWatches(host.harness);
     const processes = createProcesses(host.harness, {
       home: options.home,
       shellEnv: host.shellEnv,
+      commandShell: host.commandShell,
       turn: turn.task,
       breadcrumbs,
       onError: report,

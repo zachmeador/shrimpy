@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import { Session, type SessionItem } from "../contracts/agent/index.ts";
 import { isRefusal } from "../lib/refusal/index.ts";
 import { eventually, tempDir, until, waitForView } from "../lib/testing/index.ts";
@@ -11,6 +12,7 @@ import {
   assistantItems,
   attachThread,
   callingTools,
+  latestUserText,
   releaseGate,
   type SessionView,
   startAgentRig,
@@ -204,6 +206,36 @@ test("a client pages back through a session's whole history with read", { timeou
   assert.deepEqual(asked([...earlier, ...window.items]), Array.from({ length: 40 }, (_, index) => `number ${String(index)}`));
   const entries = [...earlier, ...window.items].flatMap((item) => (item.type === "user" ? [item.entry] : []));
   assert.deepEqual(entries, entries.toSorted((a, b) => (a ?? 0) - (b ?? 0)), "in the order of their entries");
+});
+
+test("a step that writes a file and reads it runs its calls in order, so the read sees what was written", { timeout }, async (t) => {
+  const steps = {
+    "render it": [
+      fauxToolCall("bash", { command: "sleep 0.3; echo rendered > picture.txt" }, { id: "render" }),
+      fauxToolCall("read", { path: "picture.txt" }, { id: "look" }),
+    ],
+    "edit it": [
+      fauxToolCall("edit", { path: "picture.txt", edits: [{ oldText: "rendered", newText: "edited" }] }, { id: "edit" }),
+      fauxToolCall("read", { path: "picture.txt" }, { id: "look-again" }),
+    ],
+  };
+  const seen: string[] = [];
+  const rig = await startAgentRig(t, {
+    tokensPerSecond: 1_000_000,
+    script: (messages) => {
+      const last = messages.at(-1);
+      if (last?.role === "toolResult") {
+        seen.push(last.content.map((block) => (block.type === "text" ? block.text : "")).join("").trim());
+        return fauxAssistantMessage("Done.");
+      }
+      const calls = Object.entries(steps).find(([said]) => latestUserText(messages).includes(said))?.[1];
+      return calls === undefined ? fauxAssistantMessage("Ok.") : fauxAssistantMessage(calls, { stopReason: "toolUse" });
+    },
+  });
+
+  await rig.receiptOn(await rig.say("render it"));
+  await rig.receiptOn(await rig.say("edit it"));
+  assert.deepEqual(seen, ["rendered", "edited"]);
 });
 
 test("a command's output is shown whole where it holds a <harness> tag of its own, in the session and by history", { timeout }, async (t) => {

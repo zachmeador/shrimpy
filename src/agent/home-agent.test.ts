@@ -489,6 +489,22 @@ test("an agent says which models it can use now and which one its sessions follo
   assert.deepEqual(providers(await connection.models()), ["anthropic", "groq", "local"]);
 });
 
+test("the model an agent starts with is listed and accepted, even when its provider's sign-in lists other models", { timeout }, async (t) => {
+  const paths = newHome(t);
+  const copilot = { type: "oauth", access: "access", refresh: "refresh", expires: Date.now() + 3_600_000, availableModelIds: ["claude-haiku-5.5"] };
+  writeFileSync(paths.auth, JSON.stringify({ "github-copilot": copilot }));
+  nameModel(paths, "github-copilot", "claude-sonnet-5");
+  await startAt(t, paths.root);
+  const connection = await connectAgent(t, paths.root);
+  t.after(() => connection.close());
+
+  assert.ok((await connection.models()).some(({ provider, id }) => provider === "github-copilot" && id === "claude-sonnet-5"));
+  assert.deepEqual((await connection.setModel({ provider: "github-copilot", id: "claude-sonnet-5" })).model, {
+    provider: "github-copilot",
+    id: "claude-sonnet-5",
+  });
+});
+
 test("setModel names a model in agent.json or takes it out, the agent follows at once, and one it can't use leaves the file alone", { timeout }, async (t) => {
   const paths = newHome(t, { local: several });
   const folder = tempDir(t, "providers");

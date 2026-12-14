@@ -1,14 +1,24 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
 import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
-import { CompactionEntry, type Conversation, type ConversationId, type EntryId, type EntryRecord, type Harness } from "@earendil-works/pi-durable";
-import type {
-  RequestInputBudget,
-  RequestOmission,
-  RequestPage,
-  RequestSection,
-  RequestSummary,
-  SessionRequest,
+import {
+  CompactionEntry,
+  type Conversation,
+  type ConversationId,
+  type EntryId,
+  type EntryRecord,
+  type Harness,
+  type TaskId,
+} from "@earendil-works/pi-durable";
+import {
+  inputTokens,
+  type RequestInputBudget,
+  type RequestOmission,
+  type RequestOutcome,
+  type RequestPage,
+  type RequestSection,
+  type RequestSummary,
+  type SessionRequest,
 } from "../../contracts/agent/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { digestText } from "../home/index.ts";
@@ -25,14 +35,15 @@ import {
 } from "../records/durable.ts";
 import { noSessionYet } from "../sessions/durable.ts";
 import { answerEnding, entryById, kindOf, readEntry } from "../transcript/durable.ts";
+import { attemptInFlight } from "./capture.durable.ts";
 import {
   applyHookDeltas,
   buildRawEntriesAndOmissions,
+  endedOutcome,
   estimateContext,
   replaySectionMap,
   toRequestMessage,
   toRequestTool,
-  toRequestUsage,
 } from "./messages.durable.ts";
 
 const SCAN_PAGE = 200;
@@ -95,7 +106,7 @@ export async function inspectSessionRequest(
     if (chosen.assistantEntry === null) return null;
     return rebuildUnrecorded(harness, conversationId, conversation, chosen.assistantEntry, ctx);
   }
-  return rebuildCaptured(harness, conversationId, conversation, detail, chosen.assistantEntry, ctx);
+  return rebuildCaptured(harness, conversationId, conversation, detail, chosen, ctx);
 }
 
 async function openSessionConversation(
@@ -139,36 +150,42 @@ async function mergedSummaries(
     storedByTask.set(item.taskId, list);
   }
 
+  const unended = stored.filter((item) => item.outcome.kind === "in_flight");
+  const tasks = await Promise.all(unended.map((item) => harness.getTask(item.taskId as TaskId, ctx)));
+  const inFlight = new Set(unended.filter((item, index) => attemptInFlight(tasks[index]) === item.attempt).map((item) => item.id));
+
   const matchedEntries = new Set<number>();
-  const entryForRequest = new Map<string, number>();
+  const answers = new Map<string, EntryRecord>();
   for (const [taskId, attempts] of storedByTask) {
     const orderedAttempts = [...attempts].sort((a, b) => a.attempt - b.attempt);
     const entries = byTask.get(taskId) ?? [];
     for (let index = 0; index < orderedAttempts.length; index += 1) {
       const attempt = orderedAttempts[index]!;
-      // Pair each attempt with the earliest unmatched assistant entry from this task that landed after its cutoff.
-      const found = entries.find((entry) => !matchedEntries.has(entry.id) && entry.id > attempt.cutoff);
-      if (found !== undefined) {
-        matchedEntries.add(found.id);
-        entryForRequest.set(attempt.id, found.id);
-      }
+      const nextCutoff = orderedAttempts[index + 1]?.cutoff ?? Number.POSITIVE_INFINITY;
+      const own = ownAnswers(entries.filter((entry) => entry.id > attempt.cutoff && entry.id <= nextCutoff));
+      for (const entry of own) matchedEntries.add(entry.id);
+      const found = inFlight.has(attempt.id) ? undefined : own.at(-1);
+      if (found !== undefined) answers.set(attempt.id, found);
     }
   }
 
-  const summaries: RequestSummary[] = stored.map((item) => ({
-    id: item.id,
-    captured: true,
-    at: item.at,
-    attempt: item.attempt,
-    cutoff: item.cutoff,
-    assistantEntry: entryForRequest.get(item.id) ?? null,
-    model: { provider: item.model.provider, id: item.model.id },
-    thinkingLevel: item.thinkingLevel,
-    estimatedTokens: item.estimatedTokens,
-    compacted: item.compacted,
-    omissionsCount: item.omissionsCount,
-    outcome: item.outcome,
-  }));
+  const summaries: RequestSummary[] = stored.map((item) => {
+    const answer = answers.get(item.id);
+    return {
+      id: item.id,
+      captured: true,
+      at: item.at,
+      attempt: item.attempt,
+      cutoff: item.cutoff,
+      assistantEntry: answer?.id ?? null,
+      model: { provider: item.model.provider, id: item.model.id },
+      thinkingLevel: item.thinkingLevel,
+      estimatedTokens: item.estimatedTokens,
+      compacted: item.compacted,
+      omissionsCount: item.omissionsCount,
+      outcome: inFlight.has(item.id) ? item.outcome : outcomeOf(item, answer),
+    };
+  });
 
   // Surface any assistant entries that have no captured record (pre-upgrade turns or failed captures).
   for (const entry of assistants) {
@@ -188,17 +205,28 @@ async function mergedSummaries(
       estimatedTokens: null,
       compacted: false,
       omissionsCount: 0,
-      outcome: {
-        kind: "ended",
-        at: message.timestamp,
-        how: answerEnding(message.stopReason),
-        detail: message.errorMessage ?? null,
-        usage: toRequestUsage(message.usage),
-      },
+      outcome: endedOutcome(message, message.timestamp),
     });
   }
 
   return summaries.sort((a, b) => b.cutoff - a.cutoff || b.attempt - a.attempt || b.at - a.at);
+}
+
+function ownAnswers(after: readonly EntryRecord[]): EntryRecord[] {
+  const ended = after.findIndex((entry) => !interrupted(entry));
+  return ended === -1 ? [...after] : after.slice(0, ended + 1);
+}
+
+function interrupted(entry: EntryRecord): boolean {
+  const read = readEntry(entry);
+  return read?.kind === "assistant" && answerEnding(read.message.stopReason) === "interrupted";
+}
+
+function outcomeOf(item: StoredRequestSummary, answer: EntryRecord | undefined): RequestOutcome {
+  if (item.outcome.kind === "ended") return item.outcome;
+  const read = answer === undefined ? undefined : readEntry(answer);
+  if (read?.kind === "assistant") return endedOutcome(read.message, read.message.timestamp);
+  return { kind: "ended", at: item.at, how: "interrupted", detail: null, usage: null };
 }
 
 async function rebuildCaptured(
@@ -206,7 +234,7 @@ async function rebuildCaptured(
   conversationId: ConversationId,
   conversation: Conversation,
   detail: Readonly<StoredRequestDetail>,
-  assistantEntry: number | null,
+  { assistantEntry, outcome }: RequestSummary,
   ctx: Context,
 ): Promise<SessionRequest> {
   const [view, revisionsDoc, inputFactsDoc] = await Promise.all([
@@ -236,7 +264,7 @@ async function rebuildCaptured(
 
   const sections = buildSections(rawEffective, detail.sectionRevisions, revisionsDoc?.sections);
   const tools = getCurrentTools(rawEffective).map((tool) => toRequestTool(tool, detail.toolExtensions));
-  const actualInputTokens = detail.outcome.kind === "ended" && detail.outcome.usage !== null ? detail.outcome.usage.input : null;
+  const actualInputTokens = outcome.kind === "ended" && outcome.usage !== null ? inputTokens(outcome.usage) : null;
 
   return {
     summary: {
@@ -251,7 +279,7 @@ async function rebuildCaptured(
       estimatedTokens: detail.estimatedTokens,
       compacted: detail.compacted,
       omissionsCount: omissions.length,
-      outcome: detail.outcome,
+      outcome,
     },
     settings: {
       provider: detail.model.provider,
@@ -317,7 +345,7 @@ async function rebuildUnrecorded(
   const sections = buildSections(view.messages, {}, revisionsDoc?.sections);
   const tools = getCurrentTools(view.messages).map((tool) => toRequestTool(tool, {}));
   const estimatedTokens = view.messages.length === 0 ? 0 : estimateContext(view, view.messages);
-  const usage = toRequestUsage(message.usage);
+  const outcome = endedOutcome(message, message.timestamp);
 
   return {
     summary: {
@@ -332,13 +360,7 @@ async function rebuildUnrecorded(
       estimatedTokens,
       compacted: false,
       omissionsCount: omissions.length,
-      outcome: {
-        kind: "ended",
-        at: message.timestamp,
-        how: answerEnding(message.stopReason),
-        detail: message.errorMessage ?? null,
-        usage,
-      },
+      outcome,
     },
     settings: {
       provider: message.provider,
@@ -357,7 +379,7 @@ async function rebuildUnrecorded(
       contextWindow: null,
       maxTokens: null,
       estimatedTokens,
-      actualInputTokens: usage?.input ?? null,
+      actualInputTokens: outcome.usage === null ? null : inputTokens(outcome.usage),
       compaction: null,
       inputs,
     },

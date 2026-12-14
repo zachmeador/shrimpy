@@ -11,7 +11,7 @@ export { AgentNotRunningError, connectHome, noAgentAt, readEndpoint } from "./co
 export { readDefaultModel, saveDefaultModel } from "./default-model.node.ts";
 export { initHome } from "./init.node.ts";
 export { type HomePaths, homePaths, type ProviderPaths, providerPaths } from "./layout.node.ts";
-export { type LoadedHome, loadHome } from "./load.node.ts";
+export { isHome, type LoadedHome, loadHome } from "./load.node.ts";
 export { readMembership, saveMembership } from "./membership.node.ts";
 export { saveModel } from "./model.node.ts";
 export { nextOccurrence } from "./schedule.node.ts";

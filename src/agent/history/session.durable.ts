@@ -249,12 +249,15 @@ async function collectReadable(
   return { entries, hasMore };
 }
 
+const USER_MESSAGE_LABELS = { user: words.INPUT, heard: words.HEARD, updated: words.UPDATE } as const;
+
 function extractSearchable(read: ReadEntry): { kind: string; at: number | undefined; text: string } | undefined {
   switch (read.kind) {
     case "user":
-    case "heard": {
+    case "heard":
+    case "updated": {
       const text = contentText(read.message.content).trim();
-      return text === "" ? undefined : { kind: read.kind === "heard" ? words.HEARD : words.INPUT, at: read.message.timestamp, text };
+      return text === "" ? undefined : { kind: USER_MESSAGE_LABELS[read.kind], at: read.message.timestamp, text };
     }
     case "assistant": {
       // Skip `history` tool calls so a search never matches itself or earlier history lookups.
@@ -280,7 +283,8 @@ function renderEntry({ entry, read }: Readable): RenderedEntry {
       return { id, at: read.at, kind: words.RESET, body: words.SESSION_RESET };
     case "user":
     case "heard":
-      return { id, at: read.message.timestamp, kind: read.kind === "heard" ? words.HEARD : words.INPUT, body: bound(contentText(read.message.content).trim()) };
+    case "updated":
+      return { id, at: read.message.timestamp, kind: USER_MESSAGE_LABELS[read.kind], body: bound(contentText(read.message.content).trim()) };
     case "assistant": {
       const { text, hasReply } = assistantSearchText(read.message);
       return { id, at: read.message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };

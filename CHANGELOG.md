@@ -4,20 +4,40 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ## Unreleased
 
-- 3.1 runs on Pi 1.6.1, so it doesn't link with 3.0: update the gateway's machine first, and agents on other machines that run from an install update themselves to its version.
-- An agent keeps a copy of its storage beside it when it first starts on 3.1, which going back to 3.0 needs.
-- Pi's list of models drops ones their providers shut down, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent that names one stops at its start and says which file to change.
-- An agent removed from the roster leaves every room, and one removed before 3.1 leaves them when the chat server starts.
-- `shrimpy threads` with no name lists your 20 most recently updated threads in every DM and room.
-- `shrimpy models` lists the models an agent can use now, written as `agent init --model` takes them.
-- Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it directly.
-- `shrimpy up` restarts the gateway or the chat server on its own if either ends unexpectedly, without stopping your agents.
+### Upgrading
+
+- 3.1 runs on Pi 1.6.1 and doesn't link with 3.0. Update the gateway's machine first; agents on other machines that run from an install then update themselves.
+- An agent's first start on 3.1 keeps a copy of its storage, which going back to 3.0 needs.
+- Pi's model list drops models their providers have retired, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent set to one stops at start and names the file to change.
+
+### Added
+
+- `shrimpy threads` with no name lists your 20 most recently updated threads across every DM and room.
+- `shrimpy models` lists the models an agent can use, in the form `agent init --model` takes.
+- `shrimpy up` restarts the gateway or the chat server when either exits unexpectedly, without stopping agents.
+- Watch view shows a reply's pictures and files under its text, in the web and terminal clients.
+
+### Changed
+
 - From an agent's shell, `shrimpy agent init`, `shrimpy agent serve` and `shrimpy up` require an admin.
-- While an agent is mid-turn in a room, non-waking messages posted in that thread are passively injected at its next tool step (up to 20,000 characters per turn) without starting a new turn.
-- Watch view in the web and terminal clients shows pictures and files attached to an agent's reply directly under its text.
-- The page showed a picture from another thread in an agent's view of a session, where the two sessions' pictures had the same place. Each thread now shows its own.
-- A tool's output with `<harness>` in it was cut off at that word in Watch view, `shrimpy sessions read` and an agent's `history`, when the command failed or its output was shortened. It is shown whole now.
-- `/kill`, `/drop`, `/cancel`, `/pause` and `/resume` say why at once when the agent can't be reached. They waited ten seconds first.
+- Messages posted in a room thread while an agent works in it, and that don't wake it, reach it at its next tool step, up to 20,000 characters per turn.
+- Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it.
+- The runtime directory is `/run/user/<uid>/shrimpy` when `/run/user/<uid>` exists and `/tmp/shrimpy-<uid>` otherwise, whatever `XDG_RUNTIME_DIR` says, so commands from `sudo -iu`, `su` or cron find the programs a service started.
+
+### Fixed
+
+- An agent removed from the roster stayed in its rooms. Agents removed before 3.1 leave them when the chat server starts.
+- `shrimpy up` restarted every agent when a home's `agent.json` was briefly unreadable, such as when its network share dropped for a moment.
+- The `bash` tool ran `sh`, so bash syntax such as `<(...)` and `{a,b}` failed on Debian and Ubuntu.
+- Tool calls in one step could run out of order, so a read could miss a write made earlier in the same step.
+- Replies could include reasoning that a model server left in the text, sometimes with the answer twice.
+- The thread didn't show when an update restarted an agent mid-turn, and the agent wasn't told.
+- The page's Watch view could show a picture from another thread when two sessions' pictures had the same place.
+- Tool output containing `<harness>` was cut off at that word in Watch view, `shrimpy sessions read` and `history` when the command failed or its output was shortened.
+- `/kill`, `/drop`, `/cancel`, `/pause` and `/resume` took ten seconds to report an agent that couldn't be reached.
+- Input-token counts left out cached tokens in session usage and in `shrimpy sessions requests` and `request`.
+- `shrimpy sessions requests` could pair an interrupted request with the wrong answer, or list it as in flight indefinitely.
+- `shrimpy models` and `/model` left out GitHub Copilot models the account doesn't list, including the one the agent runs on.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve, sep } from "node:path";
-import { homePaths } from "../../contracts/agent/node.ts";
+import { homePaths, isHome } from "../../contracts/agent/node.ts";
 import { MACHINE_FILE } from "../../contracts/gateway/index.ts";
 import { UsageError } from "../usage/index.ts";
 
@@ -145,12 +145,12 @@ function ownFolder(): string {
   );
 }
 
-/** The agents the Shrimpy folder has: the folders of `agents/` that hold an `agent.json`, by name. */
+/** The agents the Shrimpy folder has: the folders of `agents/` that are homes, by name. */
 function agentsIn(folder: string): string[] {
   const agents = join(folder, AGENTS);
-  if (!existsSync(agents)) return [];
+  if (statSync(agents, { throwIfNoEntry: false }) === undefined) return [];
   return readdirSync(agents)
-    .filter((name) => existsSync(homeConfigFile(join(agents, name))))
+    .filter((name) => isHome(join(agents, name)))
     .sort();
 }
 
@@ -169,7 +169,7 @@ export function homeNamed(word: string): string {
   if (isPath(word)) return resolve(word);
   const folder = ownFolder();
   const home = homeIn(folder, word);
-  if (existsSync(homeConfigFile(home))) return home;
+  if (isHome(home)) return home;
 
   const agents = agentsIn(folder);
   const where = join(folder, AGENTS);
@@ -178,7 +178,7 @@ export function homeNamed(word: string): string {
       ? `There is no agent called ${word}, and ${where} has no agents yet.`
       : `There is no agent called ${word} in ${where}. The agents there are: ${agents.join(", ")}.`;
   // A home in the current directory with this name is probably what was meant, and takes `./` to reach.
-  const here = existsSync(homeConfigFile(word)) ? ` To use the folder in this directory, write ./${word}.` : "";
+  const here = isHome(word) ? ` To use the folder in this directory, write ./${word}.` : "";
   throw new Error(`${missing} Make it with: ${MAKE_AN_AGENT.replace("<name>", () => word)}${here}`);
 }
 
@@ -195,7 +195,7 @@ export function newHome(word: string): string {
 export function homeInFolder(name: string): { home: string; exists: boolean } {
   if (isPath(name)) throw new UsageError(`"${name}" is a path, and the home of an agent in the Shrimpy folder is named by a plain name.`);
   const home = homeIn(ownFolder(), name);
-  return { home, exists: existsSync(homeConfigFile(home)) };
+  return { home, exists: isHome(home) };
 }
 
 /**
@@ -217,7 +217,7 @@ export function agentsListed(): { where: string; homes: string[] } {
 export function lookForHome(name: string): { found: boolean; where: string } {
   const where = join(folderPath(), AGENTS);
   // A name that is a path is not the name of a home, and `agent serve` would take it for the folder it points to.
-  return { found: !isPath(name) && existsSync(homeConfigFile(join(where, name))), where };
+  return { found: !isPath(name) && isHome(join(where, name)), where };
 }
 
 /**

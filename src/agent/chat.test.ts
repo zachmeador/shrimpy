@@ -202,6 +202,26 @@ test("a final text of END is silent in its wrapped forms, with nothing, and a la
   }
 });
 
+test("a reply leaves out reasoning a model's server left in its text, and keeps every reply it can't cut without losing words", { timeout }, async (t) => {
+  const rig = await startAgentRig(t, { script: saysWhatItIsToldTo });
+  const mention = "The server splits reasoning off at the first `</think>` only.";
+  const quoted = "It came out like this:\n```\nThe answer, drafted.\n</think>\n\nThe answer.\n```\nSo the answer came twice.";
+  const cases: [string, string][] = [
+    ["The answer, drafted.\n</think>\n\nThe answer.", "The answer."],
+    ["A first pass.\n</think>\nA second pass.\n</think>\n\nThe answer.", "The answer."],
+    ["Answer.\n<think>\n…\n</think>", "Answer."],
+    ["A draft.\n</think>\n\n    An indented line.\nThe rest.", "    An indented line.\nThe rest."],
+    ["The answer is 42.\n</think>", "The answer is 42.\n</think>"],
+    [quoted, quoted],
+    [mention, mention],
+  ];
+
+  for (const [text, reply] of cases) {
+    await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
+    assert.equal((await rig.replies()).at(-1)?.text, reply, JSON.stringify(text));
+  }
+});
+
 test("a turn that failed leaves a failed receipt with a reason, and posts nothing", { timeout }, async (t) => {
   const rig = await startAgentRig(t);
 

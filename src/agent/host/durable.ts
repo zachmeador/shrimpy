@@ -15,8 +15,9 @@
  */
 export { onCommits } from "./commits.durable.ts";
 export { type Host, HOST_SETTINGS, type HostOptions, openHost } from "./host.durable.ts";
+export type { Shell } from "./launcher.ts";
 export type { Pictures, Shown } from "./pictures.durable.ts";
-export { buildModels, type ModelReload, type ModelRuntimeOptions, ModelSetupError } from "./models.durable.ts";
+export { buildModels, type ModelReload, type ModelRuntimeOptions, ModelSetupError, usableModels } from "./models.durable.ts";
 export {
   type Dialogue,
   type Notice,

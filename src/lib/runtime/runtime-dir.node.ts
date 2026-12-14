@@ -9,13 +9,15 @@ import { join } from "node:path";
  */
 export const MAX_SOCKET_PATH_BYTES = 104;
 
-/** Where this user's Shrimpy programs keep their sockets, and what decided it. */
-function locate(): { directory: string; setBy: string } {
+/** Where this user's Shrimpy programs keep their sockets. */
+function locate(): string {
   const given = process.env.SHRIMPY_RUNTIME_DIR;
-  if (given !== undefined) return { directory: given, setBy: "SHRIMPY_RUNTIME_DIR" };
-  const xdg = process.env.XDG_RUNTIME_DIR;
-  if (xdg) return { directory: join(xdg, "shrimpy"), setBy: "XDG_RUNTIME_DIR" };
-  return { directory: join("/tmp", `shrimpy-${String(userInfo().uid)}`), setBy: "the default location" };
+  if (given !== undefined) return given;
+  const { uid } = userInfo();
+  const session = join("/run/user", String(uid));
+  const found = lstatSync(session, { throwIfNoEntry: false });
+  if (found?.isDirectory() === true && found.uid === uid) return join(session, "shrimpy");
+  return join("/tmp", `shrimpy-${String(uid)}`);
 }
 
 const OWN = "Shrimpy keeps its sockets only in a directory of its own, so that no other account can stand in for its programs.";
@@ -59,7 +61,7 @@ function makeOwn(directory: string): void {
  * directory is made if it is missing, and refused if it isn't Shrimpy's own.
  */
 export function runtimeDir(): string {
-  const { directory } = locate();
+  const directory = locate();
   makeOwn(directory);
   return directory;
 }
@@ -71,17 +73,13 @@ export function runtimeDir(): string {
  * that isn't Shrimpy's own.
  */
 function socketIn(file: string): string {
-  const { directory, setBy } = locate();
+  const directory = locate();
   const path = join(directory, file);
   const bytes = Buffer.byteLength(path);
   if (bytes > MAX_SOCKET_PATH_BYTES) {
     const over = bytes - MAX_SOCKET_PATH_BYTES;
-    const remedy =
-      setBy === "the default location"
-        ? "Set SHRIMPY_RUNTIME_DIR to a directory with a shorter path."
-        : `Shorten ${setBy} by at least ${String(over)} bytes, or set SHRIMPY_RUNTIME_DIR to a shorter directory.`;
     throw new Error(
-      `The runtime directory ${directory} is too long for a socket: ${path} is ${String(bytes)} bytes, and a Unix socket path holds at most ${String(MAX_SOCKET_PATH_BYTES)}. ${remedy}`,
+      `The runtime directory ${directory} is too long for a socket: ${path} is ${String(bytes)} bytes, and a Unix socket path holds at most ${String(MAX_SOCKET_PATH_BYTES)}. Shorten SHRIMPY_RUNTIME_DIR by at least ${String(over)} bytes.`,
     );
   }
   makeOwn(directory);

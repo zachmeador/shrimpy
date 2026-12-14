@@ -76,6 +76,8 @@ export const lineRequestId = (recordsId: string, outstanding: Outstanding): stri
 /** What the receipt of an answer says when the agent ended uncleanly while its turn ran. */
 export const PICKED_UP_AGAIN = "The agent stopped unexpectedly while working on this and picked it up again.";
 
+export const pickedUpAfterUpdate = (version: string): string => `The agent was updated to Shrimpy ${version} while working on this and picked it up again.`;
+
 /** The receipt left when chat refused the reply, which says so with chat's words. */
 export const replyRefused = (words: string): LeftReceipt => ({
   status: "failed",

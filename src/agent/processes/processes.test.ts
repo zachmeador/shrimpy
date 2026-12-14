@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fauxAssistantMessage, fauxToolCall, type Message, type ToolResultMessage } from "@earendil-works/pi-ai";
-import { eventually, stopAfter, tempDir, waitForView } from "../../lib/testing/index.ts";
+import { eventually, killGroupIn, stopAfter, tempDir, waitForView } from "../../lib/testing/index.ts";
 import { assistantItems, callingTools, startAgentRig } from "../testing/index.ts";
 
 const timeout = 40_000;
@@ -20,6 +20,14 @@ function resultText(messages: readonly Message[]): string {
   if (last?.role !== "toolResult") return "";
   return (last as ToolResultMessage).content.map((block) => (block.type === "text" ? block.text : "")).join("");
 }
+
+test("bash runs commands in bash, so process substitution and brace expansion work", { timeout }, async (t) => {
+  const model = callingTools([[{ name: "bash", args: { command: 'braced=$(echo {a,b}); diff <(echo "$braced") <(echo a b) && echo bash-ran' } }]]);
+  const rig = await startAgentRig(t, { tokensPerSecond: 1_000_000, script: model.script });
+
+  await rig.receiptOn(await rig.say("run it"));
+  assert.deepEqual(model.answers, [{ name: "bash", isError: false, text: "bash-ran\n" }]);
+});
 
 test("background bash wakes its thread on exit with a process wake line and output tail", { timeout }, async (t) => {
   const told: string[] = [];
@@ -197,16 +205,7 @@ test("built-in check-in wakes the thread once while running, and /stop leaves ba
       return fauxAssistantMessage("Noted.");
     },
   });
-  stopAfter(t, () => {
-    const pidFile = join(rig.home, "bg.pid");
-    if (existsSync(pidFile)) {
-      try {
-        process.kill(-Number(readFileSync(pidFile, "utf8").trim()), "SIGKILL");
-      } catch {
-        // Already dead.
-      }
-    }
-  });
+  stopAfter(t, () => killGroupIn(join(rig.home, "bg.pid")));
   const connection = await rig.connect();
 
   await rig.receiptOn(await rig.say("start sleeper"));

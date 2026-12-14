@@ -2,7 +2,7 @@ import type { LeftReceipt, Message } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { isChat, type Outstanding, readFinalText, type TurnOutcome } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
-import { inParts, lineRequestId, PICKED_UP_AGAIN, receiptDetail, replyRefused, replyRequestId, wakeLineOf } from "./reply.ts";
+import { inParts, lineRequestId, PICKED_UP_AGAIN, pickedUpAfterUpdate, receiptDetail, replyRefused, replyRequestId, wakeLineOf } from "./reply.ts";
 
 /** Events one receipt call takes, as the chat contract describes. */
 const RECEIPTS_AT_ONCE = 200;
@@ -91,9 +91,10 @@ async function postReply(
         const posted = await chat.post(threadId, part, requestId, signal, { attachments: index === parts.length - 1 ? files : [] });
         first ??= posted;
       }
-      return first === undefined
-        ? { status: "silent", reply: null, detail: null }
-        : { status: "answered", reply: first.id, detail: outcome.cut === true ? PICKED_UP_AGAIN : null };
+      if (first === undefined) return { status: "silent", reply: null, detail: null };
+      const { restarted } = outcome;
+      const detail = restarted === undefined ? null : restarted.kind === "crash" ? PICKED_UP_AGAIN : pickedUpAfterUpdate(restarted.version);
+      return { status: "answered", reply: first.id, detail };
     }
     case "stopped":
       return { status: "stopped", reply: null, detail: null };

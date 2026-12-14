@@ -37,15 +37,17 @@ export {
   type ProcessEvent,
   type ProcessInput,
   requestIdOf,
+  type Restart,
   type Missed,
   type Said,
   type Snapshot,
   threadOf,
   type TurnOutcome,
+  type VersionChange,
   type Watch,
   type WatchInput,
   type WatchResult,
   type WatchSettled,
 } from "./input.ts";
-export { CAN_END_TURN, fitHeard, HEARD_BUDGET, heardPrompt, type Picture, promptFor, type PromptPart, promptText, standing, unshownPicture, written } from "./prompt.ts";
+export { CAN_END_TURN, fitHeard, HEARD_BUDGET, heardPrompt, type Picture, promptFor, type PromptPart, promptText, standing, unshownPicture, updatedPrompt, written } from "./prompt.ts";
 export { type InputProvenance, inputProvenanceOf, type StoredInputOmission } from "./provenance.ts";

@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { accessSync, constants, mkdirSync, readFileSync, statSync } from "node:fs";
+import { delimiter, isAbsolute, join } from "node:path";
 import { AGENT_HOME_VARIABLE } from "../../contracts/agent/index.ts";
 import { saveFile } from "../../lib/files/node.ts";
 import { shellWord } from "../../lib/text/index.ts";
@@ -31,6 +31,27 @@ export function shellWithShrimpy(home: string, command: readonly string[]): Node
   writeLauncher(join(bin, "shrimpy"), root, command);
   const inherited = process.env.PATH;
   return { PATH: [bin, inherited === undefined || inherited === "" ? ORDINARY_PATH : inherited].join(delimiter) };
+}
+
+export type Shell = { readonly path: string; readonly name: "bash" | "sh" };
+
+export function shellOnPath(path: string | undefined): Shell {
+  const folders = path === undefined || path === "" ? ORDINARY_PATH : path;
+  const bash = folders
+    .split(delimiter)
+    .filter((folder) => isAbsolute(folder))
+    .map((folder) => join(folder, "bash"))
+    .find(runs);
+  return bash === undefined ? { path: "/bin/sh", name: "sh" } : { path: bash, name: "bash" };
+}
+
+function runs(file: string): boolean {
+  try {
+    accessSync(file, constants.X_OK);
+    return statSync(file).isFile();
+  } catch {
+    return false;
+  }
 }
 
 function writeLauncher(file: string, home: string, command: readonly string[]): void {

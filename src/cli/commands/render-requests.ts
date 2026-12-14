@@ -1,5 +1,6 @@
 import {
   endingWords,
+  inputTokens,
   modelWords,
   type RequestMessage,
   type RequestOmission,
@@ -137,7 +138,7 @@ function outcomeCell(item: RequestSummary): string {
 
 function tokensCell(item: RequestSummary): string {
   if (item.outcome.kind !== "ended" || item.outcome.usage === null) return "-";
-  return `${String(item.outcome.usage.input)}/${String(item.outcome.usage.output)}`;
+  return `${String(inputTokens(item.outcome.usage))}/${String(item.outcome.usage.output)}`;
 }
 
 function outcomeLine(item: RequestSummary): string {
@@ -147,7 +148,7 @@ function outcomeLine(item: RequestSummary): string {
   const usage =
     item.outcome.usage === null
       ? ""
-      : ` · in=${String(item.outcome.usage.input)} out=${String(item.outcome.usage.output)} cacheRead=${String(item.outcome.usage.cacheRead)} cost=$${item.outcome.usage.cost.toFixed(4)}`;
+      : ` · in=${String(item.outcome.usage.input)} out=${String(item.outcome.usage.output)} cacheRead=${String(item.outcome.usage.cacheRead)} cacheWrite=${String(item.outcome.usage.cacheWrite)} cost=$${item.outcome.usage.cost.toFixed(4)}`;
   return `${how}${detail}${usage}`;
 }
 

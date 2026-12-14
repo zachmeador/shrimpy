@@ -1,9 +1,8 @@
-import { existsSync } from "node:fs";
 import { basename, dirname } from "node:path";
 import { parseArgs } from "node:util";
 import type { HomeAgent } from "../../agent/index.ts";
 import { checkAgentName, modelWords, parseModelChoice } from "../../contracts/agent/index.ts";
-import { homePaths, initHome, providerPaths, readEndpoint, readMembership } from "../../contracts/agent/node.ts";
+import { initHome, isHome, providerPaths, readEndpoint, readMembership } from "../../contracts/agent/node.ts";
 import { findMember } from "../../contracts/chat/index.ts";
 import { thisMachine } from "../../contracts/gateway/node.ts";
 import { asError } from "../../lib/errors/index.ts";
@@ -55,7 +54,7 @@ const init: Command = {
     const home = newHome(given);
     const name = values.name ?? folderName(home);
     // A home that already describes an agent may be on the roster as itself.
-    const unchecked = existsSync(homePaths(home).config) ? undefined : await checkRoster(name);
+    const unchecked = isHome(home) ? undefined : await checkRoster(name);
     const { paths, created } = initHome(home, { name, ...(model === undefined ? {} : { model }) });
     if (created.length === 0) {
       io.out(`The agent ${name} is already set up in ${paths.root}. Nothing was changed.`);

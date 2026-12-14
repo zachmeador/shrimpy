@@ -1,6 +1,8 @@
 import {
+  type Api,
   createModels,
   createProvider,
+  type Model,
   type Models,
   type Provider,
   type ProviderStreams,
@@ -261,6 +263,17 @@ function customProvider(spec: CustomProvider): Provider {
   });
 }
 
+async function authenticated(models: Models, provider: string): Promise<boolean> {
+  return (await models.checkAuth(provider)) !== undefined;
+}
+
+export async function usableModels(models: Models): Promise<Model<Api>[]> {
+  const byProvider = await Promise.all(
+    models.getProviders().map(async ({ id }) => ((await authenticated(models, id)) ? models.getModels(id) : [])),
+  );
+  return byProvider.flat();
+}
+
 async function requireUsable(models: Models, start: Start, declared: Declared, files: Files): Promise<void> {
   const { provider: providerId, modelId } = start.model;
   const provider = models.getProvider(providerId);
@@ -288,7 +301,7 @@ async function requireUsable(models: Models, start: Start, declared: Declared, f
         : `Add it under providers.${providerId}.models in ${declaredIn}, or correct the model in ${start.file}.`;
     throw new ModelSetupError(`The provider "${providerId}" has no model "${modelId}". It has: ${shown}. ${fix}`);
   }
-  if ((await models.checkAuth(providerId)) !== undefined) return;
+  if (await authenticated(models, providerId)) return;
   throw new ModelSetupError(missingKey(provider, declaredIn, files));
 }
 

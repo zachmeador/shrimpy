@@ -33,12 +33,16 @@ import {
   promptFor,
   promptText,
   requestIdOf,
+  type Restart,
   threadOf,
   type TurnOutcome,
   unshownPicture,
+  updatedPrompt,
+  type VersionChange,
 } from "../inputs/index.ts";
 import { ABORTED, type Pictures, tasksOfKind } from "../host/durable.ts";
 import { keepSkipped, sessionAddress, sessionIn, SessionsDoc } from "../records/durable.ts";
+import { UpdatedEntry } from "../transcript/durable.ts";
 import { chatPause, type Delivery } from "./delivery.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
 import { CUT_OFF, forReply, toOutcome } from "./turn.durable.ts";
@@ -65,6 +69,8 @@ export function phaseOf(record: TaskRecord<JsonValue, JsonValue, JsonValue>): Tu
 }
 
 type Runtime = TaskRuntime<Outstanding, TurnState, Ending, object>;
+type Waiting = { phase: "wait"; version?: string; restarted?: Restart };
+type WaitRuntime = TaskRuntime<Outstanding, Waiting, TurnOutcome, object>;
 /** What reading how an input ended takes of a task's runtime: the input's task's, or its wait's. */
 type Reader = Pick<Runtime, "conversationId" | "entry" | "entries" | "snapshot">;
 type Turn<P extends TurnState = TurnState> = RunningTask<Outstanding, P, Ending>;
@@ -126,6 +132,7 @@ export interface TurnTaskOptions {
   pictures: Pictures;
   /** Told of a failure inside a task, which the task turns into the failure its source is told. */
   onError(error: Error): void;
+  version: string;
 }
 
 /**
@@ -156,7 +163,7 @@ export interface TurnTaskOptions {
  * telling, which holds nothing, so a crash then cuts nothing off.
  */
 export function turnTask(options: TurnTaskOptions) {
-  const { delivery, pictures } = options;
+  const { delivery, pictures, version } = options;
 
   /**
    * The task that waits for an input's turn to end and says how it ended. It
@@ -167,17 +174,28 @@ export function turnTask(options: TurnTaskOptions) {
    * only waiting for its turn. Whatever goes wrong in it is the task that follows
    * the input's to tell.
    */
-  const wait = defineTask<Outstanding, { phase: "wait" }, TurnOutcome>({
+  const wait = defineTask<Outstanding, Waiting, TurnOutcome>({
     name: WAIT_TASK,
     version: 1,
-    initial: () => ({ phase: "wait" }),
+    initial: () => ({ phase: "wait", version }),
     phases: {
       wait: async (waiting, runtime, context) => {
         const session = await sessionOf(waiting.input, runtime, context);
         const submission = await session.submit(foundAgain(waiting.input), context);
-        const cut = (waiting.restarts ?? 0) > 0 && (await submission.status(context)).status === "placed";
+        const { status } = await submission.status(context);
+        const { version: was, restarted } = waiting.state.checkpoint;
+        if (status === "placed" && was !== undefined && was !== version) {
+          await tellUpdated(session, runtime, { was, now: version }, context);
+          return;
+        }
+        if (status === "queued" && was !== version) {
+          await runtime.commit(() => ({ status: "running", checkpoint: { ...waiting.state.checkpoint, version } }), context);
+          return;
+        }
+        const crashed = (waiting.restarts ?? 0) > 0 && status === "placed";
+        const why: Restart | undefined = crashed ? { kind: "crash" } : restarted;
         const outcome = await outcomeOf(await submission.wait(context), runtime, context);
-        const result: TurnOutcome = cut && outcome.kind === "answered" ? { ...outcome, cut: true } : outcome;
+        const result: TurnOutcome = why !== undefined && outcome.kind === "answered" ? { ...outcome, restarted: why } : outcome;
         await runtime.commit(() => ({ status: "terminal", outcome: { status: "completed", result } }), context);
       },
     },
@@ -206,7 +224,7 @@ export function turnTask(options: TurnTaskOptions) {
 
   const task = defineTask<Outstanding, TurnState, Ending>({
     name: TURN_TASK,
-    version: 2,
+    version: 3,
     initial: (input) => {
       const unrun = isOccurrence(input) ? input.unrun : undefined;
       if (unrun === undefined) return { phase: "handOver" };
@@ -286,6 +304,14 @@ export function turnTask(options: TurnTaskOptions) {
         await gaveUp(runtime, context, failure);
       }
     },
+
+    migrate: (input, checkpoint, fromVersion) => {
+      if (fromVersion !== 2) throw new Error(`Unsupported ${TURN_TASK} migration from version ${String(fromVersion)}`);
+      const state = checkpoint as TurnState;
+      if (state.phase !== "tell" || state.outcome.kind !== "answered") return { input: input as Outstanding, checkpoint: state };
+      const { cut, ...outcome } = state.outcome as Extract<TurnOutcome, { kind: "answered" }> & { cut?: true };
+      return { input: input as Outstanding, checkpoint: { ...state, outcome: cut === true ? { ...outcome, restarted: { kind: "crash" } } : outcome } };
+    },
   });
 
   return { task, extension: defineExtension({ name: "turns", tasks: [task, wait] }) };
@@ -308,6 +334,16 @@ async function modelChange(runtime: Runtime, context: Context): Promise<ModelCha
     return undefined;
   }, context);
   return found.change;
+}
+
+async function tellUpdated(session: ConversationHandle, runtime: WaitRuntime, change: VersionChange, context: Context): Promise<void> {
+  const at = runtime.now();
+  const entry = { kind: UpdatedEntry.kind, model: [{ role: "user" as const, content: updatedPrompt(change, at), timestamp: at }], data: change };
+  await runtime.commit(async (tx) => {
+    const { run } = await tx.doc(LiveDoc, runtime.conversationId);
+    if (run !== undefined) await session.admit(tx, { type: "write", requestId: `updated:${change.now}:${String(run.first ?? run.taskId)}`, entry });
+    return { status: "running", checkpoint: { phase: "wait", version: change.now, restarted: { kind: "update", version: change.now } } };
+  }, context);
 }
 
 /**

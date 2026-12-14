@@ -60,7 +60,7 @@ test("what every agent is told names the agent, its home and every tool of its o
       read: nope,
       input: nope,
       killFromTool: nope,
-    }),
+    }, "bash"),
     chatTools(
       { recordsId: "rec_test", home: "/agents/scout", chat: () => undefined, roster: () => undefined, files: { whereIs: () => undefined, keep: () => "" } },
       { list: nope, listed: nope as never, open: nope, cancel: nope, dropForThread: nope },

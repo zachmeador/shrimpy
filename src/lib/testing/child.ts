@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { readFileSync } from "node:fs";
 import type { TestContext } from "node:test";
 import { fileURLToPath } from "node:url";
 import { stopAfter } from "./cleanup.ts";
@@ -113,4 +114,17 @@ export async function startChild<Line = unknown>(t: TestContext, program: ChildP
   } catch (error) {
     throw new Error(`The child printed a line that is not JSON: ${first}`, { cause: error });
   }
+}
+
+export function killGroupIn(file: string): void {
+  let leader: number;
+  try {
+    leader = Number(readFileSync(file, "utf8").trim());
+  } catch {
+    return;
+  }
+  if (!Number.isInteger(leader) || leader <= 0) return;
+  try {
+    process.kill(-leader, "SIGKILL");
+  } catch {}
 }

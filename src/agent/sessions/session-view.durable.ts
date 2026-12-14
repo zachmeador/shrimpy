@@ -1,17 +1,18 @@
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import type { ConversationView, EntryRecord, InboxState, LiveState, ModelRef, UsageState } from "@earendil-works/pi-durable";
-import type {
-  OnceTrigger,
-  ProcessSummary,
-  QueuedInput,
-  SessionActivity,
-  SessionImage,
-  SessionItem,
-  SessionPage,
-  SessionStatus,
-  WatchSummary,
+import {
+  inputTokens,
+  type OnceTrigger,
+  type ProcessSummary,
+  type QueuedInput,
+  type SessionActivity,
+  type SessionImage,
+  type SessionItem,
+  type SessionPage,
+  type SessionStatus,
+  type WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf } from "../transcript/durable.ts";
+import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, textOf, UpdatedEntry } from "../transcript/durable.ts";
 import { failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
@@ -91,7 +92,8 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
     const read = readEntry(entry);
     switch (read?.kind) {
       case "user":
-      case "heard": {
+      case "heard":
+      case "updated": {
         const images = imagesOf(entry, blind.has(entry.id));
         items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: textOf(read.message.content, { between: "\n\n" }), images });
         break;
@@ -206,7 +208,7 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
   const spend = (view.docs["pi.usage"] ?? { models: {}, tools: {} }) as UsageState;
   const usage = { input: 0, output: 0, cost: 0 };
   for (const used of Object.values(spend.models)) {
-    usage.input += used.input;
+    usage.input += inputTokens(used);
     usage.output += used.output;
     usage.cost += used.cost.total;
   }
@@ -214,7 +216,7 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
     activity: toActivity(live),
     busy: live.run !== undefined,
     queued: inbox.items
-      .filter((item) => !(item.mode === "write" && item.entry.kind === HeardEntry.kind))
+      .filter((item) => !(item.mode === "write" && (item.entry.kind === HeardEntry.kind || item.entry.kind === UpdatedEntry.kind)))
       .map(toQueued),
     model: agent.model ? { provider: agent.model.provider, id: agent.model.modelId } : null,
     ownModel: isOwnModel(agent.model, home),

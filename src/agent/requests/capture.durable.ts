@@ -1,4 +1,5 @@
 import type { Context } from "@earendil-works/chord/context";
+import type { JsonValue } from "@earendil-works/chord/json";
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import {
@@ -17,9 +18,10 @@ import {
   type HookApi,
   type ModelRef,
   type TaskId,
+  type TaskRecord,
   type Tx,
 } from "@earendil-works/pi-durable";
-import type { RequestCompactionBudget, RequestOutcome } from "../../contracts/agent/index.ts";
+import type { RequestCompactionBudget } from "../../contracts/agent/index.ts";
 import type { HomeContext } from "../context/durable.ts";
 import { digestText } from "../home/index.ts";
 import { HOST_SETTINGS } from "../host/durable.ts";
@@ -36,14 +38,14 @@ import {
   type StoredSectionRevision,
 } from "../records/durable.ts";
 import { type HomeModel, isOwnModel } from "../sessions/durable.ts";
-import { answerEnding, kindOf } from "../transcript/durable.ts";
+import { kindOf } from "../transcript/durable.ts";
 import {
   buildRawEntriesAndOmissions,
   diffHookMessages,
+  endedOutcome,
   estimateContext,
   replaySectionMap,
   toRequestMessage,
-  toRequestUsage,
 } from "./messages.durable.ts";
 
 export interface CaptureOptions {
@@ -239,18 +241,8 @@ async function captureAfterResponse(
   api: HookApi,
   ctx: Context,
 ): Promise<void> {
-  const task = await harness.getTask(api.taskId, ctx);
-  const checkpoint = task?.state.status === "running" ? (task.state.checkpoint as GenerationCheckpoint) : undefined;
-  const checkpointAttempt =
-    checkpoint?.phase === "request" || checkpoint?.phase === "poll" ? checkpoint.attempt : undefined;
-
-  const outcome: RequestOutcome = {
-    kind: "ended",
-    at: Date.now(),
-    how: answerEnding(message.stopReason),
-    detail: message.errorMessage ?? null,
-    usage: toRequestUsage(message.usage),
-  };
+  const checkpointAttempt = attemptInFlight(await harness.getTask(api.taskId, ctx));
+  const outcome = endedOutcome(message, Date.now());
 
   await harness.commit(async (tx) => {
     const indexDoc = await tx.doc(RequestsIndexDoc, api.conversationId);
@@ -349,6 +341,12 @@ function resolveToolExtensions(
 }
 
 export const requestIdKey = (taskId: TaskId | number, attempt: number): string => `${String(Number(taskId))}:${String(attempt)}`;
+
+export function attemptInFlight(task: TaskRecord<JsonValue, JsonValue, unknown> | undefined): number | undefined {
+  if (task === undefined || task.state.status === "completing" || task.state.status === "terminal") return undefined;
+  const checkpoint = task.state.checkpoint as GenerationCheckpoint;
+  return checkpoint.phase === "request" || checkpoint.phase === "poll" ? checkpoint.attempt : undefined;
+}
 
 function placeholderDetail(item: StoredRequestSummary): StoredRequestDetail {
   return {

@@ -94,9 +94,8 @@ async function look(following: Following): Promise<void> {
     homes = following.homes();
     following.unreadable = undefined;
   } catch (error) {
-    // A folder that can't be read for now leaves every agent as it is.
     const message = asError(error).message;
-    if (message !== following.unreadable) io.err(message);
+    if (message !== following.unreadable) io.err(`Every agent is left as it is: ${message}`);
     following.unreadable = message;
     return;
   }

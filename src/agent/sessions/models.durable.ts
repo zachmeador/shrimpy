@@ -5,6 +5,7 @@ import { asError } from "../../lib/errors/index.ts";
 import { compare } from "../../lib/files/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { upTo } from "../../lib/text/index.ts";
+import { usableModels } from "../host/durable.ts";
 
 export const isOwnModel = (model: ModelRef | undefined, home: ModelRef): boolean =>
   model !== undefined && (model.provider !== home.provider || model.modelId !== home.modelId);
@@ -22,7 +23,7 @@ function why(thrown: unknown): string {
  */
 async function usable(models: Models): Promise<readonly Model<Api>[]> {
   try {
-    return await models.getAvailable();
+    return await usableModels(models);
   } catch (error) {
     refuse(`The agent can't tell which models it can use: ${why(error)}`);
   }

@@ -81,7 +81,7 @@ export const AGENT_STORAGE: StoreFormat<StorageVersion> = {
         "shrimpy.input-facts": 1,
       },
       tasks: {
-        "shrimpy.turn": 2,
+        "shrimpy.turn": 3,
         "shrimpy.turn-wait": 1,
         "shrimpy.trigger": 1,
         "shrimpy.trigger-run": 1,

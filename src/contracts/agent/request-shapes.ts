@@ -12,6 +12,9 @@ export const RequestUsageSchema = obj({
 });
 export type RequestUsage = Static<typeof RequestUsageSchema>;
 
+export const inputTokens = (usage: Pick<RequestUsage, "input" | "cacheRead" | "cacheWrite">): number =>
+  usage.input + usage.cacheRead + usage.cacheWrite;
+
 /** How one model request stands: still in flight, or ended with a provider outcome and usage. */
 export const RequestOutcomeSchema = union([
   obj({ kind: lit("in_flight") }),

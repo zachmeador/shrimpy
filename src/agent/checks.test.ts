@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
 import type { Occurrence, TriggerDetail } from "../contracts/agent/index.ts";
-import { eventually, stopAfter, tempDir, useRuntimeDir } from "../lib/testing/index.ts";
+import { eventually, killGroupIn, stopAfter, tempDir, useRuntimeDir } from "../lib/testing/index.ts";
 import { promptText } from "./inputs/index.ts";
 import {
   type AgentConnection,
@@ -157,13 +157,7 @@ test("an agent killed while a check runs records the occurrence as interrupted, 
   const command = "test -e gate || { echo run >> runs.log; echo $$ > check.pid; sleep 60; }";
   writeTrigger(home, "watch", ["every: 2s", `thread: ${DUMMY_THREAD}`, `check: ${command}`], "Tell me what changed.");
   const runs = (): number => (existsSync(join(home, "runs.log")) ? readFileSync(join(home, "runs.log"), "utf8").split("\n").filter((line) => line !== "").length : 0);
-  const stopCommand = (): void => {
-    try {
-      process.kill(-Number(readFileSync(join(home, "check.pid"), "utf8").trim()), "SIGKILL");
-    } catch {
-      // It was never started, or it has stopped.
-    }
-  };
+  const stopCommand = (): void => killGroupIn(join(home, "check.pid"));
   stopAfter(t, stopCommand);
 
   const first = await startAgentChild(t, home, "chat", 400, { shortestEveryMs: SHORTEST });

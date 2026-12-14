@@ -11,4 +11,4 @@
  */
 export { textOf } from "./content.ts";
 export { answerEnding } from "./ending.ts";
-export { answerText, entryById, HeardEntry, imagesIn, kindOf, type ReadEntry, readEntry, type ReadToolResult } from "./entries.durable.ts";
+export { answerText, entryById, HeardEntry, imagesIn, kindOf, type ReadEntry, readEntry, type ReadToolResult, UpdatedEntry } from "./entries.durable.ts";

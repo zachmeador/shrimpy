@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { failureWords } from "../contracts/agent/index.ts";
-import { eventually, stopAfter, tempDir, useRuntimeDir, waitForView } from "../lib/testing/index.ts";
+import { eventually, killGroupIn, stopAfter, tempDir, useRuntimeDir, waitForView } from "../lib/testing/index.ts";
 import { PICKED_UP_AGAIN } from "./chat/index.ts";
 import {
   answered,
@@ -275,12 +275,5 @@ test("killed while wake-ups wait: each still comes, once, whether it fell due wh
 
 /** The killed agent's shell command keeps running on its own; stop it so the test leaves nothing behind. */
 function stopOrphanedShell(home: string): void {
-  const file = join(home, "child.pid");
-  if (!existsSync(file)) return;
-  try {
-    // The shell leads its own process group, so this also stops its `sleep`.
-    process.kill(-Number(readFileSync(file, "utf8").trim()), "SIGKILL");
-  } catch {
-    // It already finished.
-  }
+  killGroupIn(join(home, "child.pid"));
 }
