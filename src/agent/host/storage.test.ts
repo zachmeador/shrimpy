@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync, renameSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
 import { applySqliteMigrations, SQLITE_MIGRATIONS } from "@earendil-works/pi-durable/storage/sqlite";
 import { openNodeSqliteDatabase } from "@earendil-works/pi-durable/storage/sqlite/node";
+import { migrationCopy } from "../../lib/migration/node.ts";
 import { tempDir, useRuntimeDir } from "../../lib/testing/index.ts";
 import { homePaths } from "../home/index.ts";
 import { AGENT_STORAGE } from "./storage.ts";
 import { startAgent } from "../index.ts";
-import { closeAfter, fauxModels, SCOUT } from "../testing/index.ts";
+import { closeAfter, connectAgent, fauxModels, SCOUT, type Script, writeStorageOf } from "../testing/index.ts";
 
 const timeout = 30_000;
 
@@ -38,4 +41,47 @@ test("storage from before 3.0.0 is refused untouched, naming the release to upda
   assert.deepEqual(readFileSync(database), before, "the storage is as it was");
   renameSync(database, `${database}.archived`);
   closeAfter(t, await start());
+});
+
+test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what was said and done in it, and takes a new turn", { timeout }, async (t) => {
+  useRuntimeDir(t);
+  const home = tempDir(t, "home");
+  const database = writeStorageOf(home, "3.0.0");
+  const shown: Message[][] = [];
+  const script: Script = (messages) => {
+    shown.push([...messages]);
+    return fauxAssistantMessage("It listed two lines.");
+  };
+  closeAfter(t, await startAgent({ home, name: SCOUT, ...fauxModels({ home, script }) }));
+
+  const copy = new DatabaseSync(migrationCopy(database), { readOnly: true });
+  const kept = copy.prepare("SELECT version FROM shrimpy_storage").get() as { version: number };
+  assert.equal(kept.version, 2, "the copy is the storage as 3.0.0 left it");
+  copy.close();
+
+  const connection = await connectAgent(t, home);
+  const [summary, ...others] = await connection.sessions();
+  assert.ok(summary !== undefined && others.length === 0, "the one session it had");
+  const session = await connection.attach(summary.id);
+  const { items } = session.view;
+  assert.deepEqual(
+    items.map((item) => item.type),
+    ["user", "assistant", "tool", "assistant", "user", "assistant"],
+  );
+  const [asked, , listing, answer, thanks] = items;
+  assert.ok(asked?.type === "user" && asked.text.endsWith("\nWhich files are in your home?"));
+  assert.ok(listing?.type === "tool" && listing.name === "bash" && listing.output === "listing the work directory\ndone\n");
+  assert.ok(answer?.type === "assistant" && answer.text.startsWith("The command finished."));
+  assert.ok(thanks?.type === "user" && thanks.text.endsWith("\nThanks, that is all."));
+
+  const { submission } = await session.steer("What did the listing say?");
+  const settled = await session.wait(submission);
+  assert.deepEqual(settled, { status: "answered", text: "It listed two lines." });
+  const [given, ...more] = shown;
+  assert.ok(given !== undefined && more.length === 0, "the new turn made one request");
+  assert.deepEqual(
+    given.filter((message) => message.role !== "system").map((message) => message.role),
+    ["user", "assistant", "toolResult", "assistant", "user", "assistant", "user"],
+    "the model is given the session's history before the new question",
+  );
 });

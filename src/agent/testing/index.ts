@@ -3,10 +3,10 @@
  * server, both without a network, the real gateway and chat server as the
  * contracts' test support starts them, an agent taking part in the network with
  * you to talk to it, a whole agent in a process of its own, a room to talk in,
- * helpers to hold an agent and its sessions, stop it and read its views, and to
- * write the files of its triggers and its breadcrumbs. Only tests and test
- * fixtures import this, and it reaches the other programs only through the
- * contracts' test support.
+ * helpers to hold an agent and its sessions, stop it and read its views, to
+ * write the files of its triggers and its breadcrumbs, and its storage as an
+ * earlier release wrote it. Only tests and test fixtures import this, and it
+ * reaches the other programs only through the contracts' test support.
  */
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -51,6 +51,7 @@ export { type AgentRig, type AgentRigOptions, startAgentRig } from "./rig.ts";
 export { roomWith } from "./rooms.ts";
 export { shownSinceLastAnswer, type Talking, talking, type Turn } from "./talking.ts";
 export { callingTools } from "./tools.ts";
+export { writeStorageOf } from "./storage.ts";
 export { removeTrigger, writeTrigger } from "./triggers.ts";
 export { answered, assistantItems, toolItems } from "./views.ts";
 
