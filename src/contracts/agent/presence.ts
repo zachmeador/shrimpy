@@ -8,8 +8,7 @@ import { agent } from "../gateway/index.ts";
  * members, so it never needs a new version.
  */
 export const AgentPresence = remote("shrimpy.agent.presence", {
-  version: 1,
+  version: 2,
   params: { agent: str() },
   hostAddress: ({ agent: id }) => agent({ id }),
-  variants: { present: {} },
 });

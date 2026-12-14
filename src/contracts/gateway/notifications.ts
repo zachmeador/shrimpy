@@ -40,15 +40,11 @@ export function readNotification(value: unknown): Notification | undefined {
  * hand it anything.
  */
 export const Notifications = remote("shrimpy.gateway.notifications", {
-  version: 2,
+  version: 3,
   params: {},
   hostAddress: () => gateway(),
-  variants: {
-    all: {
-      methods: {
-        /** Sends `notification` to your devices, answering once each push service has answered or given up. */
-        notify: method(NotificationSchema, answerOf(nul())),
-      },
-    },
+  methods: {
+    /** Sends `notification` to your devices, answering once each push service has answered or given up. */
+    notify: method(NotificationSchema, answerOf(nul())),
   },
 });

@@ -23,7 +23,6 @@ test("a client holding the roster sees an agent arrive, and become reachable onc
   const you = await connectTestClient(t, place);
   const roster = you.host.hold(Roster, {}, context);
   await until(() => roster.state.value.kind === "live", "the roster to bind");
-  if (roster.variant !== "all") throw new Error("The roster has no variant.");
   assert.equal(roster.you.value?.kind, "person");
   assert.deepEqual(roster.members.value.map(({ name, reachable }) => ({ name, reachable })), [{ name: you.you?.name, reachable: false }]);
 
@@ -60,7 +59,6 @@ test("taking a device's token back ends what it holds as revoked, closes its lin
   const roster = await device.host.get(Roster, {}, context);
   const echo = device.host.hold(Echo, { agent: scout.you.id }, context);
   await until(() => echo.state.value.kind === "live", "the device's hold at scout to bind");
-  if (echo.variant !== "only") return;
   await until(() => yours.ways.value.some((each) => each.kind === "device"), "you to see the device's way in");
   const way = yours.ways.value.find((each) => each.kind === "device");
   assert.deepEqual(echo.caller.value, { kind: "person", member: you.you?.id, way: { kind: "device", id: way?.id } });

@@ -1,128 +1,155 @@
 {
   "1.0.0": {
-    "shrimpy.gateway.roster": {
-      "version": 2,
-      "fingerprint": "9cabbe03d978dd72"
+    "pi": {
+      "@earendil-works/chord": "1.5.2",
+      "@earendil-works/pi-ai": "1.5.2",
+      "@earendil-works/pi-durable": "1.5.2",
+      "@earendil-works/pi-schema": "1.5.2",
+      "@earendil-works/pi-tui": "1.5.2"
     },
-    "shrimpy.gateway.notifications": {
-      "version": 1,
-      "fingerprint": "d76e34603b633cc3"
-    },
-    "shrimpy.gateway.workspace-context": {
-      "version": 1,
-      "fingerprint": "268a9f56d089f5f7"
-    },
-    "shrimpy.chat": {
-      "version": 1,
-      "fingerprint": "130df6da51df7357"
-    },
-    "shrimpy.chat.channel": {
-      "version": 2,
-      "fingerprint": "dbe6a176288e35ab"
-    },
-    "shrimpy.chat.thread": {
-      "version": 3,
-      "fingerprint": "4c1e3215e68fd9b4"
-    },
-    "shrimpy.chat.presence": {
-      "version": 1,
-      "fingerprint": "fe3fc3c599630562"
-    },
-    "shrimpy.agent": {
-      "version": 2,
-      "fingerprint": "18221c5e5ac4f249"
-    },
-    "shrimpy.agent.session": {
-      "version": 1,
-      "fingerprint": "d9e5a9fadd27ed49"
-    },
-    "shrimpy.agent.presence": {
-      "version": 1,
-      "fingerprint": "05f4444fbcc02c06"
+    "contracts": {
+      "shrimpy.gateway.roster": {
+        "version": 2,
+        "fingerprint": "9cabbe03d978dd72"
+      },
+      "shrimpy.gateway.notifications": {
+        "version": 1,
+        "fingerprint": "d76e34603b633cc3"
+      },
+      "shrimpy.gateway.workspace-context": {
+        "version": 1,
+        "fingerprint": "268a9f56d089f5f7"
+      },
+      "shrimpy.chat": {
+        "version": 1,
+        "fingerprint": "130df6da51df7357"
+      },
+      "shrimpy.chat.channel": {
+        "version": 2,
+        "fingerprint": "dbe6a176288e35ab"
+      },
+      "shrimpy.chat.thread": {
+        "version": 3,
+        "fingerprint": "4c1e3215e68fd9b4"
+      },
+      "shrimpy.chat.presence": {
+        "version": 1,
+        "fingerprint": "fe3fc3c599630562"
+      },
+      "shrimpy.agent": {
+        "version": 2,
+        "fingerprint": "18221c5e5ac4f249"
+      },
+      "shrimpy.agent.session": {
+        "version": 1,
+        "fingerprint": "d9e5a9fadd27ed49"
+      },
+      "shrimpy.agent.presence": {
+        "version": 1,
+        "fingerprint": "05f4444fbcc02c06"
+      }
     }
   },
   "2.0.0": {
-    "shrimpy.gateway.roster": {
-      "version": 3,
-      "fingerprint": "bd3776d7db921188"
+    "pi": {
+      "@earendil-works/chord": "1.5.2",
+      "@earendil-works/pi-ai": "1.5.2",
+      "@earendil-works/pi-durable": "1.5.2",
+      "@earendil-works/pi-schema": "1.5.2",
+      "@earendil-works/pi-tui": "1.5.2"
     },
-    "shrimpy.gateway.notifications": {
-      "version": 2,
-      "fingerprint": "de0eff585fbb62ed"
-    },
-    "shrimpy.gateway.workspace-context": {
-      "version": 1,
-      "fingerprint": "268a9f56d089f5f7"
-    },
-    "shrimpy.chat": {
-      "version": 2,
-      "fingerprint": "428e99376fa781ee"
-    },
-    "shrimpy.chat.channel": {
-      "version": 3,
-      "fingerprint": "712b00673f09363c"
-    },
-    "shrimpy.chat.thread": {
-      "version": 4,
-      "fingerprint": "5a3cddb97788361c"
-    },
-    "shrimpy.chat.presence": {
-      "version": 1,
-      "fingerprint": "fe3fc3c599630562"
-    },
-    "shrimpy.agent": {
-      "version": 3,
-      "fingerprint": "56eedb76ef296c5f"
-    },
-    "shrimpy.agent.session": {
-      "version": 2,
-      "fingerprint": "a365a6b8764710cd"
-    },
-    "shrimpy.agent.presence": {
-      "version": 1,
-      "fingerprint": "05f4444fbcc02c06"
+    "contracts": {
+      "shrimpy.gateway.roster": {
+        "version": 3,
+        "fingerprint": "bd3776d7db921188"
+      },
+      "shrimpy.gateway.notifications": {
+        "version": 2,
+        "fingerprint": "de0eff585fbb62ed"
+      },
+      "shrimpy.gateway.workspace-context": {
+        "version": 1,
+        "fingerprint": "268a9f56d089f5f7"
+      },
+      "shrimpy.chat": {
+        "version": 2,
+        "fingerprint": "428e99376fa781ee"
+      },
+      "shrimpy.chat.channel": {
+        "version": 3,
+        "fingerprint": "712b00673f09363c"
+      },
+      "shrimpy.chat.thread": {
+        "version": 4,
+        "fingerprint": "5a3cddb97788361c"
+      },
+      "shrimpy.chat.presence": {
+        "version": 1,
+        "fingerprint": "fe3fc3c599630562"
+      },
+      "shrimpy.agent": {
+        "version": 3,
+        "fingerprint": "56eedb76ef296c5f"
+      },
+      "shrimpy.agent.session": {
+        "version": 2,
+        "fingerprint": "a365a6b8764710cd"
+      },
+      "shrimpy.agent.presence": {
+        "version": 1,
+        "fingerprint": "05f4444fbcc02c06"
+      }
     }
   },
   "3.0.0": {
-    "shrimpy.gateway.roster": {
-      "version": 3,
-      "fingerprint": "bd3776d7db921188"
+    "pi": {
+      "@earendil-works/chord": "1.5.2",
+      "@earendil-works/pi-ai": "1.5.2",
+      "@earendil-works/pi-durable": "1.5.2",
+      "@earendil-works/pi-schema": "1.5.2",
+      "@earendil-works/pi-tui": "1.5.2"
     },
-    "shrimpy.gateway.notifications": {
-      "version": 2,
-      "fingerprint": "de0eff585fbb62ed"
-    },
-    "shrimpy.gateway.workspace-context": {
-      "version": 1,
-      "fingerprint": "268a9f56d089f5f7"
-    },
-    "shrimpy.chat": {
-      "version": 3,
-      "fingerprint": "be29bc5a8fec40d3"
-    },
-    "shrimpy.chat.channel": {
-      "version": 3,
-      "fingerprint": "712b00673f09363c"
-    },
-    "shrimpy.chat.thread": {
-      "version": 5,
-      "fingerprint": "355a0924657d3709"
-    },
-    "shrimpy.chat.presence": {
-      "version": 1,
-      "fingerprint": "fe3fc3c599630562"
-    },
-    "shrimpy.agent": {
-      "version": 4,
-      "fingerprint": "cb6329a527661420"
-    },
-    "shrimpy.agent.session": {
-      "version": 3,
-      "fingerprint": "8f50043dc399969a"
-    },
-    "shrimpy.agent.presence": {
-      "version": 1,
-      "fingerprint": "05f4444fbcc02c06"
+    "contracts": {
+      "shrimpy.gateway.roster": {
+        "version": 3,
+        "fingerprint": "bd3776d7db921188"
+      },
+      "shrimpy.gateway.notifications": {
+        "version": 2,
+        "fingerprint": "de0eff585fbb62ed"
+      },
+      "shrimpy.gateway.workspace-context": {
+        "version": 1,
+        "fingerprint": "268a9f56d089f5f7"
+      },
+      "shrimpy.chat": {
+        "version": 3,
+        "fingerprint": "be29bc5a8fec40d3"
+      },
+      "shrimpy.chat.channel": {
+        "version": 3,
+        "fingerprint": "712b00673f09363c"
+      },
+      "shrimpy.chat.thread": {
+        "version": 5,
+        "fingerprint": "355a0924657d3709"
+      },
+      "shrimpy.chat.presence": {
+        "version": 1,
+        "fingerprint": "fe3fc3c599630562"
+      },
+      "shrimpy.agent": {
+        "version": 4,
+        "fingerprint": "cb6329a527661420"
+      },
+      "shrimpy.agent.session": {
+        "version": 3,
+        "fingerprint": "8f50043dc399969a"
+      },
+      "shrimpy.agent.presence": {
+        "version": 1,
+        "fingerprint": "05f4444fbcc02c06"
+      }
     }
   }
 }

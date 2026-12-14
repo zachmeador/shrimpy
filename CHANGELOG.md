@@ -6,7 +6,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ### Upgrading
 
-- 3.1 runs on Pi 1.6.1 and doesn't link with 3.0. Update the gateway's machine first; agents on other machines that run from an install then update themselves.
+- 3.1 runs on Pi 1.10.0 and doesn't link with 3.0. Update the gateway's machine first; agents on other machines that run from an install then update themselves.
 - An agent's first start on 3.1 keeps a copy of its storage, which going back to 3.0 needs.
 - Pi's model list drops models their providers have retired, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent set to one stops at start and names the file to change.
 

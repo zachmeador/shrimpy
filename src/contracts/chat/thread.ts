@@ -60,31 +60,27 @@ export type Thread = Static<typeof ThreadSchema>;
  * seconds can be told to you on your devices.
  */
 export const Thread = remote("shrimpy.chat.thread", {
-  version: 5,
+  version: 6,
   params: { thread: str() },
   hostAddress: () => chat(),
-  variants: {
-    all: {
-      state: {
-        /** Null, or why the caller can't have this thread. */
-        refusal: union([RefusedSchema, nul()]),
-        /** The thread, with its revision and who is working in it. */
-        thread: union([ThreadSchema, nul()]),
-        /** Its newest messages, oldest first: at most 200, and fewer when they are very long. */
-        messages: arr(MessageSchema),
-        /** How many older messages there are, which `Chat`'s `read` gives. */
-        earlier: int(),
-        /** Whether the caller only reads it, as you read a channel you aren't in. */
-        readOnly: bool(),
-        /**
-         * How many messages others wrote here after your read mark, or in the
-         * whole thread while you have none, leaving out deleted messages and
-         * wake lines, and 0 while the thread is archived. Your own messages
-         * never count. Null for an agent, which keeps no read marks, since its
-         * place in its feed says what it has taken.
-         */
-        unread: union([int(), nul()]),
-      },
-    },
+  state: {
+    /** Null, or why the caller can't have this thread. */
+    refusal: union([RefusedSchema, nul()]),
+    /** The thread, with its revision and who is working in it. */
+    thread: union([ThreadSchema, nul()]),
+    /** Its newest messages, oldest first: at most 200, and fewer when they are very long. */
+    messages: arr(MessageSchema),
+    /** How many older messages there are, which `Chat`'s `read` gives. */
+    earlier: int(),
+    /** Whether the caller only reads it, as you read a channel you aren't in. */
+    readOnly: bool(),
+    /**
+     * How many messages others wrote here after your read mark, or in the
+     * whole thread while you have none, leaving out deleted messages and
+     * wake lines, and 0 while the thread is archived. Your own messages
+     * never count. Null for an agent, which keeps no read marks, since its
+     * place in its feed says what it has taken.
+     */
+    unread: union([int(), nul()]),
   },
 });

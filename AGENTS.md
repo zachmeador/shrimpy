@@ -77,7 +77,7 @@ Use GitHub Releases for public versions.
 - The owner picks the release name (a short aquatic tagline, e.g. **A Rising Tide**). Never invent one—keep the current release name unless the owner gives a new one, and include it in the release title and `CHANGELOG.md` heading.
 - `CHANGELOG.md` is only for what matters to someone running Shrimpy: changes they'll notice, and anything they have to do, such as updating every machine at once. Each gets one short line under Unreleased, in its group: Upgrading for what someone has to do, then Added, Changed and Fixed. It's added in the change that makes it, and git history has the rest. A release's heading there is like `## 🦐 1.0.0 - A Rising Tide - YYYY-MM-DD`, since `shrimpy update` takes the release's name from it.
 - Minor releases may bump Pi. Programs only link on the same major and the same Pi packages, so a Pi bump updates every machine together and resets contract compatibility for that Pi version.
-- A release writes down every contract it serves in `src/contracts/released.json`, since programs of one major on the same Pi packages keep serving what any such release shipped. `npm run check` fails at a release until it has, and prints what to write.
+- A release writes down its Pi packages and every contract it serves in `src/contracts/released.json`, since programs of one major on the same Pi packages keep serving what any such release shipped. `npm run check` fails at a release until it has, and prints what to write.
 - Public releases on `main` are always full releases, never prereleases, since the install script installs GitHub's latest release, which skips prereleases.
 
 ## Philosophy

@@ -1,4 +1,4 @@
-import type { Held, Host, Reference } from "@earendil-works/chord";
+import type { Host, Reference } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import {
   Channel,
@@ -143,7 +143,7 @@ export function callSignal(live: LiveChat, context: Context): AbortSignal {
  * The calls over the `Chat` that `host` holds, asking `host` for a channel's
  * object to list its threads. `moved` hears each new head.
  */
-function callsOver(host: Host<Principal, Revocation>, chat: Held<typeof Chat>, moved: Listeners<undefined>): ChatCalls {
+function callsOver(host: Host<Principal, Revocation>, chat: Reference<typeof Chat>, moved: Listeners<undefined>): ChatCalls {
   /** Run `work` on the channel `id`, held for as long as it runs. */
   async function onChannel<T>(id: string, signal: AbortSignal, work: (held: Reference<typeof Channel>) => T): Promise<T> {
     const held = await host.get(Channel, { channel: id }, contextOf(signal));
@@ -247,7 +247,7 @@ export function openChatLink(
   const arrivals = createListeners<LiveChat>(onError);
   const watches: { stop(): unknown }[] = [];
   let currentHost: Host<Principal, Revocation> | undefined;
-  let held: Held<typeof Chat> | undefined;
+  let held: Reference<typeof Chat> | undefined;
   let calls: ChatCalls | undefined;
   let up: { live: LiveChat; lost: AbortController } | undefined;
   let closed = false;

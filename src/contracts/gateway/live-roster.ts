@@ -1,4 +1,4 @@
-import type { Held, Host } from "@earendil-works/chord";
+import type { Host, Reference } from "@earendil-works/chord";
 import type { Context } from "@earendil-works/chord/context";
 import type { WatchHandle } from "@earendil-works/chord/watch";
 import { createListeners, untilHeard } from "../../lib/listeners/index.ts";
@@ -38,7 +38,7 @@ export function createLiveRoster(onError: (error: Error) => void): LiveRoster {
   /** What a program reads of the roster, as text: whether a member is reachable is none of it. */
   let read: string | undefined;
   let currentHost: Host<Principal, Revocation> | undefined;
-  let held: Held<typeof Roster> | undefined;
+  let held: Reference<typeof Roster> | undefined;
   const watches: { stop(): unknown }[] = [];
   let closed = false;
   const changed = createListeners<undefined>(onError);
@@ -56,7 +56,7 @@ export function createLiveRoster(onError: (error: Error) => void): LiveRoster {
 
   /** Follow one member of `owner`, from its first value, which a watch waits for. */
   const watching = <T>(
-    owner: Held<typeof Roster>,
+    owner: Reference<typeof Roster>,
     member: { watch(context: Context): Promise<WatchHandle<T>> },
     set: (value: T) => void,
     context: Context,

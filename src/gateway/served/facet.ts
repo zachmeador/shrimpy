@@ -34,31 +34,25 @@ function waysFor(view: GatewayView, caller: Principal): WayIn[] {
  */
 export function gatewayFacet(view: View<GatewayView>, workspace: View<WorkspaceFile[]>, actions: Actions): Facet<Principal> {
   return defineFacet<Principal>((host) => {
-    host.serve(WorkspaceContext, (_params, _caller, self) => ({ variant: "all", members: { files: self.follow(workspace.follow) } }));
-    host.serve(Notifications, (_params, caller) => ({
-      variant: "all",
-      members: { notify: async (notification) => actions.notify(caller, notification) },
-    }));
+    host.serve(WorkspaceContext, (_params, _caller, self) => ({ files: self.follow(workspace.follow) }));
+    host.serve(Notifications, (_params, caller) => ({ notify: async (notification) => actions.notify(caller, notification) }));
     host.serve(
       Roster,
       (_params, caller, self) => {
         const followed = self.follow(view.follow);
         return {
-          variant: "all",
-          members: {
-            id: self.derive([followed], ([current]) => current.id),
-            you: self.derive([followed], ([current]) => youIn(current, caller)),
-            members: self.derive([followed], ([current]) => current.members),
-            programs: self.derive([followed], ([current]) => current.programs),
-            turnedAway: self.derive([followed], ([current]) => current.turnedAway),
-            ways: self.derive([followed], ([current]) => waysFor(current, caller)),
-            invite: async ({ name }) => actions.invite(caller, name),
-            inviteDevice: async () => actions.inviteDevice(caller),
-            promote: async ({ member }) => actions.setAdmin(caller, member, true),
-            demote: async ({ member }) => actions.setAdmin(caller, member, false),
-            remove: async ({ member }) => actions.remove(caller, member),
-            takeBack: async ({ way }) => actions.takeBack(caller, way),
-          },
+          id: self.derive([followed], ([current]) => current.id),
+          you: self.derive([followed], ([current]) => youIn(current, caller)),
+          members: self.derive([followed], ([current]) => current.members),
+          programs: self.derive([followed], ([current]) => current.programs),
+          turnedAway: self.derive([followed], ([current]) => current.turnedAway),
+          ways: self.derive([followed], ([current]) => waysFor(current, caller)),
+          invite: async ({ name }) => actions.invite(caller, name),
+          inviteDevice: async () => actions.inviteDevice(caller),
+          promote: async ({ member }) => actions.setAdmin(caller, member, true),
+          demote: async ({ member }) => actions.setAdmin(caller, member, false),
+          remove: async ({ member }) => actions.remove(caller, member),
+          takeBack: async ({ way }) => actions.takeBack(caller, way),
         };
       },
     );

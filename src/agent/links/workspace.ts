@@ -1,4 +1,4 @@
-import type { Held, Host } from "@earendil-works/chord";
+import type { Host, Reference } from "@earendil-works/chord";
 import type { Context } from "@earendil-works/chord/context";
 import { type Principal, type Revocation, WorkspaceContext, type WorkspaceFile } from "../../contracts/gateway/index.ts";
 
@@ -18,7 +18,7 @@ export interface LiveWorkspace {
  */
 export function followWorkspace(take: (files: readonly WorkspaceFile[]) => void): LiveWorkspace {
   let currentHost: Host<Principal, Revocation> | undefined;
-  let held: Held<typeof WorkspaceContext> | undefined;
+  let held: Reference<typeof WorkspaceContext> | undefined;
   let watching: { stop(): unknown } | undefined;
   let closed = false;
 

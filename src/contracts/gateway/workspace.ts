@@ -12,15 +12,11 @@ export type WorkspaceFile = Static<typeof WorkspaceFileSchema>;
  * within a few seconds. Every caller gets the same files.
  */
 export const WorkspaceContext = remote("shrimpy.gateway.workspace-context", {
-  version: 1,
+  version: 2,
   params: {},
   hostAddress: () => gateway(),
-  variants: {
-    all: {
-      state: {
-        /** The files with something in them, in order of path. */
-        files: arr(WorkspaceFileSchema),
-      },
-    },
+  state: {
+    /** The files with something in them, in order of path. */
+    files: arr(WorkspaceFileSchema),
   },
 });

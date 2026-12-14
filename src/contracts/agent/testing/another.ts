@@ -6,8 +6,8 @@ const OtherAgent = remote("shrimpy.agent", {
   version: 2,
   params: { agent: str() },
   hostAddress: ({ agent: id }) => agent({ id }),
-  variants: { all: { state: { refusal: nul() } } },
+  state: { refusal: nul() },
 });
 
 /** What an agent's program of another build serves in place of this build's `Agent`, so that a holder of this one waits on it. */
-export const servingAnotherAgent = defineFacet<Principal>((host) => host.serve(OtherAgent, () => ({ variant: "all", members: { refusal: constant(null) } })));
+export const servingAnotherAgent = defineFacet<Principal>((host) => host.serve(OtherAgent, () => ({ refusal: constant(null) })));

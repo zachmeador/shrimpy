@@ -38,29 +38,25 @@ export type Channel = Static<typeof ChannelSchema>;
  * read every channel.
  */
 export const Channel = remote("shrimpy.chat.channel", {
-  version: 3,
+  version: 4,
   params: { channel: str() },
   hostAddress: () => chat(),
-  variants: {
-    all: {
-      state: {
-        /** Null, or why the caller can't have this channel. */
-        refusal: union([RefusedSchema, nul()]),
-        /** The channel: its kind, name and members. */
-        channel: union([ChannelSchema, nul()]),
-        /**
-         * Its threads, archived ones too, each with who is working in it: the
-         * pinned ones first, oldest pin first, and then the most recently
-         * updated first.
-         */
-        threads: arr(ThreadSchema),
-        /**
-         * How many messages are new to you in each of its threads, by the thread's
-         * ID, as `Thread`'s `unread` counts them: what is new in the channel is
-         * their sum. Null for an agent, which keeps no read marks.
-         */
-        unread: union([map(int()), nul()]),
-      },
-    },
+  state: {
+    /** Null, or why the caller can't have this channel. */
+    refusal: union([RefusedSchema, nul()]),
+    /** The channel: its kind, name and members. */
+    channel: union([ChannelSchema, nul()]),
+    /**
+     * Its threads, archived ones too, each with who is working in it: the
+     * pinned ones first, oldest pin first, and then the most recently
+     * updated first.
+     */
+    threads: arr(ThreadSchema),
+    /**
+     * How many messages are new to you in each of its threads, by the thread's
+     * ID, as `Thread`'s `unread` counts them: what is new in the channel is
+     * their sum. Null for an agent, which keeps no read marks.
+     */
+    unread: union([map(int()), nul()]),
   },
 });

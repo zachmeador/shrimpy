@@ -229,6 +229,12 @@ async function lookingAgent(t: TestContext, paths: ReturnType<typeof newHome>) {
   return { person, connection, told, toldNow };
 }
 
+/** What the home would tell its agent now, from its files and its copy of the workspace context, one section each. */
+const previewed = async (home: string): Promise<string[]> => (await previewHomeContext(home)).sections.map((section) => section.text);
+
+/** `sections` in the order they have in `shown`, since Pi sends a section that comes mid-session after the others. */
+const asShownIn = (shown: string, sections: readonly string[]): string => sections.toSorted((a, b) => shown.indexOf(a) - shown.indexOf(b)).join("\n\n");
+
 test("a note written into context/ while the agent runs is in what the model is shown next", { timeout }, async (t) => {
   const paths = newHome(t);
   const { person, told, toldNow } = await lookingAgent(t, paths);
@@ -238,7 +244,7 @@ test("a note written into context/ while the agent runs is in what the model is 
   const now = await eventually(toldNow, (text) => text.includes("The disk is on fire."), { what: "the note to be in what the model is shown" });
 
   assert.doesNotMatch(told(0), /The disk is on fire\./, "the request before the note did not have it");
-  assert.equal(now, (await previewHomeContext(paths.root)).sections.map((section) => section.text).join("\n\n"), "and the one after has the home as the preview shows it");
+  assert.equal(now, asShownIn(now, await previewed(paths.root)), "and the one after has the home as the preview shows it");
 });
 
 /** Write a file of the workspace context: `context/` in the Shrimpy folder the gateway runs in. */
@@ -248,13 +254,9 @@ function writeShared(gateway: TestGateway, path: string, text: string): void {
   writeFileSync(file, text);
 }
 
-/** What the home would tell its agent now, from its files and its copy of the workspace context. */
-const previewed = async (home: string): Promise<string> =>
-  (await previewHomeContext(home)).sections.map((section) => section.text).join("\n\n");
-
 /** Wait until the home's copy of the workspace context has `text`, which reaches it from the gateway. */
 const untilCopied = (home: string, text: string): Promise<string> =>
-  eventually(() => previewed(home), (now) => now.includes(text), { what: "the home's copy of the workspace context to have it" });
+  eventually(async () => (await previewed(home)).join("\n\n"), (now) => now.includes(text), { what: "the home's copy of the workspace context to have it" });
 
 test("an agent apart is given the workspace context through the gateway, and a change to it reaches its sessions", { timeout: 60_000 }, async (t) => {
   const paths = newHome(t);
@@ -283,7 +285,7 @@ test("an agent apart is given the workspace context through the gateway, and a c
     return String(requests.at(-1)?.body.messages[0]?.content);
   };
   const first = await eventually(toldNow, (text) => text.includes("Alex owns the release."), { what: "the workspace context to reach the session" });
-  assert.equal(first, await previewed(paths.root), "the model is shown the workspace context as the preview shows it");
+  assert.equal(first, asShownIn(first, await previewed(paths.root)), "the model is shown the workspace context as the preview shows it");
   assert.ok(first.includes(join(gateway.folder, "context", "team.md")), "each file under its path on the gateway's machine");
 
   writeShared(gateway, "team.md", "Sam owns the release.\n");

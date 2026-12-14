@@ -27,7 +27,7 @@ test("a hold of an agent's object waits until the agent links, and reaches it as
 
   const scout = await linkTestAgent(t, "scout", { place, token });
   await until(() => echo.state.value.kind === "live", "the hold to bind once scout links");
-  assert.deepEqual(echo.variant === "only" ? echo.caller.value : undefined, {
+  assert.deepEqual(echo.caller.value, {
     kind: "person",
     member: you.you?.id,
     way: { kind: "socket" },

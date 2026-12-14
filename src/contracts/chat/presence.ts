@@ -7,8 +7,7 @@ import { chat } from "../gateway/index.ts";
  * It has no members, so it never needs a new version.
  */
 export const ChatPresence = remote("shrimpy.chat.presence", {
-  version: 1,
+  version: 2,
   params: {},
   hostAddress: () => chat(),
-  variants: { present: {} },
 });

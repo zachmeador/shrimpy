@@ -125,7 +125,7 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
   return defineFacet<Principal>((host) => {
     const holds = host.references(Chat);
 
-    host.serve(ChatPresence, () => ({ variant: "present", members: {} }));
+    host.serve(ChatPresence, () => ({}));
 
     host.serve(Chat, (_params, principal, self) => {
       // Positions only grow, so each reading of the head starts where the last one ended.
@@ -173,40 +173,37 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
 
       const caller = (): Member => callerOf(principal);
       return {
-        variant: "all",
-        members: {
-          you: self.derive([state], ([view]) => view.you),
-          channels: self.derive([state], ([view]) => view.channels),
-          readOnlyChannels: self.derive([state], ([view]) => view.readOnlyChannels),
-          head: self.derive([state], ([view]) => view.head),
-          store: constant(deps.store.id),
-          events: async ({ after, limit }) => answer(() => events(deps.store, caller(), after, limit)),
-          leaveReceipt: async ({ events: ids, receipt }) => answer(() => leaveReceipt(deps, caller(), ids, receipt)),
-          setWorking: async ({ thread, working }, ctx) =>
-            answer(() => setWorking(deps, holderFor(ctx.incarnation), caller(), thread, working)),
-          openDm: async ({ member }) => answer(() => openDm(deps, caller(), member)),
-          createRoom: async ({ name, members }) => answer(() => createRoom(deps, caller(), name, members)),
-          createThread: async ({ channel, name }) => answer(() => createThread(deps, caller(), channel, name)),
-          addMembers: async ({ channel, members }) => answer(() => addMembers(deps, caller(), channel, members)),
-          read: async ({ thread, before, limit }) => answer(() => readMessages(deps, caller(), thread, before, limit)),
-          around: async ({ thread, seq, limit }) => answer(() => readAround(deps, caller(), thread, seq, limit)),
-          search: async ({ query, channel, thread, limit }) =>
-            answer(() => searchMessages(deps, caller(), query, channel, thread, limit)),
-          post: async ({ thread, text, request, quiet, attachments }) =>
-            answer(() => post(deps, caller(), thread, text, request, quiet === true, attachments)),
-          upload: async ({ name, mediaType, size, request }) => answer(() => upload(deps, caller(), name, mediaType, size, request)),
-          uploadPiece: async ({ attachment, offset, data }) => answer(() => uploadPiece(deps, caller(), attachment, offset, data)),
-          download: async ({ attachment, offset, length }) => answer(() => download(deps, caller(), attachment, offset, length)),
-          edit: async ({ message, text, request }) => answer(() => editMessage(deps, caller(), message, text, request)),
-          delete: async ({ message, request }) => answer(() => deleteMessage(deps, caller(), message, request)),
-          react: async ({ message, emoji, request }) => answer(() => react(deps, caller(), message, emoji, request)),
-          unreact: async ({ message, emoji, request }) => answer(() => unreact(deps, caller(), message, emoji, request)),
-          rename: async ({ thread, name, revision }) => answer(() => renameThread(deps, caller(), thread, name, revision)),
-          archive: async ({ thread, archived, revision }) => answer(() => archiveThread(deps, caller(), thread, archived, revision)),
-          pin: async ({ thread, pinned, revision }) => answer(() => pinThread(deps, caller(), thread, pinned, revision)),
-          markRead: async ({ message }) => answer(() => markRead(deps, caller(), message)),
-          wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
-        },
+        you: self.derive([state], ([view]) => view.you),
+        channels: self.derive([state], ([view]) => view.channels),
+        readOnlyChannels: self.derive([state], ([view]) => view.readOnlyChannels),
+        head: self.derive([state], ([view]) => view.head),
+        store: constant(deps.store.id),
+        events: async ({ after, limit }) => answer(() => events(deps.store, caller(), after, limit)),
+        leaveReceipt: async ({ events: ids, receipt }) => answer(() => leaveReceipt(deps, caller(), ids, receipt)),
+        setWorking: async ({ thread, working }, ctx) =>
+          answer(() => setWorking(deps, holderFor(ctx.incarnation), caller(), thread, working)),
+        openDm: async ({ member }) => answer(() => openDm(deps, caller(), member)),
+        createRoom: async ({ name, members }) => answer(() => createRoom(deps, caller(), name, members)),
+        createThread: async ({ channel, name }) => answer(() => createThread(deps, caller(), channel, name)),
+        addMembers: async ({ channel, members }) => answer(() => addMembers(deps, caller(), channel, members)),
+        read: async ({ thread, before, limit }) => answer(() => readMessages(deps, caller(), thread, before, limit)),
+        around: async ({ thread, seq, limit }) => answer(() => readAround(deps, caller(), thread, seq, limit)),
+        search: async ({ query, channel, thread, limit }) =>
+          answer(() => searchMessages(deps, caller(), query, channel, thread, limit)),
+        post: async ({ thread, text, request, quiet, attachments }) =>
+          answer(() => post(deps, caller(), thread, text, request, quiet === true, attachments)),
+        upload: async ({ name, mediaType, size, request }) => answer(() => upload(deps, caller(), name, mediaType, size, request)),
+        uploadPiece: async ({ attachment, offset, data }) => answer(() => uploadPiece(deps, caller(), attachment, offset, data)),
+        download: async ({ attachment, offset, length }) => answer(() => download(deps, caller(), attachment, offset, length)),
+        edit: async ({ message, text, request }) => answer(() => editMessage(deps, caller(), message, text, request)),
+        delete: async ({ message, request }) => answer(() => deleteMessage(deps, caller(), message, request)),
+        react: async ({ message, emoji, request }) => answer(() => react(deps, caller(), message, emoji, request)),
+        unreact: async ({ message, emoji, request }) => answer(() => unreact(deps, caller(), message, emoji, request)),
+        rename: async ({ thread, name, revision }) => answer(() => renameThread(deps, caller(), thread, name, revision)),
+        archive: async ({ thread, archived, revision }) => answer(() => archiveThread(deps, caller(), thread, archived, revision)),
+        pin: async ({ thread, pinned, revision }) => answer(() => pinThread(deps, caller(), thread, pinned, revision)),
+        markRead: async ({ message }) => answer(() => markRead(deps, caller(), message)),
+        wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
       };
     });
 
@@ -222,13 +219,10 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           ),
         );
         return {
-          variant: "all",
-          members: {
-            refusal: self.derive([state], ([view]) => view.refusal),
-            channel: self.derive([state], ([view]) => view.channel),
-            threads: self.derive([state], ([view]) => view.threads),
-            unread: self.derive([state], ([view]) => view.unread),
-          },
+          refusal: self.derive([state], ([view]) => view.refusal),
+          channel: self.derive([state], ([view]) => view.channel),
+          threads: self.derive([state], ([view]) => view.threads),
+          unread: self.derive([state], ([view]) => view.unread),
         };
       },
     );
@@ -249,15 +243,12 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           ),
         );
         return {
-          variant: "all",
-          members: {
-            refusal: self.derive([state], ([view]) => view.refusal),
-            thread: self.derive([state], ([view]) => view.thread),
-            messages: self.derive([state], ([view]) => view.messages),
-            earlier: self.derive([state], ([view]) => view.earlier),
-            readOnly: self.derive([state], ([view]) => view.readOnly),
-            unread: self.derive([state], ([view]) => view.unread),
-          },
+          refusal: self.derive([state], ([view]) => view.refusal),
+          thread: self.derive([state], ([view]) => view.thread),
+          messages: self.derive([state], ([view]) => view.messages),
+          earlier: self.derive([state], ([view]) => view.earlier),
+          readOnly: self.derive([state], ([view]) => view.readOnly),
+          unread: self.derive([state], ([view]) => view.unread),
         };
       },
     );

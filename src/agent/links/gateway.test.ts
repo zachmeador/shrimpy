@@ -31,7 +31,7 @@ async function agentAt(t: TestContext, home: string, name: string, membership?: 
       if (current?.id === memberId) return current.host;
       const host = createHost<Principal, Revocation>({ address: agent({ id: memberId }), principal: { kind: "home" }, revokedBy, onError: () => undefined });
       await host.load(
-        [{ name: "@shrimpy/test-agent", facet: defineFacet<Principal>((serving) => serving.serve(AgentPresence, () => ({ variant: "present", members: {} }))) }],
+        [{ name: "@shrimpy/test-agent", facet: defineFacet<Principal>((serving) => serving.serve(AgentPresence, () => ({}))) }],
         context,
       );
       const previous = current?.host;

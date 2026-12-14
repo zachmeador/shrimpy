@@ -1,4 +1,4 @@
-import { type Address, ChordError, type Held, type Host, type RefState, type RouteHandle } from "@earendil-works/chord";
+import { type Address, ChordError, type Host, type Reference, type RefState, type RouteHandle } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { NativeWatchHandle } from "@earendil-works/chord/watch";
 import { AgentPresence } from "../../contracts/agent/index.ts";
@@ -65,7 +65,7 @@ interface ProgramLink {
 
 /** The gateway's hold of one program's presence, and whether it is live. */
 interface Presence {
-  readonly held: Held<typeof AgentPresence> | Held<typeof ChatPresence>;
+  readonly held: Reference<typeof AgentPresence> | Reference<typeof ChatPresence>;
   watch: NativeWatchHandle<RefState> | undefined;
   live: boolean;
   released: boolean;

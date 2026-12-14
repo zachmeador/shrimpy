@@ -95,44 +95,40 @@ export const noMember = (id: string): string => `There is no member ${id} on the
  * roster live, so a promotion, a rename or a member arriving shows at once.
  */
 export const Roster = remote("shrimpy.gateway.roster", {
-  version: 3,
+  version: 4,
   params: {},
   hostAddress: () => gateway(),
-  variants: {
-    all: {
-      state: {
-        /** The roster's ID, made with it and never changed. */
-        id: str(),
-        /** The member the caller is, or null for a program that isn't one. */
-        you: union([MemberSchema, nul()]),
-        /** Everyone, oldest first. */
-        members: arr(RosterEntrySchema),
-        /** The programs linked now. */
-        programs: arr(ProgramSchema),
-        /** The programs turned away for the release they run, with what each runs, so whoever reads it can say what to update. */
-        turnedAway: arr(TurnedAwaySchema),
-        /** Every way in for you, the agents' for an admin, and none for anyone else. */
-        ways: arr(WayInSchema),
-      },
-      methods: {
-        /**
-         * An invitation for an agent called `name`, while the gateway listens
-         * on an address. Only you or an admin. Naming an agent that exists makes
-         * an invitation that replaces its token and updates its gateway key;
-         * naming a person is refused.
-         */
-        invite: method(obj({ name: str() }), answerOf(InvitationSchema)),
-        /** An invitation for a device of yours: a machine, named for itself when it joins, or a browser, which opens the page's address with the code. Only you. */
-        inviteDevice: method(undefined, answerOf(DeviceInvitationSchema)),
-        /** Makes an agent an admin, answering with it as it now is. Only you or an admin. */
-        promote: method(obj({ member: str() }), answerOf(MemberSchema)),
-        /** Makes an admin agent an ordinary agent again. Only you or an admin. */
-        demote: method(obj({ member: str() }), answerOf(MemberSchema)),
-        /** Removes an agent from the roster, ending its ways in and freeing its name; its ID is never used again. Only you or an admin. */
-        remove: method(obj({ member: str() }), answerOf(nul())),
-        /** Ends a way in at once, and everything it holds. You take back any, and an admin an agent's. */
-        takeBack: method(obj({ way: str() }), answerOf(nul())),
-      },
-    },
+  state: {
+    /** The roster's ID, made with it and never changed. */
+    id: str(),
+    /** The member the caller is, or null for a program that isn't one. */
+    you: union([MemberSchema, nul()]),
+    /** Everyone, oldest first. */
+    members: arr(RosterEntrySchema),
+    /** The programs linked now. */
+    programs: arr(ProgramSchema),
+    /** The programs turned away for the release they run, with what each runs, so whoever reads it can say what to update. */
+    turnedAway: arr(TurnedAwaySchema),
+    /** Every way in for you, the agents' for an admin, and none for anyone else. */
+    ways: arr(WayInSchema),
+  },
+  methods: {
+    /**
+     * An invitation for an agent called `name`, while the gateway listens
+     * on an address. Only you or an admin. Naming an agent that exists makes
+     * an invitation that replaces its token and updates its gateway key;
+     * naming a person is refused.
+     */
+    invite: method(obj({ name: str() }), answerOf(InvitationSchema)),
+    /** An invitation for a device of yours: a machine, named for itself when it joins, or a browser, which opens the page's address with the code. Only you. */
+    inviteDevice: method(undefined, answerOf(DeviceInvitationSchema)),
+    /** Makes an agent an admin, answering with it as it now is. Only you or an admin. */
+    promote: method(obj({ member: str() }), answerOf(MemberSchema)),
+    /** Makes an admin agent an ordinary agent again. Only you or an admin. */
+    demote: method(obj({ member: str() }), answerOf(MemberSchema)),
+    /** Removes an agent from the roster, ending its ways in and freeing its name; its ID is never used again. Only you or an admin. */
+    remove: method(obj({ member: str() }), answerOf(nul())),
+    /** Ends a way in at once, and everything it holds. You take back any, and an admin an agent's. */
+    takeBack: method(obj({ way: str() }), answerOf(nul())),
   },
 });

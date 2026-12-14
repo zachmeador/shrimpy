@@ -13,7 +13,7 @@ export const Echo = remote("shrimpy.test.echo", {
   version: 1,
   params: { agent: str() },
   hostAddress: ({ agent: id }) => agent({ id }),
-  variants: { only: { state: { caller: unknown() } } },
+  state: { caller: unknown() },
 });
 
 export interface TestAgentOptions {
@@ -56,8 +56,8 @@ export async function testAgentHost(id: string, serving?: Facet<Principal>): Pro
     onError: () => undefined,
   });
   const facet = defineFacet<Principal>((serving) => {
-    serving.serve(AgentPresence, () => ({ variant: "present", members: {} }));
-    serving.serve(Echo, (_params, caller) => ({ variant: "only", members: { caller: constant(caller) } }));
+    serving.serve(AgentPresence, () => ({}));
+    serving.serve(Echo, (_params, caller) => ({ caller: constant(caller) }));
   });
   const more = serving === undefined ? [] : [{ name: "@shrimpy/test-agent-serving", facet: serving }];
   await host.load([{ name: "@shrimpy/test-agent", facet }, ...more], BACKGROUND_CONTEXT);

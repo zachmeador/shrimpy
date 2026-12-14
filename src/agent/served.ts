@@ -68,7 +68,7 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
     });
 
   return defineFacet<Principal>((host) => {
-    host.serve(AgentPresence, () => ({ variant: "present", members: {} }));
+    host.serve(AgentPresence, () => ({}));
 
     host.serve(
       Agent,
@@ -80,84 +80,81 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
         const procs = self.follow(processes.listed);
         const openWatches = self.follow(watches.listed);
         return {
-          variant: "all",
-          members: {
-            refusal,
-            sessions: self.derive([refusal, listed], ([no, list]) => (no === null ? list : [])),
-            triggers: self.derive([refusal, standing], ([no, list]) => (no === null ? list : [])),
-            onceTriggers: self.derive([refusal, once], ([no, list]) => (no === null ? list : [])),
-            processes: self.derive([refusal, procs], ([no, list]) => (no === null ? list : [])),
-            watches: self.derive([refusal, openWatches], ([no, list]) => (no === null ? list : [])),
-            sigil: self.follow(look.sigil),
-            pigment: self.follow(look.pigment),
-            model: self.derive([refusal, self.follow(sessions.homeModel)], ([no, home]) =>
-              no === null ? { provider: home.model.provider, id: home.model.modelId, fromHome: home.fromHome } : null,
-            ),
-            models: async (ctx) =>
-              answering(async () => {
-                await allow(principal, "watch", ctx);
-                return sessions.models();
-              }),
-            trigger: async ({ name }, ctx) =>
-              answering(async () => {
-                await allow(principal, "watch", ctx);
-                return triggers.show(name);
-              }),
-            fire: async ({ name }, ctx) =>
-              answering(async () => {
-                await allow(principal, "control", ctx);
-                if (!parts.takingInput()) refuse(STOPPING);
-                return triggers.fire(name);
-              }),
-            reload: async (ctx) =>
-              answering(async () => {
-                await allow(principal, "administer", ctx);
-                return parts.reload();
-              }),
-            setModel: async ({ model }, ctx) =>
-              answering(async () => {
-                await allow(principal, "control", ctx);
-                return parts.setModel(model);
-              }),
-            switchTrigger: async ({ name, on }, ctx) =>
-              answering(async () => {
-                await allow(principal, "control", ctx);
-                return parts.switchTrigger(name, on);
-              }),
-            processOutput: async ({ id, lines }, ctx) =>
-              answering(async () => {
-                await allow(principal, "watch", ctx);
-                return processes.output(id, lines);
-              }),
-            killProcess: async ({ id }, ctx) =>
-              answering(async () => {
-                await allow(principal, "control", ctx);
-                await processes.kill(id);
-                return null;
-              }),
-            cancelTrigger: async ({ id }, ctx) =>
-              answering(async () => {
-                await allow(principal, "control", ctx);
-                await triggers.cancelOnce(id);
-                return null;
-              }),
-            cancelWatch: async ({ id }, ctx) =>
-              answering(async () => {
-                await allow(principal, "control", ctx);
-                await watches.cancel(id);
-                return null;
-              }),
-            folder: async ({ path }, ctx) =>
-              answering(async () => {
-                await allow(principal, "watch", ctx);
-                return folderAt(paths, path);
-              }),
-            file: async ({ path }, ctx) =>
-              answering(async () => {
-                await allow(principal, "watch", ctx);
-                return fileAt(paths, path);
-              }),
-          },
+          refusal,
+          sessions: self.derive([refusal, listed], ([no, list]) => (no === null ? list : [])),
+          triggers: self.derive([refusal, standing], ([no, list]) => (no === null ? list : [])),
+          onceTriggers: self.derive([refusal, once], ([no, list]) => (no === null ? list : [])),
+          processes: self.derive([refusal, procs], ([no, list]) => (no === null ? list : [])),
+          watches: self.derive([refusal, openWatches], ([no, list]) => (no === null ? list : [])),
+          sigil: self.follow(look.sigil),
+          pigment: self.follow(look.pigment),
+          model: self.derive([refusal, self.follow(sessions.homeModel)], ([no, home]) =>
+            no === null ? { provider: home.model.provider, id: home.model.modelId, fromHome: home.fromHome } : null,
+          ),
+          models: async (ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return sessions.models();
+            }),
+          trigger: async ({ name }, ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return triggers.show(name);
+            }),
+          fire: async ({ name }, ctx) =>
+            answering(async () => {
+              await allow(principal, "control", ctx);
+              if (!parts.takingInput()) refuse(STOPPING);
+              return triggers.fire(name);
+            }),
+          reload: async (ctx) =>
+            answering(async () => {
+              await allow(principal, "administer", ctx);
+              return parts.reload();
+            }),
+          setModel: async ({ model }, ctx) =>
+            answering(async () => {
+              await allow(principal, "control", ctx);
+              return parts.setModel(model);
+            }),
+          switchTrigger: async ({ name, on }, ctx) =>
+            answering(async () => {
+              await allow(principal, "control", ctx);
+              return parts.switchTrigger(name, on);
+            }),
+          processOutput: async ({ id, lines }, ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return processes.output(id, lines);
+            }),
+          killProcess: async ({ id }, ctx) =>
+            answering(async () => {
+              await allow(principal, "control", ctx);
+              await processes.kill(id);
+              return null;
+            }),
+          cancelTrigger: async ({ id }, ctx) =>
+            answering(async () => {
+              await allow(principal, "control", ctx);
+              await triggers.cancelOnce(id);
+              return null;
+            }),
+          cancelWatch: async ({ id }, ctx) =>
+            answering(async () => {
+              await allow(principal, "control", ctx);
+              await watches.cancel(id);
+              return null;
+            }),
+          folder: async ({ path }, ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return folderAt(paths, path);
+            }),
+          file: async ({ path }, ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return fileAt(paths, path);
+            }),
         };
       },
     );
@@ -188,53 +185,50 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
         no ?? (view.made ? null : refused(noSessionYet(address))),
       );
       return {
-        variant: "all",
-        members: {
-          refusal,
-          window: self.derive([refusal, shown], ([no, view]) => (no === null ? view.window : EMPTY)),
-          status: self.derive([refusal, shown], ([no, view]) => (no === null ? view.status : null)),
-          read: async ({ before, limit }, ctx) =>
-            answering(async () => {
-              await allow(principal, "watch", ctx);
-              return sessions.read(address, before, limit, ctx);
-            }),
-          steer: async ({ text, request }, ctx) =>
-            answering(async () => {
-              await allow(principal, "control", ctx);
-              if (!parts.takingInput()) refuse(STOPPING);
-              return sessions.steer(address, text, request, BACKGROUND_CONTEXT);
-            }),
-          wait: async ({ submission }, ctx) =>
-            answering(async () => {
-              await allow(principal, "watch", ctx);
-              return sessions.wait(address, submission, ctx);
-            }),
-          stop: async (ctx) =>
-            answering(async () => {
-              await allow(principal, "control", ctx);
-              await sessions.stop(address, BACKGROUND_CONTEXT);
-              return null;
-            }),
-          requests: async ({ before, limit }, ctx) =>
-            answering(async () => {
-              await allow(principal, "watch", ctx);
-              return requests.list(address, { ...(before === undefined ? {} : { before }), limit }, ctx);
-            }),
-          request: async ({ id, entry }, ctx) =>
-            answering(async () => {
-              await allow(principal, "watch", ctx);
-              return requests.inspect(
-                address,
-                { ...(id === undefined ? {} : { id }), ...(entry === undefined ? {} : { entry }) },
-                ctx,
-              );
-            }),
-          image: async ({ entry, index }, ctx) =>
-            answering(async () => {
-              await allow(principal, "watch", ctx);
-              return sessions.image(address, entry, index, ctx);
-            }),
-        },
+        refusal,
+        window: self.derive([refusal, shown], ([no, view]) => (no === null ? view.window : EMPTY)),
+        status: self.derive([refusal, shown], ([no, view]) => (no === null ? view.status : null)),
+        read: async ({ before, limit }, ctx) =>
+          answering(async () => {
+            await allow(principal, "watch", ctx);
+            return sessions.read(address, before, limit, ctx);
+          }),
+        steer: async ({ text, request }, ctx) =>
+          answering(async () => {
+            await allow(principal, "control", ctx);
+            if (!parts.takingInput()) refuse(STOPPING);
+            return sessions.steer(address, text, request, BACKGROUND_CONTEXT);
+          }),
+        wait: async ({ submission }, ctx) =>
+          answering(async () => {
+            await allow(principal, "watch", ctx);
+            return sessions.wait(address, submission, ctx);
+          }),
+        stop: async (ctx) =>
+          answering(async () => {
+            await allow(principal, "control", ctx);
+            await sessions.stop(address, BACKGROUND_CONTEXT);
+            return null;
+          }),
+        requests: async ({ before, limit }, ctx) =>
+          answering(async () => {
+            await allow(principal, "watch", ctx);
+            return requests.list(address, { ...(before === undefined ? {} : { before }), limit }, ctx);
+          }),
+        request: async ({ id, entry }, ctx) =>
+          answering(async () => {
+            await allow(principal, "watch", ctx);
+            return requests.inspect(
+              address,
+              { ...(id === undefined ? {} : { id }), ...(entry === undefined ? {} : { entry }) },
+              ctx,
+            );
+          }),
+        image: async ({ entry, index }, ctx) =>
+          answering(async () => {
+            await allow(principal, "watch", ctx);
+            return sessions.image(address, entry, index, ctx);
+          }),
       };
     });
   });
