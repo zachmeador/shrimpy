@@ -201,6 +201,44 @@ test("history searches across threads and rooms, reads around sparse chat seqs, 
   assert.equal(secretRes.text.includes("secret-quartz"), false);
 });
 
+test("history takes a query with no action, a thread ID as ref, and an empty before, and refuses a thread ID as before", { timeout }, async (t) => {
+  let otherThreadId = "";
+  const results: { isError: boolean; text: string }[] = [];
+  const script = (messages: readonly Message[]) => {
+    const recent = resultsAfterLastUser(messages);
+    const last = messages.findLast((m) => m.role === "user");
+    if (last === undefined || !textOf(last.content).includes("TRY_SHAPES")) return fauxAssistantMessage("Noted.");
+    const calls = [
+      () => ({ query: "plum-4417" }),
+      () => ({ query: "plum-4417", all: true }),
+      () => ({ action: "read", ref: otherThreadId }),
+      () => ({ action: "read", ref: /\[(e\d+)\]/.exec(textOf(recent[0]!.content))?.[1] ?? "", before: "" }),
+      () => ({ action: "read", before: otherThreadId }),
+    ];
+    const next = calls[recent.length];
+    if (next !== undefined) {
+      return fauxAssistantMessage([fauxToolCall("history", next(), { id: `call-${recent.length}` })], { stopReason: "toolUse" });
+    }
+    results.push(...recent.map((result) => ({ isError: result.isError, text: textOf(result.content) })));
+    return fauxAssistantMessage("Done.");
+  };
+
+  const rig = await startAgentRig(t, { script, tokensPerSecond: 1_000_000 });
+  const other = await rig.newThread("Other");
+  otherThreadId = other.id;
+  await rig.receiptOn(await rig.say("seed plum-4417 elsewhere", other.id));
+  await rig.receiptOn(await rig.say("TRY_SHAPES plum-4417"));
+
+  const [here, everywhere, thread, around, stepBack] = results;
+  assert.ok(here && !here.isError && here.text.includes("Matches for"), JSON.stringify(results));
+  assert.equal(here.text.includes(otherThreadId), false, here.text);
+  assert.ok(everywhere && !everywhere.isError && everywhere.text.includes(otherThreadId), JSON.stringify(results));
+  assert.ok(thread && !thread.isError && thread.text.includes("seed plum-4417 elsewhere"), JSON.stringify(results));
+  assert.equal(thread.text.includes("TRY_SHAPES"), false, thread.text);
+  assert.ok(around && !around.isError && around.text.includes("<-- match"), JSON.stringify(results));
+  assert.ok(stepBack && stepBack.isError, JSON.stringify(results));
+});
+
 function resultsAfterLastUser(messages: readonly Message[]): ToolResultMessage[] {
   const results: ToolResultMessage[] = [];
   for (const message of messages.toReversed()) {

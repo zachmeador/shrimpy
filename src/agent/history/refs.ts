@@ -2,14 +2,16 @@ import { isThreadId } from "../../contracts/chat/index.ts";
 
 const NUMBERED = /^([em])(\d+)$/;
 
-/** A reference returned by `history({ action: "search" })` and accepted by `history({ action: "read" })`. */
+/** A reference accepted by `history({ action: "read" })`: a hit returned by `history({ action: "search" })`, or a whole thread. */
 export type HistoryRef =
   | { readonly kind: "entry"; readonly threadId?: string; readonly entryId: number }
-  | { readonly kind: "message"; readonly threadId?: string; readonly seq: number };
+  | { readonly kind: "message"; readonly threadId?: string; readonly seq: number }
+  | { readonly kind: "thread"; readonly threadId: string };
 
-/** Parse a `history` ref (`e87`, `th_...#e87`, `m418`, or `th_...#m418`), or undefined if invalid. */
+/** Parse a `history` ref (`e87`, `th_...#e87`, `m418`, `th_...#m418`, or `th_...`), or undefined if invalid. */
 export function parseHistoryRef(raw: string): HistoryRef | undefined {
   const text = raw.trim();
+  if (isThreadId(text)) return { kind: "thread", threadId: text };
   const hash = text.indexOf("#");
   const threadId = hash === -1 ? undefined : text.slice(0, hash);
   if (threadId !== undefined && !isThreadId(threadId)) return undefined;

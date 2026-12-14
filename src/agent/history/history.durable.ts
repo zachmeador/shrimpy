@@ -35,7 +35,7 @@ export function historyTool(harness: Harness, options: ChatToolsOptions) {
     name: "history",
     description: words.HISTORY_DESCRIPTION,
     parameters: obj({
-      action: oneOf(["search", "read"] as const, { description: words.HISTORY_ACTION }),
+      action: opt(oneOf(["search", "read"] as const, { description: words.HISTORY_ACTION })),
       query: opt(str({ description: words.HISTORY_QUERY })),
       in: opt(str({ description: words.HISTORY_IN })),
       all: opt(bool({ description: words.HISTORY_ALL })),
@@ -45,11 +45,14 @@ export function historyTool(harness: Harness, options: ChatToolsOptions) {
     }),
     outputLimits: { retain: "head" },
     async execute(args, api, context) {
-      if (args.action === "search") return runSearch(harness, options, args, api, context);
+      const action = args.action ?? (filled(args.query) === undefined ? "read" : "search");
+      if (action === "search") return runSearch(harness, options, args, api, context);
       return runRead(harness, options, args, api, context);
     },
   });
 }
+
+const filled = (text: string | undefined): string | undefined => (text?.trim() === "" ? undefined : text);
 
 type SearchArgs = { query?: string; in?: string; all?: boolean; limit?: number };
 type ReadArgs = { in?: string; ref?: string; before?: string; limit?: number };
@@ -132,16 +135,21 @@ async function runRead(
   api: ToolExecutionApi,
   context: Context,
 ) {
-  if (args.ref !== undefined && args.before !== undefined) {
+  const ref = filled(args.ref);
+  const before = filled(args.before);
+  if (ref !== undefined && before !== undefined) {
     return failure(words.REF_OR_BEFORE);
   }
   const limit = args.limit ?? DEFAULT_READ_LIMIT;
   const current = await threadOfSession(api, api.conversationId, context);
 
-  const rawRef = args.ref ?? args.before;
+  const rawRef = ref ?? before;
   const parsed = rawRef === undefined ? undefined : parseHistoryRef(rawRef);
-  if (rawRef !== undefined && parsed === undefined) {
-    return failure(words.invalidRef(rawRef));
+  if (before !== undefined && (parsed === undefined || parsed.kind === "thread")) {
+    return failure(words.invalidBefore(before));
+  }
+  if (ref !== undefined && parsed === undefined) {
+    return failure(words.invalidRef(ref));
   }
 
   const live = options.chat();
@@ -150,7 +158,7 @@ async function runRead(
 
   if (parsed?.kind === "message") {
     if (live === undefined) return failure(UNREACHABLE);
-    return readChatSlice(live, options.files, target.threadId, target.label ?? target.threadId, parsed.seq, args.before !== undefined, limit, context);
+    return readChatSlice(live, options.files, target.threadId, target.label ?? target.threadId, parsed.seq, before !== undefined, limit, context);
   }
 
   const record = await sessionOfThread(harness, target.threadId, context);
@@ -160,8 +168,8 @@ async function runRead(
   }
 
   const mode =
-    parsed !== undefined
-      ? args.before !== undefined
+    parsed?.kind === "entry"
+      ? before !== undefined
         ? ({ kind: "before", entryId: parsed.entryId } as const)
         : ({ kind: "around", entryId: parsed.entryId } as const)
       : ({ kind: "compaction" } as const);

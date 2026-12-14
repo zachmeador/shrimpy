@@ -4,11 +4,13 @@ export const HISTORY_DESCRIPTION =
   'Omit `in` and `all` to search this thread, pass `all: true` to search all readable channels and your own sessions, or pass `in` ("th_...", "#room", "#room/<thread>", "@name", or "@name/<thread>") to narrow. ' +
   'Use action: "read" with a `ref` from search (e.g. "e87", "th_...#e14", or "th_...#m418") to read surrounding context, `before` to step further back, or neither to inspect entries right before the latest compaction in this thread.';
 
-export const HISTORY_ACTION = "What to do: search history by text, or read entries/messages around a hit or before compaction.";
+export const HISTORY_ACTION =
+  'What to do: search history by text, or read entries/messages around a hit or before compaction. Defaults to "search" when `query` is given, otherwise "read".';
 export const HISTORY_QUERY = 'For action: search — terms to match (case-insensitive; use "quotes" for an exact phrase).';
 export const HISTORY_IN = 'Optional place: "th_...", "@name", "@name/<thread>", "#room", or "#room/<thread>". Omit for this thread.';
 export const HISTORY_ALL = "For action: search — true to search all readable channels and your own sessions (cannot combine with `in`).";
-export const HISTORY_REF = 'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read surrounding context.';
+export const HISTORY_REF =
+  'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read surrounding context, or a thread ID ("th_...") to read that thread.';
 export const HISTORY_BEFORE = 'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418").';
 export const historyLimit = (search: number, read: number): string =>
   `Max hits per source for search (default ${search}) or entries/messages for read (default ${read}).`;
@@ -35,7 +37,10 @@ export const CHAT_HITS = "Chat messages:";
 export const READ_A_REF = 'Call history({ action: "read", ref: "<ref>" }) to inspect surrounding context.';
 
 export const REF_OR_BEFORE = "Pass either `ref` or `before`, not both.";
-export const invalidRef = (raw: string): string => `Invalid reference "${raw}". Expected e<id>, th_...#e<id>, m<seq>, or th_...#m<seq>.`;
+export const invalidRef = (raw: string): string =>
+  `Invalid reference "${raw}". Expected e<id>, th_...#e<id>, m<seq>, th_...#m<seq>, or a thread ID (th_...).`;
+export const invalidBefore = (raw: string): string =>
+  `Invalid \`before\` "${raw}". Expected e<id>, th_...#e<id>, m<seq>, or th_...#m<seq>. To read a whole thread, pass its ID as \`ref\`.`;
 export const noLocalSession = (label: string, threadId: string): string =>
   `You have no local session for ${label}. Use thread({ action: "read", thread: "${threadId}" }) to read its chat messages.`;
 export const noEarlierEntries = (ref: string, label: string): string => `No earlier session entries before ${ref} in ${label}.`;
