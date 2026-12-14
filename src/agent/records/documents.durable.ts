@@ -33,8 +33,8 @@ export type SessionRecord = {
   missed: Missed[];
   /** The position of the newest event the agent took up in the thread. */
   looked?: number;
-  /** Characters of passive mid-turn heard messages written during the current run. */
-  heard?: { run: number; chars: number };
+  /** Characters of passive mid-turn heard messages written during the current run, and how many of their pictures followed them, shown or as the line that says why not, when any did. */
+  heard?: { run: number; chars: number; pictures?: number };
   /** Event sequence numbers already written as passive heard entries past `looked`, so backlog skips them. */
   heardSeqs?: number[];
   /** Digest of each breadcrumb text shown to the session, by filename. */

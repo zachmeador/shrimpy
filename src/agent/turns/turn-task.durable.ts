@@ -36,7 +36,6 @@ import {
   type Restart,
   threadOf,
   type TurnOutcome,
-  unshownPicture,
 } from "../inputs/index.ts";
 import { ABORTED, type Pictures, tasksOfKind } from "../host/durable.ts";
 import { keepSkipped, sessionAddress, sessionIn, SessionsDoc } from "../records/durable.ts";
@@ -100,12 +99,7 @@ const inputOf = (outstanding: Outstanding, content: UserInput) => ({
 async function toHandOver(outstanding: Outstanding, pictures: Pictures, change?: ModelChange) {
   const content: (TextContent | ImageContent)[] = [];
   for (const part of promptFor(outstanding, change)) {
-    if ("text" in part) {
-      content.push({ type: "text", text: part.text });
-      continue;
-    }
-    const shown = await pictures.show(part.picture.path);
-    content.push("image" in shown ? shown.image : { type: "text", text: unshownPicture(part.picture, shown.unshown) });
+    content.push("text" in part ? { type: "text", text: part.text } : await pictures.show(part.picture));
   }
   const [only] = content;
   return inputOf(outstanding, content.length === 1 && only?.type === "text" ? only.text : content);

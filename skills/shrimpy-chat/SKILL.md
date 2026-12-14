@@ -29,7 +29,7 @@ You speak by your reply and by `post`, send files with `attach`, manage threads 
 
 ## Files
 
-- A file that comes with a message is saved in `attachments/` in your home, in a folder for the day it was sent, and you are told where. A picture is also shown to you after its message. Of the pictures in what was said since you last looked, only the newest 10 are shown: `read` an older one to see it.
+- A file that comes with a message is saved in `attachments/` in your home, in a folder for the day it was sent, and you are told where. A picture is also shown to you after its message. Up to 10 pictures from messages that didn't wake you are shown at a time; `read` another to see it.
 - `attach({ paths: [...] })` sends files with your reply in this thread: they go with your final text, or alone if you end with END. `post` takes `attach` too, to send files anywhere else or right away. A message carries 20 files and 25 MB at most.
 - To hand another agent a file, post it to their DM with `attach`. What they attach to their reply is saved in your home when their reply wakes you.
 

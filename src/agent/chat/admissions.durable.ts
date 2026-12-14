@@ -1,18 +1,31 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
+import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
 import {
   AgentDoc,
   configure,
   type Conversation,
   type Harness,
   LiveDoc,
+  type LiveRun,
   type ModelRef,
   type Tx,
 } from "@earendil-works/pi-durable";
 import type { ModelId } from "../../contracts/agent/index.ts";
-import { type Breadcrumb, fitHeard, HEARD_BUDGET } from "../inputs/index.ts";
-import { FeedDoc, learnPlace, openSession, type SessionDefaults, sessionIn, sessionOfThread, SessionsDoc, WatchesDoc } from "../records/durable.ts";
+import type { Pictures } from "../host/durable.ts";
+import { type Breadcrumb, fitHeard, HEARD_BUDGET, HEARD_PICTURES, type HeardEvent, type Picture } from "../inputs/index.ts";
+import {
+  FeedDoc,
+  learnPlace,
+  openSession,
+  type SessionDefaults,
+  sessionIn,
+  sessionOfThread,
+  type SessionRecord,
+  SessionsDoc,
+  WatchesDoc,
+} from "../records/durable.ts";
 import { HeardEntry } from "../transcript/durable.ts";
-import { takeUp, type TurnTask } from "../turns/durable.ts";
+import { runOf, takeUp, type TurnTask } from "../turns/durable.ts";
 import { settleWatch as settleInCommit } from "../watches/durable.ts";
 import type { Admissions } from "./admissions.ts";
 
@@ -27,12 +40,28 @@ export interface FromSessions {
 
 const idOf = (model: { provider: string; modelId: string }): ModelId => ({ provider: model.provider, id: model.modelId });
 
+const HEAR_TRIES = 3;
+
+type Tried = { kind: "heard" } | { kind: "unheard" } | { kind: "more"; pictures: readonly Picture[] };
+
+function hearingIn(session: SessionRecord, run: LiveRun | undefined, event: HeardEvent) {
+  if (run === undefined || run.afterRun !== undefined) return undefined;
+  if (event.kind === "posted" && session.heardSeqs?.includes(event.seq) === true) return undefined;
+  const id = runOf(run);
+  const { chars = 0, pictures = 0 } = session.heard?.run === id ? session.heard : {};
+  const fitted = fitHeard(event, { chars: HEARD_BUDGET - chars, pictures: HEARD_PICTURES - pictures });
+  if (fitted === undefined) return undefined;
+  const pictured = pictures + fitted.pictures.length;
+  return { ...fitted, heard: { run: id, chars: chars + fitted.text.length, ...(pictured === 0 ? {} : { pictures: pictured }) } };
+}
+
 export function createAdmissions(
   harness: Harness,
   defaults: SessionDefaults,
   turn: TurnTask,
   acts: FromSessions,
   breadcrumbs: () => Promise<readonly Breadcrumb[]>,
+  pictures: Pictures,
 ): Admissions {
   let reading: string | undefined;
   const moveCursor = async (tx: Tx, seq: number): Promise<void> => {
@@ -85,34 +114,42 @@ export function createAdmissions(
       const { conversationId } = known;
       const conversation = await harness.conversation(conversationId, context);
       if (conversation === undefined) return false;
-      return harness.commit(async (tx) => {
+      const planned = hearingIn(known, (await harness.snapshot(LiveDoc, conversationId, context))?.run, draft.event);
+      if (planned === undefined) return false;
+      let wanted: readonly Picture[] = planned.pictures;
+      const shown: (ImageContent | TextContent)[] = [];
+      const write = async (tx: Tx): Promise<Tried> => {
         const session = sessionIn((await tx.doc(SessionsDoc)).sessions, draft.threadId);
-        if (session === undefined) return false;
-        const live = await tx.doc(LiveDoc, conversationId);
-        const run = live.run;
-        if (run === undefined || run.afterRun !== undefined) return false;
-        if (draft.event.kind === "posted" && session.heardSeqs?.includes(draft.event.seq) === true) return false;
-        const runId = run.first ?? run.taskId;
-        const used = session.heard?.run === runId ? session.heard.chars : 0;
-        const prepared = fitHeard(draft.event, HEARD_BUDGET - used);
-        if (prepared === undefined) return false;
+        if (session === undefined) return { kind: "unheard" };
+        const hearing = hearingIn(session, (await tx.doc(LiveDoc, conversationId)).run, draft.event);
+        if (hearing === undefined) return { kind: "unheard" };
+        if (hearing.pictures.length > shown.length) return { kind: "more", pictures: hearing.pictures };
+        const images = shown.slice(0, hearing.pictures.length);
+        const content = images.length === 0 ? hearing.text : [{ type: "text" as const, text: hearing.text }, ...images];
         const entry = {
           kind: HeardEntry.kind,
-          model: [{ role: "user" as const, content: prepared.text, timestamp: draft.at }],
+          model: [{ role: "user" as const, content, timestamp: draft.at }],
           data: {
             eventId: draft.event.id,
             seq: draft.event.seq,
-            ...(prepared.clipped ? { clipped: true as const } : {}),
+            ...(hearing.clipped ? { clipped: true as const } : {}),
           },
         };
         await conversation.admit(tx, { type: "write", requestId: `heard:${draft.event.id}`, entry });
         await moveCursor(tx, position);
-        session.heard = { run: runId, chars: used + prepared.text.length };
+        session.heard = hearing.heard;
         if (draft.event.kind === "posted") {
           session.heardSeqs = [...(session.heardSeqs ?? []), draft.event.seq];
         }
-        return true;
-      }, context);
+        return { kind: "heard" };
+      };
+      for (let tries = 0; tries < HEAR_TRIES; tries += 1) {
+        for (const picture of wanted.slice(shown.length)) shown.push(await pictures.show(picture));
+        const tried = await harness.commit(write, context);
+        if (tried.kind !== "more") return tried.kind === "heard";
+        wanted = tried.pictures;
+      }
+      return false;
     },
 
     async stopWork(threadId) {

@@ -2,33 +2,11 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { crc32, deflateSync } from "node:zlib";
 import { fauxAssistantMessage, fauxText, type Message } from "@earendil-works/pi-ai";
 import { localTime } from "../lib/time/index.ts";
-import { callingTools, roomWith, type Script, startAgentRig } from "./testing/index.ts";
+import { aPng, callingTools, pngs, roomWith, type Script, startAgentRig } from "./testing/index.ts";
 
 const timeout = 60_000;
-
-/** A real PNG, `width` by `height`, all one color, which a picture processor can decode. */
-function aPng(width: number, height: number): Uint8Array {
-  const chunk = (type: string, data: Buffer): Buffer => {
-    const body = Buffer.concat([Buffer.from(type, "latin1"), data]);
-    const sized = Buffer.alloc(4);
-    sized.writeUInt32BE(data.length);
-    const check = Buffer.alloc(4);
-    check.writeUInt32BE(crc32(body));
-    return Buffer.concat([sized, body, check]);
-  };
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8);
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0x7f)]);
-  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)));
-  return new Uint8Array(
-    Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", header), chunk("IDAT", pixels), chunk("IEND", Buffer.alloc(0))]),
-  );
-}
 
 test("a picture you send is saved in the agent's home and shown to the model after its message, and a file the agent attaches comes with its reply", { timeout }, async (t) => {
   const tools = callingTools([[{ name: "attach", args: { paths: ["notes/answer.txt"] } }]], "Here is what I found.");
@@ -109,11 +87,9 @@ test("of the pictures in what was said since the agent last looked, the newest 1
   const rig = await startAgentRig(t, { script });
   const bob = await rig.chat.agent("bob");
   const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.you]);
-  const boards = (prefix: string, count: number) =>
-    Array.from({ length: count }, (_, index) => ({ name: `${prefix}-${String(index + 1)}.png`, mediaType: "image/png", bytes: aPng(40, 30) }));
 
-  await rig.send("@bob, the old boards.", boards("old", 3), pinned.id);
-  await rig.send("@bob, the new boards.", boards("new", 9), pinned.id);
+  await rig.send("@bob, the old boards.", pngs("old", 3), pinned.id);
+  await rig.send("@bob, the new boards.", pngs("new", 9), pinned.id);
   assert.equal((await rig.receiptOn(await person.post(pinned.id, "@scout, which board is newest?"), 30_000)).status, "answered");
 
   const input = shown.findLast((message) => message.role === "user");

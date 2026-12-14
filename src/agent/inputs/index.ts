@@ -49,5 +49,5 @@ export {
   type WatchResult,
   type WatchSettled,
 } from "./input.ts";
-export { CAN_END_TURN, fitHeard, HEARD_BUDGET, heardPrompt, type Picture, promptFor, type PromptPart, promptText, restartedPrompt, standing, unshownPicture, updatedPrompt, written } from "./prompt.ts";
+export { CAN_END_TURN, fitHeard, HEARD_BUDGET, HEARD_PICTURES, heardPrompt, type Picture, promptFor, type PromptPart, promptText, restartedPrompt, standing, unshownPicture, updatedPrompt, written } from "./prompt.ts";
 export { type InputProvenance, inputProvenanceOf, type StoredInputOmission } from "./provenance.ts";

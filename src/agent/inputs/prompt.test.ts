@@ -42,14 +42,14 @@ test("fitHeard fits short messages whole, clips oversized ones within budget, an
     text: "Found it.",
     to: { you: false, others: [], everyone: false },
   };
-  const fitted = fitHeard(short, HEARD_BUDGET);
+  const fitted = fitHeard(short, { chars: HEARD_BUDGET, pictures: 0 });
   assert.ok(fitted !== undefined && !fitted.clipped && fitted.text.includes("did not wake you") && fitted.text.includes("Found it."));
 
   const huge: HeardEvent = { ...short, seq: 6, text: "a".repeat(25_000) };
-  const clipped = fitHeard(huge, HEARD_BUDGET);
+  const clipped = fitHeard(huge, { chars: HEARD_BUDGET, pictures: 0 });
   assert.ok(clipped !== undefined && clipped.clipped, "oversized message is clipped");
   assert.ok(clipped.text.length <= HEARD_BUDGET, `clipped length ${String(clipped.text.length)} fits in budget`);
   assert.ok(clipped.text.includes("before: 7"), "includes thread read pointer");
 
-  assert.equal(fitHeard(huge, 150), undefined, "dropped when less than minimum clip size remains");
+  assert.equal(fitHeard(huge, { chars: 150, pictures: 0 }), undefined, "dropped when less than minimum clip size remains");
 });

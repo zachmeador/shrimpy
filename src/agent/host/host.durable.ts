@@ -2,8 +2,9 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/conte
 import type { Models } from "@earendil-works/pi-ai";
 import { createRegistry, defineExtension, type Extension, Harness, type HarnessSettings } from "@earendil-works/pi-durable";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
+import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { createEditTool, createReadTool, createWriteTool } from "@earendil-works/pi-durable/tools";
+import { createEditTool, createReadTool, createWriteTool, type ImageProcessor } from "@earendil-works/pi-durable/tools";
 import { homePaths } from "../home/index.ts";
 import { type Shell, shellOnPath, shellWithShrimpy } from "./launcher.ts";
 import { openPictures, type Pictures } from "./pictures.durable.ts";
@@ -22,6 +23,7 @@ export interface HostOptions {
   shrimpy?: readonly string[];
   /** Non-fatal failures the engine reports while it works. */
   onReport?: (error: unknown) => void;
+  images?: ImageProcessor;
 }
 
 /** The one process that owns a home: its lock, its storage and its engine. */
@@ -82,7 +84,7 @@ export async function openHost(options: HostOptions): Promise<Host> {
     const shell = options.shrimpy === undefined ? undefined : shellWithShrimpy(home, options.shrimpy);
     const commandShell = shellOnPath(shell?.PATH ?? process.env.PATH);
     const registry = createRegistry();
-    const pictures = await openPictures(home);
+    const pictures = openPictures(home, options.images ?? (await createNodePhotonImages()));
     registry.install(fileTools(pictures));
     const harness = await Harness.open(
       await openNodeSqliteStorage(database),

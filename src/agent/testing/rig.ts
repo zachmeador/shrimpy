@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import type { TestContext } from "node:test";
+import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
 import { backoff } from "../../lib/retry/index.ts";
 import { stopAfter, tempDir, useRuntimeDir } from "../../lib/testing/index.ts";
 import { homePaths } from "../home/index.ts";
@@ -38,6 +39,7 @@ export interface AgentRigOptions {
   version?: string;
   /** Called with the exact provider request Pi passed into `streamSimple`. */
   onRequest?: (request: ObservedProviderRequest) => void;
+  images?: ImageProcessor;
 }
 
 /** The agent, and you, to talk to it. */
@@ -95,6 +97,7 @@ export async function startAgentRig(t: TestContext, options: AgentRigOptions = {
       ...(options.lookEveryMs === undefined ? {} : { lookEveryMs: options.lookEveryMs }),
       ...(options.chatWaitMs === undefined ? {} : { chatWaitMs: options.chatWaitMs }),
       ...(options.version === undefined ? {} : { version: options.version }),
+      ...(options.images === undefined ? {} : { images: options.images }),
       join: {
         backoff: () => backoff({ firstMs: 5, maxMs: 20 }),
         ...options.join,

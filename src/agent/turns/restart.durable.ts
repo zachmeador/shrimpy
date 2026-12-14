@@ -26,7 +26,7 @@ type Kept = TaskRecord<JsonValue, JsonValue, JsonValue>;
 
 const RUN_KINDS = new Set([GenerationTask.definition.name, ToolTask.definition.name]);
 
-const runOf = (run: LiveRun): string => String(run.first ?? run.taskId);
+export const runOf = (run: LiveRun): number => run.first ?? run.taskId;
 
 const versionOf = (record: Kept): string | undefined =>
   "checkpoint" in record.state ? (record.state.checkpoint as { version?: string }).version : undefined;
@@ -34,7 +34,7 @@ const versionOf = (record: Kept): string | undefined =>
 export function restartNotes(version: string, waitTask: string) {
   const startup = crypto.randomUUID();
   const marks = new Map<TaskId, Restart>();
-  const notes = new Map<ConversationId, { run: string; note: Note }>();
+  const notes = new Map<ConversationId, { run: number; note: Note }>();
 
   const task = defineTask<Note, { phase: "tell" }, null>({
     name: NOTE_TASK,

@@ -92,6 +92,7 @@ async function open(t: TestContext, home: string, scenario: FauxScenario, option
     turn.task,
     { stopWork, requireModel: (wanted) => requireModel(models, wanted) },
     () => Promise.resolve([]),
+    host.pictures,
   );
   await createSessions(host.harness, defaults, models).applyDefaults();
   host.resume();

@@ -1,15 +1,21 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
+import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
+import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
 import type { Message, Receipt } from "../contracts/chat/index.ts";
 import { speakingAs } from "../contracts/chat/testing/index.ts";
 import { until, waitForView } from "../lib/testing/index.ts";
+import { localTime } from "../lib/time/index.ts";
 import {
   type AgentRig,
+  aPng,
+  pngs,
   releaseGate,
   roomWith,
   SCOUT,
   type Script,
+  type SessionView,
   shownSinceLastAnswer,
   startAgentRig,
   untilReleased,
@@ -43,30 +49,40 @@ function twoSteps(): { script: Script; asked: string[] } {
 }
 
 /**
+ * Waits that end only when the test lets them, in the order they began.
+ * `begun` is how many have begun. `release` ends every wait from then on, so
+ * that a test that fails leaves nothing held.
+ */
+function holds(): { wait: () => Promise<void>; begun: () => number; next: () => void; release: () => void } {
+  const held: (() => void)[] = [];
+  let ended = 0;
+  let released = false;
+  return {
+    wait: () => (released ? Promise.resolve() : new Promise<void>((resolve) => held.push(resolve))),
+    begun: () => held.length,
+    next: () => {
+      held[ended]?.();
+      ended += 1;
+    },
+    release: () => {
+      released = true;
+      for (const end of held) end();
+    },
+  };
+}
+
+/**
  * A model that answers a request only when the test lets it, the requests in
  * the order they came. `asked` is how many have come. `release` lets every
  * request through from then on, so that a test that fails leaves no turn held.
  */
 function heldAnswers(): { script: Script; asked(): number; answer(): void; release(): void } {
-  const held: (() => void)[] = [];
-  let answered = 0;
-  let released = false;
+  const answers = holds();
   const script: Script = async () => {
-    if (!released) await new Promise<void>((resolve) => held.push(resolve));
+    await answers.wait();
     return fauxAssistantMessage("Done.");
   };
-  return {
-    script,
-    asked: () => held.length,
-    answer: () => {
-      held[answered]?.();
-      answered += 1;
-    },
-    release: () => {
-      released = true;
-      for (const answer of held) answer();
-    },
-  };
+  return { script, asked: answers.begun, answer: answers.next, release: answers.release };
 }
 
 /** Where the person talks to the agent, which is the thread of a DM or of a room, and how they mention it there: by name, or to everyone. */
@@ -184,22 +200,28 @@ test("a turn's reply is posted when the turn ends, while the next turn of its se
 
 /**
  * Two-step room turn like `twoSteps()`, except DM sync markers answer at once
- * without touching the gate so tests can wait for the feed to catch up.
+ * without touching the gate so tests can wait for the feed to catch up. The
+ * first step waits for `hold`, which is the gate unless the test gives another.
  */
-function twoStepsWithSync(roomThreadId: string): { script: Script; roomAsked: string[] } {
+function twoStepsWithSync(
+  roomThreadId: string,
+  hold: (home: string) => Promise<void> = untilReleased,
+): { script: Script; roomAsked: string[]; roomShown: Parameters<Script>[0][] } {
   const roomAsked: string[] = [];
+  const roomShown: Parameters<Script>[0][] = [];
   const inRoom = (messages: Parameters<Script>[0]): boolean =>
     messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(roomThreadId));
   const script: Script = async (messages, home) => {
     if (!inRoom(messages)) return fauxAssistantMessage("synced");
     roomAsked.push(shownSinceLastAnswer(messages));
+    roomShown.push(messages);
     const last = messages.findLast((message) => message.role === "assistant");
     if (last?.role === "assistant" && last.stopReason === "toolUse") return fauxAssistantMessage("Done.");
-    await untilReleased(home);
+    await hold(home);
     const call = fauxToolCall("bash", { command: "true" }, { id: `call-${String(roomAsked.length)}` });
     return fauxAssistantMessage([call], { stopReason: "toolUse" });
   };
-  return { script, roomAsked };
+  return { script, roomAsked, roomShown };
 }
 
 test("non-waking messages in a busy room reach the turn at its next step without starting another turn or repeating in backlog", { timeout }, async (t) => {
@@ -324,4 +346,117 @@ test("heard messages are capped at 20,000 characters per turn, and unshown messa
   assert.ok(nextPrompt.includes("short note past the cap"), `dropped message arrived in backlog:\n${nextPrompt}`);
   assert.ok(!nextPrompt.includes("BIG zzz"), "already-heard clipped message was not duplicated in backlog");
   assert.deepEqual(rig.reports, []);
+});
+
+function contentWith(messages: Parameters<Script>[0] | undefined, words: string) {
+  const message = messages?.find((each) => each.role === "user" && JSON.stringify(each.content).includes(words));
+  return message?.role === "user" ? message.content : undefined;
+}
+
+const typesOf = (content: ReturnType<typeof contentWith>) => (Array.isArray(content) ? content.map((block) => block.type) : content);
+
+test("a picture in a message heard while a turn runs is shown to the model after its message", { timeout }, async (t) => {
+  let active: Script = () => fauxAssistantMessage("idle");
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => active(messages, home),
+  });
+  const bob = await speakingAs(t, await rig.chat.agent("bob"));
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.me]);
+  const scripted = twoStepsWithSync(pinned.id);
+  active = scripted.script;
+
+  const first = await person.post(pinned.id, "@all check the build", "p-1");
+  await until(() => scripted.roomAsked.length === 1, "scout to start step 1");
+  const { session } = await rig.attach(pinned.id);
+  const heard = await rig.send("@bob, here is the board.", [{ name: "board.png", mediaType: "image/png", bytes: aPng(40, 30) }], pinned.id);
+  await rig.receiptOn(await rig.say("sync-1"));
+
+  releaseGate(rig.home);
+  assert.equal((await rig.receiptOn(first)).status, "answered");
+
+  const path = `attachments/${localTime(heard.sentAt).slice(0, 10)}/board.png`;
+  const content = contentWith(scripted.roomShown[1], "@bob, here is the board.");
+  assert.ok(Array.isArray(content), "step 2 heard the message, with words and a picture");
+  const [words, image] = content;
+  assert.ok(words?.type === "text" && words.text.includes(`Attached: ${path} in your home, image/png`), "the words say where the picture is");
+  assert.ok(image?.type === "image", "the picture follows its message");
+  const said = (view: SessionView) => view.items.find((item) => item.type === "user" && item.text.includes("@bob, here is the board."));
+  const item = said(await waitForView(session, (view) => said(view) !== undefined));
+  assert.equal(item?.type === "user" ? item.images.length : 0, 1, "the session's view shows the picture with the message");
+  assert.deepEqual(rig.reports, []);
+});
+
+test("of the pictures heard in a turn, the first 10 are shown to the model and later ones are only named", { timeout }, async (t) => {
+  let active: Script = () => fauxAssistantMessage("idle");
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => active(messages, home),
+  });
+  const bob = await speakingAs(t, await rig.chat.agent("bob"));
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.me]);
+  const scripted = twoStepsWithSync(pinned.id);
+  active = scripted.script;
+
+  const first = await person.post(pinned.id, "@all check the boards", "p-1");
+  await until(() => scripted.roomAsked.length === 1, "scout to start step 1");
+  await rig.send("@bob, the old boards.", pngs("old", 3), pinned.id);
+  await rig.send("@bob, the new boards.", pngs("new", 9), pinned.id);
+  await rig.receiptOn(await rig.say("sync-1"));
+
+  releaseGate(rig.home);
+  assert.equal((await rig.receiptOn(first)).status, "answered");
+
+  const older = contentWith(scripted.roomShown[1], "@bob, the old boards.");
+  const newer = contentWith(scripted.roomShown[1], "@bob, the new boards.");
+  assert.deepEqual(typesOf(older), ["text", "image", "image", "image"], "every picture of the first message follows it");
+  assert.deepEqual(typesOf(newer), ["text", ...Array<string>(7).fill("image")], "the first 7 of the second message's follow it, which makes 10");
+  const [words] = Array.isArray(newer) ? newer : [];
+  assert.ok(words?.type === "text" && ["new-8", "new-9"].every((name) => words.text.includes(`/${name}.png in your home`)), "the later pictures are named");
+  assert.deepEqual(rig.reports, []);
+});
+
+test("a message heard while one turn ends and the next starts shows as many of its pictures as the next turn allows", { timeout }, async (t) => {
+  const turns = holds();
+  const pictures = holds();
+  let holding = false;
+  const photon = await createNodePhotonImages();
+  const images: ImageProcessor = {
+    async prepare(bytes, mimeType, limits) {
+      if (holding) await pictures.wait();
+      return photon.prepare(bytes, mimeType, limits);
+    },
+  };
+  let active: Script = () => fauxAssistantMessage("idle");
+  const rig = await startAgentRig(t, { script: (messages, home) => active(messages, home), images });
+  try {
+    const bob = await speakingAs(t, await rig.chat.agent("bob"));
+    const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner, bob.me]);
+    const scripted = twoStepsWithSync(pinned.id, turns.wait);
+    active = scripted.script;
+
+    await person.post(pinned.id, "@all check the boards", "p-1");
+    await until(() => scripted.roomAsked.length === 1, "scout to start the first turn");
+    await rig.send("@bob, the old boards.", pngs("old", 9), pinned.id);
+    const nextTurn = await bob.post(pinned.id, `@${SCOUT}, one more thing`, "b-1");
+    await rig.receiptOn(await rig.say("sync-1"));
+
+    holding = true;
+    await rig.send("@bob, the new boards.", pngs("new", 3), pinned.id);
+    await until(() => pictures.begun() === 1, "the new boards' first picture to be prepared for the first turn");
+    turns.next();
+    await until(() => scripted.roomAsked.length === 3, "scout to start the next turn");
+    pictures.release();
+    await rig.receiptOn(await rig.say("sync-2"));
+    await rig.send("@bob, the last boards.", pngs("last", 9), pinned.id);
+    await rig.receiptOn(await rig.say("sync-3"));
+    turns.next();
+    assert.equal((await rig.receiptOn(nextTurn)).status, "answered");
+
+    const shown = scripted.roomShown[3];
+    assert.deepEqual(typesOf(contentWith(shown, "@bob, the new boards.")), ["text", "image", "image", "image"], "the next turn shows every picture of the new boards");
+    assert.deepEqual(typesOf(contentWith(shown, "@bob, the last boards.")), ["text", ...Array<string>(7).fill("image")], "and the first 7 of the last, which makes 10");
+    assert.deepEqual(rig.reports, []);
+  } finally {
+    pictures.release();
+    turns.release();
+  }
 });

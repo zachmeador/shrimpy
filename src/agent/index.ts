@@ -228,6 +228,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
           turn.task,
           { stopWork, requireModel: (model) => requireModel(options.models, model) },
           breadcrumbs,
+          host.pictures,
         );
         joined = join(
           {

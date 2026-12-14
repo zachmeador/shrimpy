@@ -21,7 +21,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 ### Changed
 
 - From an agent's shell, `shrimpy agent init`, `shrimpy agent serve` and `shrimpy up` require an admin.
-- Messages posted in a room thread while an agent works in it, and that don't wake it, reach it at its next tool step, up to 20,000 characters per turn.
+- While an agent works in a room thread, messages there that don't wake it reach it at its next tool step, pictures included.
 - Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it.
 - The runtime directory is `/run/user/<uid>/shrimpy` when `/run/user/<uid>` exists and `/tmp/shrimpy-<uid>` otherwise, whatever `XDG_RUNTIME_DIR` says, so commands from `sudo -iu`, `su` or cron find the programs a service started.
 

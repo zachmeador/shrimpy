@@ -31,6 +31,8 @@ import {
 /** Maximum characters of passive heard messages written into a session during one turn. */
 export const HEARD_BUDGET = 20_000;
 
+export const HEARD_PICTURES = 10;
+
 /** Minimum text characters worth keeping when clipping a heard message to fit the turn's budget. */
 const LEAST_CLIPPED_HEARD = 200;
 
@@ -42,19 +44,21 @@ export function heardPrompt(event: HeardEvent): string {
 }
 
 /**
- * Fit a heard message within `left` remaining characters of the turn's budget,
- * clipping its text with a `thread read` pointer when it is too long, or
- * returning undefined when too little room remains.
+ * Fit a heard message within what remains of the turn's budget: its text within
+ * `left.chars` characters, clipped with a `thread read` pointer when it is too
+ * long, and the first `left.pictures` of its pictures, which follow it.
+ * Returns undefined when too little room remains for its text.
  */
-export function fitHeard(event: HeardEvent, left: number): { text: string; clipped: boolean } | undefined {
+export function fitHeard(event: HeardEvent, left: { chars: number; pictures: number }): { text: string; clipped: boolean; pictures: Picture[] } | undefined {
+  const pictures = picturesOf(event).slice(0, Math.max(0, left.pictures));
   const full = heardPrompt(event);
-  if (full.length <= left) return { text: full, clipped: false };
+  if (full.length <= left.chars) return { text: full, clipped: false, pictures };
   const marked: HeardEvent = { ...event, text: "", clipped: true };
-  const room = left - heardPrompt(marked).length;
+  const room = left.chars - heardPrompt(marked).length;
   if (room < LEAST_CLIPPED_HEARD) return undefined;
   const text = cutEnd(event.text, room, { ending: "…" });
   if (text.length === 0) return undefined;
-  return { text: heardPrompt({ ...marked, text }), clipped: true };
+  return { text: heardPrompt({ ...marked, text }), clipped: true, pictures };
 }
 
 export function updatedPrompt({ was, now }: VersionChange, at: number): string {
