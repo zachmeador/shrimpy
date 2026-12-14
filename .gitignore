@@ -1,6 +1,7 @@
 node_modules/
 .claude
 .vscode/
+*.code-workspace
 AGENTS-PRIVATE.md
 AGENTS_PRIVATE.md
 .DS_Store
