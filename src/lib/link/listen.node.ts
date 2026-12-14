@@ -104,10 +104,11 @@ export function fromItsOwnPage(request: IncomingMessage): boolean {
  * anything else first, or nothing in time, is dropped.
  *
  * Until a link takes it, a connection is nobody's, and what it can make the
- * listener hold is bounded: at most 64 such connections at once, each for no
- * longer than `helloMs` once its TLS is done, sending no more than 64 KiB. A
- * frame after that is bounded only by what any link's may carry. A file left
- * at a socket's path is the caller's to remove first.
+ * listener hold is bounded: at most 64 such connections at once, counted from
+ * when each is accepted, so one still in its TLS handshake counts too. Each has
+ * `helloMs` to finish TLS and then `helloMs` to send its hello, sending no more
+ * than 64 KiB. A frame after that is bounded only by what any link's may
+ * carry. A file left at a socket's path is the caller's to remove first.
  */
 export async function listen(
   place: ListenPlace,
@@ -135,6 +136,8 @@ export async function listen(
   const tls = "path" in place ? null : "key" in place ? fromKey(place.key) : place.certificate;
   const http: Server =
     tls === null ? createServer(answer) : createTlsServer({ ...tls, minVersion: "TLSv1.3", handshakeTimeout: helloMs }, answer);
+  let links = 0;
+  http.maxConnections = WAITING;
   let closing: Promise<void> | undefined;
 
   const stopWaiting = (connection: Socket): void => {
@@ -142,8 +145,18 @@ export async function listen(
     waiting.delete(connection);
   };
 
+  const took = (connection: Socket): void => {
+    if (connection.closed) return;
+    links += 1;
+    http.maxConnections = WAITING + links;
+    connection.once("close", () => {
+      links -= 1;
+      http.maxConnections = WAITING + links;
+    });
+  };
+
   const arrived = (connection: Socket): void => {
-    if (closing !== undefined || waiting.size >= WAITING) {
+    if (closing !== undefined) {
       connection.destroy();
       return;
     }
@@ -195,6 +208,7 @@ export async function listen(
       linked = true;
       connection.off("data", count);
       stopWaiting(connection);
+      took(connection);
       try {
         greeted.take(linkOver(socket));
       } catch (error) {
@@ -204,7 +218,7 @@ export async function listen(
     });
   };
 
-  // A connection is counted from when it is the one its requests arrive on: once TLS is done where there is TLS, and at once elsewhere.
+  // A connection's time for its hello starts once TLS is done where there is TLS, and at once elsewhere.
   http.on(tls === null ? "connection" : "secureConnection", arrived);
   http.on("upgrade", (request, socket: Duplex, head: Buffer) => {
     // Node stops listening for errors on a socket once it hands it over, and a client can reset it at any point.

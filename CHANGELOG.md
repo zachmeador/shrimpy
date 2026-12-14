@@ -40,6 +40,8 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Input-token counts left out cached tokens in session usage and in `shrimpy sessions requests` and `request`.
 - `shrimpy sessions requests` could pair an interrupted request with the wrong answer, or list it as in flight indefinitely.
 - `shrimpy models` and `/model` left out GitHub Copilot models the account doesn't list, including the one the agent runs on.
+- Wrong invitation codes weren't limited across connections.
+- Connections still in their TLS handshake didn't count toward the 64 that may wait at once at the gateway's entry or the page's door.
 
 ## 🦐 3.0.0 - A Rising Tide - 2026-11-26
 

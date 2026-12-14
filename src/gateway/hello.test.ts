@@ -141,6 +141,22 @@ test("an agent joins over the entry with an invitation's code, once, and then li
   await until(() => roster.members.value.some((member) => member.name === "crab" && member.reachable), "crab to link in");
 });
 
+test("after ten wrong invitation codes in a minute, each on a connection of its own, the gateway turns the right one away too", { timeout }, async (t) => {
+  const gateway = await startGatewayInProcess(t, { listen: [{ host: "127.0.0.1", port: 0 }] });
+  const [address] = gateway.listening;
+  assert.ok(address);
+  const entry = { ...address, fingerprint: gateway.fingerprint };
+  const you = await connectTestClient(t, { path: gateway.socket });
+  const roster = await you.host.get(Roster, {}, context);
+  const invitation = await roster.invite({ name: "crab" }, context);
+  if (invitation.kind !== "done") throw new Error(invitation.words);
+  const join = (code: string) => hello({ kind: "join", name: "crab", token: newToken(), code }, thisMachine());
+
+  for (let guess = 0; guess < 10; guess++) assert.equal((await answerTo(entry, join("AAAA-AAAA"))).kind, "refused");
+  const right = await answerTo(entry, join(invitation.value.code));
+  assert.equal(right.kind, "refused");
+});
+
 test("an agent beside the gateway whose token was taken back is refused as unknown_token, reclaims its entry with a fresh token, and does not resurrect after removal", { timeout }, async (t) => {
   const gateway = await startGatewayInProcess(t);
   const place = { path: gateway.socket };

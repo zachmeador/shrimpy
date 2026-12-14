@@ -66,3 +66,23 @@ test("a code for a device is good once and for its time, and only for a device",
   now += 500;
   assert.deepEqual(invitations.checkForDevice(device.code), { ok: false, why: "unknown" }, "and it stops being good when its time is up");
 });
+
+test("after ten wrong codes in a minute no code is good, the right one included, until the minute is up", () => {
+  let now = 1_000;
+  const invitations = createInvitations({ now: () => now });
+  const agent = invitations.issue("crab");
+  const device = invitations.issueForDevice("mem_aaaaaaaaaaaa");
+
+  for (let guess = 0; guess < 5; guess++) {
+    assert.deepEqual(invitations.check("AAAA-AAAA", "crab"), { ok: false, why: "unknown" });
+    assert.deepEqual(invitations.checkForDevice("AAAA-AAAA"), { ok: false, why: "unknown" });
+  }
+  assert.deepEqual(invitations.check(agent.code, "crab"), { ok: false, why: "limited" });
+  assert.deepEqual(invitations.checkForDevice(device.code), { ok: false, why: "limited" });
+
+  now += 59_999;
+  assert.deepEqual(invitations.check(agent.code, "crab"), { ok: false, why: "limited" });
+  now += 1;
+  assert.equal(invitations.check(agent.code, "crab").ok, true);
+  assert.equal(invitations.checkForDevice(device.code).ok, true);
+});

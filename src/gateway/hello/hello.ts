@@ -62,6 +62,11 @@ const ANSWERING = { who: "The gateway", where: "on the gateway's machine", self:
 
 const CODE_USED = "That invitation was used already. An invitation is good once, so ask for a new one.";
 
+const TOO_MANY_WRONG = "Too many wrong invitation codes were tried in the last minute, so the gateway takes none for now. Try again in a minute.";
+
+const notInvited = (why: "unknown" | "used" | "limited", unknown: string): string =>
+  why === "used" ? CODE_USED : why === "limited" ? TOO_MANY_WRONG : unknown;
+
 const NOT_A_PROGRAM = "That token is a device's, and a device is you, not a program: only an agent links in as a program.";
 
 const NO_DEVICE_INVITATION =
@@ -173,7 +178,7 @@ export function greeter(deps: HelloDeps): Greeter {
   /** Let a device of yours in with an invitation's `code`, as the holder of `token`, labelled `label`. */
   const letDeviceIn = (code: string, token: string, label: string): Answer<Member> => {
     const invited = invitations.checkForDevice(code);
-    if (!invited.ok) return refused(invited.why === "used" ? CODE_USED : NO_DEVICE_INVITATION);
+    if (!invited.ok) return refused(notInvited(invited.why, NO_DEVICE_INVITATION));
     const added = roster.addDevice(invited.person, token, label);
     if (added.kind === "done") invited.spend();
     return added;
@@ -201,9 +206,10 @@ export function greeter(deps: HelloDeps): Greeter {
     const invited = invitations.check(who.code, who.name);
     if (!invited.ok) {
       return away(
-        invited.why === "used"
-          ? CODE_USED
-          : `The gateway has no invitation like that for ${who.name}. An invitation is good once, for fifteen minutes and for one name. Check the code, or ask for a new one.`,
+        notInvited(
+          invited.why,
+          `The gateway has no invitation like that for ${who.name}. An invitation is good once, for fifteen minutes and for one name. Check the code, or ask for a new one.`,
+        ),
       );
     }
     if (invited.member !== null) {

@@ -4,6 +4,9 @@ import { nameKey } from "../../contracts/gateway/index.ts";
 /** How long an invitation is good for. */
 const INVITATION_MS = 15 * 60_000;
 
+const WRONG_CODES = 10;
+const WRONG_CODES_MS = 60_000;
+
 /** What a code is made of: digits and capitals that can't be mistaken for one another, so no 0, 1, I, L, O or U. */
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 const LENGTH = 8;
@@ -14,12 +17,16 @@ const LENGTH = 8;
  * member ID when the invitation replaces its token, or null for a new agent),
  * and `spend`, which uses it up once the member has joined or been given its
  * new token. `unknown` is a code that the gateway never made, that ran out or
- * that is for someone else.
+ * that is for someone else. `limited` is any code while too many wrong ones
+ * were tried in the last minute, over any connection, so codes can't be
+ * guessed.
  */
-export type Checked = { ok: true; name: string; member: string | null; spend(): void } | { ok: false; why: "unknown" | "used" };
+export type Checked = { ok: true; name: string; member: string | null; spend(): void } | Unusable;
 
 /** What asking about a code for a device came to: as `Checked`, with the person the device is let in as. */
-export type CheckedForDevice = { ok: true; person: string; spend(): void } | { ok: false; why: "unknown" | "used" };
+export type CheckedForDevice = { ok: true; person: string; spend(): void } | Unusable;
+
+type Unusable = { ok: false; why: "unknown" | "used" | "limited" };
 
 /** A new code, and when it stops being good in milliseconds since the epoch. */
 export interface Issued {
@@ -69,6 +76,7 @@ export function createInvitations(options: InvitationsOptions = {}): Invitations
   const ttl = options.ttlMs ?? INVITATION_MS;
   // Kept by the code in capitals with no hyphen.
   const issued = new Map<string, Entry>();
+  let wrong: number[] = [];
 
   const forgetWhatRanOut = (): void => {
     for (const [key, each] of issued) if (each.expires <= now()) issued.delete(key);
@@ -88,10 +96,22 @@ export function createInvitations(options: InvitationsOptions = {}): Invitations
     return typeof code === "string" ? issued.get(code.replace(/[\s-]/g, "").toUpperCase()) : undefined;
   };
 
+  const tooManyWrong = (): boolean => {
+    const since = now() - WRONG_CODES_MS;
+    wrong = wrong.filter((at) => at > since);
+    return wrong.length >= WRONG_CODES;
+  };
+
+  const wrongCode = (): Unusable => {
+    wrong.push(now());
+    return { ok: false, why: "unknown" };
+  };
+
   return {
     issue: (name, member = null) => make({ agent: name, member }),
     issueForDevice: (memberId) => make({ person: memberId }),
     check(code, name) {
+      if (tooManyWrong()) return { ok: false, why: "limited" };
       const found = find(code);
       if (
         found === undefined ||
@@ -99,7 +119,7 @@ export function createInvitations(options: InvitationsOptions = {}): Invitations
         typeof name !== "string" ||
         nameKey(found.whom.agent) !== nameKey(name)
       ) {
-        return { ok: false, why: "unknown" };
+        return wrongCode();
       }
       if (found.used) return { ok: false, why: "used" };
       return {
@@ -112,8 +132,9 @@ export function createInvitations(options: InvitationsOptions = {}): Invitations
       };
     },
     checkForDevice(code) {
+      if (tooManyWrong()) return { ok: false, why: "limited" };
       const found = find(code);
-      if (found === undefined || !("person" in found.whom)) return { ok: false, why: "unknown" };
+      if (found === undefined || !("person" in found.whom)) return wrongCode();
       if (found.used) return { ok: false, why: "used" };
       return {
         ok: true,
