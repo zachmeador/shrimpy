@@ -59,7 +59,7 @@ Do not add backward-compatibility or migration code unless the user asks for it.
 
 ## Git
 
-- **`nightly`** is where work lands, and it's protected: a pull request reaches it only once the owner has approved that pull request, and nothing reaches it any other way. It's what the owner's machines run. Between releases its version is the next minor with `-dev`, such as `1.1.0-dev`.
+- **`nightly`** is where work lands, and it's protected: nothing reaches it without the owner's say, either a pull request they've approved or a commit they've asked for. It's what the owner's machines run. Between releases its version is the next minor with `-dev`, such as `1.1.0-dev`.
 - Work is done on a branch from `nightly`'s tip, and goes to the owner as one pull request for a complete piece of work, its `CHANGELOG.md` lines included, so it's reviewed whole. A branch built on another open pull request would still carry that pull request's commits after they've been squashed.
 - An open pull request keeps its full commit history. Once its branch is pushed it isn't rewritten: review fixes go on top as new commits, so what the owner has read stays put.
 - On the owner's approval, the pull request is squash-merged into `nightly` as one commit whose message says what changed and why, so `nightly`'s history is one commit per approved pull request. Its branch is then deleted, and the pull request keeps its commits.
