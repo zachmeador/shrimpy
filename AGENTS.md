@@ -47,6 +47,15 @@ In docs, commit messages, and comments, avoid filler:
 
 Repo docs get a `# 🦐` title; shipped skills in `skills/` do not. Use the shrimp emoji sparingly elsewhere, and don't hard-wrap prose.
 
+### UI copy
+
+The prose rules above apply to docs, commits, and comments—not app UI. Labels, tooltips, menus, status lines, and notices should read like a normal app, not a colleague explaining how it works.
+
+- **Use standard UI terms, not folksy paraphrases.** Say *remove*, *revoke*, *sign in*, *offline*, *notifications*, *sidebar*, *invalid*—not "take off", "take back", "let in", "not linked", "tell this device when an agent writes", "fold the lists away", or "is no command here".
+- **Chrome is fragments, not sentences.** Keep labels, tooltips, menu items, and key hints to 1–5 words with no trailing period (`Archive thread`, `Enable notifications`, `Show output`, `Remove`).
+- **Errors state the fact and stop.** One short sentence; add a fix only when the user wouldn't know it (such as a CLI command). Never add reassurance ("Nothing was posted.", "Your message is still in the editor.", "Nothing changed."), generic retry prompts ("Send it again to start over."), or tutorials for things the UI already shows.
+- **Don't imitate old stilted phrasing** in existing comments or untouched `words.ts` strings—write normal UI English instead.
+
 ## No legacy support
 
 Running code knows one shape of everything. Replace old behavior directly instead of carrying both old and new code paths. Never add backward-compatibility shims, fallback reading of old shapes, deprecated command wrappers, error-only placeholder modules, or dead code unless the owner asks for them: they spread through the code and outlive the setups they were written for.
