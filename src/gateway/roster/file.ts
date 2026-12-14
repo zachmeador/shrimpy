@@ -56,11 +56,8 @@ export interface RosterStep extends Step {
   migrate(file: Record<string, unknown>): Record<string, unknown>;
 }
 
-/** 2.0.0 keeps the agents removed from the roster, and where each agent links from and when, which it says at its next hello. */
-const TO_2_0: RosterStep = { version: 4, migrate: (file) => ({ ...file, removed: [] }) };
-
 /** This release's format of the file. */
-export const ROSTER_FORMAT: StoreFormat<RosterStep> = { current: 4, oldest: 3, steps: [TO_2_0] };
+export const ROSTER_FORMAT: StoreFormat<RosterStep> = { current: 4, oldest: { version: 4, release: "3.0.0" }, steps: [] };
 
 /** Where the roster is kept inside the gateway's data directory. */
 export const rosterFile = (dataDir: string): string => join(dataDir, "state", "roster.json");
@@ -79,7 +76,6 @@ export function readRoster(dataDir: string, format = ROSTER_FORMAT): RosterFile 
       file,
       what: `The roster in ${dataDir}`,
       program: "the gateway",
-      startingOver: "Whatever joined with an invitation, an agent or a machine of yours, needs a new one.",
       found: root.number("version"),
       format,
     },

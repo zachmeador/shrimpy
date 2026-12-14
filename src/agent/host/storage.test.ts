@@ -5,6 +5,7 @@ import { applySqliteMigrations, SQLITE_MIGRATIONS } from "@earendil-works/pi-dur
 import { openNodeSqliteDatabase } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { tempDir, useRuntimeDir } from "../../lib/testing/index.ts";
 import { homePaths } from "../home/index.ts";
+import { AGENT_STORAGE } from "./storage.ts";
 import { startAgent } from "../index.ts";
 import { closeAfter, fauxModels, SCOUT } from "../testing/index.ts";
 
@@ -20,7 +21,7 @@ async function leaveStorageOfPi1(database: string): Promise<void> {
   }
 }
 
-test("Pi storage from before the move to Pi 1.5.2 is refused untouched, and the agent starts fresh without it", { timeout }, async (t) => {
+test("storage from before 3.0.0 is refused untouched, naming the release to update through, and the agent starts fresh without it", { timeout }, async (t) => {
   useRuntimeDir(t);
   const home = tempDir(t, "home");
   const { database } = homePaths(home);
@@ -31,7 +32,7 @@ test("Pi storage from before the move to Pi 1.5.2 is refused untouched, and the 
   // An agent that starts all the same is closed, so that the test fails and doesn't hang.
   await assert.rejects(
     start().then((agent) => agent.close()),
-    (error: Error) => error.message.includes(database),
+    (error: Error) => error.message.includes(database) && error.message.includes(`shrimpy update ${AGENT_STORAGE.oldest.release}`),
   );
 
   assert.deepEqual(readFileSync(database), before, "the storage is as it was");

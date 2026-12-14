@@ -8,10 +8,10 @@ export interface Step {
   readonly version: number;
 }
 
-/** A store's format: the version this code writes, the oldest version it migrates from, and the ordered steps between them. */
+/** A store's format: the version this code writes, the oldest version it opens with the release that wrote it, and the ordered steps between them. */
 export interface StoreFormat<S extends Step> {
   readonly current: number;
-  readonly oldest: number;
+  readonly oldest: { readonly version: number; readonly release: string };
   /** Oldest first, each to the version after the one before it, the last to `current`. */
   readonly steps: readonly S[];
 }
@@ -24,8 +24,6 @@ export interface StoreAtStart<S extends Step> {
   readonly what: string;
   /** The program that opens it, to be started again: "the chat server". */
   readonly program: string;
-  /** What starting over without the store loses. */
-  readonly startingOver: string;
   /** The version the store was written at, or undefined when there is no store yet. */
   readonly found: number | undefined;
   readonly format: StoreFormat<S>;
@@ -36,14 +34,14 @@ export interface StoreAtStart<S extends Step> {
  * bring it up to date, oldest first. With none, it opens as it is. With some,
  * `copy` has copied the store to the path it was given, the copy has its name,
  * and the copy from the migration before is gone. A store that a newer release
- * wrote is refused, naming the copy to put back, and so is one too old to
- * migrate.
+ * wrote is refused, naming the copy to put back, and one too old to migrate is
+ * refused, naming the release to update through first.
  */
 export function beforeOpening<S extends Step>(store: StoreAtStart<S>, copy: (to: string) => void): readonly S[] {
   const { found, format } = store;
   if (found === undefined || found === format.current) return [];
   if (found > format.current) throw new Error(newer(store));
-  if (found < format.oldest) throw new Error(tooOld(store));
+  if (found < format.oldest.version) throw new Error(tooOld(store));
   const steps = format.steps.filter((step) => step.version > found);
   for (let version = found + 1; version <= format.current; version++) {
     if (steps[version - found - 1]?.version !== version) throw new Error(`${store.what} has no step to version ${version}.`);
@@ -96,8 +94,9 @@ function newer(store: StoreAtStart<Step>): string {
 }
 
 function tooOld(store: StoreAtStart<Step>): string {
+  const { release } = store.format.oldest;
   return (
-    `${store.what} was written by a release of Shrimpy too old for this one, ${SHRIMPY_VERSION}, to migrate, and nothing converts it. ` +
-    `Move ${moving(store)} into an archive folder, and start ${store.program} again. ${store.startingOver}`
+    `${store.what} was written by a release of Shrimpy older than ${release}, and this one, ${SHRIMPY_VERSION}, can't migrate it. ` +
+    `Update Shrimpy here to ${release} with shrimpy update ${release}, start ${store.program} once so that ${release} migrates it, and then update again.`
   );
 }

@@ -1,7 +1,7 @@
 /**
  * The owner of a home: takes the home's lock, then opens its storage and
  * engine, copying storage an older release wrote aside first and refusing
- * storage a newer release wrote, or one from before the move to Pi 1.5.2, and
+ * storage a newer release wrote, or one too old to migrate, and
  * builds the model runtime from the home's files and the folder's. It tells
  * whoever asks after a commit they care about, reads the engine's
  * tasks of a kind, has what a task ends with when it is done

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
@@ -80,61 +79,25 @@ test("taking a device's token back ends what it holds as revoked, closes its lin
   );
 });
 
-test("a roster of an older version is refused and left as it is", { timeout }, async (t) => {
+test("a roster from before 3.0.0 is refused, naming the release to update through, and left as it is", { timeout }, async (t) => {
   for (const old of [
     JSON.stringify({ version: 1, members: [{ id: "mem_you", kind: "person", name: "zach", recognizedBy: { osUser: "zach" } }] }),
     JSON.stringify({ version: 2, members: [{ id: "mem_you", kind: "person", name: "zach" }], ways: [] }),
+    JSON.stringify({ version: 3, id: "ros_from1point0", members: [{ id: "mem_you", kind: "person", name: "zach", recognizedBy: {} }] }),
   ]) {
     const dataDir = tempDir(t, "gateway-data");
     const file = join(dataDir, "state", "roster.json");
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, old);
 
-    await assert.rejects(startGatewayInProcess(t, { dataDir }), (error: Error) => error.message.includes(dataDir));
+    await assert.rejects(
+      startGatewayInProcess(t, { dataDir }),
+      (error: Error) => error.message.includes(dataDir) && error.message.includes(`shrimpy update ${ROSTER_FORMAT.oldest.release}`),
+    );
 
     assert.equal(readFileSync(file, "utf8"), old);
     assert.equal(existsSync(join(dataDir, "state", "key.pem")), false);
   }
-});
-
-test("a roster 1.0.0 wrote is copied aside and brought up to date, and every member keeps its ID and its way in", { timeout }, async (t) => {
-  const dataDir = tempDir(t, "gateway-data");
-  const file = join(dataDir, "state", "roster.json");
-  const token = newToken();
-  const deviceToken = newToken();
-  const hashOf = (shown: string): string => `sha256:${createHash("sha256").update(shown).digest("hex")}`;
-  // As 1.0.0 writes it.
-  const written = `${JSON.stringify(
-    {
-      version: 3,
-      id: "ros_from1point0",
-      members: [
-        { id: "mem_you", kind: "person", name: "zach", recognizedBy: { machines: [{ tokenHash: hashOf(deviceToken), label: "laptop" }] } },
-        { id: "mem_scout", kind: "agent", name: "scout", admin: true, recognizedBy: { tokenHash: hashOf(token) } },
-      ],
-    },
-    null,
-    2,
-  )}\n`;
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, written);
-
-  const gateway = await startGatewayInProcess(t, { dataDir, account: "zach" });
-  assert.equal(readFileSync(migrationCopy(file), "utf8"), written, "the copy is the roster as 1.0.0 left it");
-  const place = { path: gateway.socket };
-  const scout = await linkTestAgent(t, "scout", { place, token, roster: "ros_from1point0" });
-  assert.deepEqual([scout.you.id, scout.you.admin, scout.roster], ["mem_scout", true, "ros_from1point0"]);
-  const device = await connectTestClient(t, place, deviceToken);
-  assert.equal(device.you?.id, "mem_you");
-
-  // What 2.0 added to the file works on it: a removed agent's token is turned away as removed.
-  const roster = await device.host.get(Roster, {}, context);
-  assert.equal((await roster.remove({ member: "mem_scout" }, context)).kind, "done");
-  await scout.stop();
-  await assert.rejects(
-    connectTestClient(t, place, token),
-    (error) => error instanceof HelloRefusedError && error.reason === "removed",
-  );
 });
 
 test("the next release copies the roster aside and migrates it, and this one then refuses it, naming the copy, until the copy is put back", (t) => {

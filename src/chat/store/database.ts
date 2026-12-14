@@ -31,7 +31,6 @@ export function openDatabase(dataDir: string, format: ChatFormat): DatabaseSync 
       beside: sqliteBeside(file),
       what: `The chat store in ${dataDir}`,
       program: "the chat server",
-      startingOver: "The new store starts with no rooms, threads or messages, and each agent starts over in it by itself.",
       found: found === 0 ? undefined : found,
       format,
     };

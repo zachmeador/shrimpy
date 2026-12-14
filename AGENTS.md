@@ -49,13 +49,17 @@ Repo docs get a `# 🦐` title; shipped skills in `skills/` do not. Use the shri
 
 ## No legacy support
 
-Replace old behavior directly instead of carrying both old and new code paths. Never add backward-compatibility shims, deprecated command wrappers, error-only placeholder modules, or dead code unless the owner asks for them.
+Running code knows one shape of everything. Replace old behavior directly instead of carrying both old and new code paths. Never add backward-compatibility shims, fallback reading of old shapes, deprecated command wrappers, error-only placeholder modules, or dead code unless the owner asks for them: they spread through the code and outlive the setups they were written for.
 
-Standing migration rules:
+## Migrations
 
-- Within a major version, the chat store, the roster, and each agent's storage migrate forward automatically on startup through `src/lib/migration/` after saving a backup copy.
-- Never edit a store or storage version that has already landed on `nightly`. Every format change or Pi upgrade gets the next integer version so `nightly` setups get a backup and run the migration too.
-- Major releases don't carry older migration steps; they may leave setup conversion to the updating agent, documented in `CHANGELOG.md`.
+Stored data moves forward, and who moves it depends on what it is:
+
+- **The chat store, the roster and each agent's storage** are migrated by code on startup, through `src/lib/migration/`, after saving a backup copy. A program can't start without opening its store, and an agent can't convert its own storage before that storage opens. Each step runs once, and afterwards the code knows only the new format.
+- **What people and agents arrange,** such as the files in a home, folder layout, services and which machine runs what, is converted by the agent doing the update, from an Upgrading line in `CHANGELOG.md` that says what to do. It gets no code, since a Shrimpy agent can carry out a long conversion from written steps.
+- **Every format change or Pi upgrade gets the next integer version,** so `nightly` setups get a backup and run the migration too. Never edit a version that has already landed on `nightly`.
+- **A migration step gets a test in the change that adds it,** from a store in the old format.
+- **Code reaches back one release.** A release migrates from the formats the previous release wrote and the `nightly` formats since. Making a release moves each store's oldest format up to the previous release's, and deletes the older steps and their tests. A store older than that is refused untouched, naming the release to update through first, so an agent can update a setup in steps.
 
 ## Git
 

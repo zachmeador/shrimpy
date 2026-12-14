@@ -4,7 +4,6 @@ import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { beforeOpening, copySqlite, sqliteBeside, type Step, type StoreFormat } from "../../lib/migration/node.ts";
 import { PI_PACKAGES } from "../../lib/version/index.ts";
-import { storageOfAnotherVersion } from "../home/index.ts";
 
 /**
  * What a version of an agent's storage holds: the Pi packages that write it,
@@ -27,44 +26,8 @@ export interface StorageVersion extends Step {
  */
 export const AGENT_STORAGE: StoreFormat<StorageVersion> = {
   current: 5,
-  oldest: 1,
+  oldest: { version: 2, release: "3.0.0" },
   steps: [
-    {
-      version: 1,
-      pi: "1.5.2",
-      documents: { "shrimpy.records": 3, "shrimpy.sessions": 3, "shrimpy.questions": 1, "shrimpy.triggers": 1, "shrimpy.feed": 3 },
-      tasks: {
-        "shrimpy.turn": 2,
-        "shrimpy.turn-wait": 1,
-        "shrimpy.wakeup": 1,
-        "shrimpy.question": 1,
-        "shrimpy.trigger": 1,
-        "shrimpy.trigger-run": 1,
-      },
-    },
-    {
-      version: 2,
-      pi: "1.5.2",
-      documents: {
-        "shrimpy.records": 3,
-        "shrimpy.sessions": 4,
-        "shrimpy.watches": 1,
-        "shrimpy.processes": 1,
-        "shrimpy.triggers": 1,
-        "shrimpy.feed": 3,
-        "shrimpy.context-revisions": 1,
-        "shrimpy.requests": 1,
-        "shrimpy.request": 1,
-        "shrimpy.input-facts": 1,
-      },
-      tasks: {
-        "shrimpy.turn": 2,
-        "shrimpy.turn-wait": 1,
-        "shrimpy.trigger": 1,
-        "shrimpy.trigger-run": 1,
-        "shrimpy.trigger-once": 1,
-      },
-    },
     {
       version: 3,
       pi: "1.6.1",
@@ -142,19 +105,11 @@ export const AGENT_STORAGE: StoreFormat<StorageVersion> = {
 const BEFORE_THE_TABLE = 1;
 
 /**
- * The version of Pi's storage since Shrimpy moved to Pi 1.5.2. Pi 1.0 kept its
- * storage at version 1, and Pi 1.5 takes storage to version 2 when it opens it,
- * after which it would read Shrimpy's records and tasks from before the move as
- * if they were current.
- */
-const SINCE_THE_MOVE = 2;
-
-/**
  * Make the home's Pi storage at `database` ready for Pi to open, while the
  * owner holds the home's lock: new storage gets this release's version, and
  * storage at an older version is copied aside first. Storage a newer release
- * wrote is refused, naming the copy to put back, and so is storage from before
- * the move to Pi 1.5.2. What is refused is only read.
+ * wrote is refused, naming the copy to put back, and so is storage too old to
+ * migrate, naming the release to update through. What is refused is only read.
  */
 export function prepareStorage(database: string, format: StoreFormat<StorageVersion>): void {
   if (!existsSync(database)) {
@@ -162,15 +117,12 @@ export function prepareStorage(database: string, format: StoreFormat<StorageVers
     write(database, (db) => keepVersion(db, format.current));
     return;
   }
-  const { pi, found } = readVersions(database);
-  if (pi !== undefined && pi < SINCE_THE_MOVE) throw new Error(storageOfAnotherVersion(database));
   const store = {
     file: database,
     beside: sqliteBeside(database),
     what: `The agent's Pi storage at ${database}`,
     program: "the agent",
-    startingOver: "Its sessions go with it, and the rest of the home stays.",
-    found,
+    found: readVersion(database),
     format,
   };
   const steps = beforeOpening(store, (to) => write(database, (db) => copySqlite(db, to)));
@@ -204,17 +156,16 @@ export function checkStorageVersion(
   );
 }
 
-/** The version of Pi's own tables and of Shrimpy's storage, read without changing the file. */
-function readVersions(database: string): { pi: number | undefined; found: number } {
+/** The version of Shrimpy's storage, read without changing the file. */
+function readVersion(database: string): number {
   const name = pathToFileURL(database);
   // With no log beside it, everything is in the file, which is read as it is, so SQLite makes no files beside it.
   if (!existsSync(`${database}-wal`)) name.searchParams.set("immutable", "1");
   const db = new DatabaseSync(name, { readOnly: true });
   try {
-    const kept = (table: string): boolean => db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
-    const version = (table: string): number | undefined =>
-      kept(table) ? (db.prepare(`SELECT version FROM ${table} WHERE singleton = 1`).get() as { version: number } | undefined)?.version : undefined;
-    return { pi: version("durable_schema"), found: version("shrimpy_storage") ?? BEFORE_THE_TABLE };
+    const kept = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'shrimpy_storage'").get() !== undefined;
+    const row = kept ? (db.prepare("SELECT version FROM shrimpy_storage WHERE singleton = 1").get() as { version: number } | undefined) : undefined;
+    return row?.version ?? BEFORE_THE_TABLE;
   } finally {
     db.close();
   }
