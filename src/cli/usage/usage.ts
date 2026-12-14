@@ -2,9 +2,12 @@ import { asError } from "../../lib/errors/index.ts";
 
 /** The command was used wrongly. The CLI prints the message with the command's usage and exits with 2. */
 export class UsageError extends Error {
-  constructor(message: string) {
+  readonly stray: string | undefined;
+
+  constructor(message: string, stray?: string) {
     super(message);
     this.name = "UsageError";
+    this.stray = stray;
   }
 }
 
@@ -30,6 +33,8 @@ export function checking<T>(check: () => T): T {
   }
 }
 
+export const unexpected = (word: string): string => `Unexpected argument: ${word}.`;
+
 /** The positional arguments, which must be exactly the ones `names` lists, or none. */
 export function expectArguments(positionals: string[], names: []): [];
 export function expectArguments(positionals: string[], names: [string]): [string];
@@ -41,7 +46,7 @@ export function expectArguments(positionals: string[], names: string[]): string[
   const extra = positionals[names.length];
   if (extra !== undefined) {
     const hint = names.length === 0 ? "" : " Put text with spaces in quotes.";
-    throw new UsageError(`Unexpected argument: ${extra}.${hint}`);
+    throw new UsageError(`${unexpected(extra)}${hint}`, names.length === 0 ? extra : undefined);
   }
   return positionals;
 }

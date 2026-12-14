@@ -10,7 +10,7 @@ import { localTime } from "../../lib/time/index.ts";
 import { homeNamed, isPath, newHome, providersPath } from "../folder/index.ts";
 import { shrimpyCommand } from "../programs/index.ts";
 import { askGateway, askLocalGateway, onAgent, requireShellAdmin } from "../talk/index.ts";
-import { checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
+import { AGENT_OPTION, AGENT_USAGE, checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import type { Command } from "./command.ts";
 import { connectIfRunning } from "./connected.ts";
 import { folderDefault } from "./folder-default.ts";
@@ -18,7 +18,6 @@ import { printNext, type Step } from "./next.ts";
 import { leftOutLines, whatItReads } from "./reloaded.ts";
 import {
   ABOUT_ANOTHER_AGENT,
-  AGENT_OPTION,
   AN_AGENT,
   agentToActOn,
   atHome,
@@ -197,7 +196,7 @@ const serve: Command = {
 
 const status: Command = {
   name: "agent status",
-  usage: "[--agent <agent>]",
+  usage: AGENT_USAGE,
   summary: "Say whether the agent is running, and how to reach it.",
   details:
     "Prints one JSON line: for an agent named on the roster, its name, whether it is running, the machine and the " +
@@ -252,7 +251,7 @@ async function answers(target: Target): Promise<boolean> {
 
 const context: Command = {
   name: "agent context",
-  usage: "[--agent <agent>]",
+  usage: AGENT_USAGE,
   summary: "Preview what an agent would be told, from its home's files as they are now.",
   details:
     "Prints the sections the agent's instructions are made of, in order, as a model would get them. It " +

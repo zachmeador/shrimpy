@@ -24,6 +24,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - While an agent works in a room thread, messages there that don't wake it reach it at its next tool step, pictures included.
 - Clicking a file or picture in the terminal reveals it in Finder or the file manager instead of opening it.
 - The runtime directory is `/run/user/<uid>/shrimpy` when `/run/user/<uid>` exists and `/tmp/shrimpy-<uid>` otherwise, whatever `XDG_RUNTIME_DIR` says, so commands from `sudo -iu`, `su` or cron find the programs a service started.
+- `--agent` works anywhere in a command.
 
 ### Fixed
 

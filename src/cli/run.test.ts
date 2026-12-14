@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { SHRIMPY_RELEASE_NAME, SHRIMPY_VERSION } from "../lib/version/index.ts";
 import { loadAll } from "./commands/index.ts";
@@ -96,4 +98,69 @@ test("a command used wrongly exits with 2, and shows what was wrong and its usag
     if (wrong !== undefined) assert.ok(result.err.includes(wrong), `${name} ${args.join(" ")} -> ${result.err}`);
     assert.ok(result.err.includes(command.usage), result.err);
   }
+});
+
+test("--agent names the agent wherever it is typed, before the command's name too", async (t) => {
+  const home = join(useShrimpyDir(t), "agents", "scout");
+  assert.equal((await run("agent", "init", "scout")).code, 0);
+
+  const after = await run("triggers", "--agent", home);
+  assert.notEqual(after.code, 2, after.err);
+  assert.deepEqual(await run("--agent", home, "triggers"), after);
+  assert.deepEqual(await run(`--agent=${home}`, "triggers"), after);
+  assert.deepEqual(await run("sessions", "--agent", home, "list"), await run("sessions", "list", "--agent", home));
+});
+
+test("the words after a command's name reach it in the order typed, so an option missing its value is refused", async (t) => {
+  const home = join(useShrimpyDir(t), "agents", "scout");
+  assert.equal((await run("agent", "init", "scout")).code, 0);
+
+  const refused = await run("triggers", "add", "example", "--every", "1h", "--then", "note", "--check", "--agent", home, "weekly notes");
+  assert.equal(refused.code, 2, refused.err);
+  assert.equal(existsSync(join(home, "triggers", "example.md")), false);
+});
+
+function suggested(err: string): string[] | undefined {
+  const [line = ""] = err.split("\n");
+  const at = line.indexOf("shrimpy ");
+  return at === -1 ? undefined : line.slice(at + "shrimpy ".length).split(" ");
+}
+
+test("a word that may be a misplaced agent name gets a command to try, typed rightly, where nothing else is meant", async (t) => {
+  useShrimpyDir(t);
+  const misplaced: [string[], string][] = [
+    [["agent", "status", "crab"], "agent status"],
+    [["models", "crab", "--json"], "models"],
+    [["sessions", "crab", "read", "th_1"], "sessions read th_1"],
+    [["agent", "crab", "context"], "agent context"],
+    [["triggers", "crab", "show", "nightly"], "triggers show nightly"],
+    [["triggers", "crab", "add", "nightly", "--every", "1h", "--then", "note", "--check", "true"], "triggers add nightly"],
+    [["run", "--agent", "crab", "hi"], "run crab hi"],
+  ];
+  for (const [args, chosen] of misplaced) {
+    const refused = await run(...args);
+    const suggestion = suggested(refused.err) ?? [];
+    assert.equal(refused.code, 2, args.join(" "));
+    assert.ok(suggestion.join(" ").startsWith(chosen) && suggestion.includes("crab"), `${args.join(" ")} -> ${refused.err}`);
+    assert.notEqual((await run(...suggestion)).code, 2, `${suggestion.join(" ")} is typed rightly`);
+  }
+
+  const meantOtherwise = [
+    ["sessions", "steer", "th_1", "ask", "crab", "now"],
+    ["agent", "status", "crab", "--agent", "scout"],
+    ["agent", "status", "crab", "scout"],
+    ["sessions", "crab"],
+    ["triggers", "crab"],
+    ["run", "scout", "--agent", "crab", "hi"],
+    ["run", "--agent", "crab", "--agent", "scout", "hi"],
+  ];
+  for (const args of meantOtherwise) {
+    const refused = await run(...args);
+    const suggestion = suggested(refused.err);
+    assert.equal(refused.code, 2, args.join(" "));
+    assert.ok(!refused.err.includes("--agent crab"), `${args.join(" ")} -> ${refused.err}`);
+    if (suggestion !== undefined) assert.notEqual((await run(...suggestion)).code, 2, `${suggestion.join(" ")} is typed rightly`);
+  }
+  const pointed = await run("triggers", "crab");
+  assert.ok(pointed.err.includes("shrimpy triggers --help"), pointed.err);
 });

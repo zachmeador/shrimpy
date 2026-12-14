@@ -4,20 +4,20 @@ import { failureWords, MAX_READ, MAX_REQUESTS, type Settlement } from "../../con
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import type { Io } from "../io/index.ts";
 import { type HeldSession, onAgent, onSession } from "../talk/index.ts";
-import { expectArguments, parsing, UsageError } from "../usage/index.ts";
+import { AGENT_OPTION, AGENT_USAGE, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import { CANCELLED, type Command } from "./command.ts";
 import { withConnection } from "./connected.ts";
 import { renderSession, type WholeSession } from "./render.ts";
 import { renderRequestDetail, renderRequestList } from "./render-requests.ts";
 import { renderSessions } from "./render-sessions.ts";
-import { ABOUT_ANOTHER_AGENT, AGENT_OPTION, agentToActOn, type Target, WHICH_AGENT } from "./which-agent.ts";
+import { ABOUT_ANOTHER_AGENT, agentToActOn, type Target, WHICH_AGENT } from "./which-agent.ts";
 
 /** What a session is called, which every command that takes one says. */
 const ADDRESS = "A session is named by its thread's ID. sessions list shows them.";
 
 const list: Command = {
   name: "sessions list",
-  usage: "[--agent <agent>]",
+  usage: AGENT_USAGE,
   summary: "List the sessions of a running agent: each thread ID, where it is (a DM or a room), and whether it is working.",
   details: `${WHICH_AGENT} ${ABOUT_ANOTHER_AGENT}`,
   async run(args, io) {
@@ -36,7 +36,7 @@ const list: Command = {
 
 const read: Command = {
   name: "sessions read",
-  usage: "<session> [--json] [--agent <agent>]",
+  usage: `<session> [--json] ${AGENT_USAGE}`,
   summary: "Show a session: what was said, what the tools did, and what it is doing now.",
   details: `${ADDRESS} ${WHICH_AGENT} ${ABOUT_ANOTHER_AGENT}`,
   async run(args, io) {
@@ -56,7 +56,7 @@ const read: Command = {
 
 const steer: Command = {
   name: "sessions steer",
-  usage: "<session> <text> [--request-id <id>] [--wait] [--agent <agent>]",
+  usage: `<session> <text> [--request-id <id>] [--wait] ${AGENT_USAGE}`,
   summary: "Give a session input; it joins work already running.",
   details:
     `${ADDRESS} ` +
@@ -104,7 +104,7 @@ function report(settlement: Settlement, io: Io): number {
 
 const stop: Command = {
   name: "sessions stop",
-  usage: "<session> [--agent <agent>]",
+  usage: `<session> ${AGENT_USAGE}`,
   summary: "Stop the work in a session, and withdraw the input it has not picked up.",
   details:
     `${ADDRESS} ` +
@@ -142,7 +142,7 @@ async function wholeSession(held: HeldSession): Promise<WholeSession> {
 
 const requests: Command = {
   name: "sessions requests",
-  usage: "<session> [--limit <n>] [--before <id>] [--json] [--agent <agent>]",
+  usage: `<session> [--limit <n>] [--before <id>] [--json] ${AGENT_USAGE}`,
   summary: "List the model requests made in a session, newest first.",
   details:
     `${ADDRESS} Shows each request's ID, whether it was captured or reconstructed from history, its model, ` +
@@ -179,7 +179,7 @@ const requests: Command = {
 
 const request: Command = {
   name: "sessions request",
-  usage: "<session> [<id>] [--entry <n>] [--json] [--agent <agent>]",
+  usage: `<session> [<id>] [--entry <n>] [--json] ${AGENT_USAGE}`,
   summary: "Show exactly what the model received for one request in a session, and why.",
   details:
     `${ADDRESS} Shows raw entries, effective messages after hooks, active sections with source revisions, ` +

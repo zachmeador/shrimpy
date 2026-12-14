@@ -6,13 +6,12 @@ import { asError } from "../../lib/errors/index.ts";
 import { listed } from "../../lib/text/index.ts";
 import type { Io } from "../io/index.ts";
 import { roomNamed, roomNameWritten } from "../talk/index.ts";
-import { expectArguments, parsing, UsageError } from "../usage/index.ts";
+import { AGENT_OPTION, AGENT_USAGE, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import { asTheAgent } from "./as-the-agent.ts";
 import type { Command } from "./command.ts";
 import { toldOfChange } from "./reloaded.ts";
 import {
   ABOUT_ANOTHER_AGENT,
-  AGENT_OPTION,
   agentToActOn,
   type AtHome,
   atHome,
@@ -55,7 +54,7 @@ async function checkRoom(io: Io, target: AtHome, written: string): Promise<strin
 
 const wake: Command = {
   name: "wake",
-  usage: "[<room> <policy>] [--agent <agent>]",
+  usage: `[<room> <policy>] ${AGENT_USAGE}`,
   summary: "Choose what wakes an agent in a room, or list what is set.",
   details: [
     "An agent is woken in a DM by every message from the other member. In a room, what wakes it is the room's " +

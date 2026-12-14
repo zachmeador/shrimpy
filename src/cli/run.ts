@@ -2,14 +2,25 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import type { ConsoleOptions } from "../clients/console/index.ts";
 import { asError } from "../lib/errors/index.ts";
+import { shellWord } from "../lib/text/index.ts";
 import { type Command, loadFamily, setUpIfNeeded } from "./commands/index.ts";
 import { lookForHome } from "./folder/index.ts";
-import { commandHelp, frontPage, groupHelp, unknownCommand, usageLine, versionWords } from "./help.ts";
+import {
+  commandHelp,
+  frontPage,
+  groupHelp,
+  didYouMean,
+  seeTheCommands,
+  unknownAgentOption,
+  unknownCommand,
+  usageLine,
+  versionWords,
+} from "./help.ts";
 import { commandOf, thisInstall } from "./installed/index.ts";
 import { forPeople, type Io } from "./io/index.ts";
 import { shrimpyCommand } from "./programs/index.ts";
 import type { Account } from "./service/index.ts";
-import { UsageError } from "./usage/index.ts";
+import { agentApart, takesAgent, takesAgentFirst, UsageError, unexpected, withAgent } from "./usage/index.ts";
 
 /** How the console opens: on a new thread with the only agent there is, once it is on the roster, after setting up. */
 type Opening = Pick<ConsoleOptions, "startOnLanding">;
@@ -28,16 +39,17 @@ export interface RunOptions {
  * Run `shrimpy` with the arguments after its name. The result is the exit
  * code: 0 for success, 2 when the command was used wrongly, and 1 for any
  * other failure. A command may use other codes for results it reports. With no
- * command, at a terminal, it opens the console, after setting the machine up
- * where nothing is set up yet; anywhere else it prints the front page.
+ * arguments, at a terminal, it opens the console, after setting the machine up
+ * where nothing is set up yet; with no command anywhere else it prints the front page.
  * Whatever is printed for a person is made harmless for a terminal, since
  * much of it was written by other members, agents and tools.
  */
 export async function runCli(argv: string[], given: Io, options: RunOptions = {}): Promise<number> {
   const io = forPeople(given);
-  const [first] = argv;
+  const { names, others, at } = agentApart(argv);
+  const [first] = others;
   if (first === undefined) {
-    if (io.terminal) return runConsole(io, options);
+    if (argv.length === 0 && io.terminal) return runConsole(io, options);
     io.err(frontPage());
     return 2;
   }
@@ -51,14 +63,13 @@ export async function runCli(argv: string[], given: Io, options: RunOptions = {}
   }
 
   const family = await loadFamily(first);
-  // `rooms` and `rooms new` both select `rooms new ops`: the one with more words is the one meant.
-  const command = family
-    ?.filter((candidate) => selects(candidate, argv))
-    .sort((a, b) => words(b).length - words(a).length)[0];
-  const rest = argv.slice(command === undefined ? 1 : words(command).length);
+  const command = family === undefined ? undefined : chosen(family, others);
+  const named = command === undefined ? 1 : words(command).length;
+  const after = others.slice(named);
+  const rest = argv.filter((_, index) => !at.slice(0, named).includes(index));
+  // A group has commands of more than one word, such as `agent init`.
+  const group = family?.some((candidate) => words(candidate).length > 1) === true;
   if (rest.includes("--help") || rest.includes("-h")) {
-    // A group has commands of more than one word, such as `agent init`. Asked for its help, it lists them.
-    const group = family?.some((candidate) => words(candidate).length > 1) === true;
     if (family !== undefined && group && (command === undefined || command.name === first)) {
       io.out(groupHelp(first, family));
       return 0;
@@ -68,16 +79,20 @@ export async function runCli(argv: string[], given: Io, options: RunOptions = {}
       return 0;
     }
   }
-  if (command === undefined) {
-    io.err(unknownCommand(argv, family === undefined ? undefined : first));
+  if (family === undefined || command === undefined) {
+    const instead = family === undefined ? undefined : agentBeforeCommand(family, names, others);
+    io.err(unknownCommand(others, family === undefined ? undefined : first, instead));
     return 2;
   }
 
   try {
+    if (names.length > 0 && takesAgentFirst(command.usage)) {
+      throw new UsageError(unknownAgentOption(agentFirst(command, rest)));
+    }
     return await command.run(rest, io);
   } catch (error) {
     if (error instanceof UsageError) {
-      io.err(error.message);
+      io.err(group && command.name === first ? groupRefusal(error, family, names, others) : refusal(error, command, names, after));
       io.err(usageLine(command));
       return 2;
     }
@@ -140,5 +155,42 @@ async function onThisTerminal(program: string, args: string[]): Promise<number> 
 const words = (command: Command): string[] => command.name.split(" ");
 
 /** Whether the arguments start with the words of the command's name. */
-const selects = (command: Command, argv: string[]): boolean =>
+const selects = (command: Command, argv: readonly string[]): boolean =>
   words(command).every((word, index) => argv[index] === word);
+
+function chosen(family: readonly Command[], typed: readonly string[]): Command | undefined {
+  // `rooms` and `rooms new` both select `rooms new ops`: the one with more words is the one meant.
+  return family.filter((candidate) => selects(candidate, typed)).sort((a, b) => words(b).length - words(a).length)[0];
+}
+
+const typedAs = (command: Command, after: readonly string[]): string => [command.name, ...after.map(shellWord)].join(" ");
+
+function agentBeforeCommand(family: readonly Command[], names: readonly string[], others: readonly string[]): string | undefined {
+  const [group = "", word, ...left] = others;
+  if (names.length > 0 || word === undefined || word.startsWith("-") || left.includes("--")) return undefined;
+  const command = chosen(family, [group, ...left]);
+  if (command === undefined || words(command).length === 1 || !takesAgent(command.usage)) return undefined;
+  return didYouMean(withAgent(typedAs(command, [group, ...left].slice(words(command).length)), word));
+}
+
+function agentFirst(command: Command, rest: readonly string[]): string | undefined {
+  const { names, others, at } = agentApart(rest);
+  const [agent = ""] = names;
+  if (names.length !== 1 || at[0] === 0 || agent === "" || agent.startsWith("-")) return undefined;
+  return `shrimpy ${typedAs(command, [agent, ...others])}`;
+}
+
+function groupRefusal(error: UsageError, family: readonly Command[], names: readonly string[], others: readonly string[]): string {
+  const [group = "", word = ""] = others;
+  const instead = agentBeforeCommand(family, names, others);
+  if (instead !== undefined) return `${unexpected(word)} ${instead}`;
+  return error.stray === undefined ? error.message : `${error.message} ${seeTheCommands(group)}`;
+}
+
+function refusal(error: UsageError, command: Command, names: readonly string[], after: readonly string[]): string {
+  const { message, stray } = error;
+  if (stray === undefined || names.length > 0 || !takesAgent(command.usage) || after.includes("--")) return message;
+  const plain = after.filter((word) => !word.startsWith("-"));
+  if (plain.length !== 1 || plain[0] !== stray) return message;
+  return `${message} ${didYouMean(withAgent(typedAs(command, after.filter((word) => word.startsWith("-"))), stray))}`;
+}

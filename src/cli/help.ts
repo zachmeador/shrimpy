@@ -73,10 +73,16 @@ export function commandHelp(command: Command): string {
   return [usageLine(command), "", command.summary, command.details].filter((line) => line !== undefined).join("\n");
 }
 
-/** What to say of words that are no command, and where to find the ones there are: the group's help if it is a group's. */
-export function unknownCommand(argv: readonly string[], group: string | undefined): string {
+/** What to say of words that are no command: what to type instead, or where to find the commands, the group's if it is a group's. */
+export function unknownCommand(argv: readonly string[], group: string | undefined, instead?: string): string {
   const typed = argv.filter((word) => !word.startsWith("-")).slice(0, 2).join(" ") || (argv[0] ?? "");
-  return group === undefined
-    ? `Unknown command: ${typed}. See the commands with: shrimpy --help`
-    : `Unknown command: ${typed}. See the commands of ${group} with: shrimpy ${group} --help`;
+  return `Unknown command: ${typed}. ${instead ?? seeTheCommands(group)}`;
 }
+
+export const seeTheCommands = (group: string | undefined): string =>
+  group === undefined ? "See: shrimpy --help" : `See: shrimpy ${group} --help`;
+
+export const didYouMean = (command: string): string => `Did you mean: ${command}`;
+
+export const unknownAgentOption = (instead: string | undefined): string =>
+  instead === undefined ? "Unknown option: --agent." : `Unknown option: --agent. ${didYouMean(instead)}`;

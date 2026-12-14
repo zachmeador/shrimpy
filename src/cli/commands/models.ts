@@ -2,15 +2,15 @@ import { parseArgs } from "node:util";
 import { modelWords } from "../../contracts/agent/index.ts";
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import { onAgent } from "../talk/index.ts";
-import { expectArguments, parsing } from "../usage/index.ts";
+import { AGENT_OPTION, AGENT_USAGE, expectArguments, parsing } from "../usage/index.ts";
 import type { Command } from "./command.ts";
 import { withConnection } from "./connected.ts";
 import { renderTable } from "./table.ts";
-import { ABOUT_ANOTHER_AGENT, AGENT_OPTION, agentToActOn, WHICH_AGENT } from "./which-agent.ts";
+import { ABOUT_ANOTHER_AGENT, agentToActOn, WHICH_AGENT } from "./which-agent.ts";
 
 const models: Command = {
   name: "models",
-  usage: "[--json] [--agent <agent>]",
+  usage: `[--json] ${AGENT_USAGE}`,
   summary: "List the models a running agent can use now, each written as agent init --model takes it.",
   details:
     "An agent can use a model when it has a key or " +

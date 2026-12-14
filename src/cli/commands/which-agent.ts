@@ -1,10 +1,9 @@
 import { resolve } from "node:path";
 import { AGENT_HOME_VARIABLE } from "../../contracts/agent/index.ts";
 import { loadHome } from "../../contracts/agent/node.ts";
-import { shellWord } from "../../lib/text/index.ts";
 import { agentsListed, isPath } from "../folder/index.ts";
 import { homeOnRoster, requireAdminFor, shellActingOn } from "../talk/index.ts";
-import { UsageError } from "../usage/index.ts";
+import { UsageError, withAgent } from "../usage/index.ts";
 
 /** The agent a command is about. */
 export interface Target {
@@ -61,9 +60,6 @@ export async function atHome(target: Target): Promise<AtHome> {
   );
 }
 
-/** The option every command about one agent takes, to name an agent that is not the one whose shell it runs in. */
-export const AGENT_OPTION = { agent: { type: "string" } } as const;
-
 /** What the help of a command that takes an <agent> to make or start says an <agent> is. */
 export const AN_AGENT =
   "An <agent> is a name or a path. A name, like scout, is the home agents/scout in your Shrimpy folder. " +
@@ -118,4 +114,4 @@ function agentsThere(folder: ReturnType<typeof agentsInFolder>): string {
 
 /** A command to run next, as it has to be typed to reach this agent. */
 export const command = (target: Target, text: string): string =>
-  `shrimpy ${text}${target.needsFlag ? ` --agent ${shellWord(target.given)}` : ""}`;
+  target.needsFlag ? withAgent(text, target.given) : `shrimpy ${text}`;

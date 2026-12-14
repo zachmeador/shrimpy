@@ -14,7 +14,7 @@ import {
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import type { Io } from "../io/index.ts";
 import { type AgentReached, type HeldAgent, onAgent, onChannel, type Reached } from "../talk/index.ts";
-import { expectArguments, parsing, UsageError } from "../usage/index.ts";
+import { AGENT_OPTION, AGENT_USAGE, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import { asTheAgent } from "./as-the-agent.ts";
 import type { Command } from "./command.ts";
 import { connectIfRunning, noAgentRunning, startOne, withConnection } from "./connected.ts";
@@ -23,7 +23,6 @@ import { renderTrigger, renderTriggerFile, renderTriggerFiles, renderTriggers, w
 import {
   ABOUT_ANOTHER_AGENT,
   AGENT_NAMED,
-  AGENT_OPTION,
   agentToActOn,
   type AtHome,
   atHome,
@@ -147,7 +146,7 @@ async function changing<T>(target: Target, name: string, change: () => Promise<T
 
 const list: Command = {
   name: "triggers",
-  usage: "[--agent <agent>]",
+  usage: AGENT_USAGE,
   summary:
     "List the triggers of an agent: each one's schedule, whether it is on, when it runs next and how its last occurrence ended.",
   details: [
@@ -171,13 +170,7 @@ const list: Command = {
   ].join("\n"),
   async run(args, io) {
     const { values, positionals } = parsing(() => parseArgs({ args, options: AGENT_OPTION, allowPositionals: true }));
-    const [extra] = positionals;
-    if (extra !== undefined) {
-      throw new UsageError(
-        `Unexpected argument: ${extra}. This lists the triggers. To do something with one, put the verb first: ` +
-          `add, show, run, on, off or remove, as in: shrimpy triggers show ${extra}`,
-      );
-    }
+    expectArguments(positionals, []);
     const target = agentToActOn(values.agent);
     const none = `No triggers yet. Make one with: ${command(target, MAKE_ONE)}`;
 
@@ -202,7 +195,7 @@ const add: Command = {
   name: "triggers add",
   usage:
     '<name> (--every <delay> | --cron "<fields>" [--timezone <zone>]) [--thread <id>] [--overlap allow] ' +
-    '[--check "<command>" [--when changed|output|always] [--then wake|note] [--timeout <delay>]] "<prompt>" [--agent <agent>]',
+    `[--check "<command>" [--when changed|output|always] [--then wake|note] [--timeout <delay>]] "<prompt>" ${AGENT_USAGE}`,
   summary: "Make a trigger, or replace the one of that name: a prompt the agent is given on a schedule.",
   details: [
     "Give --every, how often, or --cron, when, and not both. --every is a whole number and a unit, m, h or d, " +
@@ -311,7 +304,7 @@ function firstRunAfterStart(schedule: TriggerSchedule): string {
 
 const show: Command = {
   name: "triggers show",
-  usage: "<name> [--agent <agent>]",
+  usage: `<name> ${AGENT_USAGE}`,
   summary: "Show a trigger: what it says, when it runs next and its latest occurrences.",
   details:
     "Its schedule, where it goes, what it does when an occurrence is due while the last is still going, its " +
@@ -350,7 +343,7 @@ const show: Command = {
 
 const run: Command = {
   name: "triggers run",
-  usage: "<name> [--agent <agent>]",
+  usage: `<name> ${AGENT_USAGE}`,
   summary: "Fire a trigger now, apart from its schedule, which it keeps.",
   details: [
     "Needs a running agent. The occurrence runs in the background: follow it with shrimpy triggers show. A trigger " +
@@ -400,7 +393,7 @@ function switching(enabled: boolean): Command {
   const word = enabled ? "on" : "off";
   return {
     name: `triggers ${word}`,
-    usage: "<name> [--agent <agent>]",
+    usage: `<name> ${AGENT_USAGE}`,
     summary: enabled ? "Turn a trigger on." : "Turn a trigger off, and keep it.",
     details: enabled
       ? "Takes enabled: false out of the trigger's file, and the agent reads its files again. Its schedule counts " +
@@ -437,7 +430,7 @@ function switching(enabled: boolean): Command {
 
 const remove: Command = {
   name: "triggers remove",
-  usage: "<name> [--agent <agent>]",
+  usage: `<name> ${AGENT_USAGE}`,
   summary: "Delete a trigger.",
   details:
     "Deletes the trigger's file, then tells a running agent to read its files again, which ends the trigger. An " +
