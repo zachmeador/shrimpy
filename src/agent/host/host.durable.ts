@@ -50,8 +50,7 @@ export interface Host {
 
 const context = BACKGROUND_CONTEXT;
 
-/** Harness settings Shrimpy passes to Pi; exported so request inspection reads the same truth. */
-export const HOST_SETTINGS: HarnessSettings = {
+const HOST_SETTINGS: HarnessSettings = {
   followUpMode: "all",
   steeringMode: "all",
   afterFailedRun: "withdraw",

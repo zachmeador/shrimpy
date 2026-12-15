@@ -156,7 +156,7 @@ const requests: Command = {
   summary: "List the model requests made in a session, newest first.",
   details:
     `${ADDRESS} Shows each request's ID, whether it was captured or reconstructed from history, its model, ` +
-    `outcome, estimated and actual tokens, and how many omissions affected it. ${WHICH_AGENT} ${ABOUT_ANOTHER_AGENT}`,
+    `outcome, and tokens. ${WHICH_AGENT} ${ABOUT_ANOTHER_AGENT}`,
   async run(args, io) {
     const { values, positionals } = parsing(() =>
       parseArgs({
@@ -190,10 +190,10 @@ const requests: Command = {
 const request: Command = {
   name: "sessions request",
   usage: `<session> [<id>] [--entry <n>] [--json] ${AGENT_USAGE}`,
-  summary: "Show exactly what the model received for one request in a session, and why.",
+  summary: "Show what the model received for one request in a session.",
   details:
-    `${ADDRESS} Shows raw entries, effective messages after hooks, active sections with source revisions, ` +
-    "offered tools, omissions and budgets, and effective model settings. Omit <id> and --entry to inspect " +
+    `${ADDRESS} Shows raw entries, effective messages after hooks, active sections, ` +
+    "offered tools, and effective model settings. Omit <id> and --entry to inspect " +
     `the latest request. ${WHICH_AGENT} ${ABOUT_ANOTHER_AGENT}`,
   async run(args, io) {
     const { values, positionals } = parsing(() =>

@@ -45,18 +45,13 @@ export { delayMs, delayText, describeSchedule, normalizeDelay, sameSchedule } fr
 export { MAX_READ, MAX_REQUESTS, Session } from "./session.ts";
 export {
   inputTokens,
-  type RequestBudget,
-  type RequestCompactionBudget,
   type RequestContentBlock,
-  type RequestInputBudget,
   type RequestMessage,
   type RequestModelSettings,
-  type RequestOmission,
   type RequestOutcome,
   type RequestPage,
   type RequestRawEntry,
   type RequestSection,
-  type RequestSource,
   type RequestStreamOptions,
   type RequestSummary,
   type RequestTool,

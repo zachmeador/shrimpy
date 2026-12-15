@@ -1,13 +1,14 @@
 /**
  * Per-request capture and reconstruction for an agent's sessions: records the
- * small metadata delta Pi does not persist (`cutoff`, model/settings, hook
- * diffs, home source revisions, and input omissions/budgets) before each model
- * call, and reconstructs the full inspection view on demand from Pi's immutable
- * transcript. Install its extension last so `beforeRequest` captures messages
- * after every earlier hook has transformed them. Capture is best-effort via
- * `harness.commit` so a diagnostic error never blocks a model request, and the
- * read side degrades cleanly to pre-hook reconstruction for unrecorded turns.
- * It must not know about clients, the chat server, the CLI, or `history/`.
+ * small metadata delta Pi does not persist (`cutoff`, model/settings, and
+ * `beforeRequest` hook diffs) before each model call, capping stored records
+ * per session, and reconstructs the full inspection view on demand from Pi's
+ * immutable transcript. Install its extension last so `beforeRequest` captures
+ * messages after every earlier hook has transformed them. Capture is
+ * best-effort via `harness.commit` so a diagnostic error never blocks a model
+ * request, and the read side degrades cleanly to pre-hook reconstruction for
+ * older or unrecorded turns. It must not know about clients, the chat server,
+ * the CLI, or `history/`.
  */
 import type { Context } from "@earendil-works/chord/context";
 import type { Extension, Harness } from "@earendil-works/pi-durable";

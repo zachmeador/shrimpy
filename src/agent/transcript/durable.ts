@@ -10,5 +10,5 @@
  * shown, what the `history` tool answers or what a request's view lists.
  */
 export { textOf } from "./content.ts";
-export { answerEnding } from "./ending.ts";
+export { answerEnded, answerEnding, toolCallsNotRun } from "./ending.ts";
 export { answerText, entryById, HeardEntry, imagesIn, kindOf, type ReadEntry, readEntry, type ReadToolResult, RestartedEntry, UpdatedEntry } from "./entries.durable.ts";

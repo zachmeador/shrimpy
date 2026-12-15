@@ -4,7 +4,6 @@ import { isRefusal } from "../../lib/refusal/index.ts";
 import type { KeptFiles } from "../home/index.ts";
 import { type Attached, attachedOf, type Backlog, type Snapshot } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
-import { charactersOf } from "./backlog.ts";
 
 /** What saving a message's files in the home takes: chat to read them from, the home's files, and when to give up. */
 export interface FilesContext {
@@ -50,15 +49,11 @@ export async function snapshotInHome<S extends Snapshot>(context: FilesContext, 
   return { ...snapshot, attachments: await inHome(context, snapshot.attachments, snapshot.sentAt) };
 }
 
-/**
- * What was said in a thread since the agent last looked, with each message's
- * files in the home, and the characters it takes counted again, since where a
- * file is takes more words than its name.
- */
+/** What was said in a thread since the agent last looked, with each message's files in the home. */
 export async function backlogInHome(context: FilesContext, backlog: Backlog): Promise<Backlog> {
   const messages = [];
   for (const message of backlog.messages) messages.push(message.kind === "posted" ? await snapshotInHome(context, message) : message);
-  return { ...backlog, messages, ...(backlog.usedChars === undefined ? {} : { usedChars: charactersOf(messages) }) };
+  return { ...backlog, messages };
 }
 
 /** The files of each of `messages`, in order, saved in the home, for the model to read the messages back. */

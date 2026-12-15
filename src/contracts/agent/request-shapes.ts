@@ -44,11 +44,8 @@ export const RequestSummarySchema = obj({
   assistantEntry: union([int(), nul()]),
   model: ModelIdSchema,
   thinkingLevel: str(),
-  estimatedTokens: union([int(), nul()]),
   /** Whether this request followed a blocking compaction. */
   compacted: bool(),
-  /** Number of recorded omissions, truncations, or exclusions affecting this request. */
-  omissionsCount: int(),
   outcome: RequestOutcomeSchema,
 });
 export type RequestSummary = Static<typeof RequestSummarySchema>;
@@ -61,27 +58,10 @@ export const RequestPageSchema = obj({
 });
 export type RequestPage = Static<typeof RequestPageSchema>;
 
-/** One source file or built-in text that contributed to a prompt section. */
-export const RequestSourceSchema = obj({
-  section: str(),
-  path: str(),
-  /** Leading hex digest of the file's content as read. */
-  sha256: str(),
-  bytes: int(),
-  mtimeMs: union([num(), nul()]),
-  origin: oneOf("shrimpy", "home", "workspace", "shipped"),
-  /** True when the agent kept an earlier reading of this file because the latest read could not use it. */
-  carriedOver: bool(),
-});
-export type RequestSource = Static<typeof RequestSourceSchema>;
-
-/** One active system prompt section resolved for the request, with its source revisions when captured. */
+/** One active system prompt section resolved for the request. */
 export const RequestSectionSchema = obj({
   key: str(),
   text: str(),
-  sha256: str(),
-  revisionRecorded: bool(),
-  sources: arr(RequestSourceSchema),
 });
 export type RequestSection = Static<typeof RequestSectionSchema>;
 
@@ -91,83 +71,8 @@ export const RequestToolSchema = obj({
   description: str(),
   /** JSON-serialized parameter schema offered to the model. */
   parameters: str(),
-  /** Name of the extension that provided the tool, or null when unrecorded. */
-  extension: union([str(), nul()]),
 });
 export type RequestTool = Static<typeof RequestToolSchema>;
-
-/** One omission, truncation, or exclusion that shaped what the model received, and why. */
-export const RequestOmissionSchema = union([
-  obj({ kind: lit("home_file"), file: str(), reason: str(), carriedOver: bool() }),
-  obj({
-    kind: lit("backlog_cut"),
-    entry: int(),
-    cut: int(),
-    atLeast: bool(),
-    budgetChars: int(),
-    usedChars: int(),
-    clipped: bool(),
-  }),
-  obj({ kind: lit("breadcrumb_deferred"), entry: int(), deferred: int(), limit: int() }),
-  obj({ kind: lit("breadcrumb_truncated"), entry: int(), file: str(), limitChars: int(), originalChars: int() }),
-  obj({
-    kind: lit("output_truncated"),
-    entry: int(),
-    source: oneOf("trigger_check", "process_wake", "tool_result"),
-    label: str(),
-    reason: str(),
-  }),
-  obj({
-    kind: lit("before_head"),
-    headEntry: int(),
-    headKind: oneOf("compaction", "reset"),
-    reason: union([str(), nul()]),
-    omittedEntries: int(),
-  }),
-  obj({
-    kind: lit("entry_edited"),
-    entry: int(),
-    entryKind: str(),
-    action: oneOf("omit", "replace"),
-    byEntry: int(),
-  }),
-  obj({ kind: lit("entry_excluded"), entry: int(), entryKind: str(), stopReason: str() }),
-  obj({ kind: lit("missing_tool_result"), toolCallId: str(), toolName: str() }),
-]);
-export type RequestOmission = Static<typeof RequestOmissionSchema>;
-
-/** Compaction thresholds and token budgets in effect for the request. */
-export const RequestCompactionBudgetSchema = obj({
-  enabled: bool(),
-  reserveTokens: int(),
-  keepRecentTokens: int(),
-  backgroundTokens: int(),
-  blockingAt: union([int(), nul()]),
-  backgroundAt: union([int(), nul()]),
-});
-export type RequestCompactionBudget = Static<typeof RequestCompactionBudgetSchema>;
-
-/** Input-level budgets captured for one user entry in the request's active context. */
-export const RequestInputBudgetSchema = obj({
-  entry: int(),
-  source: oneOf("chat", "trigger", "process", "watch", "steer", "other"),
-  backlogBudgetChars: union([int(), nul()]),
-  backlogUsedChars: union([int(), nul()]),
-  breadcrumbsShown: int(),
-  breadcrumbsLimit: union([int(), nul()]),
-});
-export type RequestInputBudget = Static<typeof RequestInputBudgetSchema>;
-
-/** Token, compaction, and input budgets in effect for the request. */
-export const RequestBudgetSchema = obj({
-  contextWindow: union([int(), nul()]),
-  maxTokens: union([int(), nul()]),
-  estimatedTokens: union([int(), nul()]),
-  actualInputTokens: union([int(), nul()]),
-  compaction: union([RequestCompactionBudgetSchema, nul()]),
-  inputs: arr(RequestInputBudgetSchema),
-});
-export type RequestBudget = Static<typeof RequestBudgetSchema>;
 
 /** Curated provider stream options in effect for the request. */
 export const RequestStreamOptionsSchema = obj({
@@ -179,19 +84,18 @@ export const RequestStreamOptionsSchema = obj({
 });
 export type RequestStreamOptions = Static<typeof RequestStreamOptionsSchema>;
 
-/** Effective model identity, source, and runtime settings for the request. */
+/** Effective model identity, limits, source, and runtime settings for the request. */
 export const RequestModelSettingsSchema = obj({
   provider: str(),
   id: str(),
   api: union([str(), nul()]),
   name: union([str(), nul()]),
+  contextWindow: union([int(), nul()]),
+  maxTokens: union([int(), nul()]),
   /** Where the model choice came from: a per-session `/model`, the home's `agent.json`, the folder's default, or unknown. */
   modelSource: oneOf("session", "home", "folder", "unknown"),
   thinkingLevel: str(),
-  toolExecution: union([oneOf("parallel", "sequential"), nul()]),
   maxTurns: union([int(), nul()]),
-  steeringMode: union([oneOf("all", "one-at-a-time"), nul()]),
-  followUpMode: union([oneOf("all", "one-at-a-time"), nul()]),
   streamOptions: union([RequestStreamOptionsSchema, nul()]),
 });
 export type RequestModelSettings = Static<typeof RequestModelSettingsSchema>;
@@ -260,15 +164,12 @@ export const RequestRawEntrySchema = obj({
 });
 export type RequestRawEntry = Static<typeof RequestRawEntrySchema>;
 
-/** Full reconstructed view of what the model received for one request, and why. */
+/** Full reconstructed view of what the model received for one request. */
 export const SessionRequestSchema = obj({
   summary: RequestSummarySchema,
   settings: RequestModelSettingsSchema,
-  budget: RequestBudgetSchema,
   sections: arr(RequestSectionSchema),
   tools: arr(RequestToolSchema),
-  deferredTools: arr(str()),
-  omissions: arr(RequestOmissionSchema),
   rawEntries: arr(RequestRawEntrySchema),
   effectiveMessages: arr(RequestMessageSchema),
 });

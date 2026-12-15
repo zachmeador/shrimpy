@@ -9,7 +9,7 @@ import {
   type SessionPage,
   type SessionStatus,
 } from "../../contracts/agent/index.ts";
-import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, UpdatedEntry } from "../transcript/durable.ts";
+import { answerEnded, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, toolCallsNotRun, UpdatedEntry } from "../transcript/durable.ts";
 import type { SignInOf } from "../host/durable.ts";
 import { isOccurrence, isProcess, isWatch, type Outstanding } from "../inputs/index.ts";
 import { failedAnswer, failureOf } from "../turns/durable.ts";
@@ -98,18 +98,19 @@ function toItems(entries: readonly EntryRecord[], live: LiveState, takesPictures
         items.push({ type: "user", entry: entry.id, at: read.message.timestamp, text: textOf(read.message.content, { between: "\n\n" }), images });
         break;
       }
-      case "assistant":
+      case "assistant": {
         items.push(assistantItem(read.message, entry.id, false));
+        const notRun = toolCallsNotRun(read.message.stopReason);
         for (const tool of toolItems(read.message, entry.id, live)) {
-          // Only an answer that stopped to use tools runs its calls.
-          if (answerEnding(read.message.stopReason) !== "called_tools") {
+          if (notRun !== undefined) {
             tool.status = "error";
-            tool.output = "Not run: the answer was interrupted.";
+            tool.output = notRun;
           }
           tools.set(tool.id, tool);
           items.push(tool);
         }
         break;
+      }
       case "tool_result": {
         const tool = tools.get(read.message.toolCallId);
         if (tool !== undefined) finishTool(tool, entry, read, blind.has(entry.id));
@@ -135,20 +136,8 @@ function assistantItem(message: AssistantMessage, entry: number | null, streamin
     text: textOf(message.content),
     thinking,
     streaming,
-    ended: streaming ? null : endedOf(message),
+    ended: streaming ? null : answerEnded(message),
   };
-}
-
-/**
- * How a stored answer ended, from the engine's stop reason, with what the
- * engine said about it. A stop reason the agent has no word for is `other`,
- * with the engine's own word, so no client sees it as a value.
- */
-function endedOf(message: AssistantMessage): AnswerItem["ended"] {
-  const how = answerEnding(message.stopReason);
-  const said = message.errorMessage ?? null;
-  if (how !== "other") return { how, detail: said };
-  return { how, detail: said === null ? message.stopReason : `${message.stopReason}: ${said}` };
 }
 
 function toolItems(message: AssistantMessage, entry: number | null, live: LiveState): ToolItem[] {

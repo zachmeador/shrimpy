@@ -74,9 +74,17 @@ test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what w
   assert.ok(answer?.type === "assistant" && answer.text.startsWith("The command finished."));
   assert.ok(thanks?.type === "user" && thanks.text.endsWith("\nThanks, that is all."));
 
+  const beforeRequests = await session.requests({ limit: 10 });
+  assert.equal(beforeRequests.items.length, 3, "all three captured 3.0.0 requests survived migration");
+  assert.ok(beforeRequests.items.every((item) => item.captured));
+  const migratedDetail = await session.request({ id: beforeRequests.items[0]!.id });
+  assert.ok(migratedDetail !== null && migratedDetail.summary.captured);
+
   const { submission } = await session.steer("What did the listing say?");
   const settled = await session.wait(submission);
   assert.deepEqual(settled, { status: "answered", text: "It listed two lines." });
+  const afterRequests = await session.requests({ limit: 10 });
+  assert.equal(afterRequests.items.length, 4, "new turn appends a captured request onto migrated storage");
   const [given, ...more] = shown;
   assert.ok(given !== undefined && more.length === 0, "the new turn made one request");
   assert.deepEqual(

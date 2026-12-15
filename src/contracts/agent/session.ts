@@ -69,12 +69,11 @@ export const Session = remote("shrimpy.agent.session", {
       answerOf(RequestPageSchema),
     ),
     /**
-     * Full inspection of one model request: raw entries, effective messages
-     * as sent after hooks, active sections and source revisions, selected
-     * tools, omissions and budgets, and effective model and settings.
-     * Omit both `id` and `entry` for the latest request, or pass `entry`
-     * for the request behind an assistant entry ID. Returns null when the
-     * session has no matching request.
+     * Full inspection of one model request: raw entries, effective messages as
+     * sent after hooks, active sections, offered tools, and effective model and
+     * settings. Omit both `id` and `entry` for the latest request, or pass
+     * `entry` for the request behind an assistant entry ID. Returns null when
+     * the session has no matching request.
      */
     request: method(
       obj({ id: opt(str()), entry: opt(int({ min: 0 })) }),

@@ -37,13 +37,14 @@ test("sessions requests and sessions request inspect captured model requests in 
   assert.equal(detailJson.code, 0, detailJson.stderr);
   const req = JSON.parse(detailJson.stdout) as SessionRequest;
   assert.equal(req.summary.id, page.items[0]!.id);
-  assert.ok(req.sections.some((s) => s.key === "context" && s.sources.some((src) => src.path === "context/ops.md")));
+  assert.ok(req.sections.some((s) => s.key === "context" && s.text.includes("context/ops.md")));
   assert.ok(req.effectiveMessages.some((m) => m.role === "user" && m.blocks.some((b) => b.type === "text" && b.text.includes("check status"))));
 
   const detailText = await shrimpy(["sessions", "request", thread, req.summary.id, "--agent", "scout"]);
   assert.equal(detailText.code, 0, detailText.stderr);
   assert.ok(detailText.stdout.includes(`Request ${req.summary.id} (captured)`));
-  assert.ok(detailText.stdout.includes("context/ops.md"));
+  assert.ok(detailText.stdout.includes("Sections"));
+  assert.ok(detailText.stdout.includes("  context ("));
   assert.ok(detailText.stdout.includes("Effective messages"));
 
   assert.ok(req.summary.assistantEntry !== null);

@@ -2,7 +2,7 @@ import { type ConversationId, defineDoc } from "@earendil-works/pi-durable";
 import type { TriggerDefinition } from "../../contracts/agent/node.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { type Missed, type Outstanding, type Place, type Snapshot, threadOf, type Watch } from "../inputs/index.ts";
-import { ContextRevisionsDoc, InputFactsDoc, RequestDetailDoc, RequestsIndexDoc } from "./request-docs.durable.ts";
+import { RequestDetailDoc, RequestsIndexDoc } from "./request-docs.durable.ts";
 
 /**
  * Shrimpy's own documents, kept in the engine's storage and written in the same
@@ -144,10 +144,8 @@ export const DOCUMENTS = [
   ProcessesDoc,
   TriggersDoc,
   FeedDoc,
-  ContextRevisionsDoc,
   RequestsIndexDoc,
   RequestDetailDoc,
-  InputFactsDoc,
 ] as const;
 
 /** A copy of something read from a document, safe to keep after the commit. */

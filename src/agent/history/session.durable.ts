@@ -6,7 +6,7 @@ import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { THIS_THREAD } from "../chat-tools/index.ts";
 import { type SessionRecord, SessionsDoc } from "../records/durable.ts";
-import { kindOf, type ReadEntry, readEntry, textOf } from "../transcript/durable.ts";
+import { kindOf, type ReadEntry, readEntry, textOf, toolCallsNotRun } from "../transcript/durable.ts";
 import { formatEntryRef } from "./refs.ts";
 import * as words from "./words.ts";
 
@@ -301,15 +301,17 @@ function renderEntry({ entry, read }: Readable): RenderedEntry {
 function assistantSearchText(message: AssistantMessage, excludeHistory = false): { text: string; hasReply: boolean } {
   const replies: string[] = [];
   const calls: string[] = [];
+  const notRun = toolCallsNotRun(message.stopReason);
   for (const block of message.content) {
     if (block.type === "text" && block.text.trim() !== "") replies.push(block.text.trim());
     else if (block.type === "toolCall") {
       if (excludeHistory && block.name === "history") continue;
       const args = cutEnd(oneLine(JSON.stringify(block.arguments)), MAX_ARGS_CHARS);
-      calls.push(`${block.name}(${args})`);
+      const made = `${block.name}(${args})`;
+      calls.push(notRun === undefined ? words.call(made) : words.callNotRun(made, notRun));
     }
   }
-  const parts = [...replies, ...calls.map(words.call)];
+  const parts = [...replies, ...calls];
   return { text: parts.join("\n"), hasReply: replies.length > 0 };
 }
 

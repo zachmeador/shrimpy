@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { frontmatter, NO_FRONTMATTER } from "../../contracts/agent/index.ts";
 import { codeOf, compare, type LeftOut, why, whyUnseen } from "../../lib/files/index.ts";
 import { listFolder, readText } from "../../lib/files/node.ts";
-import { mtimeOf, revisionOf, type SourceOrigin, type SourceRevision } from "./revisions.ts";
 
 /** A skill as the agent is shown it: what it is for and where to read it. */
 export interface SkillTrail {
@@ -22,12 +21,7 @@ export interface SkillTrail {
  * that can't be looked at, is left out and named, as `shown` writes its path; it
  * never stops the rest.
  */
-export async function readSkills(
-  folder: string,
-  shown: (path: string) => string,
-  leftOut: LeftOut[],
-  options?: { origin: SourceOrigin; revisions: Record<string, SourceRevision> },
-): Promise<SkillTrail[]> {
+export async function readSkills(folder: string, shown: (path: string) => string, leftOut: LeftOut[]): Promise<SkillTrail[]> {
   let entries: Dirent[];
   try {
     entries = await listFolder(folder);
@@ -64,9 +58,6 @@ export async function readSkills(
       leftOut.push({ file: shown(file), reason: "its front matter has no description" });
     } else {
       skills.push({ name: (values.get("name") ?? "") || entry.name, description, file });
-      if (options !== undefined) {
-        options.revisions[file] = revisionOf(shown(file), read.text, options.origin, await mtimeOf(file));
-      }
     }
   }
   return skills;

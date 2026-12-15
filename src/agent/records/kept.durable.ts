@@ -51,13 +51,7 @@ export function takeBreadcrumbs(session: SessionRecord, files: readonly Breadcru
   if (carried.length === 0) return undefined;
   const more = differ.length - carried.length;
   return {
-    files: carried.map(({ name, text, truncated, originalChars, limitChars }) => ({
-      name,
-      text,
-      ...(truncated === undefined ? {} : { truncated }),
-      ...(originalChars === undefined ? {} : { originalChars }),
-      ...(limitChars === undefined ? {} : { limitChars }),
-    })),
+    files: carried.map(({ name, text }) => ({ name, text })),
     ...(more > 0 ? { more } : {}),
   };
 }

@@ -39,6 +39,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - An agent's Markdown draws the HTML GitHub allows, the same in both clients.
 - What waits in a thread says what it is, and brief tool output keeps to one line each.
 - An agent's home moved from its page to the files tab.
+- `shrimpy sessions requests` and `request` keep the last 100 captured requests per session and drop source-revision and omission tracking; older turns still reconstruct from Pi's log.
 - `shrimpy sessions read --json` moves `processes`, `watches`, and `onceTriggers` from `status` to the top level, and drops `status.busy` (check `status.activity.kind !== "idle"`).
 
 ### Fixed
@@ -59,6 +60,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - `shrimpy sessions requests` could pair an interrupted request with the wrong answer, or list it as in flight indefinitely.
 - `shrimpy models` and `/model` left out GitHub Copilot models the account doesn't list, including the one the agent runs on.
 - Wrong invitation codes weren't limited across connections.
+- The `history` tool did not mark tool calls on an interrupted or failed turn as not run, and `shrimpy sessions requests` and `request` dropped unrecognized provider stop reasons from `detail`.
 - Connections still in their TLS handshake didn't count toward the 64 that may wait at once at the gateway's entry or the page's door.
 - An agent on another machine that restarted without its old connection closing was turned away for about 30 seconds and told its home was a copy.
 - Text typed while a new thread's first message was sending moved to the next new thread.

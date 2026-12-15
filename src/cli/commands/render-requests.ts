@@ -3,7 +3,6 @@ import {
   inputTokens,
   modelWords,
   type RequestMessage,
-  type RequestOmission,
   type RequestPage,
   type RequestSummary,
   type SessionRequest,
@@ -20,18 +19,16 @@ export function renderRequestList(page: RequestPage): string[] {
     localTime(item.at),
     modelWords(item.model),
     outcomeCell(item),
-    item.estimatedTokens === null ? "-" : String(item.estimatedTokens),
     tokensCell(item),
-    String(item.omissionsCount),
   ]);
-  const lines = renderTable(["request", "source", "at", "model", "outcome", "est", "tokens", "omissions"], rows);
+  const lines = renderTable(["request", "source", "at", "model", "outcome", "tokens"], rows);
   if (page.before !== null) lines.push("", `More requests before ${page.before}: pass --before ${page.before}`);
   return lines;
 }
 
 /** Full human-readable view of one reconstructed model request. */
 export function renderRequestDetail(req: SessionRequest): string {
-  const { summary, settings, budget, sections, tools, deferredTools, omissions, rawEntries, effectiveMessages } = req;
+  const { summary, settings, sections, tools, rawEntries, effectiveMessages } = req;
   const lines: string[] = [];
 
   lines.push(
@@ -44,8 +41,7 @@ export function renderRequestDetail(req: SessionRequest): string {
   lines.push("Model & settings");
   lines.push(
     `  model: ${modelWords({ provider: settings.provider, id: settings.id })}${settings.api === null ? "" : ` (${settings.api})`} · source: ${settings.modelSource}`,
-    `  thinking: ${settings.thinkingLevel} · tools: ${settings.toolExecution ?? "unknown"} · maxTurns: ${settings.maxTurns === null ? "unlimited" : String(settings.maxTurns)}`,
-    `  queues: steer=${settings.steeringMode ?? "unknown"} followUp=${settings.followUpMode ?? "unknown"}`,
+    `  thinking: ${settings.thinkingLevel} · maxTurns: ${settings.maxTurns === null ? "unlimited" : String(settings.maxTurns)} · window: ${settings.contextWindow === null ? "unknown" : String(settings.contextWindow)} · maxOut: ${settings.maxTokens === null ? "unknown" : String(settings.maxTokens)}`,
   );
   if (settings.streamOptions !== null) {
     const s = settings.streamOptions;
@@ -60,36 +56,9 @@ export function renderRequestDetail(req: SessionRequest): string {
   }
   lines.push("");
 
-  lines.push("Budgets");
-  lines.push(
-    `  tokens: estimated=${budget.estimatedTokens === null ? "unknown" : String(budget.estimatedTokens)} · actual_in=${budget.actualInputTokens === null ? "-" : String(budget.actualInputTokens)} · window=${budget.contextWindow === null ? "unknown" : String(budget.contextWindow)} · max_out=${budget.maxTokens === null ? "unknown" : String(budget.maxTokens)}`,
-  );
-  if (budget.compaction !== null) {
-    const c = budget.compaction;
-    lines.push(
-      `  compaction: ${c.enabled ? "enabled" : "disabled"} · reserve=${String(c.reserveTokens)} · keepRecent=${String(c.keepRecentTokens)} · background=${String(c.backgroundTokens)} · blockingAt=${c.blockingAt === null ? "-" : String(c.blockingAt)} · backgroundAt=${c.backgroundAt === null ? "-" : String(c.backgroundAt)}`,
-    );
-  }
-  for (const input of budget.inputs) {
-    const backlog =
-      input.backlogBudgetChars === null
-        ? ""
-        : ` · backlog ${String(input.backlogUsedChars ?? 0)}/${String(input.backlogBudgetChars)} chars`;
-    const crumbs =
-      input.breadcrumbsLimit === null
-        ? ""
-        : ` · breadcrumbs ${String(input.breadcrumbsShown)}/${String(input.breadcrumbsLimit)}`;
-    lines.push(`  input #${String(input.entry)}: source=${input.source}${backlog}${crumbs}`);
-  }
-  lines.push("");
-
   lines.push(`Sections (${String(sections.length)})`);
   for (const section of sections) {
-    lines.push(`  ${section.key} (${section.sha256}${section.revisionRecorded ? "" : ", revision unrecorded"})`);
-    for (const src of section.sources) {
-      const carried = src.carriedOver ? ", carried over" : "";
-      lines.push(`    - ${src.path} [${src.origin}, ${src.sha256}, ${String(src.bytes)}B${carried}]`);
-    }
+    lines.push(`  ${section.key} (${String(section.text.length)} chars)`);
   }
   lines.push("");
 
@@ -97,16 +66,7 @@ export function renderRequestDetail(req: SessionRequest): string {
   if (tools.length === 0) {
     lines.push("  (none)");
   } else {
-    lines.push(`  ${tools.map((tool) => (tool.extension === null ? tool.name : `${tool.name} [${tool.extension}]`)).join(", ")}`);
-  }
-  if (deferredTools.length > 0) lines.push(`  deferred: ${deferredTools.join(", ")}`);
-  lines.push("");
-
-  lines.push(`Omissions (${String(omissions.length)})`);
-  if (omissions.length === 0) {
-    lines.push("  (none)");
-  } else {
-    for (const omission of omissions) lines.push(`  - ${omissionLine(omission)}`);
+    lines.push(`  ${tools.map((tool) => tool.name).join(", ")}`);
   }
   lines.push("");
 
@@ -148,31 +108,8 @@ function outcomeLine(item: RequestSummary): string {
   const usage =
     item.outcome.usage === null
       ? ""
-      : ` · in=${String(item.outcome.usage.input)} out=${String(item.outcome.usage.output)} cacheRead=${String(item.outcome.usage.cacheRead)} cacheWrite=${String(item.outcome.usage.cacheWrite)} cost=$${item.outcome.usage.cost.toFixed(4)}`;
+      : ` · in=${String(inputTokens(item.outcome.usage))} out=${String(item.outcome.usage.output)} cacheRead=${String(item.outcome.usage.cacheRead)} cacheWrite=${String(item.outcome.usage.cacheWrite)} cost=$${item.outcome.usage.cost.toFixed(4)}`;
   return `${how}${detail}${usage}`;
-}
-
-function omissionLine(omission: RequestOmission): string {
-  switch (omission.kind) {
-    case "home_file":
-      return `home_file: ${omission.file} (${omission.reason})`;
-    case "backlog_cut":
-      return `backlog_cut (#${String(omission.entry)}): ${omission.atLeast ? "at least " : ""}${String(omission.cut)} earlier messages omitted (${String(omission.usedChars)}/${String(omission.budgetChars)} chars${omission.clipped ? ", oldest shown message clipped" : ""})`;
-    case "breadcrumb_deferred":
-      return `breadcrumb_deferred (#${String(omission.entry)}): ${String(omission.deferred)} changed breadcrumbs deferred (limit ${String(omission.limit)})`;
-    case "breadcrumb_truncated":
-      return `breadcrumb_truncated (#${String(omission.entry)}): ${omission.file} cut from ${String(omission.originalChars)} to ${String(omission.limitChars)} chars`;
-    case "output_truncated":
-      return `output_truncated (#${String(omission.entry)}, ${omission.source}): ${omission.label} (${omission.reason})`;
-    case "before_head":
-      return `before_head (#${String(omission.headEntry)}, ${omission.headKind}${omission.reason === null ? "" : `/${omission.reason}`}): ${String(omission.omittedEntries)} earlier entries excluded`;
-    case "entry_edited":
-      return `entry_edited (#${String(omission.entry)} ${omission.entryKind}): ${omission.action} by #${String(omission.byEntry)}`;
-    case "entry_excluded":
-      return `entry_excluded (#${String(omission.entry)} ${omission.entryKind}): stopReason=${omission.stopReason}`;
-    case "missing_tool_result":
-      return `missing_tool_result: ${omission.toolName} (${omission.toolCallId}) synthesized`;
-  }
 }
 
 function renderMessage(index: number, message: RequestMessage): string[] {

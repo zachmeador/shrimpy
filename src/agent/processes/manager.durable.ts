@@ -155,7 +155,6 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
       at: now,
       afterMs: Math.max(0, now - proc.startedAt),
       output: tail.output,
-      ...(tail.truncated ? { outputTruncated: true as const } : {}),
       logPath: proc.logPath,
     };
     const crumbs = await options.breadcrumbs();

@@ -178,8 +178,6 @@ export type ProcessEvent = {
   afterMs: number;
   /** Recent output tail. */
   output: string;
-  /** Set when the process log exceeded the wakeup output tail budget and was truncated. */
-  outputTruncated?: true;
   /** Full output log path on disk. */
   logPath: string;
 };
@@ -222,9 +220,6 @@ export type Backlog = {
   /** How many earlier messages are not shown, or at least that many when `atLeast` is set. */
   cut: number;
   atLeast?: true;
-  /** Character budget enforced when building this backlog, and characters used by the shown messages. */
-  budgetChars?: number;
-  usedChars?: number;
 };
 
 /**
@@ -247,9 +242,6 @@ export const MAX_BREADCRUMBS_PER_INPUT = 10;
 export type Breadcrumb = {
   name: string;
   text: string;
-  truncated?: true;
-  originalChars?: number;
-  limitChars?: number;
 };
 
 /**
@@ -322,8 +314,6 @@ export type Occurrence = {
    * occurrence the check's news woke the agent with. Absent for one with no check.
    */
   output?: string;
-  /** Set when the trigger's check output exceeded its character budget and was cut. */
-  outputTruncated?: true;
 };
 
 /**

@@ -10,11 +10,6 @@ import type { HomePaths } from "./layout.ts";
 export interface BreadcrumbFile {
   name: string;
   text: string;
-  /** Set when the file's text exceeded `BREADCRUMB_LIMIT` characters and was truncated. */
-  truncated?: true;
-  /** Trimmed character count observed before truncation (at least `originalChars` if the file exceeded the read cap). */
-  originalChars?: number;
-  limitChars?: number;
 }
 
 /** The most characters of a breadcrumb that are kept. */
@@ -43,12 +38,7 @@ export async function readBreadcrumbs(paths: HomePaths): Promise<BreadcrumbFile[
   for (const entry of entries) {
     const text = (await startOf(join(paths.breadcrumbs, entry.name)))?.trim();
     if (text === undefined || text === "") continue;
-    const shown = cutText(text, BREADCRUMB_LIMIT);
-    found.push(
-      shown === text
-        ? { name: entry.name, text: shown }
-        : { name: entry.name, text: shown, truncated: true, originalChars: text.length, limitChars: BREADCRUMB_LIMIT },
-    );
+    found.push({ name: entry.name, text: cutText(text, BREADCRUMB_LIMIT) });
   }
   return found;
 }

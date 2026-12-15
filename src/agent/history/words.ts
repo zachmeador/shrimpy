@@ -87,5 +87,6 @@ export const compacted = (head: number | undefined): string => {
 };
 export const SESSION_RESET = "--- session reset ---";
 export const call = (made: string): string => `call: ${made}`;
+export const callNotRun = (made: string, reason: string): string => `call (${reason.replace(/\.$/, "")}): ${made}`;
 export const IMAGE = "[image]";
 export const cutEntry = (kept: string, more: number): string => `${kept}\n… (${String(more)} more characters truncated)`;

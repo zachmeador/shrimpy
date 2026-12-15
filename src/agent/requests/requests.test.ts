@@ -3,21 +3,23 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
-import { type RequestMessage, type RequestSummary, Session } from "../../contracts/agent/index.ts";
+import type { JsonValue } from "@earendil-works/chord/json";
+import { type AssistantMessage, fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
+import { type ConversationId, createRegistry, defineDoc, defineDocFamily, Harness } from "@earendil-works/pi-durable";
+import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
+import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
+import { inputTokens, type RequestMessage, type RequestSummary, Session } from "../../contracts/agent/index.ts";
 import { talkTo } from "../../contracts/chat/testing/index.ts";
 import { eventually, stopAfter, tempDir, useRuntimeDir, waitForView } from "../../lib/testing/index.ts";
-import { homeContext } from "../context/durable.ts";
-import { digestText, homePaths } from "../home/index.ts";
+import { homePaths } from "../home/index.ts";
 import { openHost } from "../host/durable.ts";
-import { openSession } from "../records/durable.ts";
+import { MAX_CAPTURED_REQUESTS, openSession, RequestDetailDoc, RequestsIndexDoc, sessionOfThread, SessionsDoc } from "../records/durable.ts";
 import { createSessions } from "../sessions/durable.ts";
 import {
   answered,
   assistantItems,
   attachThread,
   fauxModels,
-  leaveBreadcrumb,
   type ObservedProviderRequest,
   releaseGate,
   roomWith,
@@ -25,6 +27,7 @@ import {
   startAgentChild,
   startAgentRig,
   startChatServer,
+  writeStorageOf,
 } from "../testing/index.ts";
 import { createRequests } from "./durable.ts";
 
@@ -75,7 +78,7 @@ test("captured requests match the exact provider payload across tool rounds and 
   const p1 = await session.requests({ limit: 1 });
   assert.equal(p1.items.length, 1);
   assert.equal(p1.items[0]!.id, newest.id);
-  assert.equal(p1.before, newest.id);
+  assert.equal(p1.before, `entry:${String(newest.assistantEntry)}`);
   const p2 = await session.requests({ before: p1.before, limit: 1 });
   assert.equal(p2.items.length, 1);
   assert.equal(p2.items[0]!.id, oldest.id);
@@ -93,7 +96,6 @@ test("captured requests match the exact provider payload across tool rounds and 
   assertMessagesMatchProvider(req1.effectiveMessages, observed[0]!.messages);
   assertMessagesMatchProvider(req2.effectiveMessages, observed[1]!.messages);
 
-  // Offered tools match the provider's tool loadout in exact order, with extension attribution.
   assert.deepEqual(
     req1.tools.map((tool) => tool.name),
     observed[0]!.tools.map((tool) => tool.name),
@@ -102,39 +104,29 @@ test("captured requests match the exact provider payload across tool rounds and 
     req1.tools.map((tool) => tool.parameters),
     observed[0]!.tools.map((tool) => JSON.stringify(tool.parameters)),
   );
-  assert.equal(req1.tools.find((tool) => tool.name === "read")?.extension, "file-tools");
-  assert.equal(req1.tools.find((tool) => tool.name === "bash")?.extension, "processes");
-  assert.equal(req1.tools.find((tool) => tool.name === "history")?.extension, "history");
 
-  // Sections include source revisions for shrimpy, soul, context, and skills.
-  const sectionByKey = new Map(req1.sections.map((section) => [section.key, section]));
-  assert.equal(sectionByKey.get("shrimpy")?.revisionRecorded, true);
-  assert.equal(sectionByKey.get("soul")?.revisionRecorded, true);
-  assert.equal(sectionByKey.get("soul")?.sources[0]?.path, "SOUL.md");
-  assert.equal(sectionByKey.get("soul")?.sources[0]?.origin, "home");
-  assert.equal(sectionByKey.get("soul")?.sources[0]?.sha256, digestText("You are Scout, a careful observer.\n"));
-  assert.equal(sectionByKey.get("context")?.sources[0]?.path, "context/notes.md");
-  assert.ok(sectionByKey.get("skills")?.sources.some((src) => src.path === "skills/custom-note/SKILL.md" && src.origin === "home"));
-  assert.ok(sectionByKey.get("skills")?.sources.some((src) => src.origin === "shipped"));
+  const sectionByKey = new Map(req1.sections.map((section) => [section.key, section.text]));
+  assert.ok(sectionByKey.has("shrimpy"));
+  assert.ok(sectionByKey.get("soul")?.includes("You are Scout, a careful observer."));
+  assert.ok(sectionByKey.get("context")?.includes("context/notes.md"));
+  assert.ok(sectionByKey.get("context")?.includes("Remember the north star."));
+  assert.ok(sectionByKey.get("skills")?.includes("custom-note"));
 
-  // Model, settings, budgets, and raw entries are populated cleanly.
   assert.equal(req1.settings.provider, observed[0]!.model.provider);
   assert.equal(req1.settings.id, observed[0]!.model.id);
   assert.equal(req1.settings.modelSource, "home");
-  assert.equal(req1.settings.steeringMode, "all");
-  assert.equal(req1.settings.followUpMode, "all");
-  assert.ok(req1.budget.contextWindow !== null && req1.budget.contextWindow > 0);
-  assert.ok(req1.budget.compaction !== null && req1.budget.compaction.enabled);
-  assert.ok(req1.budget.estimatedTokens !== null && req1.budget.estimatedTokens > 0);
-  assert.equal(req1.budget.inputs.length, 1);
-  assert.equal(req1.budget.inputs[0]!.source, "chat");
+  assert.ok(req1.settings.contextWindow !== null && req1.settings.contextWindow > 0);
   assert.ok(req2.rawEntries.some((entry) => entry.kind === "tool_result" && entry.status === "included"));
 
-  const { usage } = newest.outcome;
-  assert.ok(usage !== null && usage.cacheRead > 0);
-  assert.equal(req2.budget.actualInputTokens, usage.input + usage.cacheRead + usage.cacheWrite);
-  const asked = (req1.budget.actualInputTokens ?? 0) + req2.budget.actualInputTokens;
-  assert.equal(session.view.status.usage.input, asked, "the session's tokens in are its requests' input");
+  assert.equal(oldest.outcome.kind, "ended");
+  assert.equal(newest.outcome.kind, "ended");
+  assert.ok(oldest.outcome.usage !== null && newest.outcome.usage !== null);
+  assert.ok(newest.outcome.usage.cacheRead > 0);
+  const oldestIn = oldest.outcome.usage.input + oldest.outcome.usage.cacheRead + oldest.outcome.usage.cacheWrite;
+  const newestIn = newest.outcome.usage.input + newest.outcome.usage.cacheRead + newest.outcome.usage.cacheWrite;
+  assert.equal(inputTokens(oldest.outcome.usage), oldestIn);
+  assert.equal(inputTokens(newest.outcome.usage), newestIn);
+  assert.equal(session.view.status.usage.input, oldestIn + newestIn, "the session's tokens in are its requests' input");
 
   // Stop and restart the agent on the same home: reconstructed requests remain identical.
   await rig.agent.close({ now: true });
@@ -206,7 +198,7 @@ test("a request stopped while it streams ends interrupted, with what streamed as
   assert.deepEqual(pairing(stopped), { attempt: 1, assistantEntry: partial?.entry, how: "interrupted" });
 });
 
-test("captures post-beforeRequest hook deltas after compaction and records before_head and edited-entry omissions", { timeout }, async (t) => {
+test("captures post-beforeRequest hook deltas after compaction", { timeout }, async (t) => {
   const observed: ObservedProviderRequest[] = [];
   const script = (messages: readonly Message[]) => {
     const system = messages[0]?.role === "system" ? textOf(messages[0].content) : "";
@@ -253,28 +245,16 @@ test("captures post-beforeRequest hook deltas after compaction and records befor
 
   // Unmodified messages remain false.
   assert.ok(latest.effectiveMessages.some((msg) => msg.role === "user" && !msg.modifiedByHook));
-
-  // Omissions include `before_head` (compaction) and `entry_edited` (baseline pi.system omitting earlier pi.system).
-  const beforeHead = latest.omissions.find((omission) => omission.kind === "before_head");
-  assert.ok(beforeHead !== undefined);
-  assert.equal(beforeHead.headKind, "compaction");
-  assert.equal(beforeHead.reason, "threshold");
-  assert.ok(beforeHead.omittedEntries > 0);
+  assert.ok(latest.rawEntries.some((entry) => entry.head !== null));
 });
 
-test("tracks per-request source revisions across reloads, home/input omissions, and excluded failed assistant entries", { timeout }, async (t) => {
-  const home = tempDir(t, "requests-revisions-omissions");
+test("preserves each request's active section text across reloads and marks failed assistant entries excluded", { timeout }, async (t) => {
+  const home = tempDir(t, "requests-reload-excluded");
   const paths = homePaths(home);
-  // Wake only on mentions in #ops so unmentioned chatter builds an unseen backlog before the waking mention.
   writeFileSync(paths.config, JSON.stringify({ name: "scout", wake: { ops: "mentions" } }));
   mkdirSync(paths.context, { recursive: true });
   const noteFile = join(paths.context, "guide.md");
   writeFileSync(noteFile, "Guide version ONE.\n");
-
-  // Broken skill (missing frontmatter) produces a `home_file` omission and a `_left-out.md` breadcrumb.
-  const brokenSkill = join(paths.skills, "broken");
-  mkdirSync(brokenSkill, { recursive: true });
-  writeFileSync(join(brokenSkill, "SKILL.md"), "No frontmatter here.\n");
 
   const rig = await startAgentRig(t, {
     home,
@@ -283,23 +263,8 @@ test("tracks per-request source revisions across reloads, home/input omissions, 
     lookEveryMs: 60_000,
   });
 
-  // Create a room with scout where we can seed a >20k backlog before waking scout.
   const room = await roomWith(t, rig.chat, "ops", [rig.partner]);
-  // Leave 11 breadcrumbs (+ `_left-out.md` = 12 total; cap is 10 -> 2 deferred), with the first >1,000 chars (truncated).
-  leaveBreadcrumb(home, "01-huge", "X".repeat(1_400));
-  for (let i = 2; i <= 11; i += 1) {
-    leaveBreadcrumb(home, `${String(i).padStart(2, "0")}-crumb`, `Crumb ${String(i)}`);
-  }
-
-  // Post 6 unmentioned messages of ~5,000 chars each (~30,000 chars total > 20,000 backlog budget).
-  for (let i = 1; i <= 6; i += 1) {
-    await rig.say(`Unseen chatter ${String(i)}: ${"w".repeat(5_000)}`, room.pinned.id);
-  }
-
-  // Wake scout in the room -> captures Guide v1, home_file omission, backlog_cut, breadcrumb_deferred, breadcrumb_truncated.
   await rig.receiptOn(await rig.say("@scout hello in ops", room.pinned.id));
-
-  // Trigger a failed turn ("refuse") in the same room thread so Pi writes a stopReason="error" assistant entry.
   await rig.receiptOn(await rig.say("@scout refuse", room.pinned.id));
 
   // Update guide.md to version TWO, reload the agent, and run another turn.
@@ -310,7 +275,6 @@ test("tracks per-request source revisions across reloads, home/input omissions, 
 
   const session = await connection.attach(room.pinned.id);
   const page = await session.requests({ limit: 10 });
-  // Requests: turn 1 (answered), turn 2 (failed), turn 3 (answered) -> newest first.
   assert.equal(page.items.length, 3);
   const [req3Summary, _req2Summary, req1Summary] = page.items;
   assert.ok(req1Summary !== undefined && req3Summary !== undefined);
@@ -319,48 +283,181 @@ test("tracks per-request source revisions across reloads, home/input omissions, 
   const req3 = await session.request({ id: req3Summary.id });
   assert.ok(req1 !== null && req3 !== null);
 
-  // Source revision pinning: req1 still points to Guide version ONE even after reload to version TWO.
-  const req1Guide = req1.sections.find((s) => s.key === "context")?.sources.find((s) => s.path === "context/guide.md");
-  const req3Guide = req3.sections.find((s) => s.key === "context")?.sources.find((s) => s.path === "context/guide.md");
-  assert.equal(req1Guide?.sha256, digestText("Guide version ONE.\n"));
-  assert.equal(req3Guide?.sha256, digestText("Guide version TWO with updated instructions.\n"));
+  assert.ok(req1.sections.find((s) => s.key === "context")?.text.includes("Guide version ONE."));
+  assert.ok(req3.sections.find((s) => s.key === "context")?.text.includes("Guide version TWO with updated instructions."));
 
-  // Home omission recorded.
-  assert.ok(
-    req1.omissions.some((o) => o.kind === "home_file" && o.file === "skills/broken/SKILL.md" && !o.carriedOver),
-    JSON.stringify(req1.omissions),
-  );
-
-  // Backlog budget & cut recorded.
-  const backlogCut = req1.omissions.find((o) => o.kind === "backlog_cut");
-  assert.ok(backlogCut !== undefined, JSON.stringify(req1.omissions));
-  assert.equal(backlogCut.budgetChars, 20_000);
-  assert.ok(backlogCut.cut > 0);
-  assert.equal(req1.budget.inputs[0]!.backlogBudgetChars, 20_000);
-  assert.equal(req1.budget.inputs[0]!.breadcrumbsShown, 10);
-  assert.equal(req1.budget.inputs[0]!.breadcrumbsLimit, 10);
-
-  // Breadcrumb deferred (2) and truncated (01-huge.md > 1,000 chars) recorded.
-  const deferred = req1.omissions.find((o) => o.kind === "breadcrumb_deferred");
-  assert.ok(deferred !== undefined);
-  assert.equal(deferred.deferred, 2);
-  assert.equal(deferred.limit, 10);
-
-  const truncated = req1.omissions.find((o) => o.kind === "breadcrumb_truncated");
-  assert.ok(truncated !== undefined);
-  assert.equal(truncated.file, "breadcrumbs/01-huge.md");
-  assert.equal(truncated.limitChars, 1_000);
-  assert.equal(truncated.originalChars, 1_400);
-
-  // Turn 3 sees Turn 2's failed assistant entry as `excluded_stop_reason` in rawEntries and `entry_excluded` in omissions.
   assert.ok(
     req3.rawEntries.some((entry) => entry.kind === "assistant" && entry.status === "excluded_stop_reason" && entry.statusDetail === "error"),
     JSON.stringify(req3.rawEntries.map(({ id, kind, status, statusDetail }) => ({ id, kind, status, statusDetail }))),
   );
-  assert.ok(
-    req3.omissions.some((o) => o.kind === "entry_excluded" && o.stopReason === "error"),
-    JSON.stringify(req3.omissions),
-  );
+});
+
+test("preserves an unrecognized provider stopReason in detail on both the session view and request outcome", { timeout }, async (t) => {
+  const rig = await startAgentRig(t, {
+    script: () => fauxAssistantMessage("Filtered.", { stopReason: "content_filter" as AssistantMessage["stopReason"] }),
+    tokensPerSecond: 100_000,
+  });
+
+  await rig.receiptOn(await rig.say("hello"));
+  const { session } = await rig.attach();
+  const answer = assistantItems(session.view).at(-1);
+  assert.deepEqual(answer?.ended, { how: "other", detail: "content_filter" });
+
+  const [item] = (await session.requests()).items;
+  assert.ok(item !== undefined && item.outcome.kind === "ended");
+  assert.equal(item.outcome.how, "other");
+  assert.equal(item.outcome.detail, "content_filter");
+});
+
+test("caps captured request records per session, retires evicted details, keeps paging cursors valid across eviction, and reconstructs evicted turns from Pi's log", { timeout }, async (t) => {
+  const home = tempDir(t, "requests-cap");
+  const { models, model } = fauxModels({ home, script: () => fauxAssistantMessage("ok"), tokensPerSecond: 1_000_000 });
+  const host = await openHost({ home, models });
+  stopAfter(t, () => host.close());
+
+  const defaults = { model, cwd: home };
+  const sessions = createSessions(host.harness, defaults, models);
+  const requests = createRequests(host.harness, {
+    homeModel: () => ({ model, fromHome: true }),
+  });
+  host.install(requests.extension);
+  host.resume();
+
+  await host.harness.commit(async (tx) => {
+    await openSession(tx, defaults, { threadId: "th_capped", channelId: "ch_1" });
+  }, context);
+
+  const firstTwoIds: string[] = [];
+  for (let i = 1; i <= MAX_CAPTURED_REQUESTS + 1; i += 1) {
+    const { submission } = await sessions.steer("th_capped", `turn number ${String(i)}`, `req-${String(i)}`, context);
+    const settled = await sessions.wait("th_capped", submission, context);
+    assert.equal(settled.status, "answered");
+    if (i <= 2) {
+      const newest = (await requests.list("th_capped", { limit: 1 }, context)).items[0];
+      assert.ok(newest !== undefined && newest.captured);
+      firstTwoIds.push(newest.id);
+    }
+  }
+
+  const page1 = await requests.list("th_capped", { limit: MAX_CAPTURED_REQUESTS }, context);
+  assert.equal(page1.items.length, MAX_CAPTURED_REQUESTS);
+  assert.ok(page1.items.every((item) => item.captured));
+  assert.ok(page1.before !== null);
+
+  const { submission } = await sessions.steer("th_capped", `turn number ${String(MAX_CAPTURED_REQUESTS + 2)}`, "req-extra", context);
+  assert.equal((await sessions.wait("th_capped", submission, context)).status, "answered");
+
+  const page2 = await requests.list("th_capped", { before: page1.before, limit: 10 }, context);
+  assert.equal(page2.items.length, 1);
+  assert.equal(page2.before, null);
+  const oldest = page2.items[0]!;
+  assert.equal(oldest.captured, false);
+  assert.ok(oldest.id.startsWith("entry:"));
+
+  const conversationId = (await sessionOfThread(host.harness, "th_capped", context))?.conversationId;
+  assert.ok(conversationId !== undefined);
+  assert.equal(await host.harness.snapshot(RequestDetailDoc, conversationId, firstTwoIds[0]!, context), undefined);
+  assert.equal(await host.harness.snapshot(RequestDetailDoc, conversationId, firstTwoIds[1]!, context), undefined);
+
+  const all = await requests.list("th_capped", { limit: MAX_CAPTURED_REQUESTS + 10 }, context);
+  assert.equal(all.items.length, MAX_CAPTURED_REQUESTS + 2);
+  assert.equal(all.items.filter((item) => item.captured).length, MAX_CAPTURED_REQUESTS);
+  assert.notEqual(await host.harness.snapshot(RequestDetailDoc, conversationId, all.items[0]!.id, context), undefined);
+
+  const rebuilt = await requests.inspect("th_capped", { id: oldest.id }, context);
+  assert.ok(rebuilt !== null);
+  assert.equal(rebuilt.summary.captured, false);
+  assert.ok(rebuilt.effectiveMessages.some((m) => m.role === "user" && m.blocks.some((b) => b.type === "text" && b.text.includes("turn number 1"))));
+});
+
+test("upgrading a v1 store with more than 100 captured requests retires all excess details on the next capture", { timeout }, async (t) => {
+  const home = tempDir(t, "requests-v1-over-cap");
+  const database = writeStorageOf(home, "3.0.0");
+  const { models, model } = fauxModels({ home, script: () => fauxAssistantMessage("ok"), tokensPerSecond: 1_000_000 });
+
+  type JsonRecord = { [key: string]: JsonValue };
+  const RequestsIndexV1 = defineDoc<{ items: JsonRecord[] }>({
+    kind: "shrimpy.requests",
+    version: 1,
+    scope: "conversation",
+    history: "latest",
+    fork: "current",
+    initial: () => ({ items: [] }),
+    checkpointWhen: () => false,
+  });
+  const RequestDetailV1 = defineDocFamily<JsonRecord, JsonRecord>({
+    kind: "shrimpy.request",
+    version: 1,
+    scope: "conversation",
+    history: "latest",
+    fork: "initial",
+    family: true,
+    initial: (seed) => seed,
+    checkpointWhen: () => false,
+  });
+
+  let threadId = "";
+  let conversationId!: ConversationId;
+  const oldestIds: string[] = [];
+  {
+    const storage = await openNodeSqliteStorage(database);
+    const seedHarness = await Harness.open(
+      storage,
+      { models, registry: createRegistry(), env: () => new NodeExecutionEnv({ cwd: home }) },
+      context,
+    );
+    try {
+      const sessions = await seedHarness.snapshot(SessionsDoc, context);
+      const first = sessions === undefined ? undefined : Object.entries(sessions.sessions)[0];
+      assert.ok(first !== undefined);
+      const [foundThread, record] = first;
+      threadId = foundThread;
+      conversationId = record.conversationId;
+
+      const existingIndex = await seedHarness.snapshot(RequestsIndexV1, conversationId, context);
+      assert.ok(existingIndex !== undefined && existingIndex.items.length > 0);
+      const sampleSummary = existingIndex.items[0]!;
+      const sampleDetail = await seedHarness.snapshot(RequestDetailV1, conversationId, sampleSummary.id as string, context);
+      assert.ok(sampleDetail !== undefined);
+
+      await seedHarness.commit(async (tx) => {
+        const indexDoc = await tx.doc(RequestsIndexV1, conversationId);
+        const need = MAX_CAPTURED_REQUESTS + 2 - indexDoc.items.length;
+        for (let i = 0; i < need; i += 1) {
+          const taskId = 90_000 + i;
+          const id = `${String(taskId)}:1`;
+          const at = (sampleSummary.at as number) + i + 1;
+          await tx.doc(RequestDetailV1, conversationId, id, { ...sampleDetail, id, taskId, at });
+          indexDoc.items.push({ ...sampleSummary, id, taskId, at });
+        }
+        oldestIds.push(...indexDoc.items.slice(0, 4).map((item) => item.id as string));
+      }, context);
+    } finally {
+      await seedHarness.close(context);
+    }
+  }
+
+  const host = await openHost({ home, models });
+  stopAfter(t, () => host.close());
+  const defaults = { model, cwd: home };
+  const sessions = createSessions(host.harness, defaults, models);
+  const requests = createRequests(host.harness, { homeModel: () => ({ model, fromHome: true }) });
+  host.install(requests.extension);
+  host.resume();
+
+  const beforeIndex = await host.harness.snapshot(RequestsIndexDoc, conversationId, context);
+  assert.equal(beforeIndex?.items.length, MAX_CAPTURED_REQUESTS + 2);
+  assert.notEqual(await host.harness.snapshot(RequestDetailDoc, conversationId, oldestIds[0]!, context), undefined);
+
+  const { submission } = await sessions.steer(threadId, "one more turn after upgrade", "req-after-upgrade", context);
+  assert.equal((await sessions.wait(threadId, submission, context)).status, "answered");
+
+  const afterIndex = await host.harness.snapshot(RequestsIndexDoc, conversationId, context);
+  assert.equal(afterIndex?.items.length, MAX_CAPTURED_REQUESTS);
+  assert.equal(await host.harness.snapshot(RequestDetailDoc, conversationId, oldestIds[0]!, context), undefined);
+  assert.equal(await host.harness.snapshot(RequestDetailDoc, conversationId, oldestIds[1]!, context), undefined);
+  assert.equal(await host.harness.snapshot(RequestDetailDoc, conversationId, oldestIds[2]!, context), undefined);
+  assert.notEqual(await host.harness.snapshot(RequestDetailDoc, conversationId, oldestIds[3]!, context), undefined);
 });
 
 test("refuses Session.requests and Session.request to a non-admin agent", { timeout }, async (t) => {
@@ -396,9 +493,7 @@ test("reconstructs unrecorded turns gracefully when capture did not run (pre-upg
   // Reopen with request inspection enabled and inspect the unrecorded turn.
   const host2 = await openHost({ home, models });
   stopAfter(t, () => host2.close());
-  const ctx = await homeContext({ name: "scout", home });
   const requests = createRequests(host2.harness, {
-    context: ctx,
     homeModel: () => ({ model, fromHome: true }),
   });
 

@@ -1,8 +1,6 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { Message } from "@earendil-works/pi-ai";
 import { getCurrentTools } from "@earendil-works/pi-ai/utils/transcript";
 import {
-  CompactionEntry,
   type Conversation,
   type ConversationId,
   type EntryId,
@@ -10,44 +8,35 @@ import {
   type Harness,
   type TaskId,
 } from "@earendil-works/pi-durable";
-import {
-  inputTokens,
-  type RequestInputBudget,
-  type RequestOmission,
-  type RequestOutcome,
-  type RequestPage,
-  type RequestSection,
-  type RequestSummary,
-  type SessionRequest,
+import type {
+  RequestOutcome,
+  RequestPage,
+  RequestSummary,
+  SessionRequest,
 } from "../../contracts/agent/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { digestText } from "../home/index.ts";
-import type { InputProvenance, StoredInputOmission } from "../inputs/index.ts";
 import {
-  ContextRevisionsDoc,
-  InputFactsDoc,
   RequestDetailDoc,
   RequestsIndexDoc,
   sessionOfThread,
   type StoredRequestDetail,
   type StoredRequestSummary,
-  type StoredSectionRevision,
 } from "../records/durable.ts";
 import { noSessionYet } from "../sessions/durable.ts";
 import { answerEnding, entryById, kindOf, readEntry } from "../transcript/durable.ts";
 import { attemptInFlight } from "./capture.durable.ts";
 import {
+  activeSections,
   applyHookDeltas,
-  buildRawEntriesAndOmissions,
+  buildRawEntries,
   endedOutcome,
-  estimateContext,
-  replaySectionMap,
   toRequestMessage,
   toRequestTool,
 } from "./messages.durable.ts";
 
 const SCAN_PAGE = 200;
 const ENTRY_ID_PREFIX = "entry:";
+const POSITION_CURSOR_PREFIX = "at:";
 
 /** List model requests for a session, newest first, including unrecorded assistant entries from Pi's log. */
 export async function listSessionRequests(
@@ -58,17 +47,45 @@ export async function listSessionRequests(
 ): Promise<RequestPage> {
   const { conversationId, conversation } = await openSessionConversation(harness, address, ctx);
   const all = await mergedSummaries(harness, conversationId, conversation, ctx);
-  const start = options.before === undefined ? 0 : Math.max(0, all.findIndex((item) => item.id === options.before) + 1);
-  if (options.before !== undefined && start === 0) return { items: [], before: null };
+  const start = options.before === undefined ? 0 : startAfter(all, options.before);
+  if (start >= all.length) return { items: [], before: null };
   const items = all.slice(start, start + options.limit);
+  const last = items.at(-1);
   const hasMore = start + options.limit < all.length;
-  return { items, before: hasMore ? (items.at(-1)?.id ?? null) : null };
+  return { items, before: hasMore && last !== undefined ? cursorOf(last) : null };
+}
+
+function cursorOf(item: RequestSummary): string {
+  if (item.assistantEntry !== null) return `${ENTRY_ID_PREFIX}${String(item.assistantEntry)}`;
+  return `${POSITION_CURSOR_PREFIX}${String(item.cutoff)}:${String(item.attempt)}:${String(item.at)}`;
+}
+
+function startAfter(all: readonly RequestSummary[], before: string): number {
+  const byId = all.findIndex((item) => item.id === before);
+  if (byId !== -1) return byId + 1;
+  if (before.startsWith(ENTRY_ID_PREFIX)) {
+    const entry = Number(before.slice(ENTRY_ID_PREFIX.length));
+    if (Number.isInteger(entry) && entry >= 0) {
+      const byEntry = all.findIndex((item) => item.assistantEntry === entry);
+      if (byEntry !== -1) return byEntry + 1;
+    }
+  } else if (before.startsWith(POSITION_CURSOR_PREFIX)) {
+    const parts = before.slice(POSITION_CURSOR_PREFIX.length).split(":").map(Number);
+    if (parts.length === 3 && parts.every((part) => Number.isFinite(part))) {
+      const [cutoff, attempt, at] = parts as [number, number, number];
+      const after = all.findIndex(
+        (item) => item.cutoff < cutoff || (item.cutoff === cutoff && (item.attempt < attempt || (item.attempt === attempt && item.at < at))),
+      );
+      return after === -1 ? all.length : after;
+    }
+  }
+  return all.length;
 }
 
 /**
  * Reconstruct the full inspection view for one request: raw entries, effective
- * messages as sent after hooks, active sections with source revisions, selected
- * tools, omissions and budgets, and effective model and settings.
+ * messages as sent after hooks, active sections, offered tools, and effective
+ * model settings.
  */
 export async function inspectSessionRequest(
   harness: Harness,
@@ -83,13 +100,13 @@ export async function inspectSessionRequest(
   let chosen: RequestSummary | undefined;
   if (options.entry !== undefined) {
     chosen = all.find((item) => item.assistantEntry === options.entry);
-    if (chosen === undefined) return rebuildUnrecorded(harness, conversationId, conversation, options.entry, ctx);
+    if (chosen === undefined) return rebuildUnrecorded(conversation, options.entry, ctx);
   } else if (options.id !== undefined) {
     chosen = all.find((item) => item.id === options.id);
     if (chosen === undefined && options.id.startsWith(ENTRY_ID_PREFIX)) {
       const parsed = Number(options.id.slice(ENTRY_ID_PREFIX.length));
       if (!Number.isInteger(parsed) || parsed < 0) return null;
-      return rebuildUnrecorded(harness, conversationId, conversation, parsed, ctx);
+      return rebuildUnrecorded(conversation, parsed, ctx);
     }
   } else {
     chosen = all[0];
@@ -98,15 +115,15 @@ export async function inspectSessionRequest(
   if (chosen === undefined) return null;
   if (!chosen.captured) {
     if (chosen.assistantEntry === null) return null;
-    return rebuildUnrecorded(harness, conversationId, conversation, chosen.assistantEntry, ctx);
+    return rebuildUnrecorded(conversation, chosen.assistantEntry, ctx);
   }
 
   const detail = await harness.snapshot(RequestDetailDoc, conversationId, chosen.id, ctx);
   if (detail === undefined) {
     if (chosen.assistantEntry === null) return null;
-    return rebuildUnrecorded(harness, conversationId, conversation, chosen.assistantEntry, ctx);
+    return rebuildUnrecorded(conversation, chosen.assistantEntry, ctx);
   }
-  return rebuildCaptured(harness, conversationId, conversation, detail, chosen, ctx);
+  return rebuildCaptured(conversation, detail, chosen, ctx);
 }
 
 async function openSessionConversation(
@@ -150,12 +167,9 @@ async function mergedSummaries(
     storedByTask.set(item.taskId, list);
   }
 
-  const unended = stored.filter((item) => item.outcome.kind === "in_flight");
-  const tasks = await Promise.all(unended.map((item) => harness.getTask(item.taskId as TaskId, ctx)));
-  const inFlight = new Set(unended.filter((item, index) => attemptInFlight(tasks[index]) === item.attempt).map((item) => item.id));
-
   const matchedEntries = new Set<number>();
-  const answers = new Map<string, EntryRecord>();
+  const ownByRequest = new Map<string, EntryRecord[]>();
+  const checkTaskIds = new Set<number>();
   for (const [taskId, attempts] of storedByTask) {
     const orderedAttempts = [...attempts].sort((a, b) => a.attempt - b.attempt);
     const entries = byTask.get(taskId) ?? [];
@@ -164,13 +178,22 @@ async function mergedSummaries(
       const nextCutoff = orderedAttempts[index + 1]?.cutoff ?? Number.POSITIVE_INFINITY;
       const own = ownAnswers(entries.filter((entry) => entry.id > attempt.cutoff && entry.id <= nextCutoff));
       for (const entry of own) matchedEntries.add(entry.id);
-      const found = inFlight.has(attempt.id) ? undefined : own.at(-1);
-      if (found !== undefined) answers.set(attempt.id, found);
+      ownByRequest.set(attempt.id, own);
+      const last = own.at(-1);
+      if (last === undefined || interrupted(last)) checkTaskIds.add(taskId);
     }
   }
 
+  const checkedTaskIds = [...checkTaskIds];
+  const checkedTasks = await Promise.all(checkedTaskIds.map((taskId) => harness.getTask(taskId as TaskId, ctx)));
+  const activeAttemptByTask = new Map<number, number | undefined>();
+  for (let index = 0; index < checkedTaskIds.length; index += 1) {
+    activeAttemptByTask.set(checkedTaskIds[index]!, attemptInFlight(checkedTasks[index]));
+  }
+
   const summaries: RequestSummary[] = stored.map((item) => {
-    const answer = answers.get(item.id);
+    const inFlight = activeAttemptByTask.get(item.taskId) === item.attempt;
+    const answer = inFlight ? undefined : ownByRequest.get(item.id)?.at(-1);
     return {
       id: item.id,
       captured: true,
@@ -180,14 +203,11 @@ async function mergedSummaries(
       assistantEntry: answer?.id ?? null,
       model: { provider: item.model.provider, id: item.model.id },
       thinkingLevel: item.thinkingLevel,
-      estimatedTokens: item.estimatedTokens,
       compacted: item.compacted,
-      omissionsCount: item.omissionsCount,
-      outcome: inFlight.has(item.id) ? item.outcome : outcomeOf(item, answer),
+      outcome: inFlight ? { kind: "in_flight" } : outcomeOf(item, answer),
     };
   });
 
-  // Surface any assistant entries that have no captured record (pre-upgrade turns or failed captures).
   for (const entry of assistants) {
     if (matchedEntries.has(entry.id)) continue;
     const read = readEntry(entry);
@@ -202,9 +222,7 @@ async function mergedSummaries(
       assistantEntry: entry.id,
       model: { provider: message.provider, id: message.model },
       thinkingLevel: message.thinkingLevel ?? "off",
-      estimatedTokens: null,
       compacted: false,
-      omissionsCount: 0,
       outcome: endedOutcome(message, message.timestamp),
     });
   }
@@ -223,48 +241,23 @@ function interrupted(entry: EntryRecord): boolean {
 }
 
 function outcomeOf(item: StoredRequestSummary, answer: EntryRecord | undefined): RequestOutcome {
-  if (item.outcome.kind === "ended") return item.outcome;
   const read = answer === undefined ? undefined : readEntry(answer);
   if (read?.kind === "assistant") return endedOutcome(read.message, read.message.timestamp);
   return { kind: "ended", at: item.at, how: "interrupted", detail: null, usage: null };
 }
 
 async function rebuildCaptured(
-  harness: Harness,
-  conversationId: ConversationId,
   conversation: Conversation,
   detail: Readonly<StoredRequestDetail>,
   { assistantEntry, outcome }: RequestSummary,
   ctx: Context,
 ): Promise<SessionRequest> {
-  const [view, revisionsDoc, inputFactsDoc] = await Promise.all([
-    conversation.context(ctx, { at: detail.cutoff as EntryId }),
-    harness.snapshot(ContextRevisionsDoc, ctx),
-    harness.snapshot(InputFactsDoc, conversationId, ctx),
-  ]);
-
+  const view = await conversation.context(ctx, { at: detail.cutoff as EntryId });
   const { messages: rawEffective, modifiedIndices } = applyHookDeltas(view.messages, detail.hookDeltas);
   const effectiveMessages = rawEffective.map((message, index) => toRequestMessage(message, modifiedIndices.has(index)));
-  const { rawEntries, omissions: transcriptOmissions } = buildRawEntriesAndOmissions(view, effectiveMessages);
-
-  const beforeHead = await beforeHeadOmission(conversation, view.head, ctx);
-  const { inputs, omissions: inputOmissions } = inputBudgetsAndOmissions(view.entries, inputFactsDoc?.byEntry);
-  const homeOmissions: RequestOmission[] = detail.homeLeftOut.map(({ file, reason, carriedOver }) => ({
-    kind: "home_file",
-    file,
-    reason,
-    carriedOver,
-  }));
-  const omissions: RequestOmission[] = [
-    ...homeOmissions,
-    ...inputOmissions,
-    ...(beforeHead === undefined ? [] : [beforeHead]),
-    ...transcriptOmissions,
-  ];
-
-  const sections = buildSections(rawEffective, detail.sectionRevisions, revisionsDoc?.sections);
-  const tools = getCurrentTools(rawEffective).map((tool) => toRequestTool(tool, detail.toolExtensions));
-  const actualInputTokens = outcome.kind === "ended" && outcome.usage !== null ? inputTokens(outcome.usage) : null;
+  const rawEntries = buildRawEntries(view);
+  const sections = activeSections(rawEffective);
+  const tools = getCurrentTools(rawEffective).map(toRequestTool);
 
   return {
     summary: {
@@ -276,9 +269,7 @@ async function rebuildCaptured(
       assistantEntry,
       model: { provider: detail.model.provider, id: detail.model.id },
       thinkingLevel: detail.thinkingLevel,
-      estimatedTokens: detail.estimatedTokens,
       compacted: detail.compacted,
-      omissionsCount: omissions.length,
       outcome,
     },
     settings: {
@@ -286,26 +277,15 @@ async function rebuildCaptured(
       id: detail.model.id,
       api: detail.model.api,
       name: detail.model.name,
-      modelSource: detail.modelSource,
-      thinkingLevel: detail.thinkingLevel,
-      toolExecution: detail.toolExecution,
-      maxTurns: detail.maxTurns,
-      steeringMode: detail.steeringMode,
-      followUpMode: detail.followUpMode,
-      streamOptions: detail.streamOptions,
-    },
-    budget: {
       contextWindow: detail.model.contextWindow,
       maxTokens: detail.model.maxTokens,
-      estimatedTokens: detail.estimatedTokens,
-      actualInputTokens,
-      compaction: detail.compaction,
-      inputs,
+      modelSource: detail.modelSource,
+      thinkingLevel: detail.thinkingLevel,
+      maxTurns: detail.maxTurns,
+      streamOptions: detail.streamOptions,
     },
     sections,
     tools,
-    deferredTools: [...detail.deferredTools],
-    omissions,
     rawEntries,
     effectiveMessages,
   };
@@ -313,8 +293,6 @@ async function rebuildCaptured(
 
 /** Reconstruct a best-effort pre-hook inspection view when a turn has no captured record. */
 async function rebuildUnrecorded(
-  harness: Harness,
-  conversationId: ConversationId,
   conversation: Conversation,
   entry: number,
   ctx: Context,
@@ -326,25 +304,15 @@ async function rebuildUnrecorded(
 
   const previous = (await conversation.entries({ maxEntryId: (assistant.id - 1) as EntryId }, 1, undefined, ctx)).items[0];
   const cutoff = previous?.id ?? (0 as EntryId);
-  const [view, revisionsDoc, inputFactsDoc] = await Promise.all([
-    previous === undefined ? Promise.resolve({ head: undefined, entries: [], contributions: [], messages: [] }) : conversation.context(ctx, { at: cutoff }),
-    harness.snapshot(ContextRevisionsDoc, ctx),
-    harness.snapshot(InputFactsDoc, conversationId, ctx),
-  ]);
+  const view =
+    previous === undefined
+      ? { head: undefined, entries: [], contributions: [], messages: [] }
+      : await conversation.context(ctx, { at: cutoff });
 
   const effectiveMessages = view.messages.map((each) => toRequestMessage(each, false));
-  const { rawEntries, omissions: transcriptOmissions } = buildRawEntriesAndOmissions(view, effectiveMessages);
-  const beforeHead = await beforeHeadOmission(conversation, view.head, ctx);
-  const { inputs, omissions: inputOmissions } = inputBudgetsAndOmissions(view.entries, inputFactsDoc?.byEntry);
-  const omissions: RequestOmission[] = [
-    ...inputOmissions,
-    ...(beforeHead === undefined ? [] : [beforeHead]),
-    ...transcriptOmissions,
-  ];
-
-  const sections = buildSections(view.messages, {}, revisionsDoc?.sections);
-  const tools = getCurrentTools(view.messages).map((tool) => toRequestTool(tool, {}));
-  const estimatedTokens = view.messages.length === 0 ? 0 : estimateContext(view, view.messages);
+  const rawEntries = buildRawEntries(view);
+  const sections = activeSections(view.messages);
+  const tools = getCurrentTools(view.messages).map(toRequestTool);
   const outcome = endedOutcome(message, message.timestamp);
 
   return {
@@ -357,9 +325,7 @@ async function rebuildUnrecorded(
       assistantEntry: assistant.id,
       model: { provider: message.provider, id: message.model },
       thinkingLevel: message.thinkingLevel ?? "off",
-      estimatedTokens,
       compacted: false,
-      omissionsCount: omissions.length,
       outcome,
     },
     settings: {
@@ -367,143 +333,17 @@ async function rebuildUnrecorded(
       id: message.model,
       api: message.api,
       name: null,
-      modelSource: "unknown",
-      thinkingLevel: message.thinkingLevel ?? "off",
-      toolExecution: null,
-      maxTurns: null,
-      steeringMode: null,
-      followUpMode: null,
-      streamOptions: null,
-    },
-    budget: {
       contextWindow: null,
       maxTokens: null,
-      estimatedTokens,
-      actualInputTokens: outcome.usage === null ? null : inputTokens(outcome.usage),
-      compaction: null,
-      inputs,
+      modelSource: "unknown",
+      thinkingLevel: message.thinkingLevel ?? "off",
+      maxTurns: null,
+      streamOptions: null,
     },
     sections,
     tools,
-    deferredTools: [],
-    omissions,
     rawEntries,
     effectiveMessages,
-  };
-}
-
-function buildSections(
-  messages: readonly Message[],
-  sectionRevisions: Readonly<Record<string, string>>,
-  storedRevisions: Readonly<Record<string, StoredSectionRevision>> | undefined,
-): RequestSection[] {
-  const active = replaySectionMap(messages);
-  const result: RequestSection[] = [];
-  for (const [key, text] of active) {
-    const sha256 = digestText(text);
-    const revKey = Object.hasOwn(sectionRevisions, key) ? sectionRevisions[key]! : `${key}:${sha256}`;
-    const stored = storedRevisions !== undefined && Object.hasOwn(storedRevisions, revKey) ? storedRevisions[revKey] : undefined;
-    result.push({
-      key,
-      text,
-      sha256,
-      revisionRecorded: stored !== undefined,
-      sources: stored === undefined ? [] : stored.sources.map((src) => ({ section: key, ...src })),
-    });
-  }
-  return result;
-}
-
-function inputBudgetsAndOmissions(
-  entries: readonly EntryRecord[],
-  byEntry: Readonly<Record<string, InputProvenance>> | undefined,
-): { inputs: RequestInputBudget[]; omissions: RequestOmission[] } {
-  const inputs: RequestInputBudget[] = [];
-  const omissions: RequestOmission[] = [];
-  for (const entry of entries) {
-    if (kindOf(entry) !== "user") continue;
-    const key = String(entry.id);
-    const fact = byEntry !== undefined && Object.hasOwn(byEntry, key) ? byEntry[key] : undefined;
-    if (fact === undefined) {
-      inputs.push({
-        entry: entry.id,
-        source: "other",
-        backlogBudgetChars: null,
-        backlogUsedChars: null,
-        breadcrumbsShown: 0,
-        breadcrumbsLimit: null,
-      });
-      continue;
-    }
-    inputs.push({
-      entry: entry.id,
-      source: fact.source,
-      backlogBudgetChars: fact.backlogBudgetChars,
-      backlogUsedChars: fact.backlogUsedChars,
-      breadcrumbsShown: fact.breadcrumbsShown,
-      breadcrumbsLimit: fact.breadcrumbsLimit,
-    });
-    for (const omission of fact.omissions) {
-      omissions.push(toRequestInputOmission(entry.id, omission));
-    }
-  }
-  return { inputs, omissions };
-}
-
-function toRequestInputOmission(entry: number, omission: StoredInputOmission): RequestOmission {
-  switch (omission.kind) {
-    case "backlog_cut":
-      return {
-        kind: "backlog_cut",
-        entry,
-        cut: omission.cut,
-        atLeast: omission.atLeast,
-        budgetChars: omission.budgetChars,
-        usedChars: omission.usedChars,
-        clipped: omission.clipped,
-      };
-    case "breadcrumb_deferred":
-      return { kind: "breadcrumb_deferred", entry, deferred: omission.deferred, limit: omission.limit };
-    case "breadcrumb_truncated":
-      return {
-        kind: "breadcrumb_truncated",
-        entry,
-        file: omission.file,
-        limitChars: omission.limitChars,
-        originalChars: omission.originalChars,
-      };
-    case "output_truncated":
-      return {
-        kind: "output_truncated",
-        entry,
-        source: omission.source,
-        label: omission.label,
-        reason: omission.reason,
-      };
-  }
-}
-
-async function beforeHeadOmission(
-  conversation: Conversation,
-  head: EntryRecord | undefined,
-  ctx: Context,
-): Promise<RequestOmission | undefined> {
-  if (head === undefined || head.head === undefined) return undefined;
-  let omittedEntries = 0;
-  if (head.head > 0) {
-    let cursor;
-    do {
-      const page = await conversation.entries({ maxEntryId: (head.head - 1) as EntryId }, SCAN_PAGE, cursor, ctx);
-      omittedEntries += page.items.length;
-      cursor = page.next;
-    } while (cursor !== undefined);
-  }
-  return {
-    kind: "before_head",
-    headEntry: head.id,
-    headKind: kindOf(head) === "reset" ? "reset" : "compaction",
-    reason: CompactionEntry.is(head) ? head.data.reason : null,
-    omittedEntries,
   };
 }
 

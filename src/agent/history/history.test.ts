@@ -239,6 +239,37 @@ test("history takes a query with no action, a thread ID as ref, and an empty bef
   assert.ok(stepBack && stepBack.isError, JSON.stringify(results));
 });
 
+test("history marks tool calls on an interrupted assistant turn as not run", { timeout }, async (t) => {
+  let readOut = "";
+  const script = (messages: readonly Message[]) => {
+    const recent = resultsAfterLastUser(messages);
+    const last = messages.findLast((m) => m.role === "user");
+    const lastText = last === undefined ? "" : textOf(last.content);
+    if (lastText.includes("ABORT_WITH_CALL")) {
+      return fauxAssistantMessage([fauxToolCall("bash", { command: "echo never-ran" }, { id: "call-aborted" })], {
+        stopReason: "aborted",
+      });
+    }
+    if (lastText.includes("READ_HISTORY")) {
+      if (recent.length === 0) {
+        return fauxAssistantMessage([fauxToolCall("history", { action: "read", limit: 10 }, { id: "call-read" })], {
+          stopReason: "toolUse",
+        });
+      }
+      readOut = textOf(recent[0]!.content);
+      return fauxAssistantMessage("Read.");
+    }
+    return fauxAssistantMessage("ok");
+  };
+
+  const rig = await startAgentRig(t, { script, tokensPerSecond: 1_000_000 });
+  await rig.receiptOn(await rig.say("ABORT_WITH_CALL"));
+  await rig.receiptOn(await rig.say("READ_HISTORY"));
+
+  assert.match(readOut, /not run/i);
+  assert.ok(readOut.includes("bash"), readOut);
+});
+
 function resultsAfterLastUser(messages: readonly Message[]): ToolResultMessage[] {
   const results: ToolResultMessage[] = [];
   for (const message of messages.toReversed()) {

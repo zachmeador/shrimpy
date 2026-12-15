@@ -1,40 +1,9 @@
 import type { JsonValue } from "@earendil-works/chord/json";
 import { defineDoc, defineDocFamily } from "@earendil-works/pi-durable";
-import type {
-  RequestCompactionBudget,
-  RequestOutcome,
-  RequestStreamOptions,
-} from "../../contracts/agent/index.ts";
-import type { InputProvenance } from "../inputs/index.ts";
+import type { RequestStreamOptions } from "../../contracts/agent/index.ts";
 
-/** One source file or built-in text revision, stored deduplicated under `ContextRevisionsDoc`. */
-export type StoredSourceRevision = {
-  path: string;
-  sha256: string;
-  bytes: number;
-  mtimeMs: number | null;
-  origin: "shrimpy" | "home" | "workspace" | "shipped";
-  carriedOver: boolean;
-};
-
-/** Stored provenance for one distinct rendered prompt section hash. */
-export type StoredSectionRevision = {
-  key: string;
-  sha256: string;
-  sources: StoredSourceRevision[];
-};
-
-/**
- * Deduplicated map of prompt section source revisions, keyed by `<sectionKey>:<sha256>`,
- * so repeated requests using unchanged home files store their source metadata once.
- */
-export const ContextRevisionsDoc = defineDoc<{ sections: Record<string, StoredSectionRevision> }>({
-  kind: "shrimpy.context-revisions",
-  version: 1,
-  scope: "session",
-  initial: () => ({ sections: {} }),
-  checkpointWhen: () => false,
-});
+/** Maximum number of captured request records kept per session. Older turns still reconstruct from Pi's log. */
+export const MAX_CAPTURED_REQUESTS = 100;
 
 /**
  * Exact delta applied by `beforeRequest` hooks on top of `conversation.context({ at: cutoff }).messages`.
@@ -46,13 +15,6 @@ export type StoredHookDelta =
   | { kind: "replace"; entries: { index: number; message: JsonValue }[] }
   | { kind: "full"; messages: JsonValue[] };
 
-/** One home file left out (or carried over from an earlier reading) when a request was prepared. */
-export type StoredHomeOmission = {
-  file: string;
-  reason: string;
-  carriedOver: boolean;
-};
-
 /** Lightweight summary kept in `RequestsIndexDoc` for listing and pagination. */
 export type StoredRequestSummary = {
   id: string;
@@ -63,19 +25,36 @@ export type StoredRequestSummary = {
   compacted: boolean;
   model: { provider: string; id: string };
   thinkingLevel: string;
-  estimatedTokens: number;
-  omissionsCount: number;
-  outcome: RequestOutcome;
 };
 
-/** Per-conversation index of captured model requests, oldest first. */
+/** Per-conversation index of captured model requests, oldest first, capped at `MAX_CAPTURED_REQUESTS`. */
 export const RequestsIndexDoc = defineDoc<{ items: StoredRequestSummary[] }>({
   kind: "shrimpy.requests",
-  version: 1,
+  version: 2,
   scope: "conversation",
   history: "latest",
   fork: "current",
   initial: () => ({ items: [] }),
+  migrate(value, fromVersion) {
+    if (fromVersion === 1) {
+      const raw = (value as { items?: Record<string, unknown>[] }).items ?? [];
+      const items: StoredRequestSummary[] = raw.map((item) => {
+        const model = item.model as { provider: string; id: string };
+        return {
+          id: item.id as string,
+          taskId: item.taskId as number,
+          attempt: item.attempt as number,
+          at: item.at as number,
+          cutoff: item.cutoff as number,
+          compacted: item.compacted as boolean,
+          model: { provider: model.provider, id: model.id },
+          thinkingLevel: item.thinkingLevel as string,
+        };
+      });
+      return { items };
+    }
+    throw new Error(`Unsupported shrimpy.requests migration from version ${String(fromVersion)}`);
+  },
   checkpointWhen: () => false,
 });
 
@@ -97,49 +76,48 @@ export type StoredRequestDetail = {
   };
   modelSource: "session" | "home" | "folder" | "unknown";
   thinkingLevel: string;
-  toolExecution: "parallel" | "sequential" | null;
   maxTurns: number | null;
-  steeringMode: "all" | "one-at-a-time" | null;
-  followUpMode: "all" | "one-at-a-time" | null;
   streamOptions: RequestStreamOptions;
-  compaction: RequestCompactionBudget;
-  estimatedTokens: number;
-  /** Active section key -> `<sectionKey>:<sha256>` lookup key into `ContextRevisionsDoc`. */
-  sectionRevisions: Record<string, string>;
-  homeLeftOut: StoredHomeOmission[];
-  /** Offered tool name -> extension name. */
-  toolExtensions: Record<string, string>;
-  deferredTools: string[];
   hookDeltas?: StoredHookDelta;
-  outcome: RequestOutcome;
 };
 
 /** Per-request captured metadata record, keyed by `<taskId>:<attempt>`. */
 export const RequestDetailDoc = defineDocFamily<StoredRequestDetail, StoredRequestDetail>({
   kind: "shrimpy.request",
-  version: 1,
+  version: 2,
   scope: "conversation",
   history: "latest",
   fork: "initial",
   family: true,
   initial: (seed) => seed,
-  checkpointWhen: () => false,
-});
-
-/**
- * Input budgets and omissions captured at admission (`takeUp`), indexed by
- * submission request ID until placed and then promoted to transcript entry ID
- * when captured by a request.
- */
-export const InputFactsDoc = defineDoc<{
-  byRequest: Record<string, InputProvenance>;
-  byEntry: Record<string, InputProvenance>;
-}>({
-  kind: "shrimpy.input-facts",
-  version: 1,
-  scope: "conversation",
-  history: "latest",
-  fork: "initial",
-  initial: () => ({ byRequest: {}, byEntry: {} }),
+  migrate(value, fromVersion) {
+    if (fromVersion === 1) {
+      const raw = value as Record<string, unknown>;
+      const model = raw.model as StoredRequestDetail["model"];
+      const hookDeltas = raw.hookDeltas as StoredHookDelta | undefined;
+      return {
+        id: raw.id as string,
+        taskId: raw.taskId as number,
+        attempt: raw.attempt as number,
+        at: raw.at as number,
+        cutoff: raw.cutoff as number,
+        compacted: raw.compacted as boolean,
+        model: {
+          provider: model.provider,
+          id: model.id,
+          api: model.api,
+          name: model.name,
+          contextWindow: model.contextWindow,
+          maxTokens: model.maxTokens,
+        },
+        modelSource: raw.modelSource as StoredRequestDetail["modelSource"],
+        thinkingLevel: raw.thinkingLevel as string,
+        maxTurns: raw.maxTurns as number | null,
+        streamOptions: raw.streamOptions as RequestStreamOptions,
+        ...(hookDeltas === undefined ? {} : { hookDeltas }),
+      };
+    }
+    throw new Error(`Unsupported shrimpy.request migration from version ${String(fromVersion)}`);
+  },
   checkpointWhen: () => false,
 });

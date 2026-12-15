@@ -14,7 +14,7 @@
  * reached, or what a person's terminal looks like.
  */
 export { onCommits } from "./commits.durable.ts";
-export { type Host, HOST_SETTINGS, type HostOptions, openHost } from "./host.durable.ts";
+export { type Host, type HostOptions, openHost } from "./host.durable.ts";
 export type { Shell } from "./launcher.ts";
 export type { Pictures } from "./pictures.durable.ts";
 export { buildModels, type ModelReload, type ModelRuntimeOptions, ModelSetupError, agentStart, usableModels } from "./models.durable.ts";
@@ -32,4 +32,4 @@ export {
 export { signInFailure, signInFix, type SignInOf, type SignInPlace } from "./sign-in-failure.ts";
 export { AGENT_STORAGE, checkStorageVersion, type StorageVersion } from "./storage.ts";
 export { ABORTED, COMPLETED, failTask, type TaskScanner, tasksOfKind } from "./tasks.durable.ts";
-export { answer, cutsOutput, failure, FULL_OUTPUT, toolRequestId } from "./tools.durable.ts";
+export { answer, failure, FULL_OUTPUT, toolRequestId } from "./tools.durable.ts";

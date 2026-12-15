@@ -144,7 +144,6 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     });
     const chatToolsOptions = { recordsId, home: options.home, chat, roster: members, files, ...messageLimit };
     const requests = createRequests(host.harness, {
-      context,
       homeModel: () => ({ model: sessions.defaults.model, fromHome: sessions.fromHome() }),
     });
     const extensions = [

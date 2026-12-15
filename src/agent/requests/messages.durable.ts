@@ -1,20 +1,18 @@
 import { isDeepStrictEqual } from "node:util";
 import { copyJson, type JsonValue } from "@earendil-works/chord/json";
 import type { AssistantMessage, Message, SystemMessage, Tool, Usage } from "@earendil-works/pi-ai";
-import { calculateContextTokens, estimateMessageTokens } from "@earendil-works/pi-ai/utils/estimate";
 import type { ContextView } from "@earendil-works/pi-durable";
 import type {
   RequestContentBlock,
   RequestMessage,
-  RequestOmission,
   RequestOutcome,
   RequestRawEntry,
+  RequestSection,
   RequestTool,
   RequestUsage,
 } from "../../contracts/agent/index.ts";
-import { cutsOutput } from "../host/durable.ts";
 import type { StoredHookDelta } from "../records/durable.ts";
-import { answerEnding, kindOf, readEntry, type ReadToolResult, textOf } from "../transcript/durable.ts";
+import { answerEnded, kindOf, textOf } from "../transcript/durable.ts";
 
 /** Compute the minimal delta between Pi's derived context messages and the post-hook messages sent to the model. */
 export function diffHookMessages(base: readonly Message[], actual: readonly Message[]): StoredHookDelta | undefined {
@@ -56,26 +54,8 @@ export function applyHookDeltas(
   return { messages, modifiedIndices };
 }
 
-/** Estimate context tokens the same way Pi's compaction threshold check does. */
-export function estimateContext(view: ContextView, effectiveMessages: readonly Message[]): number {
-  let measured: AssistantMessage | undefined;
-  const after = view.head?.id ?? Number.NEGATIVE_INFINITY;
-  for (let index = view.entries.length - 1; index >= 0 && measured === undefined; index -= 1) {
-    const entry = view.entries[index]!;
-    if (entry.id <= after) continue;
-    const found = view.contributions[index]?.findLast(
-      (message): message is AssistantMessage => message.role === "assistant" && calculateContextTokens(message.usage) > 0,
-    );
-    if (found !== undefined) measured = found;
-  }
-  const from = measured === undefined ? 0 : view.messages.lastIndexOf(measured) + 1;
-  let tokens = measured === undefined ? 0 : calculateContextTokens(measured.usage);
-  for (const message of effectiveMessages.slice(from)) tokens += estimateMessageTokens(message);
-  return tokens;
-}
-
-/** Replay positional system messages in order to produce the active section text map. */
-export function replaySectionMap(messages: readonly Message[]): Map<string, string> {
+/** Replay positional system messages in order to produce the active prompt sections. */
+export function activeSections(messages: readonly Message[]): RequestSection[] {
   const active = new Map<string, string>();
   for (const message of messages) {
     if (message.role !== "system" || message.sections === undefined) continue;
@@ -84,7 +64,7 @@ export function replaySectionMap(messages: readonly Message[]): Map<string, stri
       else active.set(key, value);
     }
   }
-  return active;
+  return [...active.entries()].map(([key, text]) => ({ key, text }));
 }
 
 /** Convert Pi's usage struct to Shrimpy's `RequestUsage`. */
@@ -101,23 +81,22 @@ function toRequestUsage(usage: Usage | undefined): RequestUsage | null {
 }
 
 export function endedOutcome(message: AssistantMessage, at: number): Extract<RequestOutcome, { kind: "ended" }> {
+  const { how, detail } = answerEnded(message);
   return {
     kind: "ended",
     at,
-    how: answerEnding(message.stopReason),
-    detail: message.errorMessage ?? null,
+    how,
+    detail,
     usage: toRequestUsage(message.usage),
   };
 }
 
 /** Convert one offered Pi tool declaration into Shrimpy's `RequestTool`. */
-export function toRequestTool(tool: Tool, extensions: Readonly<Record<string, string>>): RequestTool {
-  const extension = Object.hasOwn(extensions, tool.name) ? (extensions[tool.name] ?? null) : null;
+export function toRequestTool(tool: Tool): RequestTool {
   return {
     name: tool.name,
     description: tool.description,
     parameters: JSON.stringify(tool.parameters),
-    extension,
   };
 }
 
@@ -198,15 +177,8 @@ function blocksOf(content: Message["content"]): RequestContentBlock[] {
   return blocks;
 }
 
-/**
- * Inspect `view.entries` against `view.contributions` to produce `rawEntries`
- * and every transcript-level omission/exclusion (edits, excluded stop reasons,
- * tool-result truncation diagnostics, and synthesized missing tool results).
- */
-export function buildRawEntriesAndOmissions(
-  view: ContextView,
-  effectiveMessages: readonly RequestMessage[],
-): { rawEntries: RequestRawEntry[]; omissions: RequestOmission[] } {
+/** Inspect `view.entries` against `view.contributions` to show how each active entry contributed to the model context. */
+export function buildRawEntries(view: ContextView): RequestRawEntry[] {
   const editsByTarget = new Map<number, { action: "omit" | "replace"; byEntry: number }>();
   for (const entry of view.entries) {
     for (const edit of entry.edits ?? []) {
@@ -215,8 +187,6 @@ export function buildRawEntriesAndOmissions(
   }
 
   const rawEntries: RequestRawEntry[] = [];
-  const omissions: RequestOmission[] = [];
-
   for (let index = 0; index < view.entries.length; index += 1) {
     const entry = view.entries[index]!;
     const contributed = view.contributions[index] ?? [];
@@ -231,18 +201,14 @@ export function buildRawEntriesAndOmissions(
     if (edit?.action === "omit") {
       status = "omitted_by_edit";
       statusDetail = `omitted by entry #${String(edit.byEntry)}`;
-      omissions.push({ kind: "entry_edited", entry: entry.id, entryKind: kind, action: "omit", byEntry: edit.byEntry });
     } else if (edit?.action === "replace") {
       status = "replaced_by_edit";
       statusDetail = `replaced by entry #${String(edit.byEntry)}`;
-      omissions.push({ kind: "entry_edited", entry: entry.id, entryKind: kind, action: "replace", byEntry: edit.byEntry });
     } else if (rawMessages.length === 0) {
       status = "display_only";
     } else if (contributed.length === 0) {
-      const stopReason = excludedStopReason(rawMessages);
       status = "excluded_stop_reason";
-      statusDetail = stopReason;
-      omissions.push({ kind: "entry_excluded", entry: entry.id, entryKind: kind, stopReason });
+      statusDetail = excludedStopReason(rawMessages);
     } else {
       status = "included";
     }
@@ -257,35 +223,12 @@ export function buildRawEntriesAndOmissions(
       modelMessages: rawMessages.map((message) => toRequestMessage(message, false)),
       contributedCount: contributed.length,
     });
-
-    const read = status === "included" ? readEntry(entry) : undefined;
-    if (read?.kind === "tool_result") appendToolTruncationOmissions(entry.id, read, omissions);
   }
 
-  for (const message of effectiveMessages) {
-    if (message.role === "toolResult" && message.synthesized) {
-      omissions.push({ kind: "missing_tool_result", toolCallId: message.toolCallId, toolName: message.toolName });
-    }
-  }
-
-  return { rawEntries, omissions };
+  return rawEntries;
 }
 
 function excludedStopReason(messages: readonly Message[]): string {
   const assistant = messages.find((message): message is AssistantMessage => message.role === "assistant");
   return assistant?.stopReason ?? "excluded";
-}
-
-function appendToolTruncationOmissions(entry: number, { message, diagnostics }: ReadToolResult, omissions: RequestOmission[]): void {
-  for (const diagnostic of diagnostics) {
-    if (cutsOutput(diagnostic.code)) {
-      omissions.push({
-        kind: "output_truncated",
-        entry,
-        source: "tool_result",
-        label: message.toolName,
-        reason: diagnostic.message,
-      });
-    }
-  }
 }
