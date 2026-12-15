@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chatTools } from "../chat-tools/durable.ts";
 import type { HomeSnapshot } from "../home/index.ts";
-import { processTools } from "../processes/durable.ts";
-import { triggerTool } from "../triggers/durable.ts";
 import { baseInstructions } from "./base.ts";
 import { renderSections } from "./sections.ts";
 
@@ -48,35 +45,8 @@ test("a section with nothing to say is left out, and the others keep their place
   assert.deepEqual(keys({ ...full, skills: [] }), ["shrimpy", "workspace", "soul", "context"]);
 });
 
-test("what every agent is told names the agent, its home and every tool of its own the agent has", () => {
+test("what every agent is told names the agent and its home", () => {
   const text = baseInstructions(agent);
 
   assert.ok(text.includes("scout") && text.includes("/agents/scout"));
-  const nope = () => Promise.reject(new Error("The tools are only listed here."));
-  const installed = [
-    processTools({
-      run: nope,
-      list: nope,
-      read: nope,
-      input: nope,
-      killFromTool: nope,
-    }, "bash"),
-    chatTools(
-      { recordsId: "rec_test", home: "/agents/scout", chat: () => undefined, roster: () => undefined, files: { whereIs: () => undefined, keep: () => "" } },
-      { list: nope, listed: nope as never, open: nope, cancel: nope, dropForThread: nope },
-    ),
-    triggerTool({
-      home: "/agents/scout",
-      triggerCheck: {},
-      listStanding: nope,
-      listOnce: nope,
-      scheduleOnce: nope,
-      cancelOnce: nope,
-      channelOf: nope,
-      reloadFiles: nope,
-    }),
-  ];
-  const tools = installed.flatMap((extension) => (extension.tools ?? []).map((tool) => tool.name));
-  assert.deepEqual(tools, ["bash", "process", "post", "attach", "thread", "trigger"]);
-  for (const name of tools) assert.ok(text.includes(name), `the instructions don't name ${name}`);
 });
