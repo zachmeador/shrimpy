@@ -2,7 +2,7 @@
 
 Public releases at `0.1.0` or later get a short lyrical aquatic release name/tagline.
 
-## Unreleased
+## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 
 ### Upgrading
 
