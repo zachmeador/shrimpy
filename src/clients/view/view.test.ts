@@ -272,8 +272,8 @@ test("a search finds what was said in every thread, and a hit older than its thr
   rig.state.search('"photo exports"');
   const found = await rig.until((model) => (model.search?.hits?.length ?? 0) > 0, "what the search found");
   const [hit, ...others] = searchLevel(found, at)?.hits ?? [];
-  assert.ok(hit !== undefined);
-  assert.deepEqual([others.length, hit.name, hit.said], [0, "zach", "where are the 2019 photo exports"]);
+  assert.ok(hit !== undefined && found.me !== undefined);
+  assert.deepEqual([others.length, hit.name, hit.said], [0, found.me.name, "where are the 2019 photo exports"]);
 
   rig.state.openHit(hit.hit);
   rig.state.look(true);
