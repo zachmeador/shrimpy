@@ -91,9 +91,7 @@ export type SessionPlace = Static<typeof SessionPlaceSchema>;
  * its address at the agent is that thread's ID.
  */
 export const SessionSummarySchema = obj({
-  /** The session's address at the agent: the thread's ID. */
-  id: str(),
-  /** The thread the session is behind. */
+  /** The thread the session is behind, which is also its address at the agent. */
   threadId: str(),
   /** The channel of that thread. */
   channelId: str(),
@@ -451,10 +449,9 @@ export type QueuedInput = Static<typeof QueuedInputSchema>;
 const TurnFailureSchema = obj({ reason: FailureReasonSchema, detail: union([str(), nul()]) });
 export type TurnFailure = Static<typeof TurnFailureSchema>;
 
-/** What a session is doing, what runs or waits in its thread, its model and its usage. */
+/** What a session is doing, what waits in it, its model and its usage. */
 export const SessionStatusSchema = obj({
   activity: SessionActivitySchema,
-  busy: bool(),
   queued: arr(QueuedInputSchema),
   /** The model the session's next request names, or null when it has none. */
   model: union([ModelIdSchema, nul()]),
@@ -469,12 +466,6 @@ export const SessionStatusSchema = obj({
    */
   ownModel: bool(),
   usage: obj({ input: num(), output: num(), cost: num() }),
-  /** Running background `bash` processes started in this thread, oldest first. */
-  processes: arr(ProcessSummarySchema),
-  /** Open watches on other agents started from this thread, oldest first. */
-  watches: arr(WatchSummarySchema),
-  /** Pending one-shot triggers set for this thread, soonest first. */
-  onceTriggers: arr(OnceTriggerSchema),
   /** Why the session's last turn ended without an answer, until its next turn starts; null when it answered, or there was none. */
   failure: union([TurnFailureSchema, nul()]),
 });

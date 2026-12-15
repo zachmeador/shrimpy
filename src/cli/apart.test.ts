@@ -137,10 +137,10 @@ async function crabAs(t: TestContext, place: DialPlace, token: string | null, cr
 
 /** Wait until a held session shows the work streaming, then stop it and wait until it is idle. */
 async function watchAndStop(session: Reference<typeof Session>): Promise<void> {
-  await until(() => session.status.value?.busy === true && JSON.stringify(session.window.value.items).includes("word"), "the work to show");
+  await until(() => (session.status.value?.activity.kind ?? "idle") !== "idle" && JSON.stringify(session.window.value.items).includes("word"), "the work to show");
   const stopped = await session.stop(context);
   assert.equal(stopped.kind, "done", JSON.stringify(stopped));
-  await until(() => session.status.value?.busy === false, "the work to stop");
+  await until(() => session.status.value?.activity.kind === "idle", "the work to stop");
 }
 
 /** An agent that is a member of the roster and runs nowhere, joined over the gateway's entry with an invitation of its own, its token and the entry it keeps. */

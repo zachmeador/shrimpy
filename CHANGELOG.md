@@ -39,6 +39,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - An agent's Markdown draws the HTML GitHub allows, the same in both clients.
 - What waits in a thread says what it is, and brief tool output keeps to one line each.
 - An agent's home moved from its page to the files tab.
+- `shrimpy sessions read --json` moves `processes`, `watches`, and `onceTriggers` from `status` to the top level, and drops `status.busy` (check `status.activity.kind !== "idle"`).
 
 ### Fixed
 

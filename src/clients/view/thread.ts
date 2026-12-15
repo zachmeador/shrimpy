@@ -24,6 +24,7 @@ import {
   openThreadOf,
   processesIn,
   processOutputKey,
+  sessionBusy,
   sidesOf,
   standingOf,
   standingTriggersIn,
@@ -262,7 +263,10 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
   const firstNew = live?.firstNew;
   const hit = item.at?.message;
   const messages = (live?.messages ?? []).map((message) => messageRow(message, { model, names, members, firstNew, hit }, now));
-  const busy = (agent: string): boolean => model.behind[agent]?.status.busy === true && model.behind[agent].reached;
+  const busy = (agent: string): boolean => {
+    const view = model.behind[agent];
+    return view !== undefined && view.reached && sessionBusy(view.status);
+  };
   const nameOf = (agent: string): string => (known(agent) === agent ? oneLine(agentNameOf(model, agent)) : names(agent));
   const workers = [...new Set([...(thread?.working.map((mark) => mark.memberId) ?? []), ...Object.keys(model.behind).filter(busy)])]
     .map((agent) => ({ id: agent, name: nameOf(agent) }))

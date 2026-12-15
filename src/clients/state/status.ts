@@ -1,6 +1,6 @@
 import type { SessionActivity } from "../../contracts/agent/index.ts";
 import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
-import { agentEntries, agentNameOf, agentRuns, type DevicesStatus, type Model, openThreadOf, type Status, workingIn } from "./model.ts";
+import { agentEntries, agentNameOf, agentRuns, type DevicesStatus, type Model, openThreadOf, sessionBusy, type Status, workingIn } from "./model.ts";
 
 /**
  * What `/status` finds out about the thread the person is in, as it stands in
@@ -45,7 +45,7 @@ export function statusOf(model: Model, at: number): Status | undefined {
   const reached = agent?.link.state === "up";
   // A session seen before the agent went away says nothing about now.
   const view = reached ? model.behind[id] : undefined;
-  const sessionBusy = view?.status.busy === true;
+  const busy = view !== undefined && sessionBusy(view.status);
   const marked = thread !== undefined && entry !== undefined && workingIn(thread, entry.id);
   const idle: SessionActivity = { kind: "idle" };
   const processes = threadId === undefined ? [] : processesIn(model, threadId).filter((each) => each.agent === id).map((each) => each.process);
@@ -67,7 +67,7 @@ export function statusOf(model: Model, at: number): Status | undefined {
       running: entry?.running ?? false,
       version: entry?.version,
       reached,
-      doing: thread === undefined ? undefined : sessionBusy ? view.status.activity : marked ? { kind: "working" } : idle,
+      doing: thread === undefined ? undefined : busy ? view.status.activity : marked ? { kind: "working" } : idle,
       session:
         view === undefined
           ? undefined
@@ -83,7 +83,7 @@ export function statusOf(model: Model, at: number): Status | undefined {
       processes,
       watches,
       standingTriggers,
-      othersWorking: reached ? agent.sessions?.filter((each) => each.working && each.id !== item.thread).length : undefined,
+      othersWorking: reached ? agent.sessions?.filter((each) => each.working && each.threadId !== item.thread).length : undefined,
     },
   };
 }

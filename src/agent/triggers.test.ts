@@ -146,7 +146,7 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
   const connection = await rig.connect();
   await rig.receiptOn(await rig.say("hello"));
   const side = await rig.newThread("Reports");
-  assert.deepEqual((await connection.sessions()).map((each) => each.id), [rig.thread.id]);
+  assert.deepEqual((await connection.sessions()).map((each) => each.threadId), [rig.thread.id]);
   writeTrigger(home, "tidy", ["every: 1s", `thread: ${rig.thread.id}`], "Tidy the notes.");
   writeTrigger(home, "report", ["every: 1s", `thread: ${side.id}`], "Write the report.");
   writeTrigger(home, "lost", ["every: 1s", "thread: th_aaaaaaaaaaaa"], "Never gets anywhere.");
@@ -174,7 +174,7 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
   await rig.untilIdle();
 
   await trigger(connection, "report", (found) => ended(found, "answered") >= 1, "the occurrence to make its session and be answered");
-  const made = (await connection.sessions()).find((each) => each.id === side.id);
+  const made = (await connection.sessions()).find((each) => each.threadId === side.id);
   assert.deepEqual([made?.threadId, made?.channelId], [side.id, rig.thread.channelId]);
   assert.deepEqual(
     made?.place,
@@ -191,7 +191,7 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
   const lost = await trigger(connection, "lost", (found) => ended(found, "failed") >= 1, "the occurrence with nowhere to go to fail");
   assert.notEqual(lost.occurrences[0]?.reason ?? null, null, "and says why");
   assert.ok(rig.reports.some((report) => (report as Error).message.includes("th_aaaaaaaaaaaa")), "and it was reported");
-  assert.ok(!(await connection.sessions()).some((each) => each.id === "th_aaaaaaaaaaaa"));
+  assert.ok(!(await connection.sessions()).some((each) => each.threadId === "th_aaaaaaaaaaaa"));
 
   for (const name of ["tidy", "report", "lost"]) removeTrigger(home, name);
   await rig.chat.outage();
@@ -245,7 +245,7 @@ test("a trigger's first run in a thread, due while the agent was down, waits at 
   const ran = await trigger(connection, "report", (found) => ended(found, "answered") >= 1, "an occurrence to be answered");
   const oldest = ran.occurrences.at(-1);
   assert.deepEqual([oldest?.due, oldest?.ended], [due, "answered"], "the one that fell due while the agent was down ran, and did not fail");
-  assert.ok((await connection.sessions()).some((session) => session.id === side.id), "in a session made behind the thread");
+  assert.ok((await connection.sessions()).some((session) => session.threadId === side.id), "in a session made behind the thread");
 });
 
 test("an occurrence due while the last one still goes is skipped, or handed over behind it with overlap allowed", { timeout }, async (t) => {
@@ -314,12 +314,12 @@ test("reloading makes the triggers follow their files", { timeout }, async (t) =
   assert.equal(listed[1]?.next, null);
   assert.deepEqual(listed[2]?.schedule, { every: "1s" });
   await assert.rejects(connection.trigger("b"), isRefusal);
-  assert.ok((await connection.sessions()).some((session) => session.id === threadB), "what b did is still there to read");
+  assert.ok((await connection.sessions()).some((session) => session.threadId === threadB), "what b did is still there to read");
 
   const allEnded = (detail: TriggerDetail): boolean => detail.occurrences.every((occurrence) => occurrence.ended !== null);
   const dSince = (await connection.trigger("d")).occurrences.length;
   await trigger(connection, "d", (found) => found.occurrences.length > dSince && allEnded(found), "d to run again");
-  await eventually(async () => (await connection.attach(threadB)).view.status, (status) => !status.busy && status.queued.length === 0, {
+  await eventually(async () => (await connection.attach(threadB)).view.status, (status) => status.activity.kind === "idle" && status.queued.length === 0, {
     what: "b's session to be idle",
   });
   await trigger(connection, "c", allEnded, "c to be idle");
@@ -401,7 +401,7 @@ test("a stop ends the turn of the occurrence that is running, and the trigger st
   const connection = await rig.connect();
   writeTrigger(home, "tidy", ["every: 1s", `thread: ${rig.thread.id}`], "stream a long answer");
   await connection.reload();
-  await eventually(() => connection.sessions(), (found) => found.some((session) => session.id === rig.thread.id && session.working), { what: "the occurrence to be running" });
+  await eventually(() => connection.sessions(), (found) => found.some((session) => session.threadId === rig.thread.id && session.working), { what: "the occurrence to be running" });
   const watched = await connection.attach(rig.thread.id);
   await waitForView(watched, (view) => view.items.some((item) => item.type === "assistant" && item.streaming));
 
@@ -418,5 +418,5 @@ test("a stop ends the turn of the occurrence that is running, and the trigger st
     "the trigger to run again",
   );
   assert.ok(again.occurrences.length >= 2);
-  assert.equal((await connection.sessions()).filter((session) => session.id === rig.thread.id).length, 1);
+  assert.equal((await connection.sessions()).filter((session) => session.threadId === rig.thread.id).length, 1);
 });

@@ -91,7 +91,7 @@ test("stop stops a streaming answer and keeps what arrived, and the message is m
 
   await session.stop();
 
-  const view = await waitForView(session, (current) => !current.status.busy);
+  const view = await waitForView(session, (current) => current.status.activity.kind === "idle");
   const answer = assistantItems(view).at(-1);
   assert.equal(answer?.ended?.how, "interrupted");
   assert.ok(answer.text.startsWith("line 01"));
@@ -173,9 +173,9 @@ test("a client holding a session sees it once the agent makes it, and its turn l
     const last = session.window.value.items.at(-1);
     return last?.type === "assistant" && last.streaming && last.entry === null && last.text.length > 20;
   }, "a partial answer to show as it arrives");
-  assert.equal(session.status.value?.busy, true);
+  assert.notEqual(session.status.value?.activity.kind, "idle");
   await rig.receiptOn(asked);
-  await until(() => session.status.value?.busy === false, "the session to be idle");
+  await until(() => session.status.value?.activity.kind === "idle", "the session to be idle");
   const answer = session.window.value.items.at(-1);
   assert.ok(answer?.type === "assistant" && !answer.streaming && answer.entry !== null, "the answer, stored, names its entry");
   assert.ok(answer.text.endsWith("line 40: the quick brown fox jumps over the lazy dog"));

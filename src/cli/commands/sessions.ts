@@ -3,7 +3,7 @@ import { parseArgs } from "node:util";
 import { failureWords, MAX_READ, MAX_REQUESTS, type Settlement } from "../../contracts/agent/index.ts";
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import type { Io } from "../io/index.ts";
-import { type HeldSession, onAgent, onSession } from "../talk/index.ts";
+import { type HeldAgent, type HeldSession, onAgent, onSession } from "../talk/index.ts";
 import { AGENT_OPTION, AGENT_USAGE, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import { CANCELLED, type Command } from "./command.ts";
 import { withConnection } from "./connected.ts";
@@ -45,12 +45,16 @@ const read: Command = {
     );
     const [session] = expectArguments(positionals, ["<session>"]);
     const target = agentToActOn(values.agent);
-    return withSession(target, session, async (held) => {
-      const whole = await wholeSession(held);
-      if (values.json === true) io.json(whole);
-      else io.out(renderSession(whole));
-      return 0;
-    });
+    return withConnection(target, (reached) =>
+      onAgent(reached, (agent) =>
+        onSession(reached, session, async (held) => {
+          const whole = await wholeSession(held, agent, session);
+          if (values.json === true) io.json(whole);
+          else io.out(renderSession(whole));
+          return 0;
+        }),
+      ),
+    );
   },
 };
 
@@ -127,8 +131,8 @@ function withSession<T>(target: Target, session: string, use: (held: HeldSession
   return withConnection(target, (reached) => onSession(reached, session, use));
 }
 
-/** The whole of a session, oldest first: its window's items, and every page before them, read back from where the window starts. */
-async function wholeSession(held: HeldSession): Promise<WholeSession> {
+/** The whole of a session, oldest first: its window's items, every page before them, and its thread's background work from the agent. */
+async function wholeSession(held: HeldSession, agent: HeldAgent, threadId: string): Promise<WholeSession> {
   const status = held.status.value;
   if (status === null) throw new Error("The agent did not say what the session is doing.");
   let { items, before } = held.window.value;
@@ -137,7 +141,13 @@ async function wholeSession(held: HeldSession): Promise<WholeSession> {
     items = [...page.items, ...items];
     before = page.before;
   }
-  return { items, status };
+  return {
+    items,
+    status,
+    processes: agent.processes.value.filter((proc) => proc.threadId === threadId),
+    watches: agent.watches.value.filter((watch) => watch.fromThread === threadId),
+    onceTriggers: agent.onceTriggers.value.filter((trig) => trig.threadId === threadId),
+  };
 }
 
 const requests: Command = {

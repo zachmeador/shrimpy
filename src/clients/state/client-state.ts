@@ -25,6 +25,7 @@ import {
   openThreadOf,
   type Place,
   processOutputKey,
+  sessionBusy,
   sessionsOpen,
   triggerFile,
 } from "./model.ts";
@@ -507,7 +508,8 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
           const hadTurn =
             isStop &&
             threadId !== undefined &&
-            ((openThreadOf(model)?.working.length ?? 0) > 0 || Object.values(model.behind).some((view) => view.reached && view.status.busy));
+            ((openThreadOf(model)?.working.length ?? 0) > 0 ||
+              Object.values(model.behind).some((view) => view.reached && sessionBusy(view.status)));
           const sent = await sending.send(text, files);
           if (sent && isStop && threadId !== undefined) {
             const nowModel = store.model();

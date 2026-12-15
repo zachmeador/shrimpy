@@ -7,7 +7,7 @@ import { renderTable } from "./table.ts";
  * is somewhere unknown.
  */
 export function renderSessions(sessions: SessionSummary[]): string[] {
-  const where = (session: SessionSummary): string => (session.place === null ? "unknown" : placeWords(session.place, session.id));
-  const rows = sessions.map((session) => [session.id, where(session), session.working ? "working" : "idle"]);
+  const where = (session: SessionSummary): string => (session.place === null ? "unknown" : placeWords(session.place, session.threadId));
+  const rows = sessions.map((session) => [session.threadId, where(session), session.working ? "working" : "idle"]);
   return renderTable(["session", "where", "state"], rows);
 }

@@ -141,7 +141,7 @@ test("with the gateway gone, the agent is watched and stopped by its home's path
 
   const watched = await run("sessions", "read", threadId, "--json", "--agent", home);
   assert.equal(watched.code, 0, watched.err.join("\n"));
-  assert.equal((JSON.parse(watched.out[0] ?? "{}") as { status: SessionStatus }).status.busy, true, "it is at work");
+  assert.notEqual((JSON.parse(watched.out[0] ?? "{}") as { status: SessionStatus }).status.activity.kind, "idle", "it is at work");
   assert.equal((await run("sessions", "stop", threadId, "--agent", home)).code, 0);
 
   await gateway.recover();

@@ -2,7 +2,7 @@ import { imageWords, markerWords, type ProcessOutput, type SessionImage, type Se
 import type { Message } from "../../contracts/chat/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import { cutEnd } from "../../lib/text/index.ts";
-import { type Fetched, type SessionView, SHOWN_ITEMS } from "../state/index.ts";
+import { type Fetched, sessionBusy, type SessionView, SHOWN_ITEMS } from "../state/index.ts";
 import { countLines, lastCharacters, lastLines, shortLine } from "./cut.ts";
 import { type FileRow, splitFiles } from "./files.ts";
 import { whenOf } from "./time.ts";
@@ -135,7 +135,7 @@ const FULL_CHARACTERS = 100_000;
  * a message in the thread and this goes away.
  */
 export function workOf(session: SessionView | undefined, shown: Shown): Work | undefined {
-  if (session?.status.busy !== true) return undefined;
+  if (session === undefined || !sessionBusy(session.status)) return undefined;
   const live = session.items.slice(session.items.findLastIndex((item) => item.type === "user") + 1);
   const steps = live.flatMap((item) => stepsOf(item, shown, false));
   const latest = steps.slice(-MAX_STEPS);

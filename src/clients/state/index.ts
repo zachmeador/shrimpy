@@ -59,6 +59,7 @@ export {
   readOnlyEntries,
   roomEntries,
   type RoomStatus,
+  sessionBusy,
   sessionPictureKey,
   type SessionView,
   sidesOf,

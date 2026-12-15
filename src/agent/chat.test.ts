@@ -306,7 +306,7 @@ test("while chat is unreachable the sessions keep working, and clients can still
   await waitForView(session, (view) => (assistantItems(view).at(-1)?.text.length ?? 0) > 20);
   await session.stop();
   assert.deepEqual(await session.wait(streaming.submission), { status: "cancelled" });
-  await waitForView(session, (view) => !view.status.busy);
+  await waitForView(session, (view) => view.status.activity.kind === "idle");
 
   await rig.chat.recover();
   const after = await rig.say("welcome back");

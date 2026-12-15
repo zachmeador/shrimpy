@@ -62,7 +62,7 @@ test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what w
   const connection = await connectAgent(t, home);
   const [summary, ...others] = await connection.sessions();
   assert.ok(summary !== undefined && others.length === 0, "the one session it had");
-  const session = await connection.attach(summary.id);
+  const session = await connection.attach(summary.threadId);
   const { items } = session.view;
   assert.deepEqual(
     items.map((item) => item.type),

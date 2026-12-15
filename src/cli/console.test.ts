@@ -171,7 +171,7 @@ test("the gateway killed while an agent works: the reply is posted once, and the
   await eventually(
     async () => {
       const read = await shrimpy(["sessions", "read", thread, "--json", "--agent", home]);
-      return read.code === 0 ? (JSON.parse(read.stdout) as { status: SessionStatus }).status.busy : undefined;
+      return read.code === 0 ? (JSON.parse(read.stdout) as { status: SessionStatus }).status.activity.kind !== "idle" : undefined;
     },
     (busy) => busy === false,
     { what: "the agent to finish the turn without the gateway", timeoutMs: 40_000 },
@@ -296,7 +296,7 @@ test("why a turn failed reads the same in its receipt and /status, and a wake-up
   terminal.type(ENTER);
   await seen(terminal, "I will check back later.", "the agent's answer");
   const read = await shrimpy(["sessions", "read", thread, "--json", "--agent", home]);
-  const [wakeup] = (JSON.parse(read.stdout) as { status: SessionStatus }).status.onceTriggers;
+  const [wakeup] = (JSON.parse(read.stdout) as { onceTriggers: { due: number }[] }).onceTriggers;
   assert.ok(wakeup);
   // Beside the thread it says the time of day, and /status says the whole time.
   await seen(terminal, new Date(wakeup.due).toTimeString().slice(0, 5), "the one-shot trigger beside the thread");

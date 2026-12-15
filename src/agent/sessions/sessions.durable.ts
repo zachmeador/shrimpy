@@ -36,7 +36,7 @@ import { entryById, imagesIn } from "../transcript/durable.ts";
 import { waitingIn } from "../turns/durable.ts";
 import { listModels } from "./models.durable.ts";
 import { stopWork } from "./service.durable.ts";
-import { pageOf, queuedOf, type SessionExtras, statusOf, type TakesPictures, unfinishedCalls, windowOf } from "./session-view.durable.ts";
+import { pageOf, queuedOf, statusOf, type TakesPictures, unfinishedCalls, windowOf } from "./session-view.durable.ts";
 import { waitForSettlement } from "./settlement.durable.ts";
 
 const context = BACKGROUND_CONTEXT;
@@ -56,12 +56,12 @@ const noSuchImage = (address: string, entry: number, index: number): string =>
 
 export function shownOf(
   view: ConversationView | null,
-  extras: SessionExtras,
+  queued: readonly QueuedInput[],
   home: ModelRef,
   takesPictures: TakesPictures,
   signInOf: SignInOf | undefined,
 ): SessionShown {
-  return view === null ? NOT_MADE : { made: true, window: windowOf(view, takesPictures), status: statusOf(view, home, extras, signInOf) };
+  return view === null ? NOT_MADE : { made: true, window: windowOf(view, takesPictures), status: statusOf(view, home, queued, signInOf) };
 }
 
 /** The agent's sessions, each sitting behind one real thread and addressed by its thread ID. */
@@ -139,7 +139,6 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
     return Object.entries(sessions)
       .sort(([, a], [, b]) => a.conversationId - b.conversationId)
       .map(([address, session]) => ({
-        id: address,
         threadId: address,
         channelId: session.channelId,
         place: placeSeen(session),

@@ -2,15 +2,12 @@ import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import type { ConversationView, EntryRecord, InboxItem, LiveState, ModelRef, UsageState } from "@earendil-works/pi-durable";
 import {
   inputTokens,
-  type OnceTrigger,
-  type ProcessSummary,
   type QueuedInput,
   type SessionActivity,
   type SessionImage,
   type SessionItem,
   type SessionPage,
   type SessionStatus,
-  type WatchSummary,
 } from "../../contracts/agent/index.ts";
 import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, UpdatedEntry } from "../transcript/durable.ts";
 import type { SignInOf } from "../host/durable.ts";
@@ -190,22 +187,14 @@ function finishTool(tool: ToolItem, entry: EntryRecord, { message, diagnostics, 
   } else tool.status = "error";
 }
 
-/** What a session's status shows beside the engine's view of it: the input that waits in it, and its thread's background work. */
-export interface SessionExtras {
-  queued: readonly QueuedInput[];
-  processes: readonly ProcessSummary[];
-  watches: readonly WatchSummary[];
-  onceTriggers: readonly OnceTrigger[];
-}
-
 /**
- * What a session is doing, from the engine's view of it, what waits in it, and
- * the wake-ups it is waiting on. `home` is the model the agent's home names
- * now: the status says whether the session's model is that one or its own. Why
- * the last turn ended without an answer is the engine's reason in the
- * contract's words, until the next turn starts.
+ * What a session is doing, from the engine's view of it, and what waits in it.
+ * `home` is the model the agent's home names now: the status says whether the
+ * session's model is that one or its own. Why the last turn ended without an
+ * answer is the engine's reason in the contract's words, until the next turn
+ * starts.
  */
-export function statusOf(view: ConversationView, home: ModelRef, extras: SessionExtras, signInOf: SignInOf | undefined): SessionStatus {
+export function statusOf(view: ConversationView, home: ModelRef, queued: readonly QueuedInput[], signInOf: SignInOf | undefined): SessionStatus {
   const live = (view.docs["pi.live"] ?? {}) as LiveState;
   const agent = (view.docs["pi.agent"] ?? {}) as { model?: { provider: string; modelId: string } };
   const spend = (view.docs["pi.usage"] ?? { models: {}, tools: {} }) as UsageState;
@@ -217,14 +206,10 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
   }
   return {
     activity: toActivity(live),
-    busy: live.run !== undefined,
-    queued: [...extras.queued],
+    queued: [...queued],
     model: agent.model ? { provider: agent.model.provider, id: agent.model.modelId } : null,
     ownModel: isOwnModel(agent.model, home),
     usage,
-    processes: [...extras.processes],
-    watches: [...extras.watches],
-    onceTriggers: [...extras.onceTriggers],
     failure:
       live.runFailure === undefined
         ? null

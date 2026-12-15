@@ -156,13 +156,12 @@ export function sessionView(
 
 /** A session that is at work on these items, doing `activity`. */
 export function workingView(items: SessionItem[], activity: SessionActivity = { kind: "working" }): SessionView {
-  return sessionView({ items, status: { activity, busy: true } });
+  return sessionView({ items, status: { activity } });
 }
 
 /** A session as an agent lists it: behind a thread of that ID with no place yet, and idle, unless `parts` says more. */
 export function aSession(id: string, parts: Partial<SessionSummary> = {}): SessionSummary {
   return {
-    id,
     threadId: id,
     channelId: "ch_1",
     place: null,

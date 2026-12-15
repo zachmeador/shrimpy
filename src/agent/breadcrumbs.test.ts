@@ -82,7 +82,7 @@ test("a trigger that notes writes its file and wakes nobody, and the next input 
   assert.ok(file.indexOf("The build's state.") < file.indexOf("build 41 failed"), "the prompt is above the output");
   assert.equal(ended(detail, "noted"), 1, "and the same news is not noted again");
   assert.equal(existsSync(join(home, "requests.jsonl")), false, "nobody was woken");
-  assert.ok(!(await connection.sessions()).some((session) => session.id === "trigger:build"), "and no session was made for it");
+  assert.ok(!(await connection.sessions()).some((session) => session.threadId === "trigger:build"), "and no session was made for it");
 
   const next = await shown(rig, "what is new?");
   assert.ok(next.includes("The build's state.") && next.includes("build 41 failed"), next);

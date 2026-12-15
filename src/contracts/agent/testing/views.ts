@@ -4,14 +4,10 @@ import type { AnswerEnding, SessionImage, SessionItem, SessionStatus, ToolStatus
 export function sessionStatus(parts: Partial<SessionStatus> = {}): SessionStatus {
   return {
     activity: { kind: "idle" },
-    busy: false,
     queued: [],
     model: { provider: "local", id: "test-model" },
     ownModel: false,
     usage: { input: 0, output: 0, cost: 0 },
-    processes: [],
-    watches: [],
-    onceTriggers: [],
     failure: null,
     ...parts,
   };

@@ -200,7 +200,7 @@ test("a request stopped while it streams ends interrupted, with what streamed as
   const { session } = await rig.attach();
   await waitForView(session, (view) => (assistantItems(view).at(-1)?.text.length ?? 0) > 60);
   await session.stop();
-  const view = await waitForView(session, (view) => !view.status.busy && assistantItems(view).at(-1)?.ended !== null);
+  const view = await waitForView(session, (view) => view.status.activity.kind === "idle" && assistantItems(view).at(-1)?.ended !== null);
   const partial = assistantItems(view).at(-1);
   const [stopped] = (await session.requests()).items;
   assert.deepEqual(pairing(stopped), { attempt: 1, assistantEntry: partial?.entry, how: "interrupted" });

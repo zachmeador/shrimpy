@@ -64,6 +64,8 @@ export interface SessionView {
   reached: boolean;
 }
 
+export const sessionBusy = (status: SessionStatus): boolean => status.activity.kind !== "idle";
+
 /**
  * Whose list is open, and which channel a thread is in: the person's DM with
  * an agent, by the agent's member ID, a room they are in, by its channel's ID,
@@ -562,7 +564,6 @@ function workingElsewhere(
     if (yours.has(proc.threadId) || byId.has(proc.threadId)) continue;
     const found = findChannelThread(model, proc.threadId);
     byId.set(proc.threadId, {
-      id: proc.threadId,
       threadId: proc.threadId,
       channelId: found?.channel.id ?? "",
       place: found === undefined ? null : placeIn(found.channel, found.thread, agentId),

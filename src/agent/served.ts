@@ -190,27 +190,8 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
     host.serve(Session, ({ session: address }, principal, self) => {
       const allowed = self.follow(watching(principal));
       const shown = self.derive(
-        [
-          self.follow(sessions.view(address)),
-          self.follow(sessions.queued(address)),
-          self.follow(processes.listed),
-          self.follow(watches.listed),
-          self.follow(triggers.onceListed),
-          self.follow(sessions.homeModel),
-        ],
-        ([view, queued, procs, openWatches, once, home]) =>
-          shownOf(
-            view,
-            {
-              queued,
-              processes: procs.filter((p) => p.threadId === address),
-              watches: openWatches.filter((w) => w.fromThread === address),
-              onceTriggers: once.filter((t) => t.threadId === address),
-            },
-            home.model,
-            sessions.takesPictures,
-            sessions.signInOf,
-          ),
+        [self.follow(sessions.view(address)), self.follow(sessions.queued(address)), self.follow(sessions.homeModel)],
+        ([view, queued, home]) => shownOf(view, queued, home.model, sessions.takesPictures, sessions.signInOf),
       );
       const refusal = self.derive([allowed, shown], ([no, view]) =>
         no ?? (view.made ? null : refused(noSessionYet(address))),
