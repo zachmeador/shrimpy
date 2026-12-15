@@ -1,8 +1,8 @@
-import { type Channel, channelLabel, roomLabel, type Thread } from "../../contracts/chat/index.ts";
+import { type Channel, channelLabel, roomLabel, type Thread, threadTags } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { agentNameOf, type Model, type Place } from "../state/index.ts";
 import type { Look } from "./look.ts";
-import type { InFull } from "./words.ts";
+import { type InFull, MUTED } from "./words.ts";
 
 /** What every level is made with. */
 export interface LevelOptions {
@@ -25,12 +25,15 @@ export interface Row {
   /** What the state is told when the row is chosen: an agent's member ID, the channel ID of a room or of a channel only read, or a thread's ID. It is never shown. */
   id: string;
   /**
-   * What choosing it opens: a thread is opened as the conversation it is, the
-   * row of a list's archived threads opens them in place, or shuts them, and
-   * the row of an agent's name at the top of its list opens its page, which
-   * are the client's own to do.
+   * What choosing it opens: a thread is opened as the conversation it is, a
+   * thread of recent in the list of its own DM or room, a message a search
+   * found in its thread at that message, the row of a list's archived threads
+   * opens them in place, or shuts them, the label of a section of the agents
+   * and rooms opens it, the row at their foot opens the search, and the row of
+   * an agent's name at the top of its list opens its page, which are the
+   * client's own to do.
    */
-  kind: "agent" | "room" | "read-only" | "thread" | "archived" | "page";
+  kind: "agent" | "room" | "read-only" | "thread" | "recent" | "hit" | "section" | "search" | "archived" | "page";
   label: string;
   /** What the label names, on its own: a room's name without the mark its label starts with, and for any other row its label. */
   name: string;
@@ -58,13 +61,16 @@ export interface Looking {
   threads: Thread[];
   /** How many messages in each thread are new to the person, by the thread's ID. */
   unread: Record<string, number>;
+  muted: readonly string[];
 }
+
+export const rowTags = (thread: Thread, muted: boolean): string[] => [...threadTags({ pinned: thread.pinned, archived: false }), ...(muted ? [MUTED] : [])];
 
 export function lookingAt(model: Model, place: Place): Looking {
   if (place.kind === "agent") {
     const dm = model.dms[place.id];
     const name = agentNameOf(model, place.id);
-    return { name, label: oneLine(name), channel: dm?.channel, threads: dm?.threads ?? [], unread: dm?.unread ?? {} };
+    return { name, label: oneLine(name), channel: dm?.channel, threads: dm?.threads ?? [], unread: dm?.unread ?? {}, muted: dm?.muted ?? [] };
   }
   const found = place.kind === "room" ? model.rooms[place.id] : model.readOnly[place.id];
   return {
@@ -73,5 +79,6 @@ export function lookingAt(model: Model, place: Place): Looking {
     channel: found?.channel,
     threads: found?.threads ?? [],
     unread: found?.unread ?? {},
+    muted: found?.muted ?? [],
   };
 }

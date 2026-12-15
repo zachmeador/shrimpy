@@ -18,9 +18,35 @@ export type HomeEntry = Static<typeof HomeEntrySchema>;
 /** A file of an agent's home: its text, or an image, by its media type and its bytes in base64. */
 export const HomeFileSchema = union([
   obj({ kind: lit("text"), text: str() }),
-  obj({ kind: lit("image"), mediaType: oneOf("image/png", "image/jpeg", "image/gif", "image/webp"), data: str() }),
+  obj({ kind: lit("image"), mediaType: oneOf("image/png", "image/jpeg", "image/gif", "image/webp", "image/avif"), data: str() }),
 ]);
 export type HomeFile = Static<typeof HomeFileSchema>;
+
+/**
+ * The files of an agent's home, each by its path in the home, its size in
+ * bytes and when it last changed, in milliseconds since the epoch, and whether
+ * the home has more than are listed.
+ */
+export const HomeIndexSchema = obj({
+  files: arr(obj({ path: str(), size: int(), changed: num() })),
+  cut: bool(),
+});
+export type HomeIndex = Static<typeof HomeIndexSchema>;
+
+/**
+ * Lines found in the files of an agent's home, each by its file's path, its
+ * number from 1 and its words, and whether more lines were found than are
+ * listed.
+ */
+export const HomeFoundSchema = obj({
+  lines: arr(obj({ path: str(), line: int(), text: str() })),
+  cut: bool(),
+});
+export type HomeFound = Static<typeof HomeFoundSchema>;
+
+/** A picture of an agent's home made small: its media type and its bytes in base64. */
+export const HomePictureSchema = obj({ mediaType: str(), data: str() });
+export type HomePicture = Static<typeof HomePictureSchema>;
 
 /** A model by the provider that serves it and the ID that provider knows it by. */
 export const ModelIdSchema = obj({ provider: str(), id: str() });
@@ -395,9 +421,30 @@ export type SessionActivity = Static<typeof SessionActivitySchema>;
  * Input the session has accepted but not picked up yet, and when it will be:
  * `next_step` joins the running turn at its next step, `next_turn` waits for
  * the turn after it, and `other` is anything else, such as an entry the engine
- * writes, which `text` names as the engine does.
+ * writes, which `text` names as the engine does. `source` says what the input
+ * is:
+ *
+ * - `message`: a chat message, or an edit of one or a reaction.
+ * - `trigger`: an occurrence of a trigger; `name` is the trigger's, or null for
+ *   a one-time trigger.
+ * - `process`: an event of a background command: its command line, and what
+ *   happened to it.
+ * - `answer`: an agent waited on in another thread settled; `from` is its
+ *   member ID, and `status` how it settled.
+ * - null: anything else, such as an entry the engine writes, or input given to
+ *   the session directly.
  */
-const QueuedInputSchema = obj({ when: oneOf("next_step", "next_turn", "other"), text: str() });
+const QueuedInputSchema = obj({
+  when: oneOf("next_step", "next_turn", "other"),
+  text: str(),
+  source: union([
+    obj({ kind: lit("message") }),
+    obj({ kind: lit("trigger"), name: union([str(), nul()]) }),
+    obj({ kind: lit("process"), command: str(), state: oneOf("exited", "killed", "checkin", "interrupted") }),
+    obj({ kind: lit("answer"), from: str(), status: oneOf("answered", "silent", "stopped", "failed") }),
+    nul(),
+  ]),
+});
 export type QueuedInput = Static<typeof QueuedInputSchema>;
 
 /** Why a session's last turn ended without an answer, and more when the agent knows more. */

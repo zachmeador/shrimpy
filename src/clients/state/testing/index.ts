@@ -26,4 +26,5 @@ export {
   zach,
 } from "./data.ts";
 export { type FakeState, fakeState } from "./fake.ts";
+export { type HomeServing, servingHome } from "./home.ts";
 export { type Rig, startRig } from "./rig.ts";

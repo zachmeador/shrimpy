@@ -5,8 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import type { Member } from "../../contracts/chat/index.ts";
 import { migrationCopy } from "../../lib/migration/node.ts";
-import { tempDir } from "../../lib/testing/index.ts";
-import { agent, openTestStore, person, reportToStderr } from "../testing/index.ts";
+import { stopAfter, tempDir } from "../../lib/testing/index.ts";
+import { agent, openTestStore, person, reportToStderr, writeStoreOf } from "../testing/index.ts";
 import { type ChannelRecord, type Change, CHAT_FORMAT, type ChatFormat, openStore, type Store, type Transaction } from "./index.ts";
 
 function openDm(tx: Transaction, first: Member, second: Member): ChannelRecord {
@@ -157,4 +157,30 @@ test("the next release copies a store aside and migrates it, and this one then r
   const back = openStore(dataDir, { onError });
   assert.deepEqual(texts(back, threadId), ["said before the update"]);
   back.close();
+});
+
+test("a store as 3.0.0 wrote it is copied aside and migrated: what was said stays, and it keeps the threads you mute", (t) => {
+  const dataDir = tempDir(t, "chat-3.0.0");
+  const file = writeStoreOf(dataDir, "3.0.0");
+  const store = openStore(dataDir, { onError: reportToStderr });
+  stopAfter(t, () => store.close());
+
+  const copy = new DatabaseSync(migrationCopy(file), { readOnly: true });
+  assert.equal((copy.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13, "the copy is the store as 3.0.0 left it");
+  copy.close();
+
+  store.transaction((tx) => {
+    const dm = tx.directChannel("mem_zach", "mem_scout") ?? assert.fail("no DM of zach and scout");
+    const [deploys, disk] = tx.threadsIn(dm.id);
+    assert.ok(deploys !== undefined && disk !== undefined);
+    assert.deepEqual(
+      tx.messagesIn(disk.id, null, 10).map((message) => message.text),
+      ["How full is the disk?", "91%, mostly old logs.", "", "I can clear them tonight."],
+    );
+    assert.deepEqual([tx.unreadIn("mem_zach", disk.id), tx.unreadIn("mem_zach", deploys.id)], [1, 1]);
+    assert.deepEqual(tx.mutedInChannel("mem_zach", dm.id), []);
+
+    tx.muteThread("mem_zach", disk, true);
+    assert.deepEqual([tx.mutedIn("mem_zach", disk.id), tx.mutedInChannel("mem_zach", dm.id)], [true, [disk.id]]);
+  });
 });

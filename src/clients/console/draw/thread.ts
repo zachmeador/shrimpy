@@ -1,13 +1,14 @@
 import { type Component, stripTerminalSequences, type TuiMouseEvent, type TuiMouseEventResult, visibleWidth } from "@earendil-works/pi-tui";
 import { halves, SHRIMP } from "../../look/index.ts";
-import { moreListed, NOT_RUNNING, OUT_OF_DATE_MARK, type SessionLevel } from "../../view/index.ts";
+import { LATEST_MESSAGES, messageLinks, moreListed, NOT_RUNNING, OUT_OF_DATE_MARK, type SessionLevel } from "../../view/index.ts";
 import { cutRuns, type Ground, role, type Run, runsWidth, type Tone } from "./paint.ts";
-import { fileLines, pageHead, type PageLine, pageLines } from "./page.ts";
+import { type DocActions, docLines, type DocLines } from "./doc.ts";
+import { pageHead, type PageLine, pageLines, turnsOver } from "./page.ts";
 import type { PieceEditor } from "./pieces.ts";
 import { hint, lamp, noteRuns, saidRuns, spread } from "./rows.ts";
 import { type Frame, MEASURE, notesFor, pageShown, type PageTarget, sides, writable } from "./screen.ts";
-import { type FileDrawing, type ImageDrawing, messageLines, type Prose, sessionLines, type ThreadLine, workLines, wrap } from "./steps.ts";
-import { turnHint } from "./words.ts";
+import { type AgentHome, type FileDrawing, type ImageDrawing, messageLines, type Prose, sessionLines, type ThreadLine, workLines, wrap } from "./steps.ts";
+import { LATEST_KEY, sourceHint, turnHint } from "./words.ts";
 
 /** The shrimp that walks while an agent works, one frame after another. */
 const WALK = ["🦐  ", " 🦐 ", "  🦐", " 🦐 "];
@@ -24,8 +25,10 @@ const stale = (frame: Frame): boolean => (viewing(frame) ? frame.levels.session?
 /** How wide what is said is drawn in a pane `width` wide: a cell in from each edge, and no wider than a line that reads well. */
 const measure = (width: number): number => Math.max(1, Math.min(width - 2, MEASURE));
 
-/** Whether the thread's pane shows an agent's page, or a file of its home, in place of a thread. */
-const onPage = (frame: Frame): boolean => pageShown(frame.model) && frame.levels.page !== undefined;
+/** Whether the thread's pane shows an agent's page, or a file or folder of its home, in place of a thread. */
+const onPage = (frame: Frame): boolean =>
+  pageShown(frame.model) &&
+  (frame.levels.page !== undefined || frame.levels.doc !== undefined);
 
 /**
  * The head of the thread's pane: whose conversation it is and what it is
@@ -52,7 +55,10 @@ export class ThreadHeader implements Component {
     const { item } = model.open;
     const on = threadGround(frame);
     this.#turn = undefined;
-    if (onPage(frame)) return pageHead(frame, width).map((line) => paint.lay(line, width, on));
+    if (onPage(frame)) {
+      if (frame.levels.doc !== undefined && turnsOver(frame)) this.#turn = { from: width - 1 - runsWidth(hint(sourceHint(frame.home.file?.source === true))), to: width - 1 };
+      return pageHead(frame, width).map((line) => paint.lay(line, width, on));
+    }
     if (item === undefined) return [];
     const late: Run[] = stale(frame) ? [[` ${OUT_OF_DATE_MARK}`, role("caution")]] : [];
     const at = sides(model);
@@ -65,8 +71,8 @@ export class ThreadHeader implements Component {
     } else if (levels.thread !== undefined) {
       const thread = levels.thread;
       const who: Run = [thread.who, { tone: thread.look?.pigment ?? "ink", bold: true }];
-      // The word that marks the thread stays whole, and what it is called is cut short to leave it room.
-      const tag: Run[] = thread.tag === undefined ? [] : [[" ", "ink"], [` ${thread.tag} `, { tone: "ink3", on: "well" }]];
+      // The words that mark the thread stay whole, and what it is called is cut short to leave them room.
+      const tag: Run[] = thread.tags.flatMap((each): Run[] => [[" ", "ink"], [` ${each} `, { tone: "ink3", on: "well" }]]);
       const said = cutRuns([[" ", "ink"], who, [" · ", "ink3"], [thread.called, "ink"], ...late], Math.max(0, width - (turn.length > 0 ? runsWidth(turn) + 2 : 1) - runsWidth(tag)));
       lines.push(spread(paint, [...said, ...tag], turn, width));
       lines.push(spread(paint, [[" ", "ink"], [thread.sub.join(" · "), "ink3"]], [], width));
@@ -93,7 +99,9 @@ export class ThreadHeader implements Component {
 
 export interface ConversationActions {
   openTarget: (target: PageTarget) => void;
+  doc: DocActions;
   jump: (agent: string, threadId: string) => void;
+  latest: () => void;
   files: FileDrawing;
   sessionFiles: FileDrawing;
   images: (session: SessionLevel) => ImageDrawing;
@@ -114,9 +122,16 @@ export class Conversation implements Component {
   readonly #beside: (width: number) => number;
   readonly #actions: ConversationActions;
   // What was said when it was last drawn, which only a change of the state, a key or the width changes: what moves does not.
-  #kept: { levels: Frame["levels"]; paint: Frame["paint"]; width: number; lines: ThreadLine[] } | undefined;
+  #kept:
+    | { levels: Frame["levels"]; paint: Frame["paint"]; width: number; lines: ThreadLine[] }
+    | undefined;
   // The drawn lines with their click handlers and page target keys.
   #drawn: { key?: string; go?: (column: number) => void }[] = [];
+  #laid:
+    | { doc: Frame["levels"]["doc"]; paint: Frame["paint"]; width: number; state: string; laid: DocLines }
+    | undefined;
+  readonly #indexes = new WeakMap<object, number>();
+  #indexed = 0;
 
   constructor(frame: Frame, prose: Prose, beside: (width: number) => number, actions: ConversationActions) {
     this.#frame = frame;
@@ -129,6 +144,20 @@ export class Conversation implements Component {
   lineOf(key: string): number | undefined {
     const at = this.#drawn.findIndex((line) => line.key === key);
     return at === -1 ? undefined : at;
+  }
+
+  layDoc(width = this.#laid?.width ?? MEASURE): DocLines | undefined {
+    const { levels, paint, home, front } = this.#frame;
+    const { doc } = levels;
+    const file = home.file;
+    if (doc === undefined || file === undefined) return undefined;
+    const state = { chosen: file.chosen, focus: front === "item", folds: file.folds, sort: home.sort, source: file.source, found: file.found };
+    const said = JSON.stringify({ ...state, folds: [...file.folds] });
+    const kept = this.#laid;
+    if (kept?.doc === doc && kept.paint === paint && kept.width === width && kept.state === said) return kept.laid;
+    const laid = docLines(paint, doc, width, state, this.#actions.doc);
+    this.#laid = { doc, paint, width, state: said, laid };
+    return laid;
   }
 
   /** What is said, as lines that are not laid on a ground, for the thread printed back on leaving. */
@@ -153,6 +182,16 @@ export class Conversation implements Component {
     const session = levels.session;
     const thread = levels.thread;
     const lead = session?.lead ?? thread?.lead;
+    const homeOf = (agent: string): AgentHome => {
+      const index = model.home.index;
+      if (model.open.list?.kind !== "agent" || model.open.list.id !== agent || index === undefined) return { links: messageLinks(model, agent), key: "top" };
+      let stamp = this.#indexes.get(index);
+      if (stamp === undefined) {
+        stamp = (this.#indexed += 1);
+        this.#indexes.set(index, stamp);
+      }
+      return { links: messageLinks(model, agent), key: `${agent} ${String(stamp)}` };
+    };
     if (lead !== undefined) lines.push({ text: "" }, ...wrap(paint, saidRuns(lead, "ink3", role("code")), mx).map((text) => ({ text })));
     if (session !== undefined) {
       lines.push(
@@ -162,6 +201,7 @@ export class Conversation implements Component {
           session.steps,
           mx,
           inFull,
+          homeOf(session.agent),
           pictures ? this.#actions.images(session) : undefined,
           pictures ? this.#actions.sessionFiles : undefined,
         ),
@@ -169,10 +209,16 @@ export class Conversation implements Component {
     } else if (thread !== undefined) {
       const files = pictures ? this.#actions.files : undefined;
       thread.messages.forEach((message, at) => {
-        lines.push(...messageLines(paint, this.#prose, message, mx, { inFull, previous: thread.messages[at - 1], jump: this.#actions.jump, files }));
+        const author = message.agent ? message.member : undefined;
+        const home = author === undefined ? {} : { home: homeOf(author) };
+        lines.push(...messageLines(paint, this.#prose, message, mx, { inFull, previous: thread.messages[at - 1], jump: this.#actions.jump, files, found: thread.found, ...home }));
       });
+      if (thread.around && pictures) {
+        const latest: Run[] = [[LATEST_MESSAGES, { tone: role("link"), underline: true }], ["  ", "ink"], [LATEST_KEY[0], "ink3"]];
+        lines.push({ text: "" }, { text: paint.runs(latest), go: () => this.#actions.latest() });
+      }
       const dm = model.open.item?.place.kind === "agent";
-      lines.push(...workLines(paint, this.#prose, thread.works, thread.works.length > 1 || !dm, mx, inFull).map((text) => ({ text })));
+      lines.push(...workLines(paint, this.#prose, thread.works, thread.works.length > 1 || !dm, mx, inFull, homeOf).map((text) => ({ text })));
     }
     this.#prose.sweep();
     const shown = stale(frame) ? lines.map((line) => ({ ...line, text: paint.text(stripTerminalSequences(line.text), "ink3") })) : lines;
@@ -191,18 +237,18 @@ export class Conversation implements Component {
       return lines.map((line) => frame.paint.lay(line, width, on));
     }
     const said = this.#saidLines(width);
-    this.#drawn = said.map((line) => (line.go === undefined ? {} : { go: () => line.go?.() }));
-    const lines = said.map((line) => line.text);
-    while (lines.length < room) lines.push("");
-    return lines.map((line) => frame.paint.lay(line, width, on));
+    this.#drawn = said.map((line) => ({ ...(line.go === undefined ? {} : { go: () => line.go?.() }), ...(line.key === undefined ? {} : { key: line.key }) }));
+    const lines = said.map((line) => frame.paint.lay(line.text, width, line.on ?? on));
+    while (lines.length < room) lines.push(frame.paint.lay("", width, on));
+    return lines;
   }
 
-  /** The agent's page, or the file of its home open where it was, each line on its own ground, the chosen row raised. */
+  /** The agent's page, or the file or folder of its home open where it was, each line on its own ground, the chosen row raised. */
   #onPage(width: number, room: number): string[] {
     const frame = this.#frame;
-    const { paint, levels } = frame;
+    const { paint } = frame;
     const mx = measure(width);
-    const lines: PageLine[] = levels.file === undefined ? pageLines(frame, mx, this.#actions.openTarget) : fileLines(frame, levels.file, mx);
+    const lines: PageLine[] = this.layDoc(mx)?.lines ?? pageLines(frame, mx, this.#actions.openTarget);
     this.#drawn = lines;
     const drawn = lines.map((line) => paint.lay(`${paint.runs([line.bar ?? [" ", "ink"]])}${line.text}`, width, line.on ?? "pane"));
     while (drawn.length < room) drawn.push(paint.lay("", width, "pane"));

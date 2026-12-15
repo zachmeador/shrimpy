@@ -18,6 +18,9 @@ export interface KeysHere {
   typed: boolean;
   first: boolean;
   update: boolean;
+  section: boolean;
+  clear: boolean;
+  latest: boolean;
 }
 
 export function keyHints(here: KeysHere): Hint[] {
@@ -25,7 +28,10 @@ export function keyHints(here: KeysHere): Hint[] {
   if (here.update) hints.push(UPDATE_KEY);
   if (here.send) hints.push(["enter", "send"], ["/", "commands"]);
   if (here.choose) hints.push(["↑↓", "select"], ["→", "open"]);
-  if (here.back) hints.push([here.typed ? "esc" : "←", "back"]);
+  if (here.latest) hints.push(LATEST_KEY);
+  if (here.section) hints.push(["tab", "collapse"]);
+  if (here.clear) hints.push(["esc", "clear"]);
+  else if (here.back) hints.push([here.typed ? "esc" : "←", "back"]);
   hints.push(["ctrl+g", "keys"]);
   if (here.first) hints.push(["ctrl+d", "quit"]);
   return hints;
@@ -50,7 +56,7 @@ export const ALL_KEYS: readonly (readonly [group: string, keys: readonly Hint[]]
       ["↑ ↓", "select"],
       ["→", "open"],
       ["← esc", "go back"],
-      ["tab", "switch tab or view"],
+      ["tab", "switch tab or view, collapse section"],
       ["ctrl+n", "new thread"],
     ],
   ],
@@ -64,6 +70,7 @@ export const ALL_KEYS: readonly (readonly [group: string, keys: readonly Hint[]]
       ["ctrl+v", "paste or attach from clipboard"],
       ["ctrl+o", "toggle full tool output"],
       ["ctrl+t", "toggle full thinking"],
+      ["ctrl+l", "show latest messages"],
       ["pgup pgdn", "scroll"],
       ["ctrl+shift+f", "search thread"],
     ],
@@ -98,5 +105,13 @@ export const inFullHints = (inFull: InFull): Hint[] => [
 ];
 
 export const LATEST = "↓ latest";
+export const LATEST_KEY: Hint = ["ctrl+l", "latest"];
 
 export const NEW_THREAD_KEY = "Ctrl+N";
+
+export const SEARCH_DETAIL = "in every thread";
+export const FIND = "find";
+export const homeDetail = (agent: string): string => `in ${agent}'s home`;
+export const RECENT = "recently changed";
+export const SVG_NOT_SHOWN = "SVG files can't be shown in the terminal.";
+export const sourceHint = (source: boolean): Hint => ["tab", source ? "preview" : "source"];

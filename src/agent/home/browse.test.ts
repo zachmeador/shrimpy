@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test, type TestContext } from "node:test";
 import { MAX_TEXT_BYTES } from "../../contracts/agent/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { tempDir } from "../../lib/testing/index.ts";
-import { fileAt, folderAt } from "./browse.ts";
+import { fileAt, filesIn, folderAt, linesWith } from "./browse.ts";
 import { homePaths } from "./layout.ts";
 
 /*
@@ -92,4 +92,82 @@ test("a file is read as text or as an image, and anything else, or anything too 
     (await folderAt(paths, "vault")).map(({ name, kind }) => [name, kind]),
     [["big.md", "file"], ["data.bin", "file"], ["dot.png", "file"], ["plan.md", "file"]],
   );
+});
+
+test("files lists the home's files and find reads them, never through a link out of the home or into state/", async (t) => {
+  const { paths } = homeWithLinks(t);
+  symlinkSync(paths.root, join(paths.vault, "loop"));
+
+  assert.deepEqual(await filesIn(paths).then(({ files }) => files.map(({ path, size }) => [path, size])), [
+    ["SOUL.md", 10],
+    ["context/notes.md", 8],
+    ["vault/notes.md", 8],
+  ]);
+  for (const query of ["kept", "token", "home's"]) assert.deepEqual(await linesWith(paths, query), { lines: [], cut: false }, query);
+  assert.deepEqual((await linesWith(paths, "notes")).lines, [
+    { path: "context/notes.md", line: 1, text: "# Notes" },
+    { path: "vault/notes.md", line: 1, text: "# Notes" },
+  ]);
+});
+
+test("files gives each file's size and when it last changed, and nothing in a .git or node_modules folder", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  const changed = new Date("2026-12-01T09:30:00Z");
+  write(join(paths.vault, "plan.md"), "# Plan\n");
+  utimesSync(join(paths.vault, "plan.md"), changed, changed);
+  write(join(paths.root, ".git", "HEAD"), "ref: refs/heads/main\n");
+  write(join(paths.root, "tools", "node_modules", "left-pad", "index.js"), "module.exports = 1;\n");
+  write(join(paths.root, "tools", "run.sh"), "echo hi\n");
+  write(join(paths.root, ".obsidian", "app.json"), "{}\n");
+
+  const { files, cut } = await filesIn(paths);
+  assert.deepEqual(
+    files.map(({ path, size }) => [path, size]),
+    [[".obsidian/app.json", 3], ["tools/run.sh", 8], ["vault/plan.md", 7]],
+  );
+  assert.equal(files.at(-1)?.changed, changed.getTime());
+  assert.equal(cut, false);
+});
+
+test("find gives the lines of text files that hold every word, quoted words together, newest files first", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  const earlier = new Date("2026-12-01T00:00:00Z");
+  write(join(paths.vault, "old.md"), "the quick brown fox\njumps over\nquick fox brown, quick\n");
+  utimesSync(join(paths.vault, "old.md"), earlier, earlier);
+  write(join(paths.vault, "new.md"), "  Brown fox,   QUICK!\nbrown quick\n");
+  write(join(paths.vault, "data.bin"), Buffer.from("quick fox\0"));
+
+  assert.deepEqual(await linesWith(paths, "QUICK fox"), {
+    lines: [
+      { path: "vault/new.md", line: 1, text: "Brown fox, QUICK!" },
+      { path: "vault/old.md", line: 1, text: "the quick brown fox" },
+      { path: "vault/old.md", line: 3, text: "quick fox brown, quick" },
+    ],
+    cut: false,
+  });
+  assert.deepEqual((await linesWith(paths, '"quick brown" fox')).lines.map(({ path, line }) => [path, line]), [["vault/old.md", 1]]);
+  const first = await linesWith(paths, "quick", 2);
+  assert.deepEqual([first.lines.map(({ path, line }) => [path, line]), first.cut], [[["vault/new.md", 1], ["vault/new.md", 2]], true]);
+  assert.deepEqual(await linesWith(paths, "   "), { lines: [], cut: false });
+});
+
+test("files and find stop where they are once whoever asked stops them", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  write(join(paths.vault, "plan.md"), "# Plan\n");
+  const stopping = new AbortController();
+  const listing = filesIn(paths, stopping.signal);
+  const finding = linesWith(paths, "plan", undefined, stopping.signal);
+  stopping.abort();
+
+  await Promise.all([assert.rejects(listing, { name: "AbortError" }), assert.rejects(finding, { name: "AbortError" })]);
+});
+
+test("a file that is an AVIF picture is read as one, and another ISO media file is not", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  const avif = Buffer.from("\0\0\0\x18ftypmif1\0\0\0\0miafavif", "latin1");
+  write(join(paths.vault, "photo.avif"), avif);
+  write(join(paths.vault, "clip.mp4"), Buffer.from("\0\0\0\x18ftypisom\0\0\0\0iso2mp41", "latin1"));
+
+  assert.deepEqual(await fileAt(paths, "vault/photo.avif"), { kind: "image", mediaType: "image/avif", data: avif.toString("base64") });
+  await assert.rejects(fileAt(paths, "vault/clip.mp4"), isRefusal);
 });

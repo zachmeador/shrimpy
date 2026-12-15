@@ -1,9 +1,9 @@
 import { placeLabel, threadName } from "../../contracts/agent/index.ts";
-import { ARCHIVED, notTalkedTo, threadTags, titleOf } from "../../contracts/chat/index.ts";
+import { ARCHIVED, notTalkedTo, PINNED, titleOf } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { agentEntries, agentNameOf, type Model, type Part, partsOf, type Place, processesIn, unreadOf, watchesIn } from "../state/index.ts";
 import { agentAbout } from "./agents.ts";
-import { type LevelOptions, lookingAt, type Row } from "./level.ts";
+import { type LevelOptions, lookingAt, type Row, rowTags } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
 import { notesOf } from "./notes.ts";
 import { whenOf } from "./time.ts";
@@ -28,6 +28,7 @@ import {
  */
 export interface ListLevel {
   stale: boolean;
+  pinned: Row[];
   rows: Row[];
   archived: { row: Row; rows: Row[] } | undefined;
   empty: string | undefined;
@@ -66,12 +67,13 @@ function channelList(model: Model, place: Exclude<Place, { kind: "agent" }>, opt
     const busy = thread.working.length > 0 || processesIn(model, thread.id).length > 0;
     return {
       archived: thread.archived,
+      pinned: thread.pinned,
       row: {
         id: thread.id,
         kind: "thread",
         label: titleOf(thread),
         name: titleOf(thread),
-        tags: threadTags({ pinned: thread.pinned, archived: false }),
+        tags: rowTags(thread, here.muted.includes(thread.id)),
         detail: [whenOf(thread.updatedAt, options.now), reading ? READ_ONLY_TAG : undefined, waiting.length > 0 ? waitingOnLine(waiting, true) : undefined]
           .filter((part) => part !== undefined)
           .join(" · "),
@@ -85,7 +87,7 @@ function channelList(model: Model, place: Exclude<Place, { kind: "agent" }>, opt
   const members = here.channel?.members ?? [];
   return {
     stale,
-    ...apart(listed),
+    ...apart(listed, true),
     empty: undefined,
     label: here.label,
     name: oneLine(here.name),
@@ -110,6 +112,7 @@ function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOp
   const shown = parts.filter((part) => part.yours === (tab === "chat"));
   const listed = shown.map((part) => ({
     archived: part.thread?.archived === true,
+    pinned: part.thread?.pinned ?? null,
     row: partRow(part, model.me?.name, options.now, stale, readOnly(model, part)),
   }));
   const entry = agentEntries(model).find((each) => each.id === agentId);
@@ -117,7 +120,7 @@ function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOp
   const none = tab === "chat" ? notTalkedTo(name) : running ? nothingElse(name) : notRunning(name);
   return {
     stale,
-    ...apart(listed),
+    ...apart(listed, tab === "chat"),
     empty: shown.length === 0 && model.chat.state === "up" ? none : undefined,
     label: oneLine(name),
     name: oneLine(name),
@@ -140,13 +143,20 @@ export function tabHolding(model: Pick<Model, "open">): AgentTab | undefined {
   return item.place.kind === "agent" ? "chat" : "observe";
 }
 
-function apart(listed: readonly { archived: boolean; row: Row }[]): Pick<ListLevel, "rows" | "archived"> {
-  const rows = listed.filter((each) => !each.archived).map((each) => each.row);
+function apart(listed: readonly { archived: boolean; pinned: number | null; row: Row }[], pins: boolean): Pick<ListLevel, "pinned" | "rows" | "archived"> {
+  const live = listed.filter((each) => !each.archived);
+  const pinned = pins
+    ? live
+        .filter((each) => each.pinned !== null)
+        .sort((a, b) => (a.pinned ?? 0) - (b.pinned ?? 0))
+        .map((each) => ({ ...each.row, tags: each.row.tags.filter((tag) => tag !== PINNED) }))
+    : [];
+  const rows = live.filter((each) => !pins || each.pinned === null).map((each) => each.row);
   const away = listed.filter((each) => each.archived).map((each) => each.row);
-  if (away.length === 0) return { rows, archived: undefined };
+  if (away.length === 0) return { pinned, rows, archived: undefined };
   const label = archivedRow(away.length);
   const row: Row = { id: ARCHIVED, kind: "archived", label, name: label, tags: [], detail: "", working: away.some((each) => each.working), unread: 0, yours: false, look: undefined };
-  return { rows, archived: { row, rows: away } };
+  return { pinned, rows, archived: { row, rows: away } };
 }
 
 function readOnly(model: Model, part: Part): boolean {
@@ -161,7 +171,7 @@ function partRow(part: Part, me: string | undefined, now: number, stale: boolean
   let tags: string[] = [];
   if (part.thread !== undefined) {
     label = titleOf(part.thread);
-    tags = threadTags({ pinned: part.thread.pinned, archived: false });
+    tags = rowTags(part.thread, part.muted);
   } else if (part.place !== null) {
     label = threadName(part.place, part.id).label;
   }

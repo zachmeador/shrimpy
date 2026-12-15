@@ -1,4 +1,5 @@
 import { getCapabilities, Image, type ImageProtocol } from "@earendil-works/pi-tui";
+import type { HomeIndex } from "../../../contracts/agent/index.ts";
 import { pictureOf } from "../../../lib/pictures/index.ts";
 import { agentNameOf, type ClientState, sessionPictureKey } from "../../state/index.ts";
 import type { FileRow, ImageShown, SessionLevel } from "../../view/index.ts";
@@ -13,6 +14,8 @@ interface Box {
 const IN_A_THREAD: Box = { columns: 40, rows: 10 };
 const IN_A_VIEW: Box = { columns: 28, rows: 6 };
 
+const ON_ITS_OWN: Box = { columns: 72, rows: 24 };
+
 const KEPT_CHARACTERS = 128 * 1024 * 1024;
 
 interface PictureBytes {
@@ -20,7 +23,7 @@ interface PictureBytes {
   bytes: Uint8Array;
 }
 
-type Kept = { state: "fetching" } | { state: "none" } | { state: "ready"; image: Image; characters: number };
+type Kept = | { state: "fetching" } | { state: "none" } | { state: "ready"; image: Image; characters: number };
 
 const drawable = (protocol: NonNullable<ImageProtocol>, mediaType: string): boolean =>
   protocol === "kitty" ? mediaType === "image/png" : mediaType.startsWith("image/");
@@ -119,5 +122,33 @@ export function imageDrawing(state: ClientState, pictures: Pictures, session: Se
         } else await revealHere(nameFor("picture", got.value.mediaType), got.value.data).catch(() => undefined);
       });
     },
+  };
+}
+
+export function homePicture(state: ClientState, pictures: Pictures): (path: string, width: number) => readonly string[] | undefined {
+  const changes = new WeakMap<object, Map<string, number>>();
+  const changedOf = (index: HomeIndex, path: string): number | undefined => {
+    let changed = changes.get(index);
+    if (changed === undefined) {
+      changed = new Map(index.files.map((file) => [file.path, file.changed]));
+      changes.set(index, changed);
+    }
+    return changed.get(path);
+  };
+  return (path, width) => {
+    const { home, open } = state.model();
+    const file = home.files[path];
+    const thumbnail = home.thumbnails[path];
+    const whole = file !== undefined && "value" in file && file.value.kind === "image" ? file.value : undefined;
+    const picture = whole ?? (thumbnail !== undefined && "value" in thumbnail ? thumbnail.value : undefined);
+    if (open.list?.kind !== "agent" || picture === undefined) return undefined;
+    const changed = home.index !== undefined && "value" in home.index ? changedOf(home.index.value, path) : undefined;
+    return pictures.lines(
+      `home ${open.list.id} ${whole === undefined ? "thumbnail" : "whole"} ${String(changed ?? "")} ${path}`,
+      whole === undefined ? IN_A_THREAD : ON_ITS_OWN,
+      width,
+      () => Promise.resolve({ mediaType: picture.mediaType, bytes: Buffer.from(picture.data, "base64") }),
+      picture.mediaType,
+    );
   };
 }

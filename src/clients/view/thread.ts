@@ -19,6 +19,7 @@ import {
   agentOfList,
   agentRuns,
   type Model,
+  mutedIn,
   onceTriggersIn,
   openThreadOf,
   processesIn,
@@ -27,12 +28,13 @@ import {
   standingOf,
   standingTriggersIn,
   type Status,
-  stillFlagsIn,
+  threadFlagsIn,
   threadReferenceLabel,
   waitsOnThread,
   watchesIn,
 } from "../state/index.ts";
 import { type CommandLine, commandLines } from "./commands.ts";
+import { termsOf } from "./found.ts";
 import { type FileRow, splitFiles } from "./files.ts";
 import { BRIEF, type LevelOptions, lookingAt, OUTPUT_LINES } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
@@ -41,12 +43,14 @@ import { elapsedOf, whenOf } from "./time.ts";
 import { type OutputShown, outputShown, type Shown, type Work, workOf } from "./work.ts";
 import {
   agentStatusRows,
+  AROUND_HIT,
   DELETED,
   devicesRows,
   earlierMessages,
   editedAt,
   type InFull,
   membersLine,
+  MUTED,
   newRoomThreadHint,
   newThreadHint,
   queuedLine,
@@ -87,6 +91,7 @@ export interface MessageRow {
   wake: WakeRow | undefined;
   who: string;
   agent: boolean;
+  member: string;
   look: Look | undefined;
   when: string;
   edited: string | undefined;
@@ -97,6 +102,7 @@ export interface MessageRow {
   reactions: { emoji: string; by: string }[];
   receipts: { words: string; failed: boolean }[];
   firstNew: boolean;
+  hit: boolean;
   /** The pictures that came with it, which a client shows, in the order they were sent. */
   pictures: FileRow[];
   /** The other files that came with it, each its name and size. */
@@ -202,7 +208,9 @@ export interface ThreadLevel {
   called: string;
   name: string;
   archived: boolean;
-  tag: string | undefined;
+  pinned: boolean;
+  muted: boolean;
+  tags: string[];
   nameable: boolean;
   look: Look | undefined;
   sub: string[];
@@ -226,6 +234,8 @@ export interface ThreadLevel {
   writable: boolean;
   turnable: boolean;
   notes: string[];
+  found: string[];
+  around: boolean;
 }
 
 export interface ThreadOptions extends LevelOptions {
@@ -250,7 +260,8 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
 
   const members = here.channel?.members ?? [];
   const firstNew = live?.firstNew;
-  const messages = (live?.messages ?? []).map((message) => messageRow(message, { model, names, members, firstNew }, now));
+  const hit = item.at?.message;
+  const messages = (live?.messages ?? []).map((message) => messageRow(message, { model, names, members, firstNew, hit }, now));
   const busy = (agent: string): boolean => model.behind[agent]?.status.busy === true && model.behind[agent].reached;
   const nameOf = (agent: string): string => (known(agent) === agent ? oneLine(agentNameOf(model, agent)) : names(agent));
   const workers = [...new Set([...(thread?.working.map((mark) => mark.memberId) ?? []), ...Object.keys(model.behind).filter(busy)])]
@@ -265,6 +276,7 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
 
   let lead: string | undefined;
   if (threadId === undefined) lead = reading ? undefined : dm ? newThreadHint(who) : newRoomThreadHint(here.name);
+  else if (live?.around === true) lead = AROUND_HIT;
   else if (live !== undefined && live.earlier > 0) lead = earlierMessages(live.earlier, threadId);
   else if (live !== undefined && messages.length === 0) lead = THREAD_EMPTY;
 
@@ -276,6 +288,7 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
   const still = stillOf(model, threadId, members, dm, now);
   const called = threadCalled(thread === undefined ? threadId : titleOf(thread));
   const archived = thread?.archived === true;
+  const muted = threadId !== undefined && mutedIn(model, threadId);
   const stopCommand = reading && threadId !== undefined && only !== undefined ? stopReadOnlyCommand(threadId, only.name) : undefined;
   return {
     title: threadTitle(who, called),
@@ -283,7 +296,9 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
     called,
     name: oneLine(thread?.name ?? ""),
     archived,
-    tag: archived ? ARCHIVED : undefined,
+    pinned: thread !== undefined && thread.pinned !== null,
+    muted,
+    tags: [muted ? MUTED : undefined, archived ? ARCHIVED : undefined].filter((tag) => tag !== undefined),
     nameable: !reading && thread !== undefined && model.chat.state === "up",
     look: dm ? lookOf(model, place.id) : undefined,
     sub,
@@ -297,13 +312,15 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
     works: worksOf(model, from, { inFull: options.inFull ?? BRIEF, outputLines: options.outputLines ?? OUTPUT_LINES, now: options.now }),
     still,
     queued: queuedOf(model),
-    commands: reading ? [] : commandLines(dm ? "dm" : "room", standingOf(model), options.updates, stillFlagsIn(model, threadId)),
+    commands: reading ? [] : commandLines(dm ? "dm" : "room", standingOf(model), options.updates, threadFlagsIn(model, threadId)),
     readOnly: reading && here.channel !== undefined ? readOnlyLine(here.channel, model.me?.name) : undefined,
     joinable: reading && here.channel?.kind === "room",
     status: model.status === undefined ? undefined : statusBlock(model.status),
     writable: !reading,
     turnable: sidesOf(model).length > 0,
     notes: notesOf(model, { agent: from, watching: false, looking: "work", refused: undefined, notice: true }, options.self),
+    found: hit === undefined || model.search === undefined ? [] : termsOf(model.search.query),
+    around: live?.around === true,
   };
 }
 
@@ -353,7 +370,7 @@ function stillOf(
   }));
   const standing: StillTrigger[] = standingTriggersIn(model, threadId).map(({ agent, trigger }) => ({
     kind: "standing",
-    id: trigger.name,
+    id: oneLine(trigger.name),
     agent,
     agentName: oneLine(agentNameOf(model, agent)),
     agentLook: lookOf(model, agent),
@@ -382,7 +399,7 @@ function worksOf(model: Model, from: string | undefined, shown: Shown): AgentWor
 }
 
 function queuedOf(model: Model): string[] {
-  const lines = Object.values(model.behind).flatMap((view) => (view.reached ? view.status.queued.map(queuedLine) : []));
+  const lines = Object.values(model.behind).flatMap((view) => (view.reached ? view.status.queued.map((input) => queuedLine(input, (id) => agentNameOf(model, id))) : []));
   return [...new Set(lines)];
 }
 
@@ -403,6 +420,7 @@ interface RowContext {
   names: (memberId: string) => string;
   members: readonly Member[];
   firstNew: string | undefined;
+  hit: string | undefined;
 }
 
 function receiptsOf(message: Message, names: (memberId: string) => string): MessageRow["receipts"] {
@@ -422,6 +440,7 @@ function messageRow(message: Message, context: RowContext, now: number): Message
     wake: undefined,
     who: oneLine(message.author.name),
     agent: message.author.kind === "agent",
+    member: message.author.id,
     look: message.author.kind === "agent" ? lookOf(model, message.author.id) : undefined,
     when: whenOf(message.sentAt, now),
     edited: message.editedAt === null || message.deleted ? undefined : editedAt(whenOf(message.editedAt, now)),
@@ -436,6 +455,7 @@ function messageRow(message: Message, context: RowContext, now: number): Message
     reactions: message.reactions.map((reaction) => ({ emoji: oneLine(reaction.emoji), by: reactedBy(reaction.memberIds.map(names)) })),
     receipts: receiptsOf(message, names),
     firstNew: message.id === firstNew,
+    hit: message.id === context.hit,
     ...splitFiles(message.attachments),
   };
 }
@@ -445,6 +465,7 @@ function wakeRow(message: Message, line: WakeLine, { model, names, firstNew }: R
     id: message.id,
     kind: "wake" as const,
     agent: false,
+    member: message.author.id,
     look: undefined,
     edited: undefined,
     deleted: false,
@@ -453,6 +474,7 @@ function wakeRow(message: Message, line: WakeLine, { model, names, firstNew }: R
     reactions: [],
     receipts: receiptsOf(message, names),
     firstNew: message.id === firstNew,
+    hit: false,
     pictures: [],
     files: [],
   };

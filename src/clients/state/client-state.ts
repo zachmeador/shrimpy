@@ -1,5 +1,5 @@
 import type { AgentModel, SessionPicture } from "../../contracts/agent/index.ts";
-import { agentCommandIn, type Attachment, fetchFile, type FileToSend, type Message } from "../../contracts/chat/index.ts";
+import { agentCommandIn, type Attachment, fetchFile, type FileToSend, type Message, type SearchHit } from "../../contracts/chat/index.ts";
 import { type Answer, nameKey, valueOf } from "../../contracts/gateway/index.ts";
 import type { Backoff } from "../../lib/retry/index.ts";
 import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, problemOf } from "../network/index.ts";
@@ -7,7 +7,7 @@ import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./ag
 import { createAsking } from "./asking.ts";
 import { createDrafting, draftKey } from "./drafts.ts";
 import { readBack } from "./history.ts";
-import { createHoldings } from "./holdings.ts";
+import { amongNewest, createHoldings } from "./holdings.ts";
 import {
   agentEntries,
   agentNameOf,
@@ -18,7 +18,6 @@ import {
   type Fetched,
   gatewayAhead,
   type HomeLookup,
-  type HomeRead,
   type Item,
   type Model,
   NOTHING_READ,
@@ -31,6 +30,8 @@ import {
 } from "./model.ts";
 import { createMoves } from "./moves.ts";
 import { createRenaming } from "./renaming.ts";
+import { createSearching } from "./searching.ts";
+import { createBrowsing } from "./browsing.ts";
 import { createSending } from "./sending.ts";
 import { createStore } from "./store.ts";
 import { worked } from "./worked.ts";
@@ -106,6 +107,11 @@ export interface ClientState {
   rename(typed: string): Promise<void>;
   /** Archive the open thread, or bring it back. */
   archive(archived: boolean): Promise<void>;
+  pin(pinned: boolean): Promise<void>;
+  mute(muted: boolean): Promise<void>;
+  search(query: string): void;
+  closeSearch(): void;
+  openHit(hit: SearchHit): void;
   /** Tell the person something that came of what they wrote, in a note that goes away by itself. */
   note(notice: Notice): void;
   /** The models the agent of the open DM thread can use now. */
@@ -115,7 +121,11 @@ export interface ClientState {
   /** Read a file of the home of the agent whose list is open. */
   readFile(path: string): void;
   /** Read again what the page of the agent whose list is open shows of its home. */
-  readPage(folders: Iterable<string>): void;
+  readPage(): void;
+  readIndex(): void;
+  findInHome(query: string): void;
+  readThumbnail(path: string): void;
+  readLinksTo(path: string, name: string): void;
   /** Keep the output tail of a running background command in `model.processOutputs`, read again every couple of seconds, until the returned function is called. */
   followProcessOutput(agentId: string, procId: string): () => void;
   /** Kill a running background command of `agentId`. */
@@ -161,6 +171,7 @@ const startingModel = (homes: HomeLookup | undefined): Model => ({
   notice: undefined,
   status: undefined,
   homes,
+  search: undefined,
 });
 
 /**
@@ -198,17 +209,21 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   const drafting = createDrafting();
   const sending = createSending(store, held, moves, drafting, options.sendMs ?? SEND_MS);
   const renaming = createRenaming(store, held, options.sendMs ?? SEND_MS);
+  const searching = createSearching(store, held, moves, options.sendMs ?? SEND_MS);
   const asking = createAsking(store, held, options.now ?? Date.now, askAgent);
+  const browsing = createBrowsing(store, askAgent);
   let closed = false;
   let looking = false;
   const followedOutputs = new Map<string, { agent: string; id: string; count: number }>();
   const readingOutputs = new Set<string>();
   let outputTimer: ReturnType<typeof setInterval> | undefined;
 
-  /** Hold the agents and what is open, and let go of what was held for what was open before. */
+  /** Hold the agents and what is open, and let go of what was held or read for what was open before. */
   function holdOpen(model: Model): void {
     const { item } = model.open;
-    held.followAgents(agentOfList(model.open));
+    const agent = agentOfList(model.open);
+    held.followAgents(agent);
+    browsing.useHome(agent);
     held.useThread(item?.thread);
     const sessions = sessionsOpen(model);
     held.useSessions(sessions?.address, sessions?.agents ?? new Set());
@@ -217,7 +232,8 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
   function markRead(): void {
     const thread = held.thread();
     const shown = thread?.held.shown();
-    if (!looking || thread === undefined || shown === undefined || shown.unread === null) return;
+    const at = store.model().open.item?.at;
+    if (!looking || thread === undefined || shown === undefined || shown.unread === null || (at !== undefined && !amongNewest(thread, at.message))) return;
     if (!thread.met) {
       thread.met = true;
       if (shown.unread > 0) {
@@ -249,26 +265,6 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
       return { problem: problemOf(error) };
     }
   }
-
-  function readHome<T>(ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, keep: (home: HomeRead, read: Fetched<T>) => HomeRead): void {
-    const agent = agentOfList(store.model().open);
-    if (agent === undefined) return;
-    void askAgent(agent, ask).then((read) => {
-      if (agentOfList(store.model().open) !== agent) return;
-      store.set({ home: keep(store.model().home, read) });
-    });
-  }
-
-  const readFolder = (path: string): void =>
-    readHome(
-      (calls, signal) => calls.folder(path, signal),
-      (home, read) => ({ ...home, folders: { ...home.folders, [path]: read } }),
-    );
-  const readFile = (path: string): void =>
-    readHome(
-      (calls, signal) => calls.file(path, signal),
-      (home, read) => ({ ...home, files: { ...home.files, [path]: read } }),
-    );
 
   const readProcessOutput = (agentId: string, procId: string): void => {
     const key = processOutputKey(agentId, procId);
@@ -417,6 +413,15 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
         case "archive":
           void renaming.archive(written.archived);
           return true;
+        case "pin":
+          void renaming.pin(written.pinned);
+          return true;
+        case "mute":
+          void renaming.mute(written.muted);
+          return true;
+        case "search":
+          searching.search(written.query);
+          return true;
         case "kill": {
           const procs = threadId === undefined ? [] : processesIn(model, threadId);
           if (procs.length === 0) {
@@ -541,16 +546,24 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     },
     rename: (typed) => renaming.rename(typed),
     archive: (archived) => renaming.archive(archived),
+    pin: (pinned) => renaming.pin(pinned),
+    mute: (muted) => renaming.mute(muted),
+    search: (query) => searching.search(query),
+    closeSearch: () => searching.closeSearch(),
+    openHit: (hit) => searching.openHit(hit),
     note: (notice) => store.say(notice),
     models: () => asking.models(),
-    readFolder,
-    readFile,
-    readPage(folders) {
-      for (const path of new Set(["", ...folders])) readFolder(path);
+    readFolder: (path) => browsing.readFolder(path),
+    readFile: (path) => browsing.readFile(path),
+    readIndex: () => browsing.readIndex(),
+    findInHome: (query) => browsing.findInHome(query),
+    readThumbnail: (path) => browsing.readThumbnail(path),
+    readLinksTo: (path, name) => browsing.readLinksTo(path, name),
+    readPage() {
       const model = store.model();
       const agent = agentOfList(model.open);
       if (agent === undefined) return;
-      for (const trigger of model.agents[agent]?.triggers ?? []) readFile(triggerFile(trigger.name));
+      for (const trigger of model.agents[agent]?.triggers ?? []) browsing.readFile(triggerFile(trigger.name));
     },
     followProcessOutput,
     killProcess,
@@ -564,6 +577,8 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
       if (closed) return;
       closed = true;
       stopOutputTimer();
+      searching.stop();
+      browsing.useHome(undefined);
       store.close();
       stopLink();
       held.release();

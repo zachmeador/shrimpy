@@ -1,7 +1,7 @@
 import { type AgentModel, type ModelId, modelWords } from "../../contracts/agent/index.ts";
 import { AGENT_COMMANDS, type AgentCommand } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
-import { commandNames, type Standing, type StillFlags } from "../state/index.ts";
+import { commandNames, type Standing, type ThreadFlags } from "../state/index.ts";
 import { CLIENT_COMMAND_LINES, defaultModelLine, MODEL_DEFAULT } from "./words.ts";
 
 /** A command the person can write in a thread, with its slash, and what it does where they are. */
@@ -22,7 +22,7 @@ const LINES: Record<string, { dm: string; room?: string }> = { ...AGENT_COMMANDS
  * machine, and so offers `/update`. `still` says which thread-control commands
  * have something to act on in this thread.
  */
-export function commandLines(where: "dm" | "room", standing: Standing, updates = false, still?: StillFlags): CommandLine[] {
+export function commandLines(where: "dm" | "room", standing: Standing, updates = false, still?: ThreadFlags): CommandLine[] {
   return commandNames(where, standing, updates, still).map((name) => ({ name, line: LINES[name.slice(1)]?.[where] ?? "" }));
 }
 

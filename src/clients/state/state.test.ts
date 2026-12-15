@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { MAX_MESSAGE_LENGTH } from "../../contracts/chat/index.ts";
 import { linkTestAgent, startTestGateway } from "../../contracts/gateway/testing/index.ts";
 import { stopAfter, within } from "../../lib/testing/index.ts";
-import { agentEntries, draftKey, type Model } from "./index.ts";
+import { agentEntries, draftKey, type Model, mutedIn } from "./index.ts";
 import { startRig } from "./testing/index.ts";
 
 /*
@@ -471,4 +471,53 @@ test("with no gateway running it says so, and picks everything up once the progr
   await rig.until((each) => each.gateway.state === "up", "the gateway");
   await rig.until((each) => each.chat.state === "up", "the chat server to link and be reached");
   await rig.until(listOpen, "the agent to be listed and its list opened");
+});
+
+test("a hit among its thread's newest messages opens the thread at it, which is read as the person looks at it", { timeout }, async (t) => {
+  const rig = await startRig(t);
+  const scout = await rig.member("scout");
+  const thread = await rig.thread("scout", "where are the 2019 photo exports");
+  await (await rig.asAgent("scout")).post(thread.id, "in the vault");
+  await rig.until((model) => model.dms[scout.id]?.unread[thread.id] === 1, "scout's answer, new to the person");
+
+  rig.state.search('"photo exports"');
+  const [hit] = (await rig.until((model) => (model.search?.hits?.length ?? 0) > 0, "what the search found")).search?.hits ?? [];
+  assert.ok(hit !== undefined);
+  rig.state.openHit(hit);
+  rig.state.look(true);
+  const read = await rig.until((model) => model.dms[scout.id]?.unread[thread.id] === 0, "the thread read");
+  assert.equal(read.open.item?.at?.message, hit.message.id, "still open at the hit");
+});
+
+test("what the person sends in a thread opened at an older hit shows after the thread's newest messages", { timeout: 60_000 }, async (t) => {
+  const rig = await startRig(t);
+  const scout = await rig.member("scout");
+  const asScout = await rig.asAgent("scout");
+  const thread = await rig.thread("scout", "where are the 2019 photo exports");
+  for (let line = 0; line < 205; line += 1) await asScout.post(thread.id, `line ${String(line)}`);
+  await rig.until((model) => model.dms[scout.id]?.unread[thread.id] === 205, "what scout wrote");
+
+  rig.state.search('"photo exports"');
+  const [hit] = (await rig.until((model) => (model.search?.hits?.length ?? 0) > 0, "what the search found")).search?.hits ?? [];
+  assert.ok(hit !== undefined);
+  rig.state.openHit(hit);
+  await rig.until((model) => model.thread?.around === true, "the messages around the hit");
+
+  assert.equal(await rig.state.write("found them"), true);
+  const sent = await rig.until((model) => textsOf(model).at(-1) === "found them", "what was sent, after the newest messages");
+  assert.deepEqual([sent.thread?.around, sent.open.item?.at, textsOf(sent).at(-2)], [false, undefined, "line 204"]);
+});
+
+test("the person mutes a thread of a channel they only read", { timeout }, async (t) => {
+  const rig = await startRig(t, { agents: ["scout", "mechanic"] });
+  const asScout = await rig.asAgent("scout");
+  const between = await asScout.openDm((await rig.member("mechanic")).id);
+  const thread = await asScout.createThread(between.id, null);
+  await asScout.post(thread.id, "the backup finished");
+  await rig.until((model) => model.readOnly[between.id]?.threads.some((each) => each.id === thread.id) === true, "the agents' DM, which the person only reads");
+
+  rig.state.selectReadOnly(between.id);
+  rig.state.openThread(thread.id);
+  await rig.state.mute(true);
+  await rig.until((model) => mutedIn(model, thread.id), "the thread muted");
 });

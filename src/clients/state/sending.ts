@@ -168,6 +168,7 @@ export function createSending(store: Store, held: Holdings, moves: Moves, drafti
       const { place } = item;
       // The chat server refuses a write in a channel the person only reads, so nothing is asked of it.
       if (place.kind === "read-only") return false;
+      moves.latest();
       const outbox = outboxOf(place, item);
       return new Promise<boolean>((answer) => {
         outbox.waiting.push({ text, files, fromNew: item.thread === undefined, answer });

@@ -21,6 +21,7 @@ import {
   editMessage,
   leaveReceipt,
   markRead,
+  muteThread,
   NOT_A_MEMBER,
   openDm,
   pinThread,
@@ -51,11 +52,11 @@ const wayKey = (way: Way): string => ("id" in way ? `${way.kind} ${way.id}` : wa
 
 /**
  * Whether a change in the store can change what `principal` is shown. Any
- * change can, but a read mark that moved changes only what its own member is
- * shown.
+ * change can, but a personal one, such as a read mark that moved, changes only
+ * what its own member is shown.
  */
 function shownTo(deps: ServedDeps, principal: Principal, change: Change): boolean {
-  return change.kind !== "read" || whoIs(deps, principal)?.id === change.memberId;
+  return change.kind !== "personal" || whoIs(deps, principal)?.id === change.memberId;
 }
 
 /** Whether two principals are one: the same kind, and for a member the same member by the same way in. */
@@ -202,6 +203,7 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
         rename: async ({ thread, name, revision }) => answer(() => renameThread(deps, caller(), thread, name, revision)),
         archive: async ({ thread, archived, revision }) => answer(() => archiveThread(deps, caller(), thread, archived, revision)),
         pin: async ({ thread, pinned, revision }) => answer(() => pinThread(deps, caller(), thread, pinned, revision)),
+        mute: async ({ thread, muted }) => answer(() => muteThread(deps, caller(), thread, muted)),
         markRead: async ({ message }) => answer(() => markRead(deps, caller(), message)),
         wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
       };
@@ -223,6 +225,7 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           channel: self.derive([state], ([view]) => view.channel),
           threads: self.derive([state], ([view]) => view.threads),
           unread: self.derive([state], ([view]) => view.unread),
+          muted: self.derive([state], ([view]) => view.muted),
         };
       },
     );
@@ -249,6 +252,7 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           earlier: self.derive([state], ([view]) => view.earlier),
           readOnly: self.derive([state], ([view]) => view.readOnly),
           unread: self.derive([state], ([view]) => view.unread),
+          muted: self.derive([state], ([view]) => view.muted),
         };
       },
     );

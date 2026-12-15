@@ -1,6 +1,9 @@
 import type {
   HomeEntry,
   HomeFile,
+  HomeFound,
+  HomeIndex,
+  HomePicture,
   ModelId,
   OnceTrigger,
   ProcessOutput,
@@ -15,7 +18,7 @@ import type {
   WatchSummary,
 } from "../../contracts/agent/index.ts";
 import { placeLabel, YOUR_DM } from "../../contracts/agent/index.ts";
-import { type AgentCommand, type Channel, type Member, type Message, type Thread, titleOf } from "../../contracts/chat/index.ts";
+import { type AgentCommand, type Channel, type Member, type Message, type SearchHit, type Thread, titleOf } from "../../contracts/chat/index.ts";
 import {
   compareShrimpy,
   linksWith,
@@ -43,6 +46,7 @@ export interface ThreadView {
   unread: number;
   /** The ID of the first message that was new to the person when they first looked at the thread since it was opened, if any was. */
   firstNew: string | undefined;
+  around: boolean;
 }
 
 /**
@@ -76,9 +80,11 @@ export type Place = { kind: "agent"; id: string } | { kind: "room"; id: string }
  * session behind the thread is on show in place of the conversation, or
  * undefined while the conversation is. `start` numbers each thread the person
  * starts and stays once the thread exists, so a new thread can be told apart
- * from the next one started in the same place.
+ * from the next one started in the same place. `at` is the message it was
+ * opened at, as a search's hit opens it, by its ID and its position in the
+ * thread.
  */
-export type Item = { kind: "thread"; place: Place; thread: string | undefined; side: string | undefined; start?: number };
+export type Item = { kind: "thread"; place: Place; thread: string | undefined; side: string | undefined; start?: number; at?: { message: string; seq: number } };
 
 /**
  * What is open at each level: whose list, and what in it. An agent's list is
@@ -221,10 +227,14 @@ export interface ChannelThreads {
   channel: Channel;
   threads: Thread[];
   unread: Record<string, number>;
+  muted: readonly string[];
 }
 
 /** How many messages in `thread` are new to the person, with `unread` as its channel counts them. Nothing in an archived thread counts as new. */
 export const unreadOf = (unread: Readonly<Record<string, number>>, thread: Thread): number => (thread.archived ? 0 : (unread[thread.id] ?? 0));
+
+export const mutedIn = (model: Pick<Model, "dms" | "rooms" | "readOnly">, threadId: string): boolean =>
+  [model.dms, model.rooms, model.readOnly].some((group) => Object.values(group).some((each) => each.muted.includes(threadId)));
 
 /** How many messages are new to the person in `channel`, in all its threads that are not archived. */
 export const unreadIn = (channel: ChannelThreads | undefined): number =>
@@ -250,14 +260,23 @@ export type HomeLookup = (agent: string) => { found: boolean; where: string };
 /** What was read, such as a file of an agent's home or of a message: its value, or why it could not be read. */
 export type Fetched<T> = { value: T } | { problem: Problem };
 
-/** What was read of an agent's home, each by its path there: the entries of each folder, and each file. */
+/**
+ * What was read of an agent's home, each by its path there: the entries of
+ * each folder, each file, every file with when it changed, what was found in
+ * it for the words the person last typed, the small pictures, and the lines
+ * found that may link to a note.
+ */
 export interface HomeRead {
   folders: Record<string, Fetched<HomeEntry[]>>;
   files: Record<string, Fetched<HomeFile>>;
+  index: Fetched<HomeIndex> | undefined;
+  found: { query: string; read: Fetched<HomeFound> | undefined } | undefined;
+  thumbnails: Record<string, Fetched<HomePicture>>;
+  links: Record<string, Fetched<HomeFound>>;
 }
 
 /** Nothing read of a home yet. */
-export const NOTHING_READ: HomeRead = { folders: {}, files: {} };
+export const NOTHING_READ: HomeRead = { folders: {}, files: {}, index: undefined, found: undefined, thumbnails: {}, links: {} };
 
 /** Where the file of the trigger `name` is in its agent's home. */
 export const triggerFile = (name: string): string => `triggers/${name}.md`;
@@ -304,8 +323,13 @@ export type Notice =
   /** `/archive` in a thread that is archived already, or `/unarchive` in one that is not: nothing was changed. */
   | { kind: "archived-already" }
   | { kind: "not-archived" }
-  /** Chat did not rename the thread, archive it or bring it back, as `change` says. */
-  | { kind: "not-changed"; change: "rename" | "archive" | "unarchive"; problem: Problem }
+  /** Chat did not rename the thread, archive it or bring it back, pin it or mute it, or undo either, as `change` says. */
+  | { kind: "not-changed"; change: "rename" | "archive" | "unarchive" | "pin" | "unpin" | "mute" | "unmute"; problem: Problem }
+  | { kind: "pinned-already" }
+  | { kind: "not-pinned" }
+  | { kind: "muted-already" }
+  | { kind: "not-muted" }
+  | { kind: "no-pin-left"; room: string }
   /** `/update` when this machine isn't behind the gateway, which runs `gateway`, or before the client knows what the gateway runs. */
   | { kind: "nothing-to-update"; gateway: string | undefined }
   /** `/stop` ended the turn (or found none running) while background commands, watches, or triggers are still going in the thread. */
@@ -449,6 +473,13 @@ export interface Model {
   status: Status | undefined;
   /** What this machine has homes for, when the client was told. It never changes. */
   homes: HomeLookup | undefined;
+  search: Search | undefined;
+}
+
+export interface Search {
+  query: string;
+  hits: SearchHit[] | undefined;
+  problem: Problem | undefined;
 }
 
 /** An agent as the list of agents shows it. */
@@ -656,6 +687,7 @@ export interface Part {
   at: number | undefined;
   /** How many messages in it are new to the person. None in what chat does not list. */
   unread: number;
+  muted: boolean;
 }
 
 /** Where a thread of `channel` is, for the agent `agentId`, as the agent says a session's place. */
@@ -685,7 +717,7 @@ export function partsOf(model: Model, agentId: string): Part[] {
 
   const parts: Part[] = [];
   const have = new Set<string>();
-  const addThread = ({ channel, unread }: ChannelThreads, thread: Thread): void => {
+  const addThread = ({ channel, unread, muted }: ChannelThreads, thread: Thread): void => {
     have.add(thread.id);
     const place = placeIn(channel, thread, agentId);
     const waiting = [...new Set(watchesIn(model, thread.id).map((each) => each.watch.onAgentName))];
@@ -698,6 +730,7 @@ export function partsOf(model: Model, agentId: string): Part[] {
       waiting,
       at: thread.updatedAt,
       unread: unreadOf(unread, thread),
+      muted: muted.includes(thread.id),
     });
   };
 
@@ -735,6 +768,7 @@ export function partsOf(model: Model, agentId: string): Part[] {
       waiting,
       at: undefined,
       unread: 0,
+      muted: false,
     });
   }
   return parts.sort((a, b) => (a.at === undefined || b.at === undefined ? Number(a.at === undefined) - Number(b.at === undefined) : b.at - a.at));

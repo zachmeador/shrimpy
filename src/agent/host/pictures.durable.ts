@@ -1,15 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ImageContent, TextContent } from "@earendil-works/pi-ai";
-import { DEFAULT_IMAGE_LIMITS, type ImageProcessor } from "@earendil-works/pi-durable/tools";
+import { DEFAULT_IMAGE_LIMITS, type ImageLimits, type ImageProcessor } from "@earendil-works/pi-durable/tools";
+import type { HomePicture } from "../../contracts/agent/index.ts";
 import { codeOf } from "../../lib/files/index.ts";
 import { pictureOf } from "../../lib/pictures/index.ts";
 import { type Picture, unshownPicture } from "../inputs/index.ts";
 
 /**
- * Pictures as a model is shown them: turned upright, scaled and encoded to fit
- * what every provider takes, by Pi's processor, which works in a thread of its
- * own while it has pictures to do. Pi's `read` uses the same one.
+ * Pictures as a model is shown them, and as thumbnails for whoever looks at
+ * the home: turned upright, scaled and encoded to fit what every provider
+ * takes, or a thumbnail's size, by Pi's processor, which works in a thread of
+ * its own while it has pictures to do. Pi's `read` uses the same one.
  */
 export interface Pictures {
   readonly processor: ImageProcessor;
@@ -19,7 +21,10 @@ export interface Pictures {
    * processor takes. It never rejects.
    */
   show(picture: Picture): Promise<ImageContent | TextContent>;
+  thumbnail(bytes: Uint8Array, mediaType: string): Promise<HomePicture | undefined>;
 }
+
+const THUMBNAIL: ImageLimits = { maxWidth: 320, maxHeight: 320, maxBytes: 100_000 };
 
 export function openPictures(home: string, processor: ImageProcessor): Pictures {
   return {
@@ -39,6 +44,14 @@ export function openPictures(home: string, processor: ImageProcessor): Pictures 
         return prepared === undefined ? unshown("unfit") : { type: "image", data: prepared.data, mimeType: prepared.mimeType };
       } catch {
         return unshown("unreadable");
+      }
+    },
+    async thumbnail(bytes, mediaType) {
+      try {
+        const made = await processor.prepare(bytes, mediaType === "image/jpeg" ? mediaType : "image/png", THUMBNAIL);
+        return made === undefined ? undefined : { mediaType: made.mimeType, data: made.data };
+      } catch {
+        return undefined;
       }
     },
   };

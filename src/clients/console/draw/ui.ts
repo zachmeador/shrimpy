@@ -19,23 +19,28 @@ import {
   agentNameOf,
   type ClientState,
   commandNames,
+  draftKey as keyOfDraft,
   type Item,
   notAttachable,
   type Open,
   openThreadOf,
   placeKey,
+  placeOfThread,
   processOutputKey,
+  writtenInOpen,
 } from "../../state/index.ts";
-import { type AgentTab, modelLines, type Row, tabHolding, windowTitle } from "../../view/index.ts";
+import { type AgentTab, modelLines, type Row, SECTIONS, tabHolding, windowTitle } from "../../view/index.ts";
 import { commandList } from "./commands.ts";
+import { fieldOf, keyInField, PASTE_END, PASTE_START } from "./field.ts";
+import { homeAtStart, HomeKeys } from "./home.ts";
 import { interrupt } from "./interrupt.ts";
 import { KEYS_WIDTH, KeysLine, KeysList } from "./keys.ts";
 import { drawList } from "./list.ts";
 import { filesPasted, type Found, readClipboard, readFound } from "./machine.ts";
 import { createPaint, isLight, role } from "./paint.ts";
-import { fileDrawing, imageDrawing, Pictures } from "./pictures.ts";
+import { fileDrawing, homePicture, imageDrawing, Pictures } from "./pictures.ts";
 import { PieceEditor } from "./pieces.ts";
-import { drawRail } from "./rail.ts";
+import { drawRail, recentRoomOf } from "./rail.ts";
 import { Pane } from "./rows.ts";
 import {
   draftKeyOf,
@@ -53,10 +58,13 @@ import {
   type PageTarget,
   pageTargets,
   RAIL,
+  railRows,
+  railWidth,
   rowKey,
   runningIn,
   type Screen,
   screenOf,
+  sectionOf,
   writable,
 } from "./screen.ts";
 import { Prose } from "./steps.ts";
@@ -97,10 +105,8 @@ export interface Drawing {
   stop(): Promise<void>;
 }
 
-/** How often what moves moves: the shrimp walks, the lanterns pulse and the tide runs. */
+/** How often what moves moves: the shrimp walks, the lanterns pulse, the lighthouse's beam turns and the tide runs. */
 const TICK_MS = 180;
-const PASTE_START = "\u001b[200~";
-const PASTE_END = "\u001b[201~";
 /** How long the terminal is given to say what its background is. */
 const COLORS_MS = 400;
 
@@ -124,7 +130,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
   const terminal = options.terminal ?? new ProcessTerminal();
   const trueColor = getTerminalColorMode() === "truecolor";
   const inFull = { toolCalls: false, thinking: false };
-  const home: Frame["home"] = { opened: new Set(), chosen: undefined, file: undefined };
+  const home = homeAtStart();
   const frame: Frame = {
     // Where the terminal has true color its ground is dusk until it says its background is light.
     paint: createPaint(trueColor ? "dusk" : "own"),
@@ -139,9 +145,12 @@ export function startDrawing(options: DrawingOptions): Drawing {
     tab: "chat",
     home,
     inFull,
-    chosen: { agents: undefined, list: undefined },
+    chosen: { agents: undefined, list: undefined, page: undefined },
     running: new Set(),
     machine: options.machine,
+    shut: new Set(),
+    recentRoom: 0,
+    searchAt: 0,
   };
   const tui = new TuiAltScreen(terminal, false, undefined, {
     scrollToEndIndicator: () => frame.paint.text(` ${LATEST} `, { tone: "ink", on: "raise" }),
@@ -208,9 +217,11 @@ export function startDrawing(options: DrawingOptions): Drawing {
     const files = editor.filesIn(text);
     if (words === "" && files.length === 0) return;
     const { item } = state.model().open;
+    const written = files.length === 0 ? writtenInOpen(state.model(), words, updates) : undefined;
     void state.write(words, files).then((taken) => {
       if (taken) editor.sent(text);
       else restore(item === undefined || item.place.kind === "read-only" ? undefined : state.draftKeyOf(item), text);
+      if (taken && written?.do === "search") openSearch(written.query);
     });
   };
 
@@ -270,8 +281,37 @@ export function startDrawing(options: DrawingOptions): Drawing {
     if (frame.model.open.item !== undefined) go("item");
   };
 
-  /** Open what a row is: an agent's list or a room's, an agent's page, or a thread in the open list. */
+  /** Open what a row is: an agent's list or a room's, a thread of recent in its own, a section of the first screen, the search or what it found, an agent's page, or a thread in the open list. */
   function open(row: Row): void {
+    if (row.kind === "section") {
+      toggleSection(row.id);
+      return;
+    }
+    if (row.kind === "search") {
+      frame.chosen.agents = rowKey(row);
+      openSearch(state.model().search?.query ?? "");
+      return;
+    }
+    if (row.kind === "hit") {
+      const hit = frame.levels.search?.hits.find((each) => each.id === row.id);
+      if (hit === undefined) return;
+      frame.chosen.list = rowKey(hit);
+      state.openHit(hit.hit);
+      go("item");
+      return;
+    }
+    if (frame.model.search !== undefined) state.closeSearch();
+    if (row.kind === "recent") {
+      frame.chosen.agents = rowKey(row);
+      const place = placeOfThread(state.model(), row.id);
+      if (place?.kind === "agent") state.openFrom(place.id, row.id);
+      else if (place?.kind === "room") {
+        state.selectRoom(place.id);
+        state.openThread(row.id);
+      }
+      go("item");
+      return;
+    }
     if (row.kind === "agent" || row.kind === "room" || row.kind === "read-only") {
       frame.chosen.agents = rowKey(row);
       if (row.kind === "agent") state.selectAgent(row.id);
@@ -296,11 +336,28 @@ export function startDrawing(options: DrawingOptions): Drawing {
     go("item");
   }
 
+  function openSearch(query: string): void {
+    state.search(query);
+    frame.chosen.list = undefined;
+    go("list");
+    frame.searchAt = fieldOf(frame.levels.search?.query ?? query).at;
+  }
+
+  /** Shut the section of the first screen called `name`, with the keys on its label, or open it, with the keys on its first row. */
+  function toggleSection(name: string): void {
+    const section = SECTIONS.find((each) => each === name);
+    if (section === undefined) return;
+    if (!frame.shut.delete(section)) frame.shut.add(section);
+    const row = railRows(frame).find((each) => (each.kind === "section" ? each.id === section : sectionOf(each.kind) === section));
+    if (row !== undefined) frame.chosen.agents = rowKey(row);
+    go("agents");
+  }
+
   /** Put the agent's page where the thread was, and the keys on it, closing what was open in the list. */
   function openPage(): void {
     pageChosen = true;
     state.closeItem();
-    home.file = undefined;
+    homeKeys.close();
     go("item");
   }
 
@@ -317,18 +374,9 @@ export function startDrawing(options: DrawingOptions): Drawing {
     go("item");
   }
 
-  /** Open a file of the agent's home where the page was, reading its parent folder too so its size is shown. */
-  function openFile(path: string): void {
-    home.file = path;
-    state.readFile(path);
-    const at = path.lastIndexOf("/");
-    if (at !== -1) state.readFolder(path.slice(0, at));
-    go("item");
-  }
-
   /** What → or a click does on a selectable row of the agent's page. */
   function openTarget(target: PageTarget): void {
-    home.chosen = target.key;
+    frame.chosen.page = target.key;
     switch (target.kind) {
       case "process":
       case "once":
@@ -336,20 +384,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
         return;
       case "trigger":
         if (target.target.kind === "thread") jumpTo(target.agent, target.target.threadId);
-        else openFile(target.target.path);
-        return;
-      case "home":
-        if (target.row.kind === "folder") {
-          if (!home.opened.delete(target.row.path)) {
-            home.opened.add(target.row.path);
-            state.readFolder(target.row.path);
-          }
-          go("item");
-        } else if (target.row.kind === "file") {
-          home.file = target.row.path;
-          state.readFile(target.row.path);
-          go("item");
-        }
+        else if (homeKeys.open(target.target.path)) go("item");
         return;
     }
   }
@@ -359,12 +394,13 @@ export function startDrawing(options: DrawingOptions): Drawing {
   const list = new Pane(
     frame,
     "list",
-    (width, height) => drawList(frame, width, height, notesFor(frame, "list"), { open, tab: setTab }),
+    (width, height) =>
+      drawList(frame, width, height, notesFor(frame, "list"), { open, tab: setTab, files: (row) => homeKeys.openRow(row), toggle: (path) => homeKeys.toggleFolder(path) }),
     () => {
-      if (frame.model.open.list !== undefined) go("list");
+      if (frame.model.open.list !== undefined || frame.levels.search !== undefined) go("list");
     },
   );
-  const header = new ThreadHeader(frame, () => state.turnOver(), focusItem);
+  const header = new ThreadHeader(frame, () => turnOver(), focusItem);
   const dock = new Dock(frame, jumpTo);
   const cursor = renderFakeCursor("\u0000");
   const [cursorStart = "", cursorEnd = ""] = cursor.split("\u0000");
@@ -378,24 +414,56 @@ export function startDrawing(options: DrawingOptions): Drawing {
     (width) => header.render(width).length + dock.render(width).length + input.render(width).length,
     {
       openTarget,
+      doc: { open: (target) => homeKeys.openTarget(target), picture: homePicture(state, pictures) },
       jump: jumpTo,
+      latest: () => showLatest(),
       files: fileDrawing(state, pictures),
       sessionFiles: fileDrawing(state, pictures, "view"),
       images: (session) => imageDrawing(state, pictures, session, frame.model.open.item?.thread),
     },
   );
   const scroll = new ScrollView(conversation, { follow: "end", primary: true });
-  const thread = new VStack([{ component: header }, { component: scroll, basis: 0, grow: 1, minSize: 1 }, { component: dock }, { component: input }]);
+  const pageScroll = new ScrollView(conversation, { follow: "none", primary: true });
+  function scrollPage(line: number, where: "shown" | "third" | "top"): void {
+    const top = pageScroll.scrollTop;
+    const height = pageScroll.viewportHeight;
+    if (where !== "shown") pageScroll.scrollTo(Math.max(0, line - (where === "third" ? Math.floor(height / 3) : 1)));
+    else if (line < top) pageScroll.scrollTo(line);
+    else if (line >= top + height) pageScroll.scrollTo(line - height + 1);
+    tui.requestRender();
+  }
+  const homeKeys = new HomeKeys(frame, state, {
+    go,
+    update,
+    openPage,
+    setTab,
+    back,
+    laid: () => conversation.layDoc(),
+    drawn() {
+      tui.renderNow();
+      return conversation.layDoc();
+    },
+    scroll: scrollPage,
+  });
+  const threadShown = (): boolean => !pageShown(frame.model);
+  const thread = new VStack([
+    { component: header },
+    { component: scroll, basis: 0, grow: 1, minSize: 1, visible: threadShown },
+    { component: pageScroll, basis: 0, grow: 1, minSize: 1, visible: () => !threadShown() },
+    { component: dock },
+    { component: input },
+  ]);
   const divider = (): Component => ({
     render: () => Array.from({ length: frame.height() }, () => frame.paint.lay(frame.paint.text("│", "line"), 1, "ground")),
     invalidate() {},
   });
-  // A width that changes can put another level on show, which changes whether the person is looking at the thread.
-  let drawnWidth = 0;
-  const watchWidth: Component = {
+  // A size that changes can put another level on show, which changes whether the person is looking at the thread, and gives recent another number of rows.
+  let drawnSize = "";
+  const watchSize: Component = {
     render(width) {
-      if (width !== drawnWidth) {
-        drawnWidth = width;
+      const size = `${String(width)}x${String(frame.height())}`;
+      if (size !== drawnSize) {
+        drawnSize = size;
         queueMicrotask(update);
       }
       return [];
@@ -407,12 +475,15 @@ export function startDrawing(options: DrawingOptions): Drawing {
     if (keys !== undefined) return [CLOSE_KEYS];
     const typed = current.can.send && editor.getText() !== "";
     const first = frame.front === "agents";
-    return keyHints({ send: current.can.send, choose: current.can.choose, back: current.can.back, typed, first, update: first && frame.levels.agents.update !== undefined });
+    const section = first && sectionOf(frame.chosen.agents?.split(" ")[0] ?? "") !== undefined;
+    const clear = frame.front === "list" && ((frame.levels.search?.query ?? "") !== "" || (frame.levels.files !== undefined && home.field.text !== ""));
+    const latest = frame.front === "item" && frame.levels.thread?.around === true;
+    return keyHints({ send: current.can.send, choose: current.can.choose, back: current.can.back, typed, first, update: first && frame.levels.agents.update !== undefined, section, clear, latest });
   });
   const levelsShown = (count: 1 | 2 | 3) => (viewport: { width: number }) => levelsAt(viewport.width, frame.folded) === count;
   tui.setLayoutRoot(
     new VStack([
-      { component: watchWidth, basis: 0, shrink: 0 },
+      { component: watchSize, basis: 0, shrink: 0 },
       {
         component: new HStack([
           { component: rail, basis: 0, grow: 1, visible: () => frame.front === "agents" },
@@ -463,7 +534,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
     update();
   };
 
-  // What moves, moves only while something works, so that a screen at rest is not drawn again for nothing.
+  // What moves, moves only while something works or the lighthouse's beam turns, so that a screen at rest is not drawn again for nothing.
   let ticker: ReturnType<typeof setInterval> | undefined;
   const animate = (moving: boolean): void => {
     if (moving && ticker === undefined) {
@@ -489,6 +560,27 @@ export function startDrawing(options: DrawingOptions): Drawing {
   let shown: string | undefined;
   // The agent, whether it was reached and the triggers the page on show was read for, so that it is read again when it next comes on show, the agent is reached, or a trigger comes or goes.
   let pageRead: string | undefined;
+  function turnOver(): void {
+    if (!homeKeys.turnOver()) state.turnOver();
+  }
+  function seekFile(): void {
+    if (!stopped) homeKeys.seek();
+  }
+  let hitShown: string | undefined;
+  function scrollToHit(): void {
+    const hit = hitShown;
+    if (hit === undefined || stopped || frame.levels.thread?.messages.some((each) => each.id === hit) !== true) return;
+    hitShown = undefined;
+    tui.renderNow();
+    const line = conversation.lineOf(hit);
+    if (line === undefined) return;
+    scroll.scrollTo(Math.max(0, line - Math.floor(scroll.viewportHeight / 3)));
+    tui.requestRender();
+  }
+  function showLatest(): void {
+    const { item } = frame.model.open;
+    if (item?.thread !== undefined) state.openThread(item.thread);
+  }
   // Background processes whose output tail has already been requested while currently visible with tool calls in full.
   const followedOutputs = new Map<string, () => void>();
 
@@ -504,9 +596,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
       frame.archived = false;
       frame.tab = "chat";
       pageChosen = false;
-      home.opened = new Set();
-      home.chosen = undefined;
-      home.file = undefined;
+      homeKeys.reset();
       landing = openList?.kind === "agent";
     }
     if (opened(itemOpen, item)) {
@@ -517,41 +607,56 @@ export function startDrawing(options: DrawingOptions): Drawing {
       frame.chosen.list = openedKey(item) ?? frame.chosen.list;
       pageChosen = false;
       landing = false;
-      home.file = undefined;
+      homeKeys.close();
     }
     listOpen = listKey;
     itemOpen = item;
-    if (openList === undefined) frame.front = "agents";
+    const searching = model.search !== undefined;
+    if (openList === undefined) {
+      if (!(searching && frame.front === "list")) frame.front = "agents";
+    }
     // With nothing open in it, an agent's list has its page where the thread was, and the keys can be there.
     else if (item === undefined && frame.front === "item" && openList.kind !== "agent") frame.front = "list";
 
     frame.running = runningIn(model);
     frame.levels = levelsOf(model, { now: now(), inFull, tab: frame.tab, home, updates });
-    const { agents, list: listLevel, thread: threadLevel, page } = frame.levels;
-    frame.chosen.agents = kept(agents.rows, frame.chosen.agents);
-    const rows = listLevel === undefined ? [] : listRows(listLevel, frame.archived);
-    const nameRow = listLevel?.ofAgent === true ? rowKey(pageRow(listLevel)) : undefined;
-    frame.chosen.list ??= openedKey(item) ?? (pageShown(model) && frame.front === "item" ? nameRow : undefined);
-    // A list starts on its first thread, below the agent's name, and the name is chosen only while there is none, unless the person chose it.
-    const first = rows.find((each) => each.kind !== "page");
-    if (first !== undefined && (frame.chosen.list === undefined || (frame.chosen.list === nameRow && !pageChosen))) frame.chosen.list = rowKey(first);
-    if (landing && listLevel?.settled === true && rows.length > 0) {
-      landing = false;
-      const busy = rows.find((each) => each.kind !== "page" && each.working);
-      if (busy !== undefined) frame.chosen.list = rowKey(busy);
+    const { agents, list: listLevel, thread: threadLevel, page, doc, files } = frame.levels;
+    frame.recentRoom = recentRoomOf(frame, railWidth(frame.width(), frame.folded), frame.height(), notesFor(frame, "agents"));
+    frame.chosen.agents = keptOnRail(railRows(frame), frame.chosen.agents);
+    if (files !== undefined && frame.levels.search === undefined) homeKeys.chooseRow();
+    else if (frame.levels.search !== undefined) {
+      const hit = item?.at === undefined ? undefined : rowKey({ kind: "hit", id: item.at.message });
+      frame.chosen.list = kept(frame.levels.search.hits, frame.chosen.list ?? hit);
+    } else {
+      const rows = listLevel === undefined ? [] : listRows(listLevel, frame.archived);
+      const nameRow = listLevel?.ofAgent === true ? rowKey(pageRow(listLevel)) : undefined;
+      frame.chosen.list ??= openedKey(item) ?? (pageShown(model) && frame.front === "item" ? nameRow : undefined);
+      // A list starts on its first thread, below the agent's name, and the name is chosen only while there is none, unless the person chose it.
+      const first = rows.find((each) => each.kind !== "page");
+      if (first !== undefined && (frame.chosen.list === undefined || (frame.chosen.list === nameRow && !pageChosen))) frame.chosen.list = rowKey(first);
+      if (landing && listLevel?.settled === true && rows.length > 0) {
+        landing = false;
+        const busy = rows.find((each) => each.kind !== "page" && each.working);
+        if (busy !== undefined) frame.chosen.list = rowKey(busy);
+      }
+      frame.chosen.list = kept(rows, frame.chosen.list);
     }
-    frame.chosen.list = kept(rows, frame.chosen.list);
-    const targets = pageTargets(page);
-    if (!targets.some((each) => each.key === home.chosen)) home.chosen = targets[0]?.key;
+    const docOn = pageShown(model) && doc !== undefined;
+    if (docOn) homeKeys.chooseTarget(conversation.layDoc()?.targets ?? []);
+    else {
+      const targets = pageTargets(page);
+      if (!targets.some((each) => each.key === frame.chosen.page)) frame.chosen.page = targets[0]?.key;
+    }
 
     const itemOnShow = onShow(frame.width(), frame.folded, frame.front).includes("item");
-    const pageOn = pageShown(model) && page !== undefined && !page.off && itemOnShow;
+    const pageOn = pageShown(model) && home.file === undefined && page !== undefined && !page.off && itemOnShow;
     const said = pageOn ? model.agents[page.agent] : undefined;
     const reading = pageOn ? [listKey, said?.link.state, ...(said?.triggers ?? []).map((each) => each.name)].join("\n") : undefined;
     if (reading !== pageRead) {
       pageRead = reading;
-      if (reading !== undefined) state.readPage(home.opened);
+      if (reading !== undefined) state.readPage();
     }
+    homeKeys.read(listKey, docOn);
 
     const visibleProcs =
       inFull.toolCalls && itemOnShow
@@ -575,12 +680,15 @@ export function startDrawing(options: DrawingOptions): Drawing {
     // The person is looking at a thread while it is on show, whichever view of it is.
     state.look(item !== undefined && itemOnShow);
     // Another thread, or another view of one, opens at its end, where what is new is, and the page and a file of the home at their top.
-    const showing = item === undefined ? (pageShown(model) ? `page ${home.file ?? ""}` : undefined) : JSON.stringify(item);
+    const showing = item === undefined ? (pageShown(model) ? `page ${home.file?.path ?? ""} ${String(home.file?.source)}` : undefined) : JSON.stringify(item);
     if (showing !== shown) {
       shown = showing;
-      if (item === undefined) scroll.scrollToStart();
+      hitShown = item?.at?.message;
+      if (item === undefined) pageScroll.scrollToStart();
       else scroll.scrollToEnd();
     }
+    if (hitShown !== undefined) queueMicrotask(scrollToHit);
+    if (homeKeys.seeking()) queueMicrotask(seekFile);
     syncDraft(model.open);
     const next = frame.front === "item" && writable(frame) && keys === undefined ? editor : null;
     if (focused !== next) {
@@ -588,7 +696,8 @@ export function startDrawing(options: DrawingOptions): Drawing {
       tui.setFocus(next);
     }
     const working = agents.rows.filter((each) => each.kind === "agent" && each.working).length;
-    animate(working > 0 || threadLevel?.working !== undefined || (threadLevel?.still.processes.length ?? 0) > 0);
+    const beaming = !agents.stale && agents.unread > 0 && onShow(frame.width(), frame.folded, frame.front).includes("agents");
+    animate(working > 0 || beaming || threadLevel?.working !== undefined || (threadLevel?.still.processes.length ?? 0) > 0);
     const named = windowTitle(working, agents.unread);
     if (named !== title) {
       title = named;
@@ -601,7 +710,8 @@ export function startDrawing(options: DrawingOptions): Drawing {
 
   /** The rows of the list the keys are in, as they are drawn, and which of them is chosen. */
   function inFront(): { rows: Row[]; chosen: string | undefined } {
-    if (frame.front === "agents") return { rows: frame.levels.agents.rows, chosen: frame.chosen.agents };
+    if (frame.front === "agents") return { rows: railRows(frame), chosen: frame.chosen.agents };
+    if (frame.levels.search !== undefined) return { rows: frame.levels.search.hits, chosen: frame.chosen.list };
     return { rows: frame.levels.list === undefined ? [] : listRows(frame.levels.list, frame.archived), chosen: frame.chosen.list };
   }
 
@@ -620,13 +730,18 @@ export function startDrawing(options: DrawingOptions): Drawing {
     update();
   }
 
-  /** Go back a level, from a file of an agent's home to its page, from what is open to its list and from a list to the agents and rooms. */
+  /**
+   * Go back a level: from a file or folder of an agent's home to what was open
+   * before it, or else to the files tab; from what is open to its list and from
+   * a list to the agents and rooms.
+   */
   function back(): void {
-    if (frame.front === "item" && pageShown(frame.model) && home.file !== undefined) {
-      home.file = undefined;
-      go("item");
-    } else if (frame.front === "item") go("list");
-    else if (frame.front === "list") go("agents");
+    if (homeKeys.back()) return;
+    if (frame.front === "item") go("list");
+    else if (frame.front === "list") {
+      if (frame.model.search !== undefined) state.closeSearch();
+      go("agents");
+    }
   }
 
   /**
@@ -636,26 +751,47 @@ export function startDrawing(options: DrawingOptions): Drawing {
    * the page as a thread's.
    */
   function onPage(data: string): boolean {
+    if (frame.levels.doc !== undefined) return homeKeys.onFile(data);
     if (matchesKey(data, "left")) {
       back();
       return true;
     }
-    const targets = home.file === undefined ? pageTargets(frame.levels.page) : [];
-    const at = Math.max(0, targets.findIndex((each) => each.key === home.chosen));
+    const targets = pageTargets(frame.levels.page);
+    const at = Math.max(0, targets.findIndex((each) => each.key === frame.chosen.page));
     if (targets.length === 0) return false;
     if (matchesKey(data, "up") || matchesKey(data, "down")) {
-      home.chosen = targets[Math.max(0, Math.min(targets.length - 1, at + (matchesKey(data, "up") ? -1 : 1)))]?.key;
+      const chosen = targets[Math.max(0, Math.min(targets.length - 1, at + (matchesKey(data, "up") ? -1 : 1)))]?.key;
+      frame.chosen.page = chosen;
       update();
       // The chosen row stays on show, as the page scrolls.
-      const line = home.chosen === undefined ? undefined : conversation.lineOf(home.chosen);
-      if (line !== undefined && line < scroll.scrollTop) scroll.scrollTo(line);
-      else if (line !== undefined && line >= scroll.scrollTop + scroll.viewportHeight) scroll.scrollTo(line - scroll.viewportHeight + 1);
+      tui.renderNow();
+      const line = chosen === undefined ? undefined : conversation.lineOf(chosen);
+      if (line !== undefined) scrollPage(line, "shown");
       return true;
     }
     if (!matchesKey(data, "right") && !matchesKey(data, "enter")) return false;
     const target = targets[at];
     if (target !== undefined) openTarget(target);
     return true;
+  }
+
+  function onSearch(data: string): void {
+    const query = frame.levels.search?.query ?? "";
+    if (matchesKey(data, "up") || matchesKey(data, "down")) {
+      choose(matchesKey(data, "up") ? -1 : 1);
+      return;
+    }
+    const keyed = matchesKey(data, "enter") ? "end" : keyInField({ text: query, at: frame.searchAt }, data);
+    if (keyed === "end") {
+      const { rows, chosen } = inFront();
+      const row = rows.find((each) => rowKey(each) === chosen);
+      if (row !== undefined) open(row);
+    } else if (keyed === "start") back();
+    else if (keyed !== undefined) {
+      frame.searchAt = keyed.at;
+      if (keyed.text === query) update();
+      else state.search(keyed.text);
+    }
   }
 
   /** What a key does where the keys are in a list. */
@@ -668,7 +804,13 @@ export function startDrawing(options: DrawingOptions): Drawing {
       const row = rows.find((each) => rowKey(each) === chosen);
       if (row !== undefined) open(row);
     } else if (matchesKey(data, "left")) back();
-    else if (matchesKey(data, "tab") && frame.front === "list" && frame.levels.list?.ofAgent === true) setTab(frame.tab === "chat" ? "observe" : "chat");
+    else if (matchesKey(data, "tab") && frame.front === "list" && frame.levels.list?.ofAgent === true) setTab(frame.tab === "chat" ? "observe" : "files");
+    else if (matchesKey(data, "tab") && frame.front === "agents") {
+      const { rows, chosen } = inFront();
+      const row = rows.find((each) => rowKey(each) === chosen);
+      const section = row === undefined ? undefined : row.kind === "section" ? row.id : sectionOf(row.kind);
+      if (section !== undefined) toggleSection(section);
+    }
   }
 
   tui.addInputListener((data) => {
@@ -713,10 +855,19 @@ export function startDrawing(options: DrawingOptions): Drawing {
       return { consume: true };
     }
     if (matchesKey(data, "ctrl+n")) {
-      if (frame.levels.list?.startable === true) {
+      const { list: openList } = frame.model.open;
+      if (frame.levels.list?.startable === true && !(frame.front === "list" && frame.levels.search !== undefined)) {
+        const about = homeKeys.about();
+        if (frame.model.search !== undefined) state.closeSearch();
+        if (openList?.kind === "agent" && about !== undefined) drafts.set(keyOfDraft({ place: { kind: "agent", id: openList.id }, thread: undefined }), about);
+        if (openList?.kind === "agent") frame.tab = "chat";
         state.startThread();
         go("item");
       }
+      return { consume: true };
+    }
+    if (matchesKey(data, "ctrl+l") && frame.front === "item" && frame.levels.thread?.around === true) {
+      showLatest();
       return { consume: true };
     }
     if (matchesKey(data, "ctrl+o") || matchesKey(data, "ctrl+t")) {
@@ -725,10 +876,21 @@ export function startDrawing(options: DrawingOptions): Drawing {
       update();
       return { consume: true };
     }
-    // Esc closes the list of commands, which the editor does, and otherwise goes back a level, whatever is typed.
+    // Esc closes the list of commands, which the editor does, empties the search's field, and otherwise goes back a level, whatever is typed.
     if (matchesKey(data, "escape")) {
       if (frame.front === "item" && editor.isShowingAutocomplete()) return undefined;
-      back();
+      if (frame.front === "list" && (frame.levels.search?.query ?? "") !== "") {
+        frame.searchAt = 0;
+        state.search("");
+      } else if (!(frame.front === "list" && frame.levels.files !== undefined && homeKeys.clear())) back();
+      return { consume: true };
+    }
+    if (frame.front === "list" && frame.levels.search !== undefined) {
+      onSearch(data);
+      return { consume: true };
+    }
+    if (frame.front === "list" && frame.levels.files !== undefined) {
+      homeKeys.onTab(data);
       return { consume: true };
     }
     if (frame.front !== "item") {
@@ -798,6 +960,14 @@ export function startDrawing(options: DrawingOptions): Drawing {
 /** `chosen` if it is still one of `rows`, and else the first of them. */
 const kept = (rows: readonly Row[], chosen: string | undefined): string | undefined =>
   rows.some((each) => rowKey(each) === chosen) ? chosen : rows[0] === undefined ? undefined : rowKey(rows[0]);
+
+/** `chosen` as `kept` has it, or the label of its section while that is shut. */
+function keptOnRail(rows: readonly Row[], chosen: string | undefined): string | undefined {
+  if (rows.some((each) => rowKey(each) === chosen)) return chosen;
+  const section = sectionOf(chosen?.split(" ")[0] ?? "");
+  const label = rows.find((each) => each.kind === "section" && each.id === section);
+  return label === undefined ? kept(rows, chosen) : rowKey(label);
+}
 
 /**
  * Whether `now` is another thread than `before` that was opened in the list.

@@ -3,6 +3,7 @@ import { test, type TestContext } from "node:test";
 import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
 import type { ImageProcessor } from "@earendil-works/pi-durable/tools";
+import type { QueuedInput } from "../contracts/agent/index.ts";
 import type { Message, Receipt } from "../contracts/chat/index.ts";
 import { speakingAs } from "../contracts/chat/testing/index.ts";
 import { until, waitForView } from "../lib/testing/index.ts";
@@ -93,23 +94,23 @@ const PLACES: { name: string; mention: string; open(t: TestContext, rig: AgentRi
 
 /**
  * Start a turn in a thread with a first message, and hold it before its first
- * step is over. Say what `say` says meanwhile, then let the turn go and wait
- * for every message to get its receipt.
+ * step is over. Say what `say` says meanwhile, see it wait in the session, then
+ * let the turn go and wait for every message to get its receipt.
  */
 async function sayWhileTurnRuns(
   rig: AgentRig,
   asked: string[],
   threadId: string,
   say: () => Promise<Message[]>,
-): Promise<{ first: Message; later: Message[]; receipts: Receipt[]; replies: Message[] }> {
+): Promise<{ first: Message; later: Message[]; queued: QueuedInput[]; receipts: Receipt[]; replies: Message[] }> {
   const first = await rig.say("first", threadId);
   await until(() => asked.length === 1, "the model to be asked for the first step of the turn");
   const { session } = await rig.attach(threadId);
   const later = await say();
-  await waitForView(session, (view) => view.status.queued.length === later.length);
+  const { status } = await waitForView(session, (view) => view.status.queued.length === later.length);
   releaseGate(rig.home);
   const receipts = await Promise.all([first, ...later].map((message) => rig.receiptOn(message)));
-  return { first, later, receipts, replies: await rig.replies(threadId) };
+  return { first, later, queued: status.queued, receipts, replies: await rig.replies(threadId) };
 }
 
 /** What happened when the message said meanwhile waited for the next turn: its own turn, its own reply and its own receipt. */
@@ -143,11 +144,16 @@ test("a person's messages sent while a turn runs are read at its next step, and 
       const rig = await startAgentRig(inner, { script });
       const threadId = await place.open(inner, rig);
 
-      const { first, later, receipts, replies } = await sayWhileTurnRuns(rig, asked, threadId, async () => [
+      const { first, later, queued, receipts, replies } = await sayWhileTurnRuns(rig, asked, threadId, async () => [
         await rig.say("one more thing", threadId),
         await rig.say(`${place.mention}, and another`, threadId),
       ]);
 
+      assert.deepEqual(
+        queued.map((input) => input.source),
+        later.map(() => ({ kind: "message" })),
+        "each waited as a message",
+      );
       assert.equal(asked.length, 2, "one turn, of two steps");
       for (const message of later) assert.ok(asked[1]?.includes(message.text), `its second step read ${message.text}`);
       const [reply, ...others] = replies;
@@ -170,6 +176,7 @@ test("an agent's message that mentions the agent, sent while a turn runs, waits 
 
   const waited = await sayWhileTurnRuns(rig, asked, pinned.id, async () => [await bob.post(pinned.id, `@${SCOUT}, one more thing`, "bob-1")]);
 
+  assert.deepEqual(waited.queued.map((input) => input.source), [{ kind: "message" }], "it waited as a message");
   assertWaitedForNextTurn(rig, asked, waited);
 });
 

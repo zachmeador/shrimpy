@@ -57,7 +57,13 @@ function StepItem({ step, agent, thread, view }: { step: Step; agent: string; th
           {step.background && <span class="bg">{CONTROLS.background}</span>}
           <span class="call">{step.call}</span>
           {step.earlier !== undefined && <span class="more">{step.earlier}</span>}
-          {step.output.length > 0 && <pre class="out">{step.output.join("\n")}</pre>}
+          {step.output.length > 0 && (
+            <pre class="out">
+              {step.output.map((line, at) => (
+                <span key={at}>{line}</span>
+              ))}
+            </pre>
+          )}
           {step.images.length > 0 && (
             <span class="more">
               <StepImages agent={agent} thread={thread} images={step.images} />

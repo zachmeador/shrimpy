@@ -7,11 +7,11 @@ import { type ComponentChildren, createContext, Fragment } from "preact";
 import { useContext, useEffect, useRef } from "preact/hooks";
 import { MAX_NAME } from "../../contracts/gateway/index.ts";
 import type { AgentWork, FileRow, InFull, MessageRow, StillProcess, StillTrigger, StillWatch, ThreadLevel, ThreadStill } from "../view/index.ts";
-import { backgroundCommandsCount, commandParts, EMPTY, FIRED, moreCount, NEW_SINCE, NOT_RUNNING, OUT_OF_DATE_MARK } from "../view/index.ts";
+import { backgroundCommandsCount, commandParts, EMPTY, FIRED, LATEST_MESSAGES, moreCount, NEW_SINCE, NOT_RUNNING, OUT_OF_DATE_MARK } from "../view/index.ts";
 import { FileCards, Pictures } from "./attached.tsx";
 import { Composer, type ComposerProps } from "./composer.tsx";
 import { Glyph, Lamp, Relief, Sigil } from "./marks.tsx";
-import { Plain, Prose } from "./prose.tsx";
+import { type MessageHome, Plain, Prose } from "./prose.tsx";
 import { WorkBlock, WorkRow } from "./work.tsx";
 import { answerTitle, CONTROLS, stopWaitingTitle, THREAD_MENU, TURN_OVER, waitThreadTitle } from "./words.ts";
 
@@ -74,7 +74,7 @@ export function Head({
 }
 
 /** What is open, as a head names it: who it is with, set apart, then what it is, whether it may be out of date, and the word that marks it. */
-export function Title({ who, rest, stale, path, tag }: { who: string; rest: string; stale: boolean; path?: boolean; tag?: string | undefined }) {
+export function Title({ who, rest, stale, path, tags = [] }: { who: string; rest: string; stale: boolean; path?: boolean; tags?: readonly string[] }) {
   const said = (
     <>
       <b class="who">{who}</b>
@@ -83,11 +83,15 @@ export function Title({ who, rest, stale, path, tag }: { who: string; rest: stri
       {stale && <span class="stale-tag">{OUT_OF_DATE_MARK}</span>}
     </>
   );
-  if (tag === undefined) return <h1>{said}</h1>;
+  if (tags.length === 0) return <h1>{said}</h1>;
   return (
     <h1 class="tagged">
       <span class="clip">{said}</span>
-      <span class="tag">{tag}</span>
+      {tags.map((tag) => (
+        <span key={tag} class="tag">
+          {tag}
+        </span>
+      ))}
     </h1>
   );
 }
@@ -213,7 +217,9 @@ function Receipts({ row, under }: { row: MessageRow; under?: boolean }) {
 }
 
 /** What a message says: that it was deleted, a command as it was written, an agent's Markdown, or a person's words as typed. */
-function Words({ row }: { row: MessageRow }) {
+const NO_TERMS: readonly string[] = [];
+
+function Words({ row, found, home }: { row: MessageRow; found: readonly string[]; home: MessageHome | undefined }) {
   if (row.deleted) return <p class="deleted">{row.text}</p>;
   if (row.command) {
     return (
@@ -222,16 +228,30 @@ function Words({ row }: { row: MessageRow }) {
       </div>
     );
   }
-  return row.agent ? <Prose text={row.text} mentions={row.mentions} /> : <Plain text={row.text} mentions={row.mentions} />;
+  return row.agent ? <Prose text={row.text} mentions={row.mentions} found={found} home={home} /> : <Plain text={row.text} mentions={row.mentions} found={found} />;
 }
 
 /** A message, after a line of its own where it is the first that was new, or a wake line. */
-function Message({ row, cont, jump, view }: { row: MessageRow; cont: boolean; jump: (agentId: string, threadId: string) => void; view: (picture: FileRow) => void }) {
+function Message({
+  row,
+  cont,
+  found,
+  home,
+  jump,
+  view,
+}: {
+  row: MessageRow;
+  cont: boolean;
+  found: readonly string[];
+  home: MessageHome | undefined;
+  jump: (agentId: string, threadId: string) => void;
+  view: (picture: FileRow) => void;
+}) {
   if (row.kind === "wake") return <Wake row={row} jump={jump} />;
   return (
     <>
       {row.firstNew && <div class="mark new">{NEW_SINCE}</div>}
-      <article class={`msg ${row.look === undefined ? "pg-you" : `pg-${row.look.pigment}`}${cont ? " cont" : ""}`}>
+      <article class={`msg ${row.look === undefined ? "pg-you" : `pg-${row.look.pigment}`}${cont ? " cont" : ""}${row.hit ? " hit" : ""}`}>
         {cont ? <span /> : <Sigil look={row.look} />}
         <div>
           {!cont && (
@@ -241,7 +261,7 @@ function Message({ row, cont, jump, view }: { row: MessageRow; cont: boolean; ju
               {row.edited !== undefined && <span class="edited">{row.edited}</span>}
             </header>
           )}
-          {(row.text !== "" || row.deleted) && <Words row={row} />}
+          {(row.text !== "" || row.deleted) && <Words row={row} found={row.hit ? found : NO_TERMS} home={home} />}
           <Pictures pictures={row.pictures} open={view} />
           <FileCards files={row.files} />
           {row.reactions.length > 0 && (
@@ -495,7 +515,7 @@ interface ThreadProps {
   stillOpen: StillOpen;
   composer: Omit<ComposerProps, "commands" | "busy" | "placeholder">;
   placeholder: string;
-  /** The thread's menu is open, with renaming and archiving. */
+  /** The thread's menu is open, with renaming, pinning, muting and archiving. */
   menu: boolean;
   /** The thread's name is an input where it stands. */
   naming: boolean;
@@ -506,12 +526,16 @@ interface ThreadProps {
   name: (naming: boolean, typed?: string) => void;
   /** Archive the thread, or bring it back. */
   archive: () => void;
+  latest: () => void;
+  pin: () => void;
+  mute: () => void;
   /** Join the room the thread is in, which the person only reads. */
   join: () => void;
   toggleFull: (which: keyof InFull) => void;
   toggleStill: (which: keyof StillOpen) => void;
   openWork: (agent: string) => void;
   view: (picture: FileRow) => void;
+  homeOf: (row: MessageRow) => MessageHome | undefined;
   jump: (agentId: string, threadId: string) => void;
   killProcess: (agentId: string, procId: string) => void;
   cancelWatch: (agentId: string, watchId: string) => void;
@@ -562,6 +586,12 @@ export function ThreadView(props: ThreadProps) {
                   <button type="button" role="menuitem" onClick={() => props.name(true)}>
                     {CONTROLS.rename}
                   </button>
+                  <button type="button" role="menuitem" onClick={props.pin}>
+                    {thread.pinned ? CONTROLS.unpin : CONTROLS.pin}
+                  </button>
+                  <button type="button" role="menuitem" onClick={props.mute}>
+                    {thread.muted ? CONTROLS.unmute : CONTROLS.mute}
+                  </button>
                   <button type="button" role="menuitem" onClick={props.archive}>
                     {thread.archived ? CONTROLS.unarchive : CONTROLS.archive}
                   </button>
@@ -572,7 +602,7 @@ export function ThreadView(props: ThreadProps) {
         }
       >
         <div class={titles}>
-          <Title who={thread.who} rest={thread.called} stale={props.stale} tag={thread.tag} />
+          <Title who={thread.who} rest={thread.called} stale={props.stale} tags={thread.tags} />
           {thread.sub.length > 0 && (
             <p class="sub">
               {thread.sub.map((part, at) => (
@@ -596,14 +626,22 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
   return (
     <>
       <div class="body">
-        <div class="scroll" data-follow="end">
+        <div class="scroll" data-follow="end" data-at={thread.messages.find((row) => row.hit)?.id}>
           <div class="col">
             {thread.lead !== undefined && <p class="earlier">{thread.lead}</p>}
             {thread.messages.map((row, at) => {
               const before = thread.messages[at - 1];
-              const cont = before?.kind === "message" && row.kind === "message" && before.who === row.who && before.when === row.when && !before.deleted && !row.firstNew;
-              return <Message key={row.id} row={row} cont={cont} jump={props.jump} view={props.view} />;
+              const cont =
+                before?.kind === "message" && row.kind === "message" && before.who === row.who && before.when === row.when && !before.deleted && !row.firstNew && !row.hit && !before.hit;
+              return <Message key={row.id} row={row} cont={cont} found={thread.found} home={props.homeOf(row)} jump={props.jump} view={props.view} />;
             })}
+            {thread.around && (
+              <p class="earlier">
+                <button class="lk" type="button" onClick={props.latest}>
+                  {LATEST_MESSAGES}
+                </button>
+              </p>
+            )}
             {thread.works.map((each) =>
               each === open ? (
                 <WorkBlock key={each.agent} work={each} thread={props.threadId} named={!dm || thread.works.length > 1} inFull={inFull} toggle={props.toggleFull} />
@@ -642,7 +680,7 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
           )}
           {thread.queued.map((line, at) => (
             <p key={`${String(at)} ${line}`} class="line queued">
-              <span>{line}</span>
+              <span class="say">{line}</span>
             </p>
           ))}
           <Still

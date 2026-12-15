@@ -3,6 +3,7 @@ import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context"
 import {
   Agent,
   AgentPresence,
+  type HomePicture,
   type ModelId,
   type Reloaded,
   Session,
@@ -13,7 +14,8 @@ import { type Answer, done, type LiveRoster, type Principal, type Refused, refus
 import { follow } from "../lib/follow/index.ts";
 import { isRefusal, refuse } from "../lib/refusal/index.ts";
 import { type Caller, callerOf, check, type Permission, refusalFor } from "./access/index.ts";
-import { fileAt, folderAt, type HomePaths } from "./home/index.ts";
+import { fileAt, filesIn, folderAt, type HomePaths, linesWith, thumbnailAt } from "./home/index.ts";
+import type { Pictures } from "./host/durable.ts";
 import type { KeptLook } from "./look.ts";
 import type { Processes } from "./processes/durable.ts";
 import type { Requests } from "./requests/durable.ts";
@@ -30,6 +32,7 @@ export interface ServedParts {
   watches: Watches;
   look: Pick<KeptLook, "sigil" | "pigment">;
   paths: HomePaths;
+  pictures: Pick<Pictures, "thumbnail">;
   reload(): Promise<Reloaded>;
   setModel(model: ModelId | null): Promise<Reloaded>;
   switchTrigger(name: string, on: boolean): Promise<TriggerSummary>;
@@ -51,7 +54,7 @@ async function answering<T>(work: () => Promise<T>): Promise<Answer<T>> {
 }
 
 export function agentFacet(parts: ServedParts): Facet<Principal> {
-  const { sessions, requests, triggers, processes, watches, look, paths, roster } = parts;
+  const { sessions, requests, triggers, processes, watches, look, paths, pictures, roster } = parts;
 
   const callerNow = async (principal: Principal, signal: AbortSignal | undefined): Promise<Caller> => {
     if (principal.kind === "agent") await roster.known(signal);
@@ -60,6 +63,16 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
 
   const allow = async (principal: Principal, permission: Permission, context: Context): Promise<void> =>
     check(await callerNow(principal, context.abortSignal), permission);
+
+  let thumbnails: Promise<unknown> = Promise.resolve();
+  const thumbnailOf = (path: string, context: Context): Promise<HomePicture> => {
+    const made = thumbnails.then(() => {
+      context.abortSignal?.throwIfAborted();
+      return thumbnailAt(paths, path, (bytes, mediaType) => pictures.thumbnail(bytes, mediaType));
+    });
+    thumbnails = made.catch(() => undefined);
+    return made;
+  };
 
   const watching = (principal: Principal): FollowAttach<Refused | null> =>
     follow({
@@ -155,6 +168,21 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
               await allow(principal, "watch", ctx);
               return fileAt(paths, path);
             }),
+          files: async (ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return filesIn(paths, ctx.abortSignal);
+            }),
+          find: async ({ query, limit }, ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return linesWith(paths, query, limit, ctx.abortSignal);
+            }),
+          thumbnail: async ({ path }, ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return thumbnailOf(path, ctx);
+            }),
         };
       },
     );
@@ -164,15 +192,17 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
       const shown = self.derive(
         [
           self.follow(sessions.view(address)),
+          self.follow(sessions.queued(address)),
           self.follow(processes.listed),
           self.follow(watches.listed),
           self.follow(triggers.onceListed),
           self.follow(sessions.homeModel),
         ],
-        ([view, procs, openWatches, once, home]) =>
+        ([view, queued, procs, openWatches, once, home]) =>
           shownOf(
             view,
             {
+              queued,
               processes: procs.filter((p) => p.threadId === address),
               watches: openWatches.filter((w) => w.fromThread === address),
               onceTriggers: once.filter((t) => t.threadId === address),

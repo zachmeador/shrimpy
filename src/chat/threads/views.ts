@@ -6,6 +6,7 @@ import { answer } from "./answer.ts";
 import type { ChatDeps } from "./deps.ts";
 import { toChannel } from "./directory.ts";
 import { keepsMarks } from "./marks.ts";
+import { mutesThreads } from "./mutes.ts";
 import { withWorking } from "./working.ts";
 
 /** Messages a thread shows at once. Older ones are counted in `earlier` and read with `read`. */
@@ -44,6 +45,7 @@ export type ChannelView = {
   threads: Thread[];
   /** How many messages are new to the caller in each thread, by thread ID, or null when chat keeps it no read marks. */
   unread: Record<string, number> | null;
+  muted: string[] | null;
 };
 
 /** `Channel` for `channelId` as `caller` sees it: the channel, its threads and what is new to it there, or why it can't have them. */
@@ -59,10 +61,11 @@ export function channelView(deps: ChatDeps, caller: Member | undefined, channelI
               channel: toChannel(record, caller),
               threads: tx.threadsIn(channelId).map((thread) => withWorking(thread, deps.working)),
               unread: keepsMarks(caller) ? tx.unreadInChannel(caller.id, channelId) : null,
+              muted: mutesThreads(caller) ? tx.mutedInChannel(caller.id, channelId) : null,
             };
           }),
         );
-  return found.kind === "done" ? found.value : { refusal: found, channel: null, threads: [], unread: null };
+  return found.kind === "done" ? found.value : { refusal: found, channel: null, threads: [], unread: null, muted: null };
 }
 
 /** What `Thread` shows its caller. */
@@ -74,6 +77,7 @@ export type ThreadView = {
   readOnly: boolean;
   /** How many messages are new to the caller, or null when chat keeps it no read marks. */
   unread: number | null;
+  muted: boolean | null;
 };
 
 /**
@@ -96,8 +100,9 @@ export function threadView(deps: ChatDeps, caller: Member | undefined, threadId:
               earlier: tx.messageCount(threadId) - messages.length,
               readOnly: !isMember(channel, caller.id),
               unread: keepsMarks(caller) ? tx.unreadIn(caller.id, threadId) : null,
+              muted: mutesThreads(caller) ? tx.mutedIn(caller.id, threadId) : null,
             };
           }),
         );
-  return found.kind === "done" ? found.value : { refusal: found, thread: null, messages: [], earlier: 0, readOnly: false, unread: null };
+  return found.kind === "done" ? found.value : { refusal: found, thread: null, messages: [], earlier: 0, readOnly: false, unread: null, muted: null };
 }

@@ -204,6 +204,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
       watches,
       look,
       paths,
+      pictures: host.pictures,
       reload: () => keeping.reload(),
       async setModel(model) {
         if (options.setModel === undefined) refuse("Model can't be changed while running.");

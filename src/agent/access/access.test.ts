@@ -63,6 +63,9 @@ test("through the gateway another agent may watch and control the sessions only 
   await assert.rejects(rexAgent.reload(), isRefusal);
   await assert.rejects(rexAgent.folder(""), isRefusal);
   await assert.rejects(rexAgent.file("agent.json"), isRefusal);
+  await assert.rejects(rexAgent.files(), isRefusal);
+  await assert.rejects(rexAgent.find("model"), isRefusal);
+  await assert.rejects(rexAgent.thumbnail("agent.json"), isRefusal);
   // How the agent looks shows to rex all the same.
   const config = join(rig.home, "agent.json");
   writeFileSync(config, JSON.stringify({ ...(JSON.parse(readFileSync(config, "utf8")) as object), sigil: makeSigil(Math.random) }));
@@ -77,6 +80,7 @@ test("through the gateway another agent may watch and control the sessions only 
   assert.equal(valueOf(await asRex.wait({ submission: steered.submission }, context)).status, "answered");
   await readSteerAndStop(rexAgent, rig);
   assert.equal((await rexAgent.file("agent.json")).kind, "text", "and look at the home's files");
+  assert.ok((await rexAgent.files()).files.some(({ path }) => path === "agent.json"), "and list them");
 
   // Demoted, it may not again, at once.
   valueOf(await roster.demote({ member: rex.you.id }, context));

@@ -15,7 +15,7 @@ test("the agent's view of a thread says where it is, what the session is doing w
   const main = aThread("th_1", { pinned: 1, name: "general", channelId: "ch_2" });
   const room = { kind: "room" as const, id: "ch_2" };
   const busy = workingView([], { kind: "tool", name: "bash" });
-  busy.status.queued.push({ when: "next_turn", text: "and the logs" });
+  busy.status.queued.push({ when: "next_turn", text: "and the logs", source: null });
   busy.status.model = { provider: "local", id: "small" };
   busy.status.usage = { input: 48_210, output: 1_902, cost: 0 };
   const model = onThread("scout", main, aThreadView(main, []), {

@@ -66,11 +66,26 @@ export function fakeState(initial: Model): FakeState {
       calls.push(archived ? "archive" : "unarchive");
       return Promise.resolve();
     },
+    pin(pinned) {
+      calls.push(pinned ? "pin" : "unpin");
+      return Promise.resolve();
+    },
+    mute(muted) {
+      calls.push(muted ? "mute" : "unmute");
+      return Promise.resolve();
+    },
+    search: (query) => void calls.push(`search ${query}`),
+    closeSearch: () => void calls.push("close search"),
+    openHit: (hit) => void calls.push(`open hit ${hit.message.id}`),
     note: (notice) => void calls.push(`note ${notice.kind}`),
     models: () => Promise.resolve(answers.models),
     readFolder: (path) => void calls.push(`folder ${path}`),
+    readIndex: () => void calls.push("index"),
+    findInHome: (query) => void calls.push(`find ${query}`),
+    readThumbnail: (path) => void calls.push(`thumbnail ${path}`),
+    readLinksTo: (path) => void calls.push(`links ${path}`),
     readFile: (path) => void calls.push(`file ${path}`),
-    readPage: (folders) => void calls.push(`page ${[...folders].join(" ")}`.trimEnd()),
+    readPage: () => void calls.push("page"),
     followProcessOutput(agentId, procId) {
       calls.push(`process output ${agentId} ${procId}`);
       return () => void calls.push(`stop process output ${agentId} ${procId}`);

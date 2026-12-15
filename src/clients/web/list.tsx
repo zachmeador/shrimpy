@@ -4,13 +4,14 @@
  * or of a channel only read.
  */
 import type { ComponentChildren } from "preact";
-import type { AgentTab, ListLevel, Row } from "../view/index.ts";
+import type { AgentTab, ListLevel, Recent, Row } from "../view/index.ts";
 import { AGENT_TABS, LABELS, thenStart } from "../view/index.ts";
 import { Fleck, Glyph, Lamp, Sigil } from "./marks.tsx";
 import { Notes } from "./thread.tsx";
 import { CONTROLS, NEW_THREAD, NEW_THREAD_KEY, pageOf } from "./words.ts";
 
-function ThreadRow({ row, current, open }: { row: Row; current: boolean; open: () => void }) {
+export function ThreadRow({ row, current, open }: { row: Row | Recent; current: boolean; open: () => void }) {
+  const where = "where" in row ? row.where : undefined;
   return (
     <button class={`trow${row.unread > 0 ? " unread" : ""}`} type="button" aria-current={current} onClick={open}>
       <span class="t-title">
@@ -21,7 +22,14 @@ function ThreadRow({ row, current, open }: { row: Row; current: boolean; open: (
           </span>
         ))}
       </span>
-      {row.detail !== "" && <span class="t-sub">{row.detail}</span>}
+      {where !== undefined ? (
+        <span class="t-sub">
+          {row.look !== undefined && <Sigil look={row.look} size="s12" />}
+          {[where, row.detail].filter((part) => part !== "").join(" · ")}
+        </span>
+      ) : (
+        row.detail !== "" && <span class="t-sub">{row.detail}</span>
+      )}
       <span class="t-end">
         {row.unread > 0 && <span class="count">{row.unread}</span>}
         {row.unread > 0 && <Fleck />}
@@ -62,6 +70,7 @@ interface ListProps {
   page: () => void;
   setTab: (tab: AgentTab) => void;
   toggleArchived: () => void;
+  body?: ComponentChildren;
 }
 
 export function ListView(props: ListProps) {
@@ -114,15 +123,19 @@ export function ListView(props: ListProps) {
           </nav>
         )}
       </div>
-      <div class="body">
+      {props.body ?? (
+        <div class="body">
         <div class="scroll">
           <Notes notes={list.notes} retry={props.retry} />
-          {!list.ofAgent && <h2 class="label">{LABELS.threads}</h2>}
+          {list.pinned.length > 0 && <h2 class="label">{LABELS.pinned}</h2>}
+          {rows(list.pinned)}
+          {list.rows.length > 0 && (!list.ofAgent || list.pinned.length > 0) && <h2 class="label">{LABELS.threads}</h2>}
           {rows(list.rows)}
           {empty !== undefined && <p class="hint">{empty}</p>}
           <Archived archived={list.archived} open={props.archivedOpen} toggle={props.toggleArchived} rows={rows} />
         </div>
-      </div>
+        </div>
+      )}
     </>
   );
 }

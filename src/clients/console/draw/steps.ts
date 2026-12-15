@@ -1,13 +1,14 @@
-import { Markdown, type MarkdownTheme, stripTerminalSequences, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import type { ToolStatus } from "../../../contracts/agent/index.ts";
-import { nameKey } from "../../../contracts/gateway/index.ts";
 import {
   type AgentWork,
   FIRED,
   type FileRow,
+  type HomeLinks,
   type ImageShown,
   type InFull,
   type Look,
+  markdown,
   type Mention,
   type MessageRow,
   NEW_SINCE_SHORT,
@@ -17,8 +18,9 @@ import {
   type WakeRow,
   withMentions,
 } from "../../view/index.ts";
-import { type Paint, role, type Run, runsWidth, type Style, type Tone, type Wool } from "./paint.ts";
-import { FILE_MARK, hintRuns, PICTURE_MARK, spread } from "./rows.ts";
+import { markdownLines } from "./doc.ts";
+import { type Ground, type Paint, role, type Run, runsWidth, type Style, type Tone, type Wool } from "./paint.ts";
+import { FILE_MARK, foundRuns, hintRuns, PICTURE_MARK, spread } from "./rows.ts";
 import { inFullHints } from "./words.ts";
 
 /** The mark before how a tool call stands, and its tone, by how it stands. */
@@ -30,34 +32,6 @@ const MARKS: Record<ToolStatus, [mark: string, tone: Tone]> = {
   interrupted: ["!", role("bad")],
 };
 
-function markdownTheme(paint: Paint): MarkdownTheme {
-  const as =
-    (style: Style | Tone) =>
-    (text: string): string =>
-      paint.text(text, style);
-  // Code is shown as it was written, so a mention in it is not marked.
-  const asCode =
-    (style: Style | Tone) =>
-    (text: string): string =>
-      paint.text(text.replace(MENTION_ENDS, ""), style);
-  return {
-    heading: as({ tone: "ink", bold: true }),
-    link: as(role("link")),
-    linkUrl: as("ink3"),
-    code: asCode(role("code")),
-    codeBlock: asCode({ tone: "ink2", on: "well" }),
-    codeBlockBorder: as("line2"),
-    quote: as({ tone: "ink3", italic: true }),
-    quoteBorder: as("line2"),
-    hr: as("line2"),
-    listBullet: as("ink3"),
-    bold: as({ bold: true }),
-    italic: as({ italic: true }),
-    strikethrough: as({ strike: true }),
-    underline: as({ underline: true }),
-  };
-}
-
 /** How a mention of an agent is drawn: in its pigment, bold. */
 const mentionStyle = (look: Look): Style => ({ tone: look.pigment, bold: true });
 
@@ -65,59 +39,37 @@ const mentionStyle = (look: Look): Style => ({ tone: look.pigment, bold: true })
 const mentionRuns = (text: string, mentions: readonly Mention[], style: Style | Tone): Run[] =>
   withMentions(text, mentions).map((part) => (typeof part === "string" ? [part, style] : [part.mention, mentionStyle(part.look)]));
 
-/**
- * What a mention in Markdown is set between until it is drawn: characters
- * that take no cells, which Markdown reads as text, even in a link's address.
- */
-const MENTION_OPEN = "\u2060";
-const MENTION_CLOSE = "\u2061";
-const MENTION_ENDS = /[\u2060\u2061]/g;
-const BRACKETED = /\u2060([^\u2061]*)\u2061/g;
-
-/** Markdown with each `@name` of an agent in `mentions` set between the marks. */
-const bracketed = (source: string, mentions: readonly Mention[]): string =>
-  withMentions(source, mentions)
-    .map((part) => (typeof part === "string" ? part : `${MENTION_OPEN}${part.mention}${MENTION_CLOSE}`))
-    .join("");
-
-/**
- * Markdown's lines with each mention set between the marks drawn in its
- * agent's pigment. A name with a space in it can be wrapped onto the next line,
- * so the lines are read as one.
- */
-function painted(paint: Paint, lines: readonly string[], mentions: readonly Mention[]): string[] {
-  const looks = new Map(mentions.map(({ name, look }) => [nameKey(name), look]));
-  const joined = lines.join("\n").replace(BRACKETED, (whole, inner: string) => {
-    const look = looks.get(nameKey(stripTerminalSequences(inner).replace(/\s*\n\s*/g, " ").slice(1)));
-    return look === undefined ? inner : inner.split("\n").map((part) => paint.text(part, mentionStyle(look))).join("\n");
-  });
-  return joined.replace(MENTION_ENDS, "").split("\n");
+export interface AgentHome {
+  links: HomeLinks;
+  key: string;
 }
 
 /**
  * What agents wrote, as Markdown drawn at a width, with each `@name` of an
- * agent it mentions in that agent's pigment: each text is made once and kept
- * while it is drawn, and what was not drawn since the last `sweep` is let go.
+ * agent it mentions in that agent's pigment, what a search found marked and
+ * each link to a file of the agent's home followed by its path: each text is
+ * drawn once at a width and kept while it is drawn, and what was not drawn
+ * since the last `sweep` is let go.
  */
 export class Prose {
-  #kept = new Map<string, Markdown>();
+  #kept = new Map<string, readonly string[]>();
   #used = new Set<string>();
   #wool: Wool | undefined;
 
-  lines(paint: Paint, text: string, width: number, mentions: readonly Mention[] = []): readonly string[] {
+  lines(paint: Paint, text: string, width: number, home: AgentHome | undefined, mentions: readonly Mention[] = [], found: readonly string[] = []): readonly string[] {
     if (paint.wool !== this.#wool) {
       this.#kept.clear();
       this.#wool = paint.wool;
     }
-    const key = [text, ...mentions.map(({ name, look }) => `${name} ${look.pigment}`)].join("\u0000");
-    let markdown = this.#kept.get(key);
-    if (markdown === undefined) {
-      markdown = new Markdown(text, 0, 0, markdownTheme(paint), undefined, mentions.length === 0 ? {} : { transform: (source) => bracketed(source, mentions) });
-      this.#kept.set(key, markdown);
+    const at = Math.max(1, width);
+    const key = [String(at), home?.key ?? "", text, ...mentions.map(({ name, look }) => `${name} ${look.pigment}`), ...found.map((term) => `\u0001${term}`)].join("\u0000");
+    let lines = this.#kept.get(key);
+    if (lines === undefined) {
+      lines = markdownLines(paint, markdown(text, { mentions, found, ...(home === undefined ? {} : { home: home.links }) }), at);
+      this.#kept.set(key, lines);
     }
     this.#used.add(key);
-    const lines = markdown.render(Math.max(1, width));
-    return mentions.length === 0 ? lines : painted(paint, lines, mentions);
+    return lines;
   }
 
   sweep(): void {
@@ -140,6 +92,8 @@ const oneOf = (paint: Paint, runs: readonly Run[], width: number): string => tru
 export interface ThreadLine {
   text: string;
   go?: () => void;
+  on?: Ground;
+  key?: string;
 }
 
 /** Context for drawing one row of a thread: whether tool calls/output are in full, the row before it, and how a wake line jumps. */
@@ -148,6 +102,8 @@ export interface MessageOptions {
   previous: MessageRow | undefined;
   jump: (agent: string, threadId: string) => void;
   files?: FileDrawing;
+  found?: readonly string[];
+  home?: AgentHome;
 }
 
 export interface FileDrawing {
@@ -178,12 +134,13 @@ function filesLines(paint: Paint, row: Pick<MessageRow, "pictures" | "files">, w
 }
 
 /** What a message says, at a width: that it was deleted, a command as it was written, an agent's Markdown, or a person's words as typed. */
-function saidLines(paint: Paint, prose: Prose, row: MessageRow, width: number): readonly string[] {
+function saidLines(paint: Paint, prose: Prose, row: MessageRow, width: number, found: readonly string[], home: AgentHome | undefined): readonly string[] {
   if (row.deleted) return wrap(paint, row.text, width, "ink3");
   if (row.command) return wrap(paint, row.text, width, role("code"));
-  if (row.agent) return prose.lines(paint, row.text, width, row.mentions);
-  return wrap(paint, mentionRuns(row.text, row.mentions, "ink"), width);
+  if (row.agent) return prose.lines(paint, row.text, width, home, row.mentions, found);
+  return wrap(paint, foundRuns(mentionRuns(row.text, row.mentions, "ink"), found), width);
 }
+
 
 function broughtLines(paint: Paint, brought: string, width: number, inFull: InFull): ThreadLine[] {
   if (!inFull.toolCalls || brought === "") return [];
@@ -259,16 +216,15 @@ export function messageLines(paint: Paint, prose: Prose, row: MessageRow, width:
   const who: Style = { tone: row.agent && row.look !== undefined ? row.look.pigment : "ink", bold: true };
   const head: Run[] = [[row.who, who], [`  ${row.when}`, "ink3"]];
   if (row.edited !== undefined) head.push([`  ${row.edited}`, "ink3"]);
-  const lines: ThreadLine[] = [
-    ...fresh,
-    ...gap,
-    { text: oneOf(paint, head, width) },
-    ...indent(row.text === "" && !row.deleted ? [] : saidLines(paint, prose, row, inner), 2).map((text) => ({ text })),
+  const found = row.hit ? (options.found ?? []) : [];
+  const said: ThreadLine[] = [
+    { text: oneOf(paint, head, width), key: row.id },
+    ...indent(row.text === "" && !row.deleted ? [] : saidLines(paint, prose, row, inner, found, options.home), 2).map((text) => ({ text })),
     ...(row.deleted ? [] : filesLines(paint, row, inner, options.files).map((line) => ({ ...line, text: `  ${line.text}` }))),
   ];
-  if (row.reactions.length > 0) lines.push(...indent(wrap(paint, reactionsLine(row.reactions), inner, "ink3"), 2).map((text) => ({ text })));
-  lines.push(...receipts());
-  return lines;
+  if (row.reactions.length > 0) said.push(...indent(wrap(paint, reactionsLine(row.reactions), inner, "ink3"), 2).map((text) => ({ text })));
+  said.push(...receipts());
+  return [...fresh, ...gap, ...(row.hit ? said.map((line): ThreadLine => ({ ...line, on: "raise" })) : said)];
 }
 
 /** What is left out of the start of something, on a line of its own. */
@@ -294,9 +250,10 @@ function textLines(
   step: Extract<Step, { kind: "text" }>,
   width: number,
   files: FileDrawing | undefined,
+  home: AgentHome | undefined,
 ): ThreadLine[] {
   const lines: ThreadLine[] = earlierLine(paint, step.earlier).map((text) => ({ text }));
-  if (step.text !== "") lines.push(...prose.lines(paint, step.text, width).map((text) => ({ text })));
+  if (step.text !== "") lines.push(...prose.lines(paint, step.text, width, home).map((text) => ({ text })));
   lines.push(...filesLines(paint, step, width, files));
   if (step.note !== undefined) lines.push({ text: paint.text(`(${step.note})`, "ink3") });
   return lines;
@@ -307,7 +264,7 @@ function textLines(
  * it was shown or where it was reset. Thinking and a tool call take one line
  * each while brief, and as many as they need in full.
  */
-function stepLines(paint: Paint, prose: Prose, step: Step, width: number, inFull: InFull): string[] {
+function stepLines(paint: Paint, prose: Prose, step: Step, width: number, inFull: InFull, home: AgentHome | undefined): string[] {
   switch (step.kind) {
     case "shown":
       return shownLines(paint, step, width, undefined).map((line) => line.text);
@@ -320,7 +277,7 @@ function stepLines(paint: Paint, prose: Prose, step: Step, width: number, inFull
       return [...lines, ...(inFull.thinking ? wrap(paint, said, width, style) : [oneOf(paint, [[said.replace(/\s*\n\s*/g, " "), style]], width)])];
     }
     case "text":
-      return textLines(paint, prose, step, width, undefined).map((line) => line.text);
+      return textLines(paint, prose, step, width, undefined, home).map((line) => line.text);
     case "tool": {
       // A call shown whole may take many lines, so it goes under the line that says how the call stands.
       const [mark, tone] = MARKS[step.state];
@@ -350,6 +307,7 @@ export function sessionLines(
   steps: readonly Step[],
   width: number,
   inFull: InFull,
+  home: AgentHome | undefined,
   images?: ImageDrawing,
   files?: FileDrawing,
 ): ThreadLine[] {
@@ -357,8 +315,8 @@ export function sessionLines(
   steps.forEach((step, index) => {
     if (index === 0 || apart(step) || apart(steps[index - 1])) lines.push({ text: "" });
     if (step.kind === "shown") lines.push(...shownLines(paint, step, width, images));
-    else if (step.kind === "text") lines.push(...textLines(paint, prose, step, width, files));
-    else lines.push(...stepLines(paint, prose, step, width, inFull).map((text) => ({ text })));
+    else if (step.kind === "text") lines.push(...textLines(paint, prose, step, width, files, home));
+    else lines.push(...stepLines(paint, prose, step, width, inFull, home).map((text) => ({ text })));
   });
   return lines;
 }
@@ -369,7 +327,15 @@ export function sessionLines(
  * that works gets its name and what it is doing where it needs a name, in a room or beside others, and
  * where several work, only its latest step until tool calls are in full.
  */
-export function workLines(paint: Paint, prose: Prose, works: readonly AgentWork[], named: boolean, width: number, inFull: InFull): string[] {
+export function workLines(
+  paint: Paint,
+  prose: Prose,
+  works: readonly AgentWork[],
+  named: boolean,
+  width: number,
+  inFull: InFull,
+  homeOf: (agent: string) => AgentHome,
+): string[] {
   if (works.length === 0) return [];
   const bar = paint.text("▎ ", role("busy", true));
   const pad = named ? 2 : 0;
@@ -385,7 +351,7 @@ export function workLines(paint: Paint, prose: Prose, works: readonly AgentWork[
     const body = [
       ...(each.stale ? [paint.text(OUT_OF_DATE_MARK, role("caution"))] : []),
       ...(works.length > 1 && !inFull.toolCalls ? [] : earlierLine(paint, each.work.earlier)),
-      ...steps.flatMap((step) => stepLines(paint, prose, step, width - 2 - pad, inFull)),
+      ...steps.flatMap((step) => stepLines(paint, prose, step, width - 2 - pad, inFull, homeOf(each.agent))),
     ];
     lines.push(...body.map((line) => `${bar}${" ".repeat(pad)}${line}`));
   });

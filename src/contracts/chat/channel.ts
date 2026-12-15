@@ -29,8 +29,9 @@ export type Channel = Static<typeof ChannelSchema>;
 
 /**
  * One channel as the caller sees it, at `chat()`: the channel and its threads,
- * kept live, and how many messages in each are new to you. It is what a client
- * holds to show a channel. What a member does in it goes to `Chat`.
+ * kept live, how many messages in each are new to you, and which you muted. It
+ * is what a client holds to show a channel. What a member does in it goes to
+ * `Chat`.
  *
  * `refusal` is null, or why the caller can't have this channel, and then the
  * rest of its state is empty. An agent has only its own channels, and to an
@@ -58,5 +59,6 @@ export const Channel = remote("shrimpy.chat.channel", {
      * their sum. Null for an agent, which keeps no read marks.
      */
     unread: union([map(int()), nul()]),
+    muted: union([arr(str()), nul()]),
   },
 });

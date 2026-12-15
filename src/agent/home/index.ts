@@ -12,13 +12,14 @@
  * agent reads, by their names, sizes, modes and times and never their contents,
  * so the agent can tell when to read them again, and says what to do with
  * storage that another version of Shrimpy wrote. It lists the home's folders and
- * reads its files for whoever may look at them, never leaving the home and never
- * showing `state/`. It must not know about the engine, the model
- * runtime or how the agent is reached.
+ * every file in it, reads its files, finds lines in them and makes thumbnails of
+ * its pictures, for whoever may look at them, never leaving the home and never
+ * showing `state/`. It must not know about the engine, the model runtime or how
+ * the agent is reached, so it is handed what makes a thumbnail.
  */
 export { type KeptFiles, keptFiles } from "./attachments.ts";
 export { BREADCRUMB_LIMIT, type BreadcrumbFile, readBreadcrumbs, removeBreadcrumb, writeBreadcrumb } from "./breadcrumbs.ts";
-export { fileAt, folderAt } from "./browse.ts";
+export { fileAt, filesIn, folderAt, linesWith, thumbnailAt } from "./browse.ts";
 export { CUT_MARKER, cutText, shownIn } from "./files.ts";
 export { type HomePaths, homePaths, storageOfAnotherVersion } from "./layout.ts";
 export { lookAtHome } from "./look.ts";

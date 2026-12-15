@@ -1,10 +1,19 @@
-import { constants, type Stats } from "node:fs";
+import { constants, type Dirent, type Stats } from "node:fs";
 import { open, readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { type HomeEntry, type HomeFile, MAX_IMAGE_BYTES, MAX_TEXT_BYTES } from "../../contracts/agent/index.ts";
+import {
+  type HomeEntry,
+  type HomeFile,
+  type HomeFound,
+  type HomeIndex,
+  type HomePicture,
+  MAX_IMAGE_BYTES,
+  MAX_TEXT_BYTES,
+} from "../../contracts/agent/index.ts";
 import { codeOf, compare, why } from "../../lib/files/index.ts";
-import { pictureOf } from "../../lib/pictures/index.ts";
-import { refuse } from "../../lib/refusal/index.ts";
+import { isAvif, type Picture, pictureOf } from "../../lib/pictures/index.ts";
+import { isRefusal, refuse } from "../../lib/refusal/index.ts";
+import { matchesTerms, parseSearchTerms, snippetAround } from "../../lib/text/index.ts";
 import { isInside } from "./files.ts";
 import type { HomePaths } from "./layout.ts";
 
@@ -21,7 +30,13 @@ const notAFolder = (path: string): string => `${path} is not a folder.`;
 const notAFile = (path: string): string => `${path} is not a file.`;
 const tooBig = (path: string): string =>
   `${path} is too large to preview (limit: ${megabytes(MAX_TEXT_BYTES)} text, ${megabytes(MAX_IMAGE_BYTES)} image).`;
-const notShown = (path: string): string => `${path} can't be previewed (not text or PNG/JPEG/GIF/WebP).`;
+const notShown = (path: string): string => `${path} can't be previewed (not text or PNG/JPEG/GIF/WebP/AVIF).`;
+const noThumbnail = (path: string, reason: string): string => `${path} has no thumbnail (${reason}).`;
+
+const MOST_FILES = 20_000;
+const UNWALKED = new Set([".git", "node_modules"]);
+const FOUND_LINES = 200;
+const FOUND_CHARACTERS = 400;
 
 /** Where the home is, with every link followed, and which paths in it are shown. */
 interface Shown {
@@ -117,14 +132,112 @@ const LOOK_AT = 64 * 1024;
 
 /**
  * The file at `path` in the home, as `folderAt` takes a path: an image when it
- * starts as a PNG, JPEG, GIF or WebP does, up to `MAX_IMAGE_BYTES`, or text
- * when it is UTF-8 with no NUL in it, up to `MAX_TEXT_BYTES`. Anything else is
- * refused with why.
+ * starts as a PNG, JPEG, GIF, WebP or AVIF does, up to `MAX_IMAGE_BYTES`, or
+ * text when it is UTF-8 with no NUL in it, up to `MAX_TEXT_BYTES`. Anything
+ * else is refused with why.
  */
 export async function fileAt(paths: HomePaths, path: string): Promise<HomeFile> {
+  const { named, bytes } = await bytesAt(paths, path);
+  const mediaType = imageTypeOf(bytes);
+  if (mediaType !== undefined) return { kind: "image", mediaType, data: bytes.toString("base64") };
+  const text = textOf(bytes);
+  if (text !== undefined) return { kind: "text", text };
+  refuse(bytes.length > MAX_TEXT_BYTES && startsAsText(bytes.subarray(0, LOOK_AT)) ? tooBig(named) : notShown(named));
+}
+
+export async function thumbnailAt(
+  paths: HomePaths,
+  path: string,
+  shrink: (bytes: Uint8Array, mediaType: Picture["mediaType"]) => Promise<HomePicture | undefined>,
+): Promise<HomePicture> {
+  const { named, bytes } = await bytesAt(paths, path);
+  const picture = pictureOf(bytes);
+  if (picture === undefined) refuse(noThumbnail(named, isAvif(bytes) ? "AVIF not supported" : "not PNG/JPEG/GIF/WebP"));
+  return (await shrink(bytes, picture.mediaType)) ?? refuse(noThumbnail(named, "can't be decoded"));
+}
+
+export async function filesIn(paths: HomePaths, signal?: AbortSignal): Promise<HomeIndex> {
+  const { files, cut } = await listed(paths, signal);
+  return { files: files.map(({ path, size, changed }) => ({ path, size, changed })), cut };
+}
+
+export async function linesWith(paths: HomePaths, query: string, limit = FOUND_LINES, signal?: AbortSignal): Promise<HomeFound> {
+  const terms = parseSearchTerms(query);
+  const lines: HomeFound["lines"] = [];
+  if (terms.length === 0) return { lines, cut: false };
+  const newest = (await listed(paths, signal)).files.filter(({ size }) => size <= MAX_TEXT_BYTES).sort((a, b) => b.changed - a.changed);
+  for (const file of newest) {
+    signal?.throwIfAborted();
+    const text = await textAt(file);
+    if (text === undefined || !matchesTerms(text, terms)) continue;
+    for (const [index, line] of text.split("\n").entries()) {
+      if (!matchesTerms(line, terms)) continue;
+      if (lines.length === limit) return { lines, cut: true };
+      lines.push({ path: file.path, line: index + 1, text: snippetAround(line, terms, FOUND_CHARACTERS) });
+    }
+  }
+  return { lines, cut: false };
+}
+
+interface Listed {
+  readonly path: string;
+  readonly real: string;
+  readonly size: number;
+  readonly changed: number;
+}
+
+async function listed(paths: HomePaths, signal: AbortSignal | undefined): Promise<{ files: Listed[]; cut: boolean }> {
+  const shown = await shownOf(paths);
+  const files: Listed[] = [];
+  const walk = async (folder: string, under: string): Promise<void> => {
+    signal?.throwIfAborted();
+    let entries: Dirent[];
+    try {
+      entries = await readdir(folder, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    const looks = await Promise.all(
+      entries.sort((a, b) => compare(a.name, b.name)).map(async (entry) => ({ entry, look: await lookAt(shown, join(folder, entry.name), entry) })),
+    );
+    for (const { entry, look } of looks) {
+      if (files.length > MOST_FILES) return;
+      if (look === undefined) continue;
+      const path = under === "" ? entry.name : `${under}/${entry.name}`;
+      if (look.info.isFile()) files.push({ path, real: look.real, size: look.info.size, changed: Math.trunc(look.info.mtimeMs) });
+      else if (look.info.isDirectory() && !entry.isSymbolicLink() && !UNWALKED.has(entry.name)) await walk(look.real, path);
+    }
+  };
+  await walk(shown.root, "");
+  return { files: files.slice(0, MOST_FILES), cut: files.length > MOST_FILES };
+}
+
+async function lookAt(shown: Shown, path: string, entry: Dirent): Promise<{ real: string; info: Stats } | undefined> {
+  try {
+    const real = entry.isSymbolicLink() ? await realpath(path) : path;
+    return shown.shows(real) ? { real, info: await stat(real) } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function textAt(file: Listed): Promise<string | undefined> {
+  try {
+    return textOf(await bytesOf(file.real, file.path));
+  } catch (error) {
+    if (isRefusal(error)) return undefined;
+    throw error;
+  }
+}
+
+async function bytesAt(paths: HomePaths, path: string): Promise<{ named: string; bytes: Buffer }> {
   const { real, info, named } = await find(paths, path);
   if (!info.isFile()) refuse(info.isDirectory() ? `${named} is a folder, not a file.` : notAFile(named));
   if (info.size > MAX_IMAGE_BYTES) refuse(tooBig(named));
+  return { named, bytes: await bytesOf(real, named) };
+}
+
+async function bytesOf(real: string, named: string): Promise<Buffer> {
   let bytes: Buffer | undefined;
   let problem = notAFile(named);
   try {
@@ -142,14 +255,18 @@ export async function fileAt(paths: HomePaths, path: string): Promise<HomeFile> 
   }
   if (bytes === undefined) refuse(problem);
   if (bytes.length > MAX_IMAGE_BYTES) refuse(tooBig(named));
-  const picture = pictureOf(bytes);
-  if (picture !== undefined) return { kind: "image", mediaType: picture.mediaType, data: bytes.toString("base64") };
-  if (!startsAsText(bytes.subarray(0, LOOK_AT))) refuse(notShown(named));
-  if (bytes.length > MAX_TEXT_BYTES) refuse(tooBig(named));
+  return bytes;
+}
+
+const imageTypeOf = (bytes: Buffer): Extract<HomeFile, { kind: "image" }>["mediaType"] | undefined =>
+  pictureOf(bytes)?.mediaType ?? (isAvif(bytes) ? "image/avif" : undefined);
+
+function textOf(bytes: Buffer): string | undefined {
+  if (imageTypeOf(bytes) !== undefined || bytes.length > MAX_TEXT_BYTES || !startsAsText(bytes.subarray(0, LOOK_AT))) return undefined;
   try {
-    return { kind: "text", text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    refuse(notShown(named));
+    return undefined;
   }
 }
 

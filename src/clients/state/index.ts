@@ -45,6 +45,7 @@ export {
   type HomeRead,
   type Item,
   type Model,
+  mutedIn,
   NOTHING_READ,
   type Notice,
   type Open,
@@ -69,4 +70,14 @@ export {
   turnedAwayBehind,
   unreadOf,
 } from "./model.ts";
-export { type ClientCommand, CLIENT_COMMANDS, commandNames, type Standing, standingOf, type Written, writtenInOpen } from "./written.ts";
+export {
+  type ClientCommand,
+  CLIENT_COMMANDS,
+  commandNames,
+  type Standing,
+  standingOf,
+  type ThreadFlags,
+  threadFlagsIn,
+  type Written,
+  writtenInOpen,
+} from "./written.ts";

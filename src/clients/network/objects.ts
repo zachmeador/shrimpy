@@ -6,6 +6,9 @@ import {
   type DefaultModel,
   type HomeEntry,
   type HomeFile,
+  type HomeFound,
+  type HomeIndex,
+  type HomePicture,
   type Occurrence,
   type OnceTrigger,
   type Pigment,
@@ -19,7 +22,7 @@ import {
   type TriggerSummary,
   type WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { Channel, Chat, type Member, type Message, Thread, type Upload } from "../../contracts/chat/index.ts";
+import { Channel, Chat, type Member, type Message, type SearchHit, Thread, type Upload } from "../../contracts/chat/index.ts";
 import {
   type Answer,
   contextOf,
@@ -140,6 +143,10 @@ export interface ChatCalls {
   rename(thread: string, name: string, revision: number, signal?: AbortSignal): Promise<Answer<Thread>>;
   /** Archive a thread or bring it back, as decided on its revision `revision`. */
   archive(thread: string, archived: boolean, revision: number, signal?: AbortSignal): Promise<Answer<Thread>>;
+  pin(thread: string, pinned: boolean, revision: number, signal?: AbortSignal): Promise<Answer<Thread>>;
+  mute(thread: string, muted: boolean, signal?: AbortSignal): Promise<Answer<null>>;
+  search(query: string, limit: number, signal?: AbortSignal): Promise<Answer<SearchHit[]>>;
+  around(thread: string, seq: number, limit: number, signal?: AbortSignal): Promise<Answer<Message[]>>;
 }
 
 export function holdChat(link: GatewayLink, changed: () => void): Holding<ChatShown, ChatCalls> {
@@ -160,20 +167,36 @@ export function holdChat(link: GatewayLink, changed: () => void): Holding<ChatSh
       markRead: (message, signal) => held.markRead({ message }, contextOf(signal)),
       rename: (thread, name, revision, signal) => held.rename({ thread, name, revision }, contextOf(signal)),
       archive: (thread, archived, revision, signal) => held.archive({ thread, archived, revision }, contextOf(signal)),
+      pin: (thread, pinned, revision, signal) => held.pin({ thread, pinned, revision }, contextOf(signal)),
+      mute: (thread, muted, signal) => held.mute({ thread, muted }, contextOf(signal)),
+      search: (query, limit, signal) => held.search({ query, limit }, contextOf(signal)),
+      around: (thread, seq, limit, signal) => held.around({ thread, seq, limit }, contextOf(signal)),
     },
     changed,
   );
 }
 
 /** A channel as a client sees it, with how many messages in each of its threads are new to the person, by the thread's ID. */
-export type ChannelShown = { refusal: Refused | null; channel: Channel | null; threads: Thread[]; unread: Record<string, number> | null };
+export type ChannelShown = {
+  refusal: Refused | null;
+  channel: Channel | null;
+  threads: Thread[];
+  unread: Record<string, number> | null;
+  muted: string[] | null;
+};
 
 export function holdChannel(link: GatewayLink, id: string, changed: () => void): Holding<ChannelShown> {
   const held = link.host.hold(Channel, { channel: id }, BACKGROUND_CONTEXT);
   return followHeld(
     held,
-    (channel) => [channel.refusal, channel.channel, channel.threads, channel.unread],
-    (channel) => ({ refusal: channel.refusal.value, channel: channel.channel.value, threads: channel.threads.value, unread: channel.unread.value }),
+    (channel) => [channel.refusal, channel.channel, channel.threads, channel.unread, channel.muted],
+    (channel) => ({
+      refusal: channel.refusal.value,
+      channel: channel.channel.value,
+      threads: channel.threads.value,
+      unread: channel.unread.value,
+      muted: channel.muted.value,
+    }),
     undefined,
     changed,
   );
@@ -231,6 +254,9 @@ export interface AgentCalls {
   folder(path: string, signal?: AbortSignal): Promise<Answer<HomeEntry[]>>;
   /** A file of its home, by its path there, as text or an image. */
   file(path: string, signal?: AbortSignal): Promise<Answer<HomeFile>>;
+  files(signal?: AbortSignal): Promise<Answer<HomeIndex>>;
+  find(query: string, limit: number | undefined, signal?: AbortSignal): Promise<Answer<HomeFound>>;
+  thumbnail(path: string, signal?: AbortSignal): Promise<Answer<HomePicture>>;
   /** Fire a standing trigger now, apart from its schedule. */
   fire(name: string, signal?: AbortSignal): Promise<Answer<Occurrence>>;
   /** Turn a standing trigger on or off in its file. */
@@ -265,6 +291,9 @@ export function holdAgent(link: GatewayLink, id: string, changed: () => void): H
       models: (signal) => held.models(contextOf(signal)),
       folder: (path, signal) => held.folder({ path }, contextOf(signal)),
       file: (path, signal) => held.file({ path }, contextOf(signal)),
+      files: (signal) => held.files(contextOf(signal)),
+      find: (query, limit, signal) => held.find({ query, ...(limit === undefined ? {} : { limit }) }, contextOf(signal)),
+      thumbnail: (path, signal) => held.thumbnail({ path }, contextOf(signal)),
       fire: (name, signal) => held.fire({ name }, contextOf(signal)),
       switchTrigger: (name, on, signal) => held.switchTrigger({ name, on }, contextOf(signal)),
       processOutput: (procId, lines, signal) => held.processOutput(lines === undefined ? { id: procId } : { id: procId, lines }, contextOf(signal)),

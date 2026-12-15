@@ -14,7 +14,7 @@ import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import { CONNECTING } from "../network/index.ts";
 import type { Model } from "../state/index.ts";
 import { aChatServer, aDm, agentMember, agentView, aListing, aModel, anAgent, aRoom, aSession, aThread, type Rig, startRig } from "../state/testing/index.ts";
-import { agentsLevel, listLevel, type ListLevel, type Look, pageLevel, type Row, threadLevel, withMentions } from "./index.ts";
+import { agentsLevel, listLevel, type ListLevel, type Look, pageLevel, type Row, searchLevel, threadLevel, withMentions } from "./index.ts";
 import { TURNED_AWAY } from "./words.ts";
 
 /*
@@ -67,7 +67,10 @@ test("what is new to the person is counted on each thread, each agent and room, 
   assert.equal(unread, 5);
 
   rig.state.selectAgent(scout.id);
-  const threads = (model: Model): Row[] | undefined => listLevel(model, at)?.rows;
+  const threads = (model: Model): Row[] | undefined => {
+    const list = listLevel(model, at);
+    return list === undefined ? undefined : [...list.pinned, ...list.rows];
+  };
   const listed = await rig.until((model) => countOn(threads(model), "thread", logs.id) !== undefined, "scout's list");
   assert.deepEqual([countOn(threads(listed), "thread", disk.id), countOn(threads(listed), "thread", logs.id)], [2, 1]);
   rig.state.selectRoom(home.id);
@@ -226,6 +229,67 @@ test("renaming and archiving are the client's own, posting nothing, and an archi
   );
 });
 
+test("pinning and muting are the client's own, posting nothing: a pinned thread stands first in its list, and a muted one says so and still counts what is new", { timeout }, async (t) => {
+  const rig = await startRig(t);
+  const scout = await rig.member("scout");
+  const asScout = await rig.asAgent("scout");
+  const older = await rig.thread("scout", "check the disk");
+  const thread = await rig.thread("scout", "rotate the logs");
+  await rig.until((model) => model.open.list?.id === scout.id && model.dms[scout.id]?.threads.length === 2, "scout's list");
+  rig.state.openThread(older.id);
+  await rig.until((model) => model.thread?.thread.id === older.id, "the older thread");
+
+  assert.equal(await rig.state.write("/pin"), true);
+  assert.equal(await rig.state.write("/mute"), true);
+  const marked = await rig.until((model) => listLevel(model, at)?.pinned.length === 1 && threadLevel(model, at)?.muted === true, "the thread pinned and muted");
+  const list = listLevel(marked, at);
+  assert.deepEqual(
+    [list?.pinned.map((row) => [row.id, row.tags]), list?.rows.map((row) => row.id)],
+    [[[older.id, ["muted"]]], [thread.id]],
+  );
+  assert.deepEqual(threadLevel(marked, at)?.tags, ["muted"]);
+
+  await asScout.post(older.id, "43% used");
+  await rig.until((model) => model.dms[scout.id]?.unread[older.id] === 1, "the reply, new to the person while the thread is muted");
+  assert.equal(await rig.state.write("/unpin"), true);
+  assert.equal(await rig.state.write("/unmute"), true);
+  const back = await rig.until((model) => listLevel(model, at)?.pinned.length === 0 && threadLevel(model, at)?.muted === false, "the thread back as it was");
+  assert.deepEqual(
+    back.thread?.messages.map((message) => message.text),
+    ["check the disk", "43% used"],
+    "nothing was posted",
+  );
+});
+
+test("a search finds what was said in every thread, and a hit older than its thread's newest opens there, marked, with what is around it and nothing marked read", { timeout: 60_000 }, async (t) => {
+  const rig = await startRig(t);
+  const scout = await rig.member("scout");
+  const asScout = await rig.asAgent("scout");
+  const thread = await rig.thread("scout", "where are the 2019 photo exports");
+  for (let line = 0; line < 205; line += 1) await asScout.post(thread.id, `line ${String(line)}`);
+  await rig.until((model) => model.dms[scout.id]?.unread[thread.id] === 205, "what scout wrote, new to the person");
+
+  rig.state.search('"photo exports"');
+  const found = await rig.until((model) => (model.search?.hits?.length ?? 0) > 0, "what the search found");
+  const [hit, ...others] = searchLevel(found, at)?.hits ?? [];
+  assert.ok(hit !== undefined);
+  assert.deepEqual([others.length, hit.name, hit.said], [0, "zach", "where are the 2019 photo exports"]);
+
+  rig.state.openHit(hit.hit);
+  rig.state.look(true);
+  const opened = await rig.until((model) => model.thread?.around === true, "the thread around the message found");
+  const shown = threadLevel(opened, at);
+  assert.deepEqual(
+    [shown?.messages.find((row) => row.hit)?.id, shown?.found, shown?.around],
+    [hit.id, ["photo exports"], true],
+  );
+  await asScout.post(thread.id, "one more");
+  await rig.until((model) => model.dms[scout.id]?.unread[thread.id] === 206, "the next reply, new to the person while the thread is open at the message found");
+
+  rig.state.openThread(thread.id);
+  await rig.until((model) => model.dms[scout.id]?.unread[thread.id] === 0, "the thread opened at its newest, read");
+});
+
 test("an agent's list that waits on another version of it names the agent and the Shrimpy it runs", { timeout: 30_000 }, async (t) => {
   const rig = await startRig(t, { agents: [] });
   await linkTestAgent(t, "scout", { serving: servingAnotherAgent });
@@ -277,7 +341,8 @@ test("an agent's look follows its home's files while it runs, and is worked out 
 test("a running agent's page names its default model and its version, follows a change of model, and an agent that stops takes no thread", { timeout: 90_000 }, async (t) => {
   const { rig, crab } = await startCrab(t);
   const list = (model: Model): ListLevel | undefined => listLevel(model, at);
-  const facts = (model: Model): string | undefined => pageLevel(model, { ...at, opened: new Set() })?.facts.map((fact) => `${fact.label} ${fact.value}`).join("\n");
+    const facts = (model: Model): string | undefined =>
+      pageLevel(model, at) ?.facts.map((fact) => `${fact.label} ${fact.value}`).join("\n");
 
   // The only agent's list is opened by itself.
   const named = (said: string | undefined, id = "test-model"): boolean => said !== undefined && said.includes(`model local/${id}`) && said.includes(`version ${SHRIMPY_VERSION}`);
@@ -303,9 +368,9 @@ test("an agent that is off says on its page where it lives, and one the gateway 
     listing: { ...listing, members: [...listing.members, { ...crab, admin: false, reachable: false, where, lastLinked: Date.now() }] },
     open: { list: { kind: "agent", id: crab.id }, item: undefined },
   });
-  const page = (model: Model) => pageLevel(model, { ...at, opened: new Set() });
+  const page = (model: Model) => pageLevel(model, at);
   const said = (model: Model): string => JSON.stringify(page(model)?.facts) + (page(model)?.note ?? "");
-  assert.deepEqual([page(off)?.off, page(off)?.triggers, page(off)?.home], [true, undefined, []], "its triggers and home are not read");
+  assert.deepEqual([page(off)?.off, page(off)?.triggers], [true, undefined], "its triggers are not read");
   assert.ok(said(off).includes("zachs-mbp") && page(off)?.note?.includes("zachs-mbp"), "it says which machine it lives on");
 
   const turnedAway = { kind: "agent" as const, name: "crab", member: crab.id, shrimpy: "1.0.0-rc.1", pi: { "@earendil-works/pi-durable": "0.0.1" } };
@@ -326,14 +391,13 @@ test("no one is said to work while the gateway is out of reach, whatever chat la
   assert.deepEqual([opened?.working, opened?.rows.map((row) => row.working)], [false, [false]]);
 });
 
-test("a pinned thread is tagged so, in a room's list and on an agent's", () => {
+test("a room's pinned threads stand first under their own label, and one an agent's list observes is tagged so", () => {
   const scout = agentMember("scout");
   const pinned = aThread("th_1", { pinned: 1, channelId: "ch_2", updatedAt: 1 });
   const room = aRoom("ops", ["scout"], [pinned, aThread("th_2", { channelId: "ch_2", updatedAt: 2 })]);
-  const tagsOf = (open: Model["open"]): string[][] | undefined =>
-    listLevel(aModel({ listing: aListing([anAgent("scout"), aChatServer()]), rooms: { ch_2: room }, open }), at)?.rows.map((row) => row.tags);
+  const roomList = listLevel(aModel({ listing: aListing([anAgent("scout"), aChatServer()]), rooms: { ch_2: room }, open: { list: { kind: "room", id: "ch_2" }, item: undefined } }), at);
 
-  assert.deepEqual(tagsOf({ list: { kind: "room", id: "ch_2" }, item: undefined }), [[PINNED], []]);
+  assert.deepEqual([roomList?.pinned.map((row) => [row.id, row.tags]), roomList?.rows.map((row) => [row.id, row.tags])], [[["th_1", []]], [["th_2", []]]]);
   const ofScout = aModel({
     listing: aListing([anAgent("scout"), aChatServer()]),
     rooms: { ch_2: room },

@@ -10,6 +10,9 @@ import {
   type ModelId,
   type HomeEntry,
   type HomeFile,
+  type HomeFound,
+  type HomeIndex,
+  type HomePicture,
   type Occurrence,
   type OnceTrigger,
   type Pigment,
@@ -95,6 +98,9 @@ export interface AgentConnection {
   folder(path: string): Promise<HomeEntry[]>;
   /** A file of the agent's home. */
   file(path: string): Promise<HomeFile>;
+  files(): Promise<HomeIndex>;
+  find(query: string): Promise<HomeFound>;
+  thumbnail(path: string): Promise<HomePicture>;
   close(): Promise<void>;
 }
 
@@ -212,6 +218,9 @@ export async function holdAgent(host: Host<Principal, Revocation>, agent: string
     look: () => ({ sigil: held.sigil.value, pigment: held.pigment.value }),
     folder: async (path) => valueOf(await held.folder({ path }, context)),
     file: async (path) => valueOf(await held.file({ path }, context)),
+    files: async () => valueOf(await held.files(context)),
+    find: async (query) => valueOf(await held.find({ query }, context)),
+    thumbnail: async (path) => valueOf(await held.thumbnail({ path }, context)),
     async close() {
       held.release();
       await close();

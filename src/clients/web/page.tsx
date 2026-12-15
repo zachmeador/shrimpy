@@ -1,14 +1,13 @@
 /*
  * An agent's page, where a thread would be while none is open: how it stands,
- * where it lives, its commands running in the background, its standing and
- * one-time triggers, and its home as a tree, to look through and not to change.
- * A file of the home opens where the page was, as text or as the picture it is.
+ * where it lives, its commands running in the background, and its standing and
+ * one-time triggers.
  */
 import { useEffect, useState } from "preact/hooks";
 import type { ClientState } from "../state/index.ts";
-import { EMPTY, type Fact, type FileLevel, type HomeRow, LABELS, type OnceCard, type PageLevel, type ProcessCard, type TriggerCard } from "../view/index.ts";
+import { EMPTY, type Fact, LABELS, type OnceCard, type PageLevel, type ProcessCard, type TriggerCard } from "../view/index.ts";
 import { Glyph, Lamp, Relief } from "./marks.tsx";
-import { Head, Notes, Title } from "./thread.tsx";
+import { Head, Notes } from "./thread.tsx";
 import { backFrom, CONTROLS, NEW_THREAD, switchTriggerTitle } from "./words.ts";
 
 /** The facts set in the machine's face: what a machine wrote, as names and paths are. */
@@ -178,47 +177,9 @@ function OnceList({
   );
 }
 
-/** A line of the tree of the home: a folder opens in place, a file opens where the page was, and anything else is only named. */
-function TreeRow({ row, toggle, choose }: { row: HomeRow; toggle: (path: string) => void; choose: (path: string) => void }) {
-  const indent = `--depth:${String(row.depth)}`;
-  switch (row.kind) {
-    case "folder":
-      return (
-        <button class="frow dir" type="button" aria-expanded={row.open} style={indent} onClick={() => toggle(row.path)}>
-          <Glyph name="fold" />
-          <span>{row.name}/</span>
-        </button>
-      );
-    case "file":
-      return (
-        <button class="frow" type="button" style={indent} onClick={() => choose(row.path)}>
-          <span class="slot" />
-          <span>{row.name}</span>
-        </button>
-      );
-    case "other":
-      return (
-        <p class="frow other" style={indent}>
-          <span class="slot" />
-          <span>{row.name}</span>
-        </p>
-      );
-    case "empty":
-      return (
-        <p class="none" style={indent}>
-          {EMPTY}
-        </p>
-      );
-    case "note":
-      return <p class="note stepbox">{row.name}</p>;
-  }
-}
-
 interface PageViewProps {
   state: ClientState;
   page: PageLevel;
-  /** The folders of the home open in its tree, which are read again with the page. */
-  opened: ReadonlySet<string>;
   /** A thread can be started from here. */
   startable: boolean;
   /** The page is drawn small, as on a phone. */
@@ -228,17 +189,16 @@ interface PageViewProps {
   retry: string | undefined;
   back: () => void;
   start: () => void;
-  toggle: (path: string) => void;
   choose: (path: string) => void;
   jump: (agentId: string, threadId: string) => void;
 }
 
-/** The page of the agent whose list is open. Its home and its triggers' files are read again each time it is shown, and when a trigger comes or goes. */
-export function PageView({ state, page, opened, startable, small, reached, retry, back, start, toggle, choose, jump }: PageViewProps) {
+/** The page of the agent whose list is open. Its triggers' files are read again each time it is shown, and when a trigger comes or goes. */
+export function PageView({ state, page, startable, small, reached, retry, back, start, choose, jump }: PageViewProps) {
   const [openTails, setOpenTails] = useState<ReadonlySet<string>>(() => new Set());
   const triggers = (page.triggers ?? []).map((card) => card.path).join("\n");
   useEffect(() => {
-    if (!page.off) state.readPage(opened);
+    if (!page.off) state.readPage();
   }, [state, page.off, reached, triggers]);
 
   const openTailKey = page.processes
@@ -324,56 +284,8 @@ export function PageView({ state, page, opened, startable, small, reached, retry
                   />
                 ))}
                 <OnceList once={page.once} jump={jump} cancel={(agentId, triggerId) => void state.cancelTrigger(agentId, triggerId)} />
-                <h2 class="label">{LABELS.home}</h2>
-                <div class="tree">
-                  {page.home.map((row) => (
-                    <TreeRow key={`${row.kind} ${row.path}`} row={row} toggle={toggle} choose={choose} />
-                  ))}
-                </div>
               </>
             )}
-          </div>
-        </div>
-      </div>
-    </>
-  );
-}
-
-interface FileViewProps {
-  state: ClientState;
-  file: FileLevel;
-  notes: string[];
-  /** The agent is reached, so the file is read again once it is. */
-  reached: boolean;
-  retry: string | undefined;
-  back: () => void;
-}
-
-/** A file of the agent's home, where its page was, with its size as its folder lists it, and back to the page. */
-export function FileView({ state, file, notes, reached, retry, back }: FileViewProps) {
-  const { path, shown } = file;
-  useEffect(() => {
-    state.readFile(path);
-    const at = path.lastIndexOf("/");
-    state.readFolder(at === -1 ? "" : path.slice(0, at));
-  }, [state, path, reached]);
-
-  return (
-    <>
-      <Head back={back} backLabel={backFrom("page", file.name)} always>
-        <div class={`titles pg-${file.look.pigment}`}>
-          <Title who={file.name} rest={path} stale={false} path />
-          {file.size !== undefined && <p class="sub">{file.size}</p>}
-        </div>
-      </Head>
-      <div class="body">
-        <div class="scroll">
-          <div class="col">
-            <Notes notes={notes} retry={retry} />
-            {shown?.kind === "text" && <pre class="filetext">{shown.text}</pre>}
-            {shown?.kind === "image" && <img class="picture" src={`data:${shown.mediaType};base64,${shown.data}`} alt={path} />}
-            {shown?.kind === "empty" && <p class="hint">{EMPTY}</p>}
-            {shown?.kind === "note" && <p class="note stepbox">{shown.note}</p>}
           </div>
         </div>
       </div>

@@ -5,12 +5,14 @@
  *
  *   /                                      agents and rooms
  *   /agents/<id>, /rooms/<id>, /reading/<id>   a list: an agent's, a room's, a channel only read
- *   …/observe                               an agent's other tab
+ *   …/observe, …/files                      an agent's other tabs
  *   …/page                                  an agent's page
- *   …/home/<path>                           a file of its home
+ *   …/home/<path>, …/home/<path>/            a file of its home, and a folder
  *   …/threads/<id>, …/threads/<id>/view     a thread, and the agent's view of it
  *   …/new                                   a thread not started yet
  *   /threads/<id>                           a thread by its ID alone, as a notification opens it
+ *   /search                                 the search of every thread
+ *   /search/threads/<id>, …/view            a thread it opened, and the agent's view of it
  */
 import type { Place } from "../state/index.ts";
 import type { AgentTab } from "../view/index.ts";
@@ -28,7 +30,8 @@ export type Route =
   | { kind: "agents" }
   | { kind: "list"; list: Place; tab: AgentTab; shown: Shown | undefined }
   /** A thread whose list is not known yet: the page finds it, and its address becomes the thread's in that list. */
-  | { kind: "thread"; thread: string };
+  | { kind: "thread"; thread: string }
+  | { kind: "search"; thread: { id: string; view: boolean } | undefined };
 
 const LISTS: Record<Place["kind"], string> = { agent: "agents", room: "rooms", "read-only": "reading" };
 
@@ -38,6 +41,7 @@ const part = (text: string): string => encodeURIComponent(text);
 export function addressOf(route: Route): string {
   if (route.kind === "agents") return "/";
   if (route.kind === "thread") return `/threads/${part(route.thread)}`;
+  if (route.kind === "search") return route.thread === undefined ? "/search" : `/search/threads/${part(route.thread.id)}${route.thread.view ? "/view" : ""}`;
   const base = `/${LISTS[route.list.kind]}/${part(route.list.id)}`;
   const { shown } = route;
   if (shown === undefined) return route.tab === "chat" ? base : `${base}/${route.tab}`;
@@ -61,14 +65,21 @@ export function routeOf(address: string): Route {
   }
   const [first, id, step, ...rest] = parts;
   if (first === "threads" && id !== undefined && step === undefined) return { kind: "thread", thread: id };
+  if (first === "search" && id === undefined) return { kind: "search", thread: undefined };
+  if (first === "search" && id === "threads" && step !== undefined) return { kind: "search", thread: { id: step, view: rest[0] === "view" } };
   const kind = (Object.keys(LISTS) as Place["kind"][]).find((each) => LISTS[each] === first);
   if (kind === undefined || id === undefined) return { kind: "agents" };
   const list: Place = { kind, id };
   const chat = { kind: "list", list, tab: "chat" } as const;
   if (step === undefined) return { ...chat, shown: undefined };
-  if (kind === "agent" && step === "observe") return { ...chat, tab: "observe", shown: undefined };
+  if (kind === "agent" && (step === "observe" || step === "files")) return { ...chat, tab: step, shown: undefined };
   if (kind === "agent" && step === "page") return { ...chat, shown: { kind: "page" } };
-  if (kind === "agent" && step === "home" && rest.length > 0) return { ...chat, shown: { kind: "file", path: rest.join("/") } };
+  if (kind === "agent" && step === "home")
+    return {
+      ...chat,
+      tab: "files",
+      shown: { kind: "file", path: rest.length === 0 ? "" : `${rest.join("/")}${address.endsWith("/") ? "/" : ""}` },
+    };
   if (step === "new" && kind !== "read-only") return { ...chat, shown: { kind: "thread", thread: undefined, view: false } };
   const [named, more] = rest;
   if (step === "threads" && named !== undefined) return { ...chat, shown: { kind: "thread", thread: named, view: more === "view" } };

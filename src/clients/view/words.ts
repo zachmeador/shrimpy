@@ -19,13 +19,16 @@ import {
 import {
   addToRoom,
   type AgentCommand,
+  answerWakeWords,
   ARCHIVED,
   type Channel,
   channelLabel,
   MAX_ATTACHED_BYTES,
   MAX_ATTACHMENTS,
   memberNames,
+  PINNED,
   roomLabel,
+  triggerLabel,
 } from "../../contracts/chat/index.ts";
 import { howToStartAgent, type Machine, NO_CHAT_SERVER, NO_GATEWAY, newerThanGateway } from "../../contracts/gateway/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
@@ -47,6 +50,8 @@ const MODEL: AgentCommand = "model";
 const REVOKE = "/devices revoke <device>";
 const RENAME: ClientCommand = "rename";
 const UNARCHIVE: ClientCommand = "unarchive";
+const UNPIN: ClientCommand = "unpin";
+const UNMUTE: ClientCommand = "unmute";
 
 export const behindNote = (gateway: string): string =>
   `Update available: Shrimpy ${oneLine(gateway)} (running ${SHRIMPY_VERSION}). Run /update in any thread.`;
@@ -216,6 +221,16 @@ export function noticeText(notice: Notice, agentName: string): string {
       return `Thread is already archived. Use /${UNARCHIVE} to restore it.`;
     case "not-archived":
       return "Thread isn't archived.";
+    case "pinned-already":
+      return `Thread is already pinned. Use /${UNPIN} to unpin it.`;
+    case "not-pinned":
+      return "Thread isn't pinned.";
+    case "muted-already":
+      return `Thread is already muted. Use /${UNMUTE} to unmute it.`;
+    case "not-muted":
+      return "Thread isn't muted.";
+    case "no-pin-left":
+      return `${roomLabel(notice.room)} has no pinned thread now. Agents that post to ${roomLabel(notice.room)} without naming a thread must pick one.`;
     case "not-changed":
       return `Couldn't ${CHANGES[notice.change]}: ${because({ kind: "chat" }, notice.problem)}.`;
     case "nothing-to-update":
@@ -254,6 +269,10 @@ const CHANGES: Record<Extract<Notice, { kind: "not-changed" }>["change"], string
   rename: "rename thread",
   archive: "archive thread",
   unarchive: "unarchive thread",
+  pin: "pin thread",
+  unpin: "unpin thread",
+  mute: "mute thread",
+  unmute: "unmute thread",
 };
 
 function modelIs(notice: Extract<Notice, { kind: "model-is" }>): string {
@@ -286,13 +305,16 @@ export const NEW_SINCE_SHORT = "new";
 export const versionLine = (): [lead: string, release: string] => [`${SHRIMPY_VERSION} · `, SHRIMPY_RELEASE_NAME];
 export const agentsTitle = (): string => `shrimpy · ${versionLine().join("")}`;
 
-export type AgentTab = "chat" | "observe";
-export const AGENT_TABS: readonly AgentTab[] = ["chat", "observe"];
+export type AgentTab = "chat" | "observe" | "files";
+export const AGENT_TABS: readonly AgentTab[] = ["chat", "observe", "files"];
 export const archivedRow = (count: number): string => `${ARCHIVED} · ${String(count)}`;
 
 export const LABELS = {
   agents: "agents",
   rooms: "rooms",
+  recent: "recent",
+  search: "search",
+  pinned: PINNED,
   threads: "threads",
   processes: "processes",
   triggers: "triggers",
@@ -312,6 +334,11 @@ export const moreCount = (count: number): string => `${String(count)} more`;
 export const moreListed = (count: number): string => `${moreCount(count)} in /status`;
 /** Heading for multiple background commands when expanded on web. */
 export const backgroundCommandsCount = (count: number): string => countOf(count, "background command");
+
+export function lighthouseWords(working: number, fresh: number): string {
+  const said = [working > 0 ? `${countOf(working, "agent")} working` : "", fresh > 0 ? `${String(fresh)} new` : ""].filter((part) => part !== "");
+  return said.length === 0 ? "Nothing working or new" : said.join(" · ");
+}
 
 export function windowTitle(working: number, fresh: number): string {
   return ["🦐 shrimpy", working > 0 ? `${String(working)} working` : "", fresh > 0 ? `${String(fresh)} new` : ""]
@@ -342,6 +369,7 @@ export const newThreadHint = (agent: string): string => `New thread with ${oneLi
 export const newRoomThreadHint = (room: string): string => `New thread in ${roomLabel(room)}.`;
 
 export const READ_ONLY_TAG = "read-only";
+export const MUTED = "muted";
 export const ADMIN_TAG = "admin";
 
 export function readOnlyDetail(room: Pick<Channel, "members">): string {
@@ -387,9 +415,21 @@ const QUEUED: Record<QueuedInput["when"], string> = {
   other: "queued",
 };
 
-export function queuedLine(input: QueuedInput): string {
-  const text = shortLine(input.text, QUEUED_CHARACTERS);
-  return `${QUEUED[input.when]}: ${text}`;
+export function queuedLine(input: QueuedInput, agentName: (id: string) => string): string {
+  return `${QUEUED[input.when]}: ${shortLine(waitingWords(input, agentName), QUEUED_CHARACTERS)}`;
+}
+
+function waitingWords({ text, source }: QueuedInput, agentName: (id: string) => string): string {
+  switch (source?.kind) {
+    case "trigger":
+      return `${triggerLabel(source.name)} ${FIRED}`;
+    case "process":
+      return `$ ${oneLine(source.command)}`;
+    case "answer":
+      return `${oneLine(agentName(source.from))} ${answerWakeWords(source.status)}`;
+    default:
+      return text;
+  }
 }
 
 export function workingLine(names: string[], activity: SessionActivity | undefined, inThread: boolean, counted = false): string {
@@ -431,14 +471,19 @@ export const CLIENT_COMMAND_LINES = {
   devices: { dm: "List or revoke devices", room: "List or revoke devices" },
   drop: { dm: "Stop waiting on an agent", room: "Stop waiting on an agent" },
   kill: { dm: "Kill a background command", room: "Kill a background command" },
+  mute: { dm: "Mute thread", room: "Mute thread" },
   pause: { dm: "Pause a trigger", room: "Pause a trigger" },
+  pin: { dm: "Pin thread", room: "Pin thread" },
   rename: { dm: `Rename thread: /${RENAME} <name>`, room: `Rename thread: /${RENAME} <name>` },
   resume: { dm: "Resume a trigger", room: "Resume a trigger" },
+  search: { dm: "Search every thread: /search <words>", room: "Search every thread: /search <words>" },
   status: {
     dm: "Show status, model, and usage",
     room: "Show agent status and activity",
   },
   unarchive: { dm: "Unarchive thread", room: "Unarchive thread" },
+  unmute: { dm: "Unmute thread", room: "Unmute thread" },
+  unpin: { dm: "Unpin thread", room: "Unpin thread" },
   update: { dm: "Update Shrimpy on this machine", room: "Update Shrimpy on this machine" },
 } as const satisfies Record<ClientCommand, { dm: string; room: string }>;
 
@@ -556,6 +601,34 @@ export const processOutputNote = (agent: string, problem: Problem): string =>
   `Couldn't read output: ${because({ kind: "agent", name: agent }, problem)}.`;
 
 export const NO_TRIGGERS = "No triggers.";
+
+export const findInHome = (agent: string): string =>
+  `Find in ${oneLine(agent)}'s home`;
+export const nothingInHome = (agent: string, query: string): string =>
+  `Nothing in ${oneLine(agent)}'s home matches "${oneLine(query.trim())}".`;
+export function folderSub(folders: number, files: number): string {
+  const parts = [folders > 0 ? countOf(folders, "folder") : "", files > 0 ? countOf(files, "file") : ""].filter((part) => part !== "");
+  return parts.length === 0 ? "empty" : parts.join(" · ");
+}
+export const inFolder = (path: string): string =>
+  `in ${oneLine(path.replace(/\/$/, "").split("/").at(-1) ?? path)}/`;
+export const foundFiles = (count: number): string => `files · ${String(count)}`;
+export const foundLines = (count: number): string => `lines · ${String(count)}`;
+export const LINKED_FROM = "linked from";
+export const SOURCE = "source";
+export const HOME_ORDERS = ["tree", "changed"] as const;
+export const FOLDER_ORDERS = ["name", "changed"] as const;
+
+export const SEARCH_HINT = "Search messages in every thread. Every word must match; quotes keep a phrase together.";
+export const SEARCHING = "Searching…";
+export const AROUND_HIT = "Showing messages around the result.";
+export const LATEST_MESSAGES = "Show latest";
+export const SEARCH_PLACEHOLDER = "Search every thread";
+export const notSearched = (problem: Problem): string => `Couldn't search: ${because({ kind: "chat" }, problem)}.`;
+export function searchTally(count: number, terms: readonly string[]): string {
+  if (count > 0) return `${countOf(count, "message")} · newest first`;
+  return `No messages match ${listed(terms.map((term) => `"${oneLine(term)}"`))}.`;
+}
 
 export const FACTS = { state: "state", admin: "admin", machine: "machine", model: "model", version: "version", home: "home" } as const;
 export const TURNED_AWAY_FOR_RELEASE = "version mismatch";

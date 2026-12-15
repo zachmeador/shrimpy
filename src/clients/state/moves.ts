@@ -14,6 +14,8 @@ export interface Moves {
   open(threadId: string): void;
   /** Open a thread from the list of the agent with member ID `agentId`. */
   openFrom(agentId: string, threadId: string): void;
+  openAt(list: Place, threadId: string, at: NonNullable<Item["at"]>): void;
+  latest(): void;
   /** Close what is open in the open list. */
   close(): void;
   /** Start a thread in `place`, or in the open list's own place when none is given, and say what was opened. It comes to be with its first message. */
@@ -77,6 +79,22 @@ export function createMoves(store: Store, held: Holdings, startOnLanding = false
         ...(sameList ? {} : { home: NOTHING_READ }),
         notice: undefined,
       });
+    },
+    openAt(list, threadId, at) {
+      landed = true;
+      const model = store.model();
+      const sameList = model.open.list !== undefined && placeKey(model.open.list) === placeKey(list);
+      store.set({
+        open: { list, item: { kind: "thread", place: placeOf(model, list, threadId), thread: threadId, side: undefined, at } },
+        ...(sameList ? {} : { home: NOTHING_READ }),
+        notice: undefined,
+      });
+    },
+    latest() {
+      const { open } = store.model();
+      const { item } = open;
+      if (item?.at === undefined) return;
+      store.set({ open: { ...open, item: { ...item, at: undefined } } });
     },
     close() {
       const { list, item } = store.model().open;

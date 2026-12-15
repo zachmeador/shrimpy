@@ -4,6 +4,7 @@
  */
 
 import { oneLine } from "../../lib/plain/index.ts";
+import { listed } from "../../lib/text/index.ts";
 
 /** How the web client refers to itself in version-mismatch banners. */
 export const SELF = "this page";
@@ -22,6 +23,10 @@ export const CONTROLS = {
   notify: "Enable notifications",
   reload: "Reload",
   rename: "rename",
+  pin: "pin",
+  unpin: "unpin",
+  mute: "mute",
+  unmute: "unmute",
   archive: "archive",
   unarchive: "unarchive",
   threadMenu: "Thread options",
@@ -50,7 +55,19 @@ export const CONTROLS = {
   remove: "Remove",
   save: "Save",
   closePicture: "Close · esc",
+  previous: "Previous picture",
+  next: "Next picture",
+  filterRecent: "Filter by agent",
+  all: "all",
+  search: "Search",
 } as const;
+
+export const RECENT_SHOWN = 12;
+export const earlierRow = (count: number): string => `earlier · ${String(count)}`;
+export const sectionTitle = (name: string, shut: boolean): string => `${shut ? "Expand" : "Collapse"} ${name}`;
+export const onlyLabel = (picked: readonly string[], agents: number): string =>
+  `agents: ${picked.length === 0 ? "all" : picked.length < 3 ? listed(picked) : `${String(picked.length)} of ${String(agents)}`}`;
+export const noRecent = (picked: readonly string[]): string => (picked.length === 0 ? "No threads yet." : `No threads with ${listed(picked)}.`);
 
 export const openPicture = (name: string): string => `Open ${oneLine(name)}`;
 export const saveFile = (name: string): string => `Save ${oneLine(name)}`;
@@ -63,7 +80,8 @@ export const stopWaitingTitle = (on: string): string => `Stop waiting on ${on}`;
 
 export const pageOf = (agent: string): string => `Open ${agent}'s page`;
 
-export const backFrom = (to: "threads" | "page", agent: string): string => (to === "threads" ? `Back to ${agent}` : `Back to ${agent}'s page`);
+export const backFrom = (to: "threads" | "page" | "files", agent: string): string => (to === "threads" ? `Back to ${agent}` : `Back to ${agent}'s ${to}`);
+export const backTo = (name: string): string => `Back to ${oneLine(name)}`;
 
 export const THREAD_MENU = "Thread options";
 
@@ -90,3 +108,12 @@ export const FOLD = "Hide sidebar · ctrl+\\";
 export const UNFOLD = "Show sidebar · ctrl+\\";
 
 export const NEW_THREAD_KEY = "Ctrl+N";
+
+export const PICK_RESULT = "Select a result.";
+
+export const newThreadAbout = (folder: boolean): string =>
+  `New thread about this ${folder ? "folder" : "file"} · ctrl+n`;
+export const openFolderPage = (name: string): string =>
+  `Open ${oneLine(name)}/`;
+export const toggleFolderTitle = (name: string, open: boolean): string =>
+  `${open ? "Collapse" : "Expand"} ${oneLine(name)}/`;

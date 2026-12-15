@@ -1,4 +1,5 @@
 import type { SessionItem } from "../../contracts/agent/index.ts";
+import type { Message } from "../../contracts/chat/index.ts";
 import {
   type AgentCalls,
   type AgentShown,
@@ -35,7 +36,10 @@ export interface OpenThread {
   marked: string | undefined;
   met: boolean;
   firstNew: string | undefined;
+  around: { at: string; messages: Message[] } | undefined;
 }
+
+export const amongNewest = (open: OpenThread, message: string): boolean => open.held.shown()?.messages.some((each) => each.id === message) === true;
 
 /**
  * A session held, of the agent with member ID `agent`: one behind the open
@@ -114,7 +118,10 @@ export function createHoldings(link: GatewayLink, changed: () => void): Holdings
     useThread(id) {
       if (thread?.id === id) return;
       thread?.held.release();
-      thread = id === undefined ? undefined : { id, held: holdThread(link, id, changed), told: undefined, marked: undefined, met: false, firstNew: undefined };
+      thread =
+        id === undefined
+          ? undefined
+          : { id, held: holdThread(link, id, changed), told: undefined, marked: undefined, met: false, firstNew: undefined, around: undefined };
     },
     useSessions(address, agents) {
       for (const [agent, each] of sessions) {

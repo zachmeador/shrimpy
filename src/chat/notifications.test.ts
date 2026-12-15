@@ -89,6 +89,25 @@ test("a receipt that says a message of yours failed is told to your phone", { ti
   assert.deepEqual(told, { from: "scout", room: null, line: said, thread, unread: 0 });
 });
 
+test("a thread you muted tells your phone nothing new, but still that a message of yours failed", { timeout }, async (t) => {
+  const { phone, scout, thread, yours, scouts } = await withPhone(t);
+  valueOf(await yours.mute({ thread, muted: true }, context));
+  const asked = valueOf(await yours.post({ thread, text: "How full is the disk?", request: "you-1" }, context));
+  valueOf(await scouts.post({ thread, text: "The disk is at 91%.", request: "scout-1" }, context));
+  const receipt = { status: "failed", reply: null, detail: "The model is unreachable." } as const;
+
+  valueOf(await scouts.leaveReceipt({ events: [asked.event], receipt }, context));
+
+  const [told] = await phone.untilNotified(1);
+  const said = receiptWords({ memberId: scout.you.id, event: asked.event, ...receipt }, "scout");
+  assert.deepEqual(told, { from: "scout", room: null, line: said, thread, unread: 1 });
+
+  valueOf(await yours.mute({ thread, muted: false }, context));
+  valueOf(await scouts.post({ thread, text: "It is back.", request: "scout-2" }, context));
+  const [, next] = await phone.untilNotified(2);
+  assert.equal(next?.line, "It is back.", "what came while it was muted is never told");
+});
+
 test("where a device is told things, and the key the gateway signs with, outlast the gateway going away and coming back", { timeout }, async (t) => {
   const { chat, push, phone, scout, thread } = await withPhone(t);
 

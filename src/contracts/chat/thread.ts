@@ -44,9 +44,9 @@ export type Thread = Static<typeof ThreadSchema>;
 
 /**
  * One thread as the caller sees it, at `chat()`: its newest messages, kept
- * live, and how many are new to you. It is what a client holds to show a
- * thread, and holding it is what attaching to a thread was. What a member does
- * in it, reading older messages included, goes to `Chat`.
+ * live, how many are new to you, and whether you muted it. It is what a client
+ * holds to show a thread, and holding it is what attaching to a thread was.
+ * What a member does in it, reading older messages included, goes to `Chat`.
  *
  * `refusal` is null, or why the caller can't have this thread, and then the
  * rest of its state is empty. An agent has only the threads of its own
@@ -57,7 +57,7 @@ export type Thread = Static<typeof ThreadSchema>;
  * Chat keeps a read mark for you in each thread: the last message you have seen
  * there, which a client moves while the thread is on show. Every client of
  * yours counts from the same mark. A message that stays new to you for a few
- * seconds can be told to you on your devices.
+ * seconds can be told to you on your devices, unless you muted the thread.
  */
 export const Thread = remote("shrimpy.chat.thread", {
   version: 6,
@@ -82,5 +82,6 @@ export const Thread = remote("shrimpy.chat.thread", {
      * place in its feed says what it has taken.
      */
     unread: union([int(), nul()]),
+    muted: union([bool(), nul()]),
   },
 });

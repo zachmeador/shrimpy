@@ -4,12 +4,14 @@ import type { Models } from "@earendil-works/pi-ai";
 import {
   type CommitPublication,
   type Conversation,
+  type ConversationId,
   type ConversationView,
   configure,
   type EntryId,
   type EntryRecord,
   GenerationTask,
   type Harness,
+  InboxDoc,
   type ModelRef,
   type Observation,
   type WatchCall,
@@ -17,6 +19,7 @@ import {
 } from "@earendil-works/pi-durable";
 import type {
   AgentModel,
+  QueuedInput,
   SessionPage,
   SessionPicture,
   SessionPlace,
@@ -30,9 +33,10 @@ import { refuse } from "../../lib/refusal/index.ts";
 import { onCommits, type SignInOf } from "../host/durable.ts";
 import { type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
 import { entryById, imagesIn } from "../transcript/durable.ts";
+import { waitingIn } from "../turns/durable.ts";
 import { listModels } from "./models.durable.ts";
 import { stopWork } from "./service.durable.ts";
-import { pageOf, type SessionExtras, statusOf, type TakesPictures, unfinishedCalls, windowOf } from "./session-view.durable.ts";
+import { pageOf, queuedOf, type SessionExtras, statusOf, type TakesPictures, unfinishedCalls, windowOf } from "./session-view.durable.ts";
 import { waitForSettlement } from "./settlement.durable.ts";
 
 const context = BACKGROUND_CONTEXT;
@@ -65,6 +69,7 @@ export interface Sessions {
   list(): Promise<SessionSummary[]>;
   readonly listed: FollowAttach<SessionSummary[]>;
   view(address: string): FollowAttach<ConversationView | null>;
+  queued(address: string): FollowAttach<QueuedInput[]>;
   readonly homeModel: FollowAttach<HomeModel>;
   read(address: string, before: number, limit: number, context: Context): Promise<SessionPage>;
   /** The image at `index` among those of an entry of a session, as the model was shown it. */
@@ -92,6 +97,12 @@ function changesList(publication: CommitPublication): boolean {
 
 function changesSessions(publication: CommitPublication): boolean {
   return publication.changes.some((change) => change.type === "document" && change.record.kind === SessionsDoc.definition.kind);
+}
+
+function changesInbox(publication: CommitPublication, of: ConversationId | undefined): boolean {
+  return publication.changes.some(
+    (change) => change.type === "document" && change.record.kind === InboxDoc.definition.kind && (of === undefined || change.conversationId === of),
+  );
 }
 
 export function createSessions(harness: Harness, start: SessionDefaults, models: Models, fromHome = true, signInOf?: SignInOf): Sessions {
@@ -194,6 +205,20 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
           observation?.detach();
         },
       };
+    },
+
+    queued: (address) => {
+      const found: { conversation?: ConversationId } = {};
+      return follow({
+        read: async () => {
+          const session = await sessionOfThread(harness, address, context);
+          if (session === undefined) return [];
+          found.conversation = session.conversationId;
+          const inbox = await harness.snapshot(InboxDoc, session.conversationId, context);
+          return queuedOf(inbox?.items ?? [], await waitingIn(harness, session.conversationId, context));
+        },
+        watch: (changed) => onCommits(harness, (publication) => changesInbox(publication, found.conversation), changed),
+      });
     },
 
     homeModel: follow({

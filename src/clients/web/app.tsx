@@ -15,15 +15,20 @@ import {
   type AgentTab,
   agentsLevel,
   browserLabel,
-  fileLevel,
   type FileRow,
+  type Hit,
   type InFull,
   listLevel,
+  messageLinks,
+  type MessageRow,
   modelLines,
   nextTry,
   nothingOpen,
   pageLevel,
   type Row,
+  searchLevel,
+  type SectionName,
+  SECTIONS,
   sessionLevel,
   tabHolding,
   threadLevel,
@@ -33,16 +38,19 @@ import {
 import { addressOf, type Route, routeOf } from "./address.ts";
 import { Files, fileSource, Viewer } from "./attached.tsx";
 import { setCount } from "./badge.ts";
+import { type Home, homeAt, NO_HOME, type Seek, useHome } from "./browse.tsx";
 import type { Waiting } from "./composer.tsx";
 import { ListView } from "./list.tsx";
 import { Glyph } from "./marks.tsx";
-import { FileView, PageView } from "./page.tsx";
-import { layoutOf, type Lists, listsAt, notesOnShow, onShow } from "./panes.ts";
+import { PageView } from "./page.tsx";
+import type { MessageHome } from "./prose.tsx";
+import { layoutOf, type Lists, listsAt, notesOnShow, onPhone, onShow } from "./panes.ts";
 import { askPush, onTapped, type Push, startPush } from "./push.ts";
 import { Rail } from "./rail.tsx";
+import { SearchView } from "./search.tsx";
 import { Empty, ReloadOffer, type StillOpen, ThreadView } from "./thread.tsx";
 import { WatchView } from "./watch.tsx";
-import { CONTROLS, FOLD, keyHints, NEW_THREAD_KEY, pageOutOfDate, SELF, UNFOLD } from "./words.ts";
+import { CONTROLS, FOLD, keyHints, NEW_THREAD_KEY, pageOutOfDate, PICK_RESULT, SELF, UNFOLD } from "./words.ts";
 
 /** When the page next tries to reach the gateway, as the pauses it gives the link say. */
 export interface Retry {
@@ -61,10 +69,7 @@ interface PageState {
   tab: AgentTab;
   /** The agent's page is in front, where a thread would be: on a phone it has a level of its own. */
   onPage: boolean;
-  /** The file of the agent's home open where its page was, by its path there. */
-  file: string | undefined;
-  /** The folders open in the tree of the agent's home, by their paths there, and whose home it is. */
-  opened: { agent: string | undefined; folders: ReadonlySet<string> };
+  home: Home;
   inFull: InFull;
   /** Which rows of the thread's `.still` block are opened in place. */
   stillOpen: StillOpen;
@@ -80,11 +85,20 @@ interface PageState {
 
 /** What the person chose last on this device, kept for the next time the page opens. */
 function kept<T extends string>(name: string, fallback: T, allowed: readonly T[]): T {
+  const value = stored(name);
+  return allowed.find((each) => each === value) ?? fallback;
+}
+
+function keptAll<T extends string>(name: string, allowed: readonly T[]): Set<T> {
+  const values = (stored(name) ?? "").split(",");
+  return new Set(allowed.filter((each) => values.includes(each)));
+}
+
+function stored(name: string): string | null {
   try {
-    const value = localStorage.getItem(`shrimpy-${name}`);
-    return allowed.find((each) => each === value) ?? fallback;
+    return localStorage.getItem(`shrimpy-${name}`);
   } catch {
-    return fallback;
+    return null;
   }
 }
 
@@ -180,37 +194,30 @@ const paneKey = (item: Item): string => (item.start === undefined ? draftKey(ite
 /** Where the page is, from what the state has open and the level in front. */
 function routeNow(model: Model, page: PageState): Route {
   const { list, item } = model.open;
+  if (page.level >= 2 && model.search !== undefined) {
+    return { kind: "search", thread: page.level === 3 && item?.thread !== undefined ? { id: item.thread, view: item.side !== undefined } : undefined };
+  }
   if (page.level === 1 || list === undefined) return { kind: "agents" };
-  if (page.level === 3 && page.file !== undefined && list.kind === "agent") return { kind: "list", list, tab: page.tab, shown: { kind: "file", path: page.file } };
+  const { file } = page.home;
+  if (page.level === 3 && file !== undefined && list.kind === "agent") return { kind: "list", list, tab: page.tab, shown: { kind: "file", path: file.path } };
   if (page.level === 3 && page.onPage && list.kind === "agent") return { kind: "list", list, tab: page.tab, shown: { kind: "page" } };
   if (page.level === 2 || item === undefined) return { kind: "list", list, tab: page.tab, shown: undefined };
   return { kind: "list", list, tab: page.tab, shown: { kind: "thread", thread: item.thread, view: item.side !== undefined } };
 }
 
-/** The file a route opens, if it opens one. */
-const fileOf = (route: Route): string | undefined => (route.kind === "list" && route.shown?.kind === "file" ? route.shown.path : undefined);
+const homeFileOf = (route: Route): { agent: string; path: string } | undefined =>
+  route.kind === "list" && route.list.kind === "agent" && route.shown?.kind === "file" ? { agent: route.list.id, path: route.shown.path } : undefined;
 
 /** Whether a route opens an agent's page. */
 const pageIn = (route: Route): boolean => route.kind === "list" && route.shown?.kind === "page";
 
-/** The folders a file is in, from the home's top down: "a", then "a/b", for "a/b/c.md". */
-const foldersOf = (path: string | undefined): string[] =>
-  (path ?? "")
-    .split("/")
-    .slice(0, -1)
-    .map((_, at, parts) => parts.slice(0, at + 1).join("/"));
-
-/** What a route puts in front of the page's own state: its level, the tab, the page or the file, and the folders that file is in, open. */
-function frontOf(route: Route, before: PageState): Pick<PageState, "level" | "tab" | "onPage" | "file" | "opened"> {
-  const file = fileOf(route);
-  const agent = route.kind === "list" && route.list.kind === "agent" ? route.list.id : before.opened.agent;
-  const keptFolders = agent === before.opened.agent ? before.opened.folders : new Set<string>();
+/** What a route puts in front of the page's own state: its level, the tab, the page, and the home with the file it opens. */
+function frontOf(route: Route, before: PageState, seek?: Seek): Pick<PageState, "level" | "tab" | "onPage" | "home"> {
   return {
     level: levelOf(route),
     tab: route.kind === "list" ? route.tab : before.tab,
     onPage: pageIn(route),
-    file,
-    opened: { agent, folders: file === undefined ? keptFolders : new Set([...keptFolders, ...foldersOf(file)]) },
+    home: homeAt(route, before.home, seek),
   };
 }
 
@@ -218,16 +225,18 @@ function frontOf(route: Route, before: PageState): Pick<PageState, "level" | "ta
 function levelOf(route: Route): PageState["level"] {
   if (route.kind === "agents") return 1;
   if (route.kind === "thread") return 3;
+  if (route.kind === "search") return route.thread === undefined ? 2 : 3;
   return route.shown === undefined ? 2 : 3;
 }
 
-/** The route one level up from `route`: from the agent's view to the conversation, from a file of an agent's home to its page, from a thread or the page to its list, from a list to agents and rooms. */
+/** The route one level up from `route`: from the agent's view to the conversation, from a file of an agent's home to its files tab, from a thread or the page to its list or the search that opened it, from a list or the search to agents and rooms. */
 function upFrom(route: Route): Route {
+  if (route.kind === "search") return route.thread === undefined ? { kind: "agents" } : { kind: "search", thread: route.thread.view ? { ...route.thread, view: false } : undefined };
   if (route.kind !== "list") return { kind: "agents" };
   const { shown } = route;
   if (shown === undefined) return { kind: "agents" };
   if (shown.kind === "thread" && shown.view) return { ...route, shown: { ...shown, view: false } };
-  if (shown.kind === "file") return { ...route, shown: { kind: "page" } };
+  if (shown.kind === "file") return { ...route, tab: "files", shown: undefined };
   return { ...route, shown: undefined };
 }
 
@@ -242,6 +251,10 @@ interface Pending {
   route: Route;
   patient: boolean;
 }
+
+const addressBefore = (): string | undefined => (history.state as { up?: string } | null)?.up;
+
+const nearEnd = (scroll: HTMLElement): boolean => scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 48;
 
 /** Whether a row of that kind opens a list: an agent's, a room's, or a channel's only read. */
 const opensList = (kind: Row["kind"]): kind is Place["kind"] => kind === "agent" || kind === "room" || kind === "read-only";
@@ -259,8 +272,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
       level: 1,
       tab: "chat",
       onPage: false,
-      file: undefined,
-      opened: { agent: undefined, folders: new Set() },
+      home: NO_HOME,
       inFull: { toolCalls: false, thinking: false },
       stillOpen: CLOSED_STILL,
       work: undefined,
@@ -273,6 +285,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const [mode, setMode] = useState<Mode>(() => kept("mode", matchMedia("(prefers-color-scheme: light)").matches ? "day" : "dusk", ["dusk", "day"]));
   // The two lists folded into a strip of sigils, and brought back over the thread for a moment.
   const [folding, setFolding] = useState<Lists>(() => kept("fold", "open", ["open", "folded"]));
+  const [shut, setShut] = useState<ReadonlySet<SectionName>>(() => keptAll("shut", SECTIONS));
+  const [only, setOnly] = useState<string[]>([]);
   const [nextAt, setNextAt] = useState(retry.at());
   useEffect(() => {
     setNextAt(retry.at());
@@ -295,6 +309,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const [pending, setPending] = useState<Pending | undefined>(() => ({ route: routeOf(location.pathname), patient: true }));
   // The next change of address is one the person made, which Back undoes.
   const pushing = useRef(false);
+  const [cameFrom, setCameFrom] = useState(addressBefore);
 
   /** Open what `route` names, a list and what is shown in it, as far as the state can yet: true once it has. */
   const settle = (route: Extract<Route, { kind: "list" }>, waited: boolean): boolean => {
@@ -328,10 +343,12 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     }
     const side = (): boolean => state.model().open.item?.side !== undefined;
     if (side() === shown.view) return true;
-    // The conversation comes back at once, as the thread opened afresh. An agent's view is on show once an agent has a
-    // session behind the thread to show, the agent whose list it is first.
-    if (!shown.view) state.openThread(shown.thread);
-    else if (sidesOf(state.model()).length > 0) state.turnOver();
+    // The conversation comes back at once, as the thread opened afresh, or at the message a search opened it at. An
+    // agent's view is on show once an agent has a session behind the thread to show, the agent whose list it is first.
+    if (!shown.view && state.model().open.item?.at === undefined) state.openThread(shown.thread);
+    else if (!shown.view) {
+      for (let left = sidesOf(state.model()).length + 1; left > 0 && side(); left -= 1) state.turnOver();
+    } else if (sidesOf(state.model()).length > 0) state.turnOver();
     return side() === shown.view || waited;
   };
 
@@ -346,12 +363,16 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   useEffect(() => {
     if (pending === undefined) return;
     const { route, patient } = pending;
-    if (route.kind === "thread") {
+    if (route.kind === "search") {
+      if (state.model().search === undefined) state.search("");
+    } else if (state.model().search !== undefined) state.closeSearch();
+    const thread = route.kind === "thread" ? { id: route.thread, view: false } : route.kind === "search" ? route.thread : undefined;
+    if (thread !== undefined) {
       // A thread by its ID alone is opened in its list, once chat says which channel it is in.
-      const list = placeOfThread(state.model(), route.thread);
+      const list = placeOfThread(state.model(), thread.id);
       if (list === undefined && patient) return;
-      if (list === undefined) setPage((before) => ({ ...before, level: 1 }));
-      else if (!settle({ kind: "list", list, tab: "chat", shown: { kind: "thread", thread: route.thread, view: false } }, !patient)) return;
+      if (list === undefined) setPage((before) => ({ ...before, level: route.kind === "search" ? 2 : 1 }));
+      else if (!settle({ kind: "list", list, tab: "chat", shown: { kind: "thread", thread: thread.id, view: thread.view } }, !patient)) return;
     } else if (route.kind === "list" && !settle(route, !patient)) {
       return;
     }
@@ -362,6 +383,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   useEffect(() => {
     const popped = (): void => {
       const route = routeOf(location.pathname);
+      setCameFrom(addressBefore());
       setPending({ route, patient: true });
       setPage((before) => ({ ...before, ...frontOf(route, before), stillOpen: CLOSED_STILL }));
     };
@@ -384,8 +406,9 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     const pushNow = pushing.current;
     pushing.current = false;
     if (address === location.pathname) return;
-    if (pushNow) history.pushState({ up: location.pathname }, "", address);
-    else history.replaceState(history.state, "", address);
+    if (!pushNow) return history.replaceState(history.state, "", address);
+    setCameFrom(location.pathname);
+    history.pushState({ up: location.pathname }, "", address);
   });
 
   // A notification tapped while the page is open opens its thread here.
@@ -400,7 +423,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   }, [opening, holding]);
 
   // The person is looking at a thread while it is in front and the page is on show.
-  const looking = visible && page.level === 3 && page.file === undefined && !page.onPage && model.open.item !== undefined;
+  const looking = visible && page.level === 3 && page.home.file === undefined && !page.onPage && model.open.item !== undefined;
   useEffect(() => state.look(looking), [state, looking]);
 
   useLayoutEffect(() => {
@@ -409,12 +432,12 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   }, [mode]);
 
   /** Go to `route` as the person asked: open what it names, and let Back undo it. */
-  const go = (route: Route): void => {
+  const go = (route: Route, seek?: Seek): void => {
     pushing.current = true;
     setPending({ route, patient: false });
     setPage((before) => ({
       ...before,
-      ...frontOf(route, before),
+      ...frontOf(route, before, seek),
       stillOpen: CLOSED_STILL,
       work: undefined,
       menu: false,
@@ -422,11 +445,14 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     }));
   };
 
-  /** Go up a level: Back, when the page came from there. */
+  /** Go up a level: Back, when the page came from there, as it does from a file to the file of the same home it was opened from. */
   const back = (): void => {
-    const up = upFrom(routeNow(state.model(), page));
-    const address = addressOf(up);
-    if ((history.state as { up?: string } | null)?.up === address) return history.back();
+    const here = routeNow(state.model(), page);
+    const up = upFrom(here);
+    const came = addressBefore();
+    const file = homeFileOf(here);
+    const from = came === undefined ? undefined : homeFileOf(routeOf(came));
+    if (came === addressOf(up) || (file !== undefined && from?.agent === file.agent)) return history.back();
     setPending({ route: up, patient: false });
     setPage((before) => ({ ...before, ...frontOf(up, before), stillOpen: CLOSED_STILL, menu: false, naming: false }));
   };
@@ -441,7 +467,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   };
 
   const at = { now, self: SELF };
-  const agents = agentsLevel(model, at);
+  const agents = agentsLevel(model, { ...at, only });
   tapped.current = (thread) => go({ kind: "thread", thread });
   useEffect(() => void setCount(navigator, agents.unread).catch(() => undefined), [agents.unread]);
   const workingAgents = agents.rows.filter((row) => row.kind === "agent" && row.working).length;
@@ -449,13 +475,44 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     document.title = windowTitle(workingAgents, agents.unread);
   }, [workingAgents, agents.unread]);
   const listView = page.level >= 2 ? listLevel(model, { ...at, tab: page.tab }) : undefined;
-  const file = page.level === 3 && list?.kind === "agent" ? page.file : undefined;
+  const searching = model.search !== undefined;
+  const searchView = searching && page.level >= 2 ? searchLevel(model, at) : undefined;
+  const listAgent = list?.kind === "agent" ? list.id : undefined;
+  const reached = listAgent !== undefined && model.agents[listAgent]?.link.state === "up";
+  const home = useHome({
+    state,
+    model,
+    at,
+    home: page.home,
+    change: (changed) => setPage((before) => ({ ...before, home: changed(before.home) })),
+    list,
+    reached,
+    fileInFront: page.level === 3,
+    tabOnShow: listView?.ofAgent === true && page.tab === "files" && searchView === undefined,
+    go,
+    drafts,
+  });
+  const shownDoc = home.doc;
+  const openHome = useRef(home.open);
+  openHome.current = home.open;
+  const homes = useMemo(() => {
+    const made = new Map<string, MessageHome>();
+    return (agent: string): MessageHome => {
+      const known = made.get(agent);
+      if (known !== undefined) return known;
+      const fresh: MessageHome = { links: messageLinks(model, agent), open: (path, heading) => openHome.current(agent, path, heading === undefined ? undefined : { heading }) };
+      made.set(agent, fresh);
+      return fresh;
+    };
+  }, [model.home.index, listAgent]);
+  const homeOf = (row: MessageRow): MessageHome | undefined => (row.agent ? homes(row.member) : undefined);
   // An agent's page stands where a thread would while none is in front.
-  const onPage = page.level >= 2 && list?.kind === "agent" && file === undefined && (page.level === 2 || page.onPage || item === undefined);
-  const front = page.level === 3 && file === undefined && !onPage;
+  const onPage = !searching && page.level >= 2 && list?.kind === "agent" && shownDoc === undefined && (page.level === 2 || page.onPage || item === undefined);
+  const front = page.level === 3 && shownDoc === undefined && !onPage;
   const thread = front ? threadLevel(model, { ...at, inFull: page.inFull, outputLines: OUTPUT_LINES }) : undefined;
   const running = useMemo(() => runningOf(model), [model]);
-  const listAgent = list?.kind === "agent" ? list.id : undefined;
+  const startable = listView?.startable === true;
+  const newThread = shownDoc !== undefined ? (startable ? () => home.startAbout(shownDoc.path) : undefined) : thread !== undefined ? (thread.writable ? startThread : undefined) : searchView === undefined && startable ? startThread : undefined;
   const retryLine = stale && nextAt !== undefined && nextAt > now ? nextTry(Math.ceil((nextAt - now) / 1000)) : undefined;
 
   // Fetch running command output tails whenever the thread's processes drawer is open.
@@ -471,11 +528,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     };
   }, [state, openProcKey]);
 
-  const shownFile = file === undefined ? undefined : fileLevel(model, file, SELF);
-  // The folders open in the tree of the home of the agent whose list is open, which another agent's list leaves shut.
-  const folders = page.opened.agent === listAgent ? page.opened.folders : new Set<string>();
-  const agentPage = onPage || file !== undefined ? pageLevel(model, { ...at, opened: folders }) : undefined;
-  const shownPage = onPage ? agentPage : undefined;
+  const agentPage = onPage ? pageLevel(model, at) : undefined;
+  const shownPage = agentPage;
 
   const turnable = thread?.turnable === true;
   const turned = front && item?.side !== undefined;
@@ -491,11 +545,20 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const outOfDate = gatewayRuns !== undefined && (compareShrimpy(gatewayRuns, SHRIMPY_VERSION) ?? 0) > 0 ? pageOutOfDate(gatewayRuns) : undefined;
   const everywhere = (notes: string[]): string[] => (outOfDate === undefined ? notes : [outOfDate, ...notes]);
   const railNotes = everywhere([...(refusal === undefined ? [] : [refusal]), ...agents.notes]);
-  const listNotes = listView === undefined ? [] : everywhere(listView.notes);
+  const listNotes = searchView !== undefined ? everywhere(searchView.notes) : listView === undefined ? [] : everywhere(listView.notes);
   const said = notesOnShow(shown, {
     rail: railNotes,
     list: listNotes,
-    thread: thread !== undefined ? everywhere(thread.notes) : agentPage !== undefined ? everywhere(agentPage.notes) : listView !== undefined ? listNotes : railNotes,
+    thread:
+      thread !== undefined
+        ? everywhere(thread.notes)
+        : agentPage !== undefined
+          ? everywhere(agentPage.notes)
+          : shownDoc !== undefined
+            ? everywhere(shownDoc.notes)
+            : listView !== undefined
+              ? listNotes
+              : railNotes,
     watch: watching === undefined ? [] : everywhere(watching.notes),
   });
 
@@ -503,7 +566,9 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const turn = (): void => {
     if (!front || item === undefined || list === undefined) return;
     if (!turned) {
-      if (turnable) go({ kind: "list", list, tab: page.tab, shown: { kind: "thread", thread: item.thread, view: true } });
+      if (!turnable) return;
+      if (searching && item.thread !== undefined) go({ kind: "search", thread: { id: item.thread, view: true } });
+      else go({ kind: "list", list, tab: page.tab, shown: { kind: "thread", thread: item.thread, view: true } });
       return;
     }
     const sides = sidesOf(model);
@@ -561,9 +626,9 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     } else if (event.key === "Escape" && page.level > 1) {
       event.preventDefault();
       back();
-    } else if (event.ctrlKey && event.key === "n" && (thread?.writable ?? listView?.startable === true)) {
+    } else if (event.ctrlKey && event.key === "n" && newThread !== undefined) {
       event.preventDefault();
-      startThread();
+      newThread();
     } else if (event.ctrlKey && event.key === ".") {
       event.preventDefault();
       turn();
@@ -589,29 +654,52 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     return () => document.removeEventListener("pointerdown", tappedMenu);
   }, [page.menu]);
 
-  // What is said in a thread scrolls to its newest unless the person has scrolled up to read.
+  // What is said in a thread scrolls to its newest unless the person has scrolled up to read, and a thread a search
+  // opened scrolls once to the message it found, a third of the way down, and follows its newest from there.
   useLayoutEffect(() => {
     for (const scroll of app.current?.querySelectorAll<HTMLElement>('[data-follow="end"]') ?? []) {
-      const near = scroll.dataset.near !== "false";
-      if (near) scroll.scrollTop = scroll.scrollHeight;
+      const hit = scroll.dataset.at === scroll.dataset.scrolled ? null : scroll.querySelector<HTMLElement>(".msg.hit");
+      if (hit === null) {
+        if (scroll.dataset.near !== "false") scroll.scrollTop = scroll.scrollHeight;
+        continue;
+      }
+      scroll.dataset.scrolled = scroll.dataset.at;
+      scroll.scrollTop += hit.getBoundingClientRect().top - scroll.getBoundingClientRect().top - scroll.clientHeight / 3;
+      scroll.dataset.near = String(nearEnd(scroll));
     }
   });
   useEffect(() => {
     const seen = (event: Event): void => {
       const scroll = event.target as HTMLElement;
-      if (scroll.dataset.follow === "end") scroll.dataset.near = String(scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 48);
+      if (scroll.dataset.follow === "end") scroll.dataset.near = String(nearEnd(scroll));
     };
     const root = app.current;
     root?.addEventListener("scroll", seen, true);
     return () => root?.removeEventListener("scroll", seen, true);
   }, []);
 
+  /** Put the search in front, as the person opened it with `/search` or from the rail, over the thread while the lists are folded. */
+  const searchInFront = (): void => {
+    if (lists !== "open") setFolding("peeking");
+    go({ kind: "search", thread: undefined });
+  };
+
+  const openHit = (hit: Hit): void => {
+    if (lists !== "open") setFolding("folded");
+    state.openHit(hit.hit);
+    go({ kind: "search", thread: { id: hit.hit.message.threadId, view: false } });
+  };
+
   const choose = (row: Row): void => {
     const { kind } = row;
     // A list chosen from the strip stays over the thread, for a thread to be chosen from it.
     if (lists !== "open") setFolding(opensList(kind) ? "peeking" : "folded");
     if (opensList(kind)) go({ kind: "list", list: { kind, id: row.id }, tab: "chat", shown: undefined });
-    else if (list !== undefined) {
+    else if (kind === "recent") {
+      const place = placeOfThread(state.model(), row.id);
+      if (place !== undefined) go({ kind: "list", list: place, tab: "chat", shown: { kind: "thread", thread: row.id, view: false } });
+      if (item?.thread === row.id) state.openThread(row.id);
+    } else if (list !== undefined) {
       go({ kind: "list", list, tab: page.tab, shown: { kind: "thread", thread: row.id, view: false } });
       // A thread opened again opens afresh, with its conversation on show.
       if (item?.thread === row.id) state.openThread(row.id);
@@ -640,40 +728,26 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const openPage = (): void => {
     if (list?.kind === "agent") go({ kind: "list", list, tab: page.tab, shown: { kind: "page" } });
   };
-  const openFile = (path: string): void => {
-    if (list?.kind === "agent") go({ kind: "list", list, tab: page.tab, shown: { kind: "file", path } });
-  };
-  /** Open a folder of the agent's home in place, reading what is in it, or shut it. */
-  const toggleFolder = (path: string): void => {
-    const next = new Set(folders);
-    if (!next.delete(path)) {
-      next.add(path);
-      state.readFolder(path);
-    }
-    setPage((before) => ({ ...before, opened: { agent: listAgent, folders: next } }));
-  };
 
-  const reached = listAgent !== undefined && model.agents[listAgent]?.link.state === "up";
   let pane;
-  if (shownFile !== undefined) {
-    pane = (
-      <FileView key={`${listAgent ?? ""}\n${shownFile.path}`} state={state} file={shownFile} notes={said("thread")} reached={reached} retry={retryLine} back={back} />
-    );
+  if (shownDoc !== undefined) {
+    const from = cameFrom === undefined ? undefined : homeFileOf(routeOf(cameFrom));
+    pane = home.pane({ notes: said("thread"), retry: retryLine, startable, from: from !== undefined && from.agent === listAgent ? from.path : undefined, back, page: openPage });
   } else if (shownPage !== undefined) {
     pane = (
       <PageView
         key={listAgent}
         state={state}
         page={{ ...shownPage, notes: said("thread") }}
-        opened={folders}
-        startable={listView?.startable === true}
-        small={layout === "phone"}
+        startable={startable}
+        small={onPhone(layout)}
         reached={reached}
         retry={retryLine}
         back={back}
         start={startThread}
-        toggle={toggleFolder}
-        choose={openFile}
+        choose={(path) => {
+          if (listAgent !== undefined) home.open(listAgent, path);
+        }}
         jump={jump}
       />
     );
@@ -700,11 +774,16 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
           draftKey: key,
           draftKeyNow: () => state.draftKeyOf(item),
           models,
-          // `/rename` alone turns the name into an input, where the thread can be renamed.
+          // `/rename` alone turns the name into an input, where the thread can be renamed, and `/search` puts the search in front.
           submit: (text, files) => {
-            if (files.length > 0 || !thread.nameable || writtenInOpen(state.model(), text).do !== "name") return state.write(text, files);
-            setPage((before) => ({ ...before, menu: false, naming: true }));
-            return Promise.resolve(true);
+            const written = files.length > 0 ? undefined : writtenInOpen(state.model(), text).do;
+            if (written === "name" && thread.nameable) {
+              setPage((before) => ({ ...before, menu: false, naming: true }));
+              return Promise.resolve(true);
+            }
+            const sent = state.write(text, files);
+            if (written === "search") void sent.then((taken) => taken && searchInFront());
+            return sent;
           },
           note: (notice) => state.note(notice),
           keys: keyHints({ newThread: thread.writable, turnOver: turnable }),
@@ -720,11 +799,23 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
           setPage((before) => ({ ...before, menu: false }));
           void state.archive(!thread.archived);
         }}
+        pin={() => {
+          setPage((before) => ({ ...before, menu: false }));
+          void state.pin(!thread.pinned);
+        }}
+        mute={() => {
+          setPage((before) => ({ ...before, menu: false }));
+          void state.mute(!thread.muted);
+        }}
         join={() => void state.joinRoom()}
+        latest={() => {
+          if (item.thread !== undefined) state.openThread(item.thread);
+        }}
         toggleFull={(which) => setPage((before) => ({ ...before, inFull: { ...before.inFull, [which]: !before.inFull[which] } }))}
         toggleStill={(which) => setPage((before) => ({ ...before, stillOpen: { ...before.stillOpen, [which]: !before.stillOpen[which] } }))}
         openWork={(agent) => setPage((before) => ({ ...before, work: agent }))}
         view={setViewing}
+        homeOf={homeOf}
         jump={jump}
         killProcess={(agentId, procId) => void state.killProcess(agentId, procId)}
         cancelWatch={(agentId, watchId) => void state.cancelWatch(agentId, watchId)}
@@ -737,7 +828,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     );
   } else {
     // Nothing is open in the thread's place, whatever the state still holds open behind the list in front.
-    pane = <Empty words={nothingOpen({ open: { list: page.level === 1 ? undefined : list, item: undefined } }, NEW_THREAD_KEY) ?? ""} notes={said("thread")} retry={retryLine} />;
+    const words = searchView !== undefined ? PICK_RESULT : (nothingOpen({ open: { list: page.level === 1 ? undefined : list, item: undefined } }, NEW_THREAD_KEY) ?? "");
+    pane = <Empty words={words} notes={said("thread")} retry={retryLine} />;
   }
 
   return (
@@ -752,14 +844,15 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
           data-stale={String(stale)}
           data-fold={String(lists !== "open")}
           data-peek={String(lists === "peeking")}
+          data-strip={String(shown.strip)}
         >
           <div class="panes" ref={panes}>
             <aside
               class="pane rail"
               {...peeking}
               onClickCapture={(event) => {
-                // On a touch screen the first tap on the strip brings the lists back, and chooses nothing.
-                if (!shown.strip) return;
+                // On a touch screen the first tap on the folded lists' strip brings them back, and chooses nothing.
+                if (!shown.strip || lists === "open") return;
                 event.preventDefault();
                 event.stopPropagation();
                 setFolding("peeking");
@@ -768,7 +861,13 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
               <Rail
                 agents={agents}
                 running={running}
-                current={page.level >= 2 ? list?.id : undefined}
+                current={page.level >= 2 && !searching ? list?.id : undefined}
+                thread={front ? item?.thread : undefined}
+                searching={searching}
+                search={() => {
+                  state.search(model.search?.query ?? "");
+                  searchInFront();
+                }}
                 notes={railNotes}
                 retry={retryLine}
                 me={model.me?.name}
@@ -786,7 +885,18 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                     </button>
                   ) : null
                 }
+                shut={shut}
+                only={only}
                 choose={choose}
+                toggleShut={(name) =>
+                  setShut((before) => {
+                    const next = new Set(before);
+                    if (!next.delete(name)) next.add(name);
+                    keep("shut", [...next].join(","));
+                    return next;
+                  })
+                }
+                setOnly={setOnly}
                 toggleMode={() =>
                   setMode((before) => {
                     const next = before === "dusk" ? "day" : "dusk";
@@ -797,7 +907,17 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
               />
             </aside>
             <section class="pane list" {...peeking}>
-              {listView !== undefined && (
+              {searchView !== undefined && (
+                <SearchView
+                  search={{ ...searchView, notes: said("list") }}
+                  current={front ? item?.at?.message : undefined}
+                  retry={retryLine}
+                  back={back}
+                  type={(query) => state.search(query)}
+                  open={openHit}
+                />
+              )}
+              {searchView === undefined && listView !== undefined && (
                 <ListView
                   list={{ ...listView, notes: said("list") }}
                   tab={page.tab}
@@ -814,6 +934,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                     setPage((before) => ({ ...before, archived: before.archived === key ? undefined : key }));
                   }}
                   setTab={(tab) => setPage((before) => ({ ...before, tab }))}
+                  body={home.tab(said("list"), retryLine)}
                 />
               )}
             </section>
@@ -826,7 +947,10 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
               )}
             </section>
           </div>
-          {viewing !== undefined && <Viewer row={viewing} close={() => setViewing(undefined)} />}
+          {viewing !== undefined && (
+            <Viewer row={viewing} close={() => setViewing(undefined)} />
+          )}
+          {home.viewer}
         </div>
       </ReloadOffer.Provider>
     </Files.Provider>

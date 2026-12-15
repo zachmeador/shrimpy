@@ -1,7 +1,7 @@
 import type { AgentShown, GatewayLink, LinkStatus } from "../network/index.ts";
 import { type AgentView, processesOf } from "./agents.ts";
 import { channelsOf } from "./channels.ts";
-import type { HeldSession, Holdings, OpenThread } from "./holdings.ts";
+import { amongNewest, type HeldSession, type Holdings, type OpenThread } from "./holdings.ts";
 import {
   agentEntries,
   type ChannelThreads,
@@ -73,7 +73,7 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     dms,
     rooms,
     readOnly,
-    thread: threadViewOf(held.thread()),
+    thread: threadViewOf(held.thread(), item?.at?.message),
     behind,
     agents,
     processOutputs,
@@ -117,12 +117,17 @@ function joined(open: Open, rooms: Record<string, ChannelThreads>): Open {
   return { list, item: item !== undefined && place !== undefined ? { ...item, place } : item };
 }
 
-/** The open thread as it now stands, or none while chat has not shown it or refuses it. */
-function threadViewOf(open: OpenThread | undefined): ThreadView | undefined {
+/**
+ * The open thread as it now stands, or none while chat has not shown it or
+ * refuses it: its newest messages, or, while it is open at a message older
+ * than those, the messages around that one.
+ */
+function threadViewOf(open: OpenThread | undefined, at: string | undefined): ThreadView | undefined {
   const shown = open?.held.shown();
   if (open === undefined || shown === undefined || shown.refusal !== null || shown.thread === null) return undefined;
-  const { thread, messages, earlier, readOnly, unread } = shown;
-  return { thread, messages, earlier, readOnly, unread: unread ?? 0, firstNew: open.firstNew };
+  const { thread, earlier, readOnly, unread } = shown;
+  const around = at !== undefined && open.around?.at === at && !amongNewest(open, at) ? open.around.messages : undefined;
+  return { thread, messages: around ?? shown.messages, earlier, readOnly, unread: unread ?? 0, firstNew: open.firstNew, around: around !== undefined };
 }
 
 /**

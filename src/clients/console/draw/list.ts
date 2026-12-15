@@ -1,15 +1,30 @@
 import { dots } from "../../look/index.ts";
-import { type AgentTab, thenStart, type Row } from "../../view/index.ts";
+import {
+  AGENT_TABS,
+  type AgentTab,
+  EMPTY,
+  type FilesLevel,
+  foundFiles,
+  foundLines,
+  type Hit,
+  LABELS,
+  type SearchLevel,
+  thenStart,
+  type Row,
+} from "../../view/index.ts";
+import { fieldLine } from "./field.ts";
 import { role, type Run, runsWidth } from "./paint.ts";
-import { hint, isChosen, label, lamp, type Line, marking, noteRuns, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
-import { type Frame, listLabel, onShow, openedKey, pageRow, pageShown, rowKey } from "./screen.ts";
-import { NEW, NEW_THREAD, NEW_THREAD_KEY, TABS_KEY } from "./words.ts";
+import { foundRuns, hint, isChosen, label, lamp, type Line, marking, noteRuns, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
+import { type FilesRow, type Frame, listLabel, onShow, openedKey, pageRow, pageShown, RECENT_SHOWN, rowKey } from "./screen.ts";
+import { homeDetail, NEW, NEW_THREAD, NEW_THREAD_KEY, RECENT, SEARCH_DETAIL, TABS_KEY } from "./words.ts";
 
 export interface ListActions {
   /** Open what a row is. */
   open(row: Row): void;
   /** Show the other tab of an agent's list. */
   tab(tab: AgentTab): void;
+  files(row: FilesRow): void;
+  toggle(path: string): void;
 }
 
 /**
@@ -20,6 +35,7 @@ export interface ListActions {
  */
 export function drawList(frame: Frame, width: number, height: number, notes: readonly string[], actions: ListActions): Line[] {
   const { paint, levels, model } = frame;
+  if (levels.search !== undefined) return drawSearch(frame, levels.search, width, height, notes, actions);
   const list = levels.list;
   if (list === undefined || model.open.list === undefined) return [];
   const start: Run[] = list.startable ? hint(wide(width) ? NEW_THREAD : NEW) : [];
@@ -31,7 +47,7 @@ export function drawList(frame: Frame, width: number, height: number, notes: rea
     const said: Run[][] = [[[list.name, { tone: pigment ?? "ink3", bold: true }]], [[list.about, list.working ? role("busy") : "ink3"]], []];
     // The name and the sigil are a row of the list, the first, which opens the agent's page.
     const row = pageRow(list);
-    const open = pageShown(model) && onShow(frame.width(), frame.folded, frame.front).includes("item");
+    const open = pageShown(model) && frame.home.file === undefined && onShow(frame.width(), frame.folded, frame.front).includes("item");
     const { on, start: [bar = [" ", "ink"]] } = marking({ focus: frame.front === "list", chosen: isChosen(frame.chosen.list, row), open });
     for (let at = 0; at < 3; at += 1) {
       const art: Run = [sigil[at] ?? "      ", pigment === undefined ? "line2" : `${pigment} mark`];
@@ -39,13 +55,18 @@ export function drawList(frame: Frame, width: number, height: number, notes: rea
       lines.push({ text, on, go: () => actions.open(row), key: rowKey(row) });
     }
     lines.push({ text: "" });
-    const offered = (tab: AgentTab): Run => [` ${tab} `, frame.tab === tab ? { tone: "ink", on: "raise" } : "ink3"];
-    const chat = offered("chat");
+    const offered = AGENT_TABS.map((tab): Run => [` ${tab} `, frame.tab === tab ? { tone: "ink", on: "raise" } : "ink3"]);
     lines.push({
-      text: paint.runs([[" ", "ink"], chat, offered("observe"), ["  ", "ink"], [TABS_KEY, "ink2"]]),
-      go: (column) => actions.tab(column <= chat[0].length ? "chat" : "observe"),
+      text: paint.runs([[" ", "ink"], ...offered, ["  ", "ink"], [TABS_KEY, "ink2"]]),
+      go: (column) => {
+        let end = 1;
+        const at = offered.findIndex(([text]) => column < (end += text.length));
+        const tab = AGENT_TABS[at];
+        if (tab !== undefined) actions.tab(tab);
+      },
     });
     lines.push({ text: "" });
+    if (levels.files !== undefined) return [...lines, ...drawFiles(frame, levels.files, width, Math.max(0, height - lines.length), notes, actions)];
   } else {
     lines.push({ text: spread(paint, [[" ", "ink"], [list.label, { tone: "ink", bold: true }]], start, width) });
     const about = [list.tag, list.about].filter((part) => part !== undefined).join(" · ");
@@ -55,13 +76,18 @@ export function drawList(frame: Frame, width: number, height: number, notes: rea
 
   for (const note of notes) lines.push(...wrapped(paint, noteRuns(note), width));
   if (notes.length > 0) lines.push({ text: "" });
-  if (list.rows.length === 0) {
+  if (list.rows.length === 0 && list.pinned.length === 0) {
     const empty = list.empty === undefined ? undefined : list.ofAgent && list.startable && frame.tab === "chat" ? thenStart(list.empty, NEW_THREAD_KEY) : list.empty;
     if (empty !== undefined) lines.push(...wrapped(paint, empty, width, "ink3"));
     if (list.archived === undefined) return lines;
   }
 
   const listed: Line[] = [];
+  if (list.pinned.length > 0) {
+    listed.push(label(paint, LABELS.pinned, width));
+    for (const each of list.pinned) listed.push(...rowOf(frame, width, each, () => actions.open(each)));
+    if (list.rows.length > 0) listed.push({ text: "" });
+  }
   const named = listLabel(list);
   if (named !== undefined && list.rows.length > 0) listed.push(label(paint, named, width));
   for (const each of list.rows) listed.push(...rowOf(frame, width, each, () => actions.open(each)));
@@ -93,4 +119,138 @@ function rowOf(frame: Frame, width: number, item: Row, go: () => void): Line[] {
   const name: Run[] = [[item.label, item.unread > 0 ? { tone: "ink", bold: true } : "ink"]];
   for (const tag of item.tags) name.push([" ", "ink"], [` ${tag} `, { tone: "ink3", on: "well" }]);
   return rowLines(frame.paint, width, { name, detail: [[item.detail, "ink3"]], detailAt: "edge", end: rowEnd(frame, item), marks, key: rowKey(item), go });
+}
+
+function drawSearch(frame: Frame, search: SearchLevel, width: number, height: number, notes: readonly string[], actions: ListActions): Line[] {
+  const { paint } = frame;
+  const focus = frame.front === "list";
+  const lines: Line[] = [
+    { text: spread(paint, [[" ", "ink"], [LABELS.search, { tone: "ink", bold: true }]], [], width) },
+    { text: "" },
+    { text: fieldLine(paint, { text: search.query, at: frame.searchAt }, width, focus, SEARCH_DETAIL) },
+    { text: "" },
+  ];
+  for (const note of notes) lines.push(...wrapped(paint, noteRuns(note), width));
+  if (search.said !== undefined) lines.push(...wrapped(paint, search.said, width, "ink3"), { text: "" });
+  const listed = search.hits.flatMap((hit, at) => [...(at === 0 ? [] : [{ text: "" }]), ...hitLines(frame, width, hit, search.terms, () => actions.open(hit))]);
+  return [...lines, ...windowed(listed, Math.max(0, height - lines.length), (line) => line.key === frame.chosen.list)];
+}
+
+function hitLines(frame: Frame, width: number, hit: Hit, terms: readonly string[], go: () => void): Line[] {
+  const { paint } = frame;
+  const marks = { focus: frame.front === "list", chosen: isChosen(frame.chosen.list, hit), open: frame.model.open.item?.at?.message === hit.id };
+  const { on, start } = marking(marks);
+  const who: Run = [hit.name, hit.look === undefined ? { tone: "ink", bold: true } : { tone: hit.look.pigment, bold: true }];
+  const tags: Run[] = hit.tags.flatMap((tag): Run[] => [[" ", "ink"], [` ${tag} `, { tone: "ink3", on: "well" }]]);
+  const head: Run[][] = wide(width)
+    ? [[...start, who, [`  ${hit.when}`, "ink3"], [` · ${hit.detail}`, "ink3"], ...tags]]
+    : [[...start, who, [`  ${hit.when}`, "ink3"]], [...start, [hit.detail, "ink3"], ...tags]];
+  const body = wrapped(paint, foundRuns([[hit.said, "ink2"]], terms), width - 2).slice(0, 2);
+  const key = rowKey(hit);
+  return [
+    ...head.map((runs) => ({ text: spread(paint, runs, [], width), on, go, key })),
+    ...body.map((line) => ({ text: `${paint.runs(start)}${line.text.slice(1)}`, on, go, key })),
+  ];
+}
+
+function drawFiles(frame: Frame, files: FilesLevel, width: number, height: number, notes: readonly string[], actions: ListActions): Line[] {
+  const { paint, home } = frame;
+  const focus = frame.front === "list";
+  const lines: Line[] = [];
+  if (files.running) lines.push({ text: fieldLine(paint, home.field, width, focus, homeDetail(files.name)) }, { text: "" });
+  for (const note of notes) lines.push(...wrapped(paint, noteRuns(note), width));
+  if (notes.length > 0) lines.push({ text: "" });
+  if (files.said !== undefined) lines.push(...wrapped(paint, files.said, width, "ink3"), { text: "" });
+  const listed: Line[] = [];
+  const open = (path: string): boolean => home.file?.path === path || home.file?.path === `${path}/`;
+  const marks = (key: string, path: string | undefined): { on: Line["on"]; start: Run[] } =>
+    marking({
+      focus,
+      chosen: frame.chosen.list === key,
+      open:
+        path !== undefined &&
+        open(path) &&
+        onShow(frame.width(), frame.folded, frame.front).includes("item"),
+    });
+  const twoLines = (row: FilesRow, top: Run[], sub: string, end: string): void => {
+    const { on, start } = marks(row.key, "path" in row ? row.path : undefined);
+    const go = (): void => actions.files(row);
+    listed.push(
+      { text: spread(paint, [...start, ...top], end === "" ? [] : [[end, "ink3"]], width), on, go, key: row.key },
+      { text: spread(paint, [...start, [sub, "ink3"]], [], width), on, go, key: row.key },
+    );
+  };
+  if (files.terms.length > 0) {
+    if (files.files.length > 0) listed.push(label(paint, foundFiles(files.files.length), width));
+    for (const file of files.files)
+      twoLines(
+        { key: `file ${file.path}`, kind: "file", path: file.path, found: files.terms },
+        foundRuns([[file.name, "ink"]], files.terms),
+        file.folder === "" ? LABELS.home : file.folder,
+        file.when,
+      );
+    if (files.lines.length > 0) listed.push(...(files.files.length > 0 ? [{ text: "" }] : []), label(paint, foundLines(files.lines.length), width));
+    for (const line of files.lines)
+      twoLines(
+        { key: `line ${line.path}:${String(line.line)}`, kind: "file", path: line.path, found: files.terms, line: line.line },
+        foundRuns([[line.text, "ink2"]], files.terms),
+        line.path,
+        "",
+      );
+    return [...lines, ...windowed(listed, Math.max(0, height - lines.length), (line) => line.key === frame.chosen.list)];
+  }
+  if (files.running) {
+    const { on, start } = marks("recent", undefined);
+    listed.push({
+      text: spread(paint, [...start, [home.recent ? "▾ " : "▸ ", "ink3"], [RECENT, "ink2"]], [], width),
+      on,
+      go: () => actions.files({ key: "recent", kind: "recent" }),
+      key: "recent",
+    });
+    if (home.recent) {
+      for (const file of files.changed.slice(0, RECENT_SHOWN))
+        twoLines(
+          { key: `recent ${file.path}`, kind: "file", path: file.path, found: [] },
+          [[file.name, "ink"]],
+          file.folder === "" ? LABELS.home : file.folder,
+          file.when,
+        );
+    }
+    listed.push({ text: "" });
+  }
+  for (const row of files.tree) {
+    const indent = "  ".repeat(row.depth);
+    if (row.kind === "empty") {
+      listed.push({ text: paint.text(`  ${indent}  ${EMPTY}`, "ink3") });
+      continue;
+    }
+    if (row.kind === "note") {
+      listed.push(...wrapped(paint, [[row.name, role("caution")]], width));
+      continue;
+    }
+    const key = `${row.kind === "folder" ? "folder" : "file"} ${row.path}`;
+    const { on, start } = marks(key, row.kind === "other" ? undefined : row.path);
+    const mark: Run = row.kind === "folder" ? [row.open ? "▾ " : "▸ ", "ink3"] : ["  ", "ink"];
+    const name: Run = row.kind === "folder" ? [`${row.name}/`, { tone: "ink", bold: true }] : [row.name, row.kind === "file" ? "ink2" : "ink3"];
+    const end: Run[] = row.when === undefined ? [] : [[row.when, "ink3"]];
+    const target: FilesRow | undefined =
+      row.kind === "folder"
+        ? { key, kind: "folder", path: row.path, open: row.open }
+        : row.kind === "file"
+          ? { key, kind: "file", path: row.path, found: [] }
+          : undefined;
+    const arrow = 2 + indent.length + 2;
+    listed.push({
+      text: spread(paint, [...start, [indent, "ink"], mark, name], end, width),
+      ...(on === undefined ? {} : { on }),
+      ...(target === undefined
+        ? {}
+        : {
+            key,
+            go: (column: number) =>
+              target.kind === "folder" && column < arrow ? actions.toggle(target.path) : actions.files(target),
+          }),
+    });
+  }
+  return [...lines, ...windowed(listed, Math.max(0, height - lines.length), (line) => line.key === frame.chosen.list)];
 }

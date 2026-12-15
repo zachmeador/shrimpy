@@ -7,6 +7,7 @@ import { type EventOperations, eventOperations } from "./events.ts";
 import { type MarkOperations, markOperations } from "./marks.ts";
 import { type MemberOperations, memberOperations } from "./members.ts";
 import { type MessageOperations, messageOperations } from "./messages.ts";
+import { type MuteOperations, muteOperations } from "./mutes.ts";
 import { type ReactionOperations, reactionOperations } from "./reactions.ts";
 import { type ReceiptOperations, receiptOperations } from "./receipts.ts";
 import { type RequestOperations, requestOperations } from "./requests.ts";
@@ -23,6 +24,7 @@ export type Transaction = MemberOperations &
   EventOperations &
   ReceiptOperations &
   MarkOperations &
+  MuteOperations &
   AttachmentOperations;
 
 export interface Store {
@@ -105,6 +107,7 @@ function createTransaction(sql: Sql, report: (change: Change) => void): Transact
     ...eventOperations(sql),
     ...receiptOperations(sql, report),
     ...markOperations(sql, report),
+    ...muteOperations(sql, report),
     ...attachmentOperations(sql),
   };
 }

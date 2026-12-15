@@ -48,7 +48,7 @@ export function markOperations(sql: Sql, report: ReportChange): MarkOperations {
         message.threadId,
         message.seq,
       );
-      if (moved > 0) report({ kind: "read", memberId, channelId: message.channelId, threadId: message.threadId });
+      if (moved > 0) report({ kind: "personal", memberId, channelId: message.channelId, threadId: message.threadId });
     },
     unreadIn(memberId, threadId) {
       const row = sql.one(`${UNREAD} WHERE t.id = ? GROUP BY t.id`, memberId, memberId, threadId) as { unread: number } | undefined;

@@ -194,6 +194,7 @@ export const Chat = remote("shrimpy.chat", {
      * was pinned.
      */
     pin: method(obj({ thread: str(), pinned: bool(), revision: int() }), answerOf(ThreadSchema)),
+    mute: method(obj({ thread: str(), muted: bool() }), answerOf(nul())),
     /**
      * Moves your read mark in a message's thread up to that message, such
      * as the newest one on show. A mark only moves forward, so a message at

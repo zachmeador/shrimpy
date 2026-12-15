@@ -7,10 +7,30 @@
  * written after a slash and what comes of it, and every sentence a client says
  * but those that name its keys or gestures, which are its own. Everything that
  * came from another member, an agent or a tool passes through here made
- * harmless for a terminal, so nothing downstream has to trust it. It must not
- * know how anything is drawn, or reach the network.
+ * harmless for a terminal, so nothing downstream has to trust it, but for an
+ * SVG's text, which a client only draws as a picture. It must not know how
+ * anything is drawn, or reach the network.
  */
-export { type AgentsLevel, agentsLevel } from "./agents.ts";
+export { foundIn, type Part as FoundPart, termsOf } from "./found.ts";
+export {
+  docLevel,
+  type DocLevel,
+  type DocOptions,
+  filesLevel,
+  type FilesLevel,
+  type FilesOptions,
+  type FolderRow,
+  type FoundFile,
+  type FoundLine,
+  type HomeOrder,
+  type HomeRow,
+  linkName,
+  messageLinks,
+  type Shown,
+} from "./home.ts";
+export { type HomeLinks, markdown, type MarkdownOptions, type Md, type MdElement, type MdTag, slugOf } from "./markdown.ts";
+export { type Hit, searchLevel, type SearchLevel } from "./search.ts";
+export { type AgentsLevel, agentsLevel, type AgentsOptions, type Recent, type Section, type SectionName, SECTIONS, sectionsOf } from "./agents.ts";
 export {
   type CommandLine,
   commandFits,
@@ -26,18 +46,7 @@ export {
 export { BRIEF, type LevelOptions, type Row } from "./level.ts";
 export { type ListLevel, listLevel, type ListOptions, nothingOpen, tabHolding } from "./list.ts";
 export type { Look } from "./look.ts";
-export {
-  type Fact,
-  type FileLevel,
-  fileLevel,
-  type HomeRow,
-  type OnceCard,
-  pageLevel,
-  type PageLevel,
-  type PageOptions,
-  type ProcessCard,
-  type TriggerCard,
-} from "./page.ts";
+export { type Fact, type OnceCard, pageLevel, type PageLevel, type ProcessCard, type TriggerCard } from "./page.ts";
 export type { FileRow } from "./files.ts";
 export { saidOnce } from "./notes.ts";
 export { sessionLevel, type SessionLevel, type SessionOptions, type Side } from "./session.ts";
@@ -69,6 +78,7 @@ export {
   FIRED,
   type InFull,
   LABELS,
+  lighthouseWords,
   MODEL_DEFAULT,
   moreCount,
   moreListed,
@@ -82,6 +92,15 @@ export {
   reactionsLine,
   READ_ONLY_TAG,
   type SaidPart,
+  FOLDER_ORDERS,
+  foundFiles,
+  foundLines,
+  HOME_ORDERS,
+  inFolder,
+  LATEST_MESSAGES,
+  LINKED_FROM,
+  SEARCH_PLACEHOLDER,
+  SOURCE,
   SOMETHING_NEW,
   thenStart,
   thinkingShown,

@@ -17,7 +17,10 @@ export function channelsOf(
   shown: (channelId: string) => ChannelShown | undefined,
   agents: Pick<AgentEntry, "id">[],
 ): { dms: Record<string, ChannelThreads>; rooms: Record<string, ChannelThreads>; readOnly: Record<string, ChannelThreads> } {
-  const of = (channel: Channel): ChannelThreads => ({ channel, threads: shown(channel.id)?.threads ?? [], unread: shown(channel.id)?.unread ?? {} });
+  const of = (channel: Channel): ChannelThreads => {
+    const held = shown(channel.id);
+    return { channel, threads: held?.threads ?? [], unread: held?.unread ?? {}, muted: held?.muted ?? [] };
+  };
   const dms: Record<string, ChannelThreads> = {};
   for (const { id } of agents) {
     const channel = mine.find((candidate) => candidate.kind === "dm" && candidate.members.some((member) => member.id === id));

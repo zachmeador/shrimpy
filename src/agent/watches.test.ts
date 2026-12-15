@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fauxAssistantMessage, fauxToolCall, type Message, type ToolResultMessage } from "@earendil-works/pi-ai";
-import { eventually, waitForView } from "../lib/testing/index.ts";
+import { eventually, stopAfter, until, waitForView } from "../lib/testing/index.ts";
 import { assistantItems, startAgentRig } from "./testing/index.ts";
 
 const timeout = 40_000;
@@ -95,6 +95,64 @@ test("posting to another agent's DM automatically watches and wakes the calling 
   );
   assert.equal((await connection.watches()).length, 0);
   assert.ok(scoutTold[0]?.includes("Synced 12 ROMs"));
+});
+
+test("an answer that comes while the thread that asked is at work waits there as the answer of the agent that gave it", { timeout }, async (t) => {
+  let releaseMaya = (): void => undefined;
+  const holdMaya = new Promise<void>((resolve) => {
+    releaseMaya = resolve;
+  });
+  let releaseScout = (): void => undefined;
+  const holdScout = new Promise<void>((resolve) => {
+    releaseScout = resolve;
+  });
+  let holding = false;
+
+  const scout = await startAgentRig(t, {
+    name: "scout",
+    tokensPerSecond: 1_000_000,
+    script: async (messages) => {
+      const user = textOf(messages.findLast((m) => m.role === "user"));
+      if (user.includes("ask maya")) {
+        if (resultText(messages) === "") {
+          return fauxAssistantMessage([fauxToolCall("post", { to: "@maya", text: "Fetch the latest ROMs." }, { id: "c1" })], { stopReason: "toolUse" });
+        }
+        return fauxAssistantMessage("Asked maya.");
+      }
+      if (user.includes("hold on")) {
+        holding = true;
+        await holdScout;
+      }
+      return fauxAssistantMessage("Ok.");
+    },
+  });
+  const maya = await startAgentRig(t, {
+    name: "maya",
+    chat: scout.chat,
+    tokensPerSecond: 1_000_000,
+    script: async () => {
+      await holdMaya;
+      return fauxAssistantMessage("Synced 12 ROMs.");
+    },
+  });
+  stopAfter(t, () => {
+    releaseMaya();
+    releaseScout();
+  });
+
+  const connection = await scout.connect();
+  await scout.receiptOn(await scout.say("ask maya to sync"));
+  await eventually(() => connection.watches(), (list) => list.length === 1, { what: "the watch on maya to open" });
+  const busy = await scout.say("hold on");
+  await until(() => holding, "scout to be at work on the message that holds it");
+
+  releaseMaya();
+
+  const { session } = await scout.attach();
+  const { status } = await waitForView(session, (view) => view.status.queued.length === 1);
+  assert.deepEqual(status.queued[0]?.source, { kind: "answer", from: maya.partner.id, status: "answered" });
+  releaseScout();
+  assert.equal((await scout.receiptOn(busy)).status, "answered");
 });
 
 test("fan-out to two agents reports still-pending watches on the first wakeup, and archiving or cancelWatch drops an open watch", { timeout }, async (t) => {

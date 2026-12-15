@@ -1,5 +1,5 @@
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
-import type { ConversationView, EntryRecord, InboxState, LiveState, ModelRef, UsageState } from "@earendil-works/pi-durable";
+import type { ConversationView, EntryRecord, InboxItem, LiveState, ModelRef, UsageState } from "@earendil-works/pi-durable";
 import {
   inputTokens,
   type OnceTrigger,
@@ -14,6 +14,7 @@ import {
 } from "../../contracts/agent/index.ts";
 import { answerEnding, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, UpdatedEntry } from "../transcript/durable.ts";
 import type { SignInOf } from "../host/durable.ts";
+import { isOccurrence, isProcess, isWatch, type Outstanding } from "../inputs/index.ts";
 import { failedAnswer, failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
@@ -189,23 +190,23 @@ function finishTool(tool: ToolItem, entry: EntryRecord, { message, diagnostics, 
   } else tool.status = "error";
 }
 
-/**
- * What a session is doing, from the engine's view of it, and the wake-ups it is
- * waiting on. `home` is the model the agent's home names now: the status says
- * whether the session's model is that one or its own. Why the last turn ended
- * without an answer is the engine's reason in the contract's words, until the
- * next turn starts.
- */
-/** Per-thread background work shown on a session's status. */
+/** What a session's status shows beside the engine's view of it: the input that waits in it, and its thread's background work. */
 export interface SessionExtras {
+  queued: readonly QueuedInput[];
   processes: readonly ProcessSummary[];
   watches: readonly WatchSummary[];
   onceTriggers: readonly OnceTrigger[];
 }
 
+/**
+ * What a session is doing, from the engine's view of it, what waits in it, and
+ * the wake-ups it is waiting on. `home` is the model the agent's home names
+ * now: the status says whether the session's model is that one or its own. Why
+ * the last turn ended without an answer is the engine's reason in the
+ * contract's words, until the next turn starts.
+ */
 export function statusOf(view: ConversationView, home: ModelRef, extras: SessionExtras, signInOf: SignInOf | undefined): SessionStatus {
   const live = (view.docs["pi.live"] ?? {}) as LiveState;
-  const inbox = (view.docs["pi.inbox"] ?? { items: [] }) as InboxState;
   const agent = (view.docs["pi.agent"] ?? {}) as { model?: { provider: string; modelId: string } };
   const spend = (view.docs["pi.usage"] ?? { models: {}, tools: {} }) as UsageState;
   const usage = { input: 0, output: 0, cost: 0 };
@@ -217,9 +218,7 @@ export function statusOf(view: ConversationView, home: ModelRef, extras: Session
   return {
     activity: toActivity(live),
     busy: live.run !== undefined,
-    queued: inbox.items
-      .filter((item) => !(item.mode === "write" && isNote(item.entry.kind)))
-      .map(toQueued),
+    queued: [...extras.queued],
     model: agent.model ? { provider: agent.model.provider, id: agent.model.modelId } : null,
     ownModel: isOwnModel(agent.model, home),
     usage,
@@ -246,23 +245,35 @@ function toActivity(live: LiveState): SessionActivity {
   return { kind: "idle" };
 }
 
+export function queuedOf(items: readonly InboxItem[], waiting: ReadonlyMap<number, Outstanding>): QueuedInput[] {
+  return items.filter((item) => !(item.mode === "write" && isNote(item.entry.kind))).map((item) => toQueued(item, sourceOf(waiting.get(item.id))));
+}
+
 /**
  * Input that waits, and when the engine will take it: an input that steers at
  * the running turn's next step, one that follows up after it, and anything
  * else, such as an entry the engine writes, which the agent makes none of and
- * names by its kind, as the engine does.
+ * names by its kind, as the engine does. `source` says what it is.
  */
-function toQueued(item: InboxState["items"][number]): QueuedInput {
+function toQueued(item: InboxItem, source: QueuedInput["source"]): QueuedInput {
   switch (item.mode) {
     case "steer":
-      return { when: "next_step", text: inputText(item.content as Message["content"]) };
+      return { when: "next_step", text: inputText(item.content as Message["content"]), source };
     case "followUp":
-      return { when: "next_turn", text: inputText(item.content as Message["content"]) };
+      return { when: "next_turn", text: inputText(item.content as Message["content"]), source };
     default: {
       const kind = item.entry.kind;
-      return { when: "other", text: typeof kind === "string" ? kind : "entry" };
+      return { when: "other", text: typeof kind === "string" ? kind : "entry", source };
     }
   }
+}
+
+function sourceOf(input: Outstanding | undefined): QueuedInput["source"] {
+  if (input === undefined) return null;
+  if (isOccurrence(input)) return { kind: "trigger", name: input.occurrence.trigger };
+  if (isProcess(input)) return { kind: "process", command: input.process.command, state: input.process.state };
+  if (isWatch(input)) return { kind: "answer", from: input.settled.watch.onAgent.id, status: input.settled.result.kind };
+  return { kind: "message" };
 }
 
 /** The words of an input, with a mark for each image. */

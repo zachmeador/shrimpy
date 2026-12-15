@@ -6,7 +6,7 @@
  * whoever asks after a commit they care about, reads the engine's
  * tasks of a kind, has what a task ends with when it is done
  * or aborted, and ends one that failed, for the modules that keep tasks there,
- * fits a picture from the home to what a model takes,
+ * fits a picture from the home to what a model takes or to a thumbnail,
  * and says what a tool answers and what names a request a tool call makes.
  * It also signs the folder in to a model provider, through Pi's own flows under
  * Shrimpy's name, with whoever runs it asked through a dialogue. Nothing else in Shrimpy opens a

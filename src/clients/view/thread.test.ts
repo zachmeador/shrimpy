@@ -99,7 +99,7 @@ test("background commands light the working lantern while waiting alone does not
   for (const expected of ["/kill", "/drop", "/cancel", "/pause"]) assert.ok(cmdNames.includes(expected), `${expected} offered`);
   assert.ok(!cmdNames.includes("/resume"), "/resume hidden when no paused trigger");
 
-  const page = pageLevel({ ...active, open: { list: { kind: "agent", id: scout.id }, item: undefined } }, { ...at, opened: new Set() });
+  const page = pageLevel({ ...active, open: { list: { kind: "agent", id: scout.id }, item: undefined } }, at);
   assert.ok(page);
   assert.equal(page.processes.length, 1);
   assert.equal(page.once.length, 1);

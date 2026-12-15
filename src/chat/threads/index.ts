@@ -4,10 +4,10 @@
  * what `Chat`, `Channel` and `Thread` show each caller, how DMs and rooms are made,
  * which members a post mentions, what posting, sending files, editing,
  * deleting, reacting, reading and leaving receipts do and who may do them, who is working where,
- * and what you have read; and, once a new message or a failed receipt is
- * committed, telling whoever decides what is worth telling you. Each operation
- * takes the caller, as the roster has it now, and runs as one store
- * transaction, refusing with words for a person.
+ * what you have read and which threads you muted; and, once a new message or a
+ * failed receipt is committed, telling whoever decides what is worth telling
+ * you. Each operation takes the caller, as the roster has it now, and runs as
+ * one store transaction, refusing with words for a person.
  * It must not know about links, Chord's objects or any chat provider, or how
  * the roster is held.
  */
@@ -18,6 +18,7 @@ export { addMembers, archiveThread, createRoom, createThread, openDm, pinThread,
 export { deleteMessage, editMessage } from "./edits.ts";
 export { markRead } from "./marks.ts";
 export { post, readAround, readMessages, searchMessages, wakeLine } from "./messages.ts";
+export { muteThread } from "./mutes.ts";
 export { react, unreact } from "./reactions.ts";
 export { leaveReceipt } from "./receipts.ts";
 export { followRoster } from "./roster.ts";

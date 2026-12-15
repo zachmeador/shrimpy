@@ -1,3 +1,6 @@
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import type { TestContext } from "node:test";
 import { stopAfter, tempDir } from "../../lib/testing/index.ts";
 import { openStore, type Store } from "../store/index.ts";
@@ -11,4 +14,13 @@ export function openTestStore(t: TestContext): { store: Store; dataDir: string }
   const store = openStore(dataDir, { onError: reportToStderr });
   stopAfter(t, () => store.close());
   return { store, dataDir };
+}
+
+export function writeStoreOf(dataDir: string, release: "3.0.0"): string {
+  const file = join(dataDir, "state", "chat.sqlite");
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  const db = new DatabaseSync(file, { enableForeignKeyConstraints: false });
+  db.exec(readFileSync(new URL(`chat-${release}.sql`, import.meta.url), "utf8"));
+  db.close();
+  return file;
 }

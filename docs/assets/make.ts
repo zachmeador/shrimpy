@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 import { crc32, deflateSync } from "node:zlib";
 import { type Mode, on, SHRIMP, widthOf, type Wool, WOOLS, WORDMARK } from "../../src/clients/look/index.ts";
 import { WALKER } from "../../src/clients/web/glyphs.ts";
-import { bayer, flecks } from "../../src/clients/web/stitches.ts";
+import { drawLighthouse, FROM_RIGHT, rockOf } from "../../src/clients/web/lighthouse.ts";
+import { flecks } from "../../src/clients/web/stitches.ts";
 import { lookFromId } from "../../src/contracts/agent/sigil.ts";
 
 /** A stitch is two pixels, as it is in the web client. */
@@ -251,7 +252,7 @@ const DEPTH = 15;
  * lengthen toward the front. Each row is a part of its own that drifts a
  * stitch a second, odd rows one way and even rows the other.
  */
-function tide(plate: Plate, hz: number): void {
+function tide(plate: Plate, hz: number, rock?: { from: number; to: number }): void {
   const { wool, w } = plate;
   const deep = plate.h - hz;
   for (let row = 0, y = hz + 2; y < plate.h; row++, y += 2) {
@@ -266,54 +267,18 @@ function tide(plate: Plate, hz: number): void {
     plate.styles.push(`.t${row}{animation:t${row} ${period}s steps(${period}) infinite}@keyframes t${row}{to{transform:translate(${row % 2 ? -period : period}px)}}`);
   }
   const horizon = plate.part();
-  for (let x = 0; x < w; x += 2) horizon.put(x, hz, wool.tide2);
+  for (let x = 0; x < w; x += 2) if (rock === undefined || x <= rock.from || x >= rock.to) horizon.put(x, hz, wool.tide2);
 }
 
-/** A lantern on the horizon at `cx`: lit while its agent works, and dim while the agent isn't running. */
-interface Lantern {
-  cx: number;
-  lit: boolean;
-  running: boolean;
-}
-
-/** Lanterns by how far each stands from the plate's right edge, with whether it is lit and whether its agent is running. */
-const along = (plate: Plate, spots: readonly (readonly [number, boolean, boolean])[]): Lantern[] =>
-  spots.map(([fromRight, lit, running]) => ({ cx: plate.w - fromRight, lit, running }));
-
-/**
- * Lanterns, as the web client draws them. The light of a lit one is three
- * frames, its halo and what the water gives back of it, each shown for half a
- * second in turn.
- */
-function lanterns(plate: Plate, hz: number, all: readonly Lantern[]): void {
-  const { wool } = plate;
-  const light = wool.pigments.ochre.mark;
-  for (let frame = 0; frame < 3; frame++) {
-    const cells = plate.part(`l l${frame}`, frame > 0);
-    for (const { cx, lit } of all) {
-      if (!lit) continue;
-      const reach = [4.4, 5.4, 4.9][frame] ?? 5;
-      for (let dy = -6; dy <= 0; dy++) {
-        for (let dx = -6; dx <= 6; dx++) {
-          const dist = Math.hypot(dx, dy + 2);
-          if (dist < reach && bayer(cx + dx, hz - 2 + dy) < (1 - dist / reach) * 0.7) cells.put(cx + dx, hz - 2 + dy, light, 0.42);
-        }
-      }
-      for (let k = 2; k <= 12; k += 2) {
-        const sway = (k / 2 + frame) % 3 === 0 ? 1 : 0;
-        for (let dx = -1; dx <= (k < 8 ? 1 : 0); dx++) cells.put(cx + dx + sway, hz + k, light, Math.round((1 - k * 0.055) * 100) / 100);
-      }
-    }
+function lighthouse(plate: Plate, hz: number, cx: number, left: number): void {
+  const reach = { left: cx - left - 2, right: plate.w - cx - 4 };
+  for (let tick = 0; tick < 6; tick++) {
+    const cells = plate.part(`b b${String(tick)}`, tick > 0);
+    drawLighthouse((x, y, color, alpha = 1) => cells.put(x, y, color, Math.round(alpha * 100) / 100), plate.wool, { cx, hz, working: true, fresh: true, tick, reach });
   }
-  plate.styles.push(".l{animation:l 1.5s step-end infinite}.l1{opacity:0;animation-delay:-1s}.l2{opacity:0;animation-delay:-.5s}@keyframes l{0%{opacity:1}33.33%{opacity:0}}");
-  const bodies = plate.part();
-  for (const { cx, lit, running } of all) {
-    const body = lit ? light : wool.line2;
-    const alpha = running ? 1 : 0.45;
-    bodies.put(cx, hz - 4, body, alpha);
-    for (let dy = -3; dy <= -1; dy++) for (let dx = -1; dx <= 1; dx++) bodies.put(cx + dx, hz + dy, body, alpha);
-    if (lit) bodies.put(cx, hz - 2, wool.pigments.sand.mark);
-  }
+  plate.styles.push(
+    ".b{animation:b 3s step-end infinite}.b1{opacity:0;animation-delay:-2.5s}.b2{opacity:0;animation-delay:-2s}.b3{opacity:0;animation-delay:-1.5s}.b4{opacity:0;animation-delay:-1s}.b5{opacity:0;animation-delay:-.5s}@keyframes b{0%{opacity:1}16.67%{opacity:0}}",
+  );
 }
 
 /** The shrimp and the wordmark side by side, each pixel `scale` stitches, with the shrimp's top left at `left` and `top`. */
@@ -323,12 +288,15 @@ function lockup(cells: Cells, wool: Wool, left: number, top: number, scale: numb
   cells.bitmap(WORDMARK, left + (widthOf(SHRIMP) + 2) * scale, top + drop, scale, wool.ink);
 }
 
-/** The banner: the shrimp and the wordmark over the tide, with a lantern for each of seven agents, three of them working. */
+const lockupWidth = (scale: number): number => (widthOf(SHRIMP) + 2 + widthOf(WORDMARK)) * scale;
+
+/** The banner: the shrimp and the wordmark over the tide, with the lighthouse lit and its beam turning. */
 function banner(mode: Mode): Plate {
   const plate = new Plate("banner", "Shrimpy", 400, 72, mode);
   const hz = plate.h - DEPTH;
-  tide(plate, hz);
-  lanterns(plate, hz, along(plate, [[14, false, true], [25, true, true], [36, false, true], [80, true, true], [91, false, false], [146, false, true], [190, true, true]]));
+  const cx = plate.w - FROM_RIGHT;
+  tide(plate, hz, rockOf(cx));
+  lighthouse(plate, hz, cx, 14 + lockupWidth(3));
   lockup(plate.part(), plate.wool, 14, 12, 3);
   return plate;
 }
@@ -359,7 +327,6 @@ function foot(mode: Mode): Plate {
   const plate = new Plate("tide", "The shrimp walking along the tide", 400, 32, mode);
   const hz = plate.h - DEPTH;
   tide(plate, hz);
-  lanterns(plate, hz, along(plate, [[30, true, true], [41, false, true], [118, false, false], [129, true, true], [222, false, true]]));
   STEPS.forEach((step, i) => plate.part(`w w${i}`, i > 0).bitmap(step, 40, hz - SHRIMP.length + 1, 1, plate.wool.pigments.coral.mark));
   plate.styles.push(
     ".w{animation:legs 1s step-end infinite,walk 2s step-end infinite}.w1{opacity:0;animation-delay:-.5s,0s}",
@@ -372,10 +339,12 @@ function foot(mode: Mode): Plate {
 function card(): Plate {
   const plate = new Plate("social-preview", "Shrimpy", 320, 160, "dusk", false);
   const hz = plate.h - 27;
-  tide(plate, hz);
-  lanterns(plate, hz, along(plate, [[24, false, true], [35, true, true], [46, false, true], [101, true, true], [112, false, false], [178, false, true], [233, true, true], [244, false, true], [290, false, true]]));
+  const cx = plate.w - FROM_RIGHT;
   const scale = 4;
-  lockup(plate.part(), plate.wool, Math.round((plate.w - (widthOf(SHRIMP) + 2 + widthOf(WORDMARK)) * scale) / 2), 38, scale);
+  const left = Math.round((plate.w - lockupWidth(scale)) / 2);
+  tide(plate, hz, rockOf(cx));
+  lighthouse(plate, hz, cx, left + lockupWidth(scale));
+  lockup(plate.part(), plate.wool, left, 38, scale);
   return plate;
 }
 

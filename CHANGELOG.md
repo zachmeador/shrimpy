@@ -8,6 +8,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 - 3.1 runs on Pi 1.10.0 and doesn't link with 3.0. Update the gateway's machine first; agents on other machines that run from an install then update themselves.
 - An agent's first start on 3.1 keeps a copy of its storage, which going back to 3.0 needs.
+- The chat server's first start on 3.1 keeps a copy of its store, which going back to 3.0 needs.
 - A chat store, roster or agent storage from before 3.0.0 is no longer migrated: update a machine on an older release to 3.0.0 first and start it once, then update again.
 - Pi's model list drops models their providers have retired, such as Groq's `llama-3.3-70b-versatile` and OpenAI's `gpt-5-chat-latest`. An agent set to one stops at start and names the file to change.
 
@@ -19,6 +20,11 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Watch view shows a reply's pictures and files under its text, in the web and terminal clients.
 - `shrimpy login` with no provider lists the folder's sign-ins first.
 - `shrimpy logout <provider>` signs the folder out of a provider.
+- The agents' pane in the web and terminal clients lists recent threads, which can be narrowed to one agent, and its sections collapse.
+- Threads can be pinned and muted from both clients, with `/pin`, `/unpin`, `/mute` and `/unmute`. A muted thread sends no notifications.
+- Search finds messages in every thread from both clients, and `/search <words>` opens it.
+- An agent's list has a files tab with its home: a tree, a field that finds files and lines, and files and folders opened as pages, with Markdown links between notes followed by path or by name.
+- On an open folding phone the web client shows the agents as a strip of sigils beside the list and the thread.
 
 ### Changed
 
@@ -29,6 +35,10 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - `--agent` works anywhere in a command.
 - Web and terminal client copy (notices, tooltips, menus, status lines, and failure messages) is shorter and uses standard UI wording; `/devices take back <device>` is now `/devices revoke <device>`.
 - When a message fails to send, the messages sent after it in the same thread aren't sent either, and go back into the input with it.
+- A lighthouse on the tide stands in for each agent's lantern, and its beam turns while something is new.
+- An agent's Markdown draws the HTML GitHub allows, the same in both clients.
+- What waits in a thread says what it is, and brief tool output keeps to one line each.
+- An agent's home moved from its page to the files tab.
 
 ### Fixed
 

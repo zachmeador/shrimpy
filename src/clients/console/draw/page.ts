@@ -1,13 +1,13 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { halves } from "../../look/index.ts";
-import { EMPTY, type Fact, type FileLevel, LABELS } from "../../view/index.ts";
-import { role, type Run, type Style, type Tone } from "./paint.ts";
+import { type Fact, LABELS } from "../../view/index.ts";
+import { cutRuns, role, type Run, runsWidth } from "./paint.ts";
 import { hint, lamp, type Line, marking, spread } from "./rows.ts";
-import { type Frame, homeTargetKey, onceTargetKey, type PageTarget, processTargetKey, triggerTargetKey } from "./screen.ts";
+import { type Frame, onceTargetKey, type PageTarget, processTargetKey, triggerTargetKey } from "./screen.ts";
 import { wrap } from "./steps.ts";
-import { NEW_THREAD } from "./words.ts";
+import { NEW_THREAD, sourceHint } from "./words.ts";
 
-/** A line of the page: a line of a pane, with the bar that marks a chosen row of the home, which stands in the margin before it. */
+/** A line of the page: a line of a pane, with the bar that marks a chosen row, which stands in the margin before it. */
 export interface PageLine extends Line {
   bar?: Run;
 }
@@ -21,23 +21,27 @@ const ART = 15;
 
 /**
  * The head of an agent's page where a thread's would be: its name in its
- * pigment, and Ctrl+N where a thread can be started; for a file of its home,
- * whose home and where in it, then how big it is. A rule under either.
+ * pigment, and Ctrl+N where a thread can be started; for a file or a folder
+ * of its home, whose home and where in it, with where Tab turns it, then what
+ * it holds or how big it is. A rule under either.
  */
 export function pageHead(frame: Frame, width: number): string[] {
   const { paint, levels } = frame;
-  const { page, file, list } = levels;
+  const { page, doc, list } = levels;
+  if (doc !== undefined) {
+    const name: Run = [doc.name, doc.running ? { tone: doc.look.pigment, bold: true } : { tone: "ink3", bold: true }];
+    const turn = turnsOver(frame) ? hint(sourceHint(frame.home.file?.source === true)) : [];
+    const said = cutRuns([[" ", "ink"], name, [" · ", "ink3"], [doc.path, "ink"]], Math.max(0, width - (turn.length > 0 ? runsWidth(turn) + 2 : 1)));
+    return [spread(paint, said, turn, width), spread(paint, [[" ", "ink"], [doc.sub, "ink3"]], [], width), paint.text("─".repeat(width), "line")];
+  }
   if (page === undefined) return [];
   const name: Run = [page.name, page.off ? { tone: "ink3", bold: true } : { tone: page.look.pigment, bold: true }];
-  const lines: string[] = [];
-  if (file !== undefined) {
-    lines.push(spread(paint, [[" ", "ink"], name, [" · ", "ink3"], [file.path, "ink"]], [], width));
-    lines.push(spread(paint, [[" ", "ink"], [file.size ?? "", "ink3"]], [], width));
-  } else {
-    lines.push(spread(paint, [[" ", "ink"], name], list?.startable === true ? hint(NEW_THREAD) : [], width));
-  }
-  lines.push(paint.text("─".repeat(width), "line"));
-  return lines;
+  return [spread(paint, [[" ", "ink"], name], list?.startable === true ? hint(NEW_THREAD) : [], width), paint.text("─".repeat(width), "line")];
+}
+
+export const turnsOver = (frame: Pick<Frame, "levels">): boolean => {
+  const shown = frame.levels.doc?.shown?.kind;
+  return shown === "markdown" || shown === "svg";
 }
 
 /** A line under a part of the page: its label, and a dotted rule to `width`. */
@@ -48,10 +52,9 @@ const rule = (frame: Frame, text: string, width: number): Line => ({
 /**
  * An agent's page as lines, `width` cells wide at most, from its top: its
  * sigil pressed into the pane beside how it stands, where the page is wide
- * enough; then why its triggers and home can't be read, or its running
- * processes, its standing and one-shot triggers, and its home as a tree, whose
- * chosen row is marked as a list's is. A click on a selectable row does what
- * → does on it.
+ * enough; then why its triggers can't be read, or its running processes and
+ * its standing and one-shot triggers, whose chosen row is marked as a list's
+ * is. A click on a selectable row does what → does on it.
  */
 export function pageLines(frame: Frame, width: number, open: (target: PageTarget) => void): PageLine[] {
   const { paint, levels } = frame;
@@ -83,7 +86,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
       const key = processTargetKey(proc.id);
       const target: PageTarget = { key, kind: "process", agent: proc.agent, threadId: proc.threadId };
       const go = (): void => open(target);
-      const { on, start } = marking({ focus, chosen: frame.home.chosen === key, open: false });
+      const { on, start } = marking({ focus, chosen: frame.chosen.page === key, open: false });
       lines.push({
         text: spread(paint, [["$ ", "ink3"], [proc.command, "ink"]], [[`running ${proc.since}`, "ink3"]], width + 1),
         on,
@@ -114,7 +117,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
     const key = triggerTargetKey(card.name);
     const target: PageTarget = { key, kind: "trigger", agent: card.agent, target: card.target };
     const go = (): void => open(target);
-    const { on, start } = marking({ focus, chosen: frame.home.chosen === key, open: false });
+    const { on, start } = marking({ focus, chosen: frame.chosen.page === key, open: false });
     const title: Run[] = card.on ? [[card.path, { tone: "ink", bold: true }]] : [[card.path, { tone: "ink3", bold: true }], [" (off)", "ink3"]];
     lines.push({ text: spread(paint, title, [[card.when, "ink3"]], width + 1), on, bar: start[0], go, key });
     const { file } = card;
@@ -132,7 +135,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
       const key = onceTargetKey(card.id);
       const target: PageTarget = { key, kind: "once", agent: card.agent, threadId: card.threadId };
       const go = (): void => open(target);
-      const { on, start } = marking({ focus, chosen: frame.home.chosen === key, open: false });
+      const { on, start } = marking({ focus, chosen: frame.chosen.page === key, open: false });
       const when = card.when.length < 13 ? card.when.padEnd(14) : `${card.when}  `;
       lines.push({
         text: spread(paint, [[when, "ink3"], [card.prompt, "ink2"], [` · ${card.threadLabel}`, "ink3"]], [], width + 1),
@@ -145,27 +148,6 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
     lines.push({ text: "" });
   }
 
-  lines.push(rule(frame, LABELS.home, width));
-  for (const row of page.home) {
-    const indent = "  ".repeat(row.depth);
-    if (row.kind === "empty") {
-      lines.push({ text: spread(paint, [[`${indent}  ${EMPTY}`, "ink3"]], [], width + 1) });
-      continue;
-    }
-    if (row.kind === "note") {
-      for (const line of wrap(frame.paint, [[row.name, role("caution")]], Math.max(1, width - indent.length))) lines.push({ text: `${indent}${line}` });
-      continue;
-    }
-    const key = homeTargetKey(row.path);
-    const target: PageTarget = { key, kind: "home", row };
-    const marks = { focus, chosen: frame.home.chosen === key, open: frame.home.file === row.path };
-    const { on, start } = marking(marks);
-    const mark: Run = row.kind === "folder" ? [row.open ? "▾ " : "▸ ", "ink3"] : ["  ", "ink"];
-    const style: Style | Tone = row.kind === "folder" ? { tone: "ink", bold: true } : row.kind === "file" ? "ink2" : "ink3";
-    const name = row.kind === "folder" ? `${row.name}/` : row.name;
-    // The bar of a chosen row stands in the margin before the page, as a list's does.
-    lines.push({ text: spread(paint, [[indent, "ink"], mark, [name, style]], [], width + 1), on, bar: start[0], go: () => open(target), key });
-  }
   return lines;
 }
 
@@ -183,17 +165,4 @@ function factRuns(frame: Frame, fact: Fact, room: number): Run[][] {
     ...more.map((line): Run[] => [pad, [line, fact.working ? role("busy") : "ink"]]),
     ...(fact.sub === undefined ? [] : lines(fact.sub).map((line): Run[] => [pad, [line, "ink3"]])),
   ];
-}
-
-/** A file of the agent's home, opened where its page was: its text, or a line for a picture, which the terminal doesn't draw, or why it could not be read. */
-export function fileLines(frame: Frame, file: FileLevel, width: number): Line[] {
-  const { paint } = frame;
-  const { shown } = file;
-  const lines: Line[] = [{ text: "" }];
-  if (shown === undefined) return lines;
-  if (shown.kind === "text") for (const line of shown.text.split("\n")) for (const each of wrap(frame.paint, [[line, "ink2"]], width)) lines.push({ text: each });
-  else if (shown.kind === "empty") lines.push({ text: paint.text(EMPTY, "ink3") });
-  else if (shown.kind === "image") lines.push({ text: paint.runs([["▣ ", "ink3"], [file.path.split("/").at(-1) ?? file.path, "ink"], [`  ${file.size ?? ""}`, "ink3"]]) });
-  else for (const line of wrap(frame.paint, [[shown.note, role("caution")]], width)) lines.push({ text: line });
-  return lines;
 }

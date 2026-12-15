@@ -43,8 +43,8 @@ const lineOf = (text: string): string =>
  * names you in a room you are in, and a receipt that says a message of yours
  * failed. A message is read once your read mark in its thread reaches it. A
  * receipt has no place in a thread to mark, so it counts as read once your mark
- * there moves at all. A deleted message is told nothing of. What waits is held
- * in memory alone.
+ * there moves at all. A deleted message, or one in a thread you muted, is told
+ * nothing of. What waits is held in memory alone.
  */
 export function createNotifier(options: NotifierOptions): RunningNotifier {
   const { store, identity } = options;
@@ -105,6 +105,7 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
         later((tx) => {
           const now = tx.message(message.id);
           if (now === undefined || now.deleted || tx.markIn(person.id, message.threadId) >= message.seq) return undefined;
+          if (tx.mutedIn(person.id, message.threadId)) return undefined;
           return {
             from: now.author.name,
             room: roomOf(tx, message.channelId),

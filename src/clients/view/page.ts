@@ -1,7 +1,6 @@
-import { frontmatterBlock, type HomeEntry, modelWords, onceTriggerPrompt, placeLabel, type TriggerSummary, YOUR_DM } from "../../contracts/agent/index.ts";
+import { frontmatterBlock, modelWords, onceTriggerPrompt, placeLabel, type TriggerSummary, YOUR_DM } from "../../contracts/agent/index.ts";
 import { howToStartAgent, whyTurnedAway } from "../../contracts/gateway/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
-import { sizeWords } from "../../lib/text/index.ts";
 import {
   type AgentEntry,
   agentEntries,
@@ -20,7 +19,6 @@ import { notesOf } from "./notes.ts";
 import { elapsedOf, whenOf } from "./time.ts";
 import { type OutputShown, outputShown } from "./work.ts";
 import {
-  EMPTY,
   FACTS,
   homeNote,
   machineLine,
@@ -63,10 +61,15 @@ export interface TriggerCard {
   on: boolean;
   /** Its file, by its path in the home, which heads it. */
   path: string;
-  file: { front: string[] | undefined; body: string } | { note: string } | undefined;
+  file:
+    | { front: string[] | undefined; body: string }
+    | { note: string }
+    | undefined;
   when: string;
   /** The thread it comes to, or the breadcrumb note file it writes when `thread` is null. */
-  target: { kind: "thread"; threadId: string; label: string } | { kind: "file"; path: string };
+  target:
+    | { kind: "thread"; threadId: string; label: string }
+    | { kind: "file"; path: string };
 }
 
 /** A pending one-shot trigger shown under standing triggers on the agent's page. */
@@ -79,19 +82,10 @@ export interface OnceCard {
   threadLabel: string;
 }
 
-/** A line of the tree of an agent's home. */
-export interface HomeRow {
-  path: string;
-  name: string;
-  depth: number;
-  kind: "folder" | "file" | "other" | "empty" | "note";
-  open: boolean;
-}
-
 /**
  * An agent's page, which stands where a thread would while none is open: how
  * the agent stands and where it lives, then, while it runs, its background
- * processes, its standing and one-shot triggers, and its home.
+ * processes and its standing and one-shot triggers.
  */
 export interface PageLevel {
   agent: string;
@@ -107,19 +101,10 @@ export interface PageLevel {
   /** Pending one-shot triggers, soonest first. */
   once: OnceCard[];
   noTriggers: string;
-  home: HomeRow[];
   notes: string[];
 }
 
-export interface PageOptions extends LevelOptions {
-  /** The folders of the home that are open, by their paths there. */
-  opened: ReadonlySet<string>;
-}
-
-const PARTS = ["SOUL.md", "context", "skills", "vault", "breadcrumbs"];
-const NOT_LISTED = new Set(["agent.json", "triggers", "state"]);
-
-export function pageLevel(model: Model, options: PageOptions): PageLevel | undefined {
+export function pageLevel(model: Model, options: LevelOptions): PageLevel | undefined {
   const { list } = model.open;
   if (list?.kind !== "agent") return undefined;
   const id = list.id;
@@ -185,7 +170,6 @@ export function pageLevel(model: Model, options: PageOptions): PageLevel | undef
     triggers: running ? model.agents[id]?.triggers?.map((trigger) => card(model, id, trigger, options.now, name)) : undefined,
     once,
     noTriggers: NO_TRIGGERS,
-    home: running ? tree(model, name, options) : [],
     notes: notesOf(model, { agent: id, watching: true, looking: running ? "sessions" : undefined, refused: undefined, notice: true }, options.self),
   };
 }
@@ -202,17 +186,18 @@ function standing(model: Model, entry: AgentEntry | undefined, stale: boolean): 
 }
 
 function card(model: Model, agentId: string, trigger: TriggerSummary, now: number, agent: string): TriggerCard {
-  const path = triggerFile(trigger.name);
+  const name = oneLine(trigger.name);
+  const path = triggerFile(name);
   const when = triggerWhen(trigger, now);
   const target: TriggerCard["target"] =
     trigger.thread !== null
       ? { kind: "thread", threadId: trigger.thread, label: oneLine(threadReferenceLabel(model, agentId, trigger.thread)) }
-      : { kind: "file", path: `breadcrumbs/${trigger.name}.md` };
+      : { kind: "file", path: `breadcrumbs/${name}.md` };
   const read = model.home.files[path];
-  if (read === undefined) return { name: trigger.name, agent: agentId, on: trigger.on, path, file: undefined, when, target };
-  if ("problem" in read) return { name: trigger.name, agent: agentId, on: trigger.on, path, file: { note: homeNote(agent, read.problem) }, when, target };
+  if (read === undefined) return { name, agent: agentId, on: trigger.on, path, file: undefined, when, target };
+  if ("problem" in read) return { name, agent: agentId, on: trigger.on, path, file: { note: homeNote(agent, read.problem) }, when, target };
   return {
-    name: trigger.name,
+    name,
     agent: agentId,
     on: trigger.on,
     path,
@@ -225,61 +210,4 @@ function card(model: Model, agentId: string, trigger: TriggerSummary, now: numbe
 function frontAndBody(text: string): { front: string[] | undefined; body: string } {
   const block = frontmatterBlock(text);
   return block === undefined ? { front: undefined, body: text.trim() } : { front: block.lines, body: block.body.trim() };
-}
-
-function tree(model: Model, agent: string, options: PageOptions): HomeRow[] {
-  const rows: HomeRow[] = [];
-  const walk = (path: string, depth: number): void => {
-    const read = model.home.folders[path];
-    if (read === undefined) return;
-    if ("problem" in read) {
-      rows.push({ path, name: homeNote(agent, read.problem), depth, kind: "note", open: false });
-      return;
-    }
-    const entries = path === "" ? topOf(read.value) : [...read.value].sort((a, b) => Number(b.kind === "folder") - Number(a.kind === "folder"));
-    if (entries.length === 0) rows.push({ path, name: EMPTY, depth, kind: "empty", open: false });
-    for (const entry of entries) {
-      const full = path === "" ? entry.name : `${path}/${entry.name}`;
-      const open = entry.kind === "folder" && options.opened.has(full);
-      rows.push({ path: full, name: oneLine(entry.name), depth, kind: entry.kind, open });
-      if (open) walk(full, depth + 1);
-    }
-  };
-  walk("", 0);
-  return rows;
-}
-
-function topOf(entries: readonly HomeEntry[]): HomeEntry[] {
-  const parts = PARTS.flatMap((name) => entries.filter((entry) => entry.name === name));
-  const rest = entries.filter((entry) => !PARTS.includes(entry.name) && !NOT_LISTED.has(entry.name));
-  return [...parts, ...rest.sort((a, b) => Number(b.kind === "folder") - Number(a.kind === "folder"))];
-}
-
-export interface FileLevel {
-  name: string;
-  look: Look;
-  path: string;
-  size: string | undefined;
-  shown: { kind: "text"; text: string } | { kind: "image"; mediaType: string; data: string } | { kind: "empty" } | { kind: "note"; note: string } | undefined;
-}
-
-export function fileLevel(model: Model, path: string, _self?: string): FileLevel | undefined {
-  const { list } = model.open;
-  if (list?.kind !== "agent") return undefined;
-  const name = agentNameOf(model, list.id);
-  const at = path.lastIndexOf("/");
-  const folder = model.home.folders[at === -1 ? "" : path.slice(0, at)];
-  const entry = folder !== undefined && "value" in folder ? folder.value.find((each) => each.name === path.slice(at + 1)) : undefined;
-  const file = model.home.files[path];
-  let shown: FileLevel["shown"];
-  if (file !== undefined && "problem" in file) shown = { kind: "note", note: homeNote(name, file.problem) };
-  else if (file?.value.kind === "image") shown = { kind: "image", mediaType: file.value.mediaType, data: file.value.data };
-  else if (file !== undefined) shown = file.value.text === "" ? { kind: "empty" } : { kind: "text", text: plain(file.value.text) };
-  return {
-    name: oneLine(name),
-    look: lookOf(model, list.id),
-    path: oneLine(path),
-    size: entry?.size === null || entry?.size === undefined ? undefined : sizeWords(entry.size),
-    shown,
-  };
 }

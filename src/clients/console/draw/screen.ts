@@ -3,9 +3,10 @@ import {
   type AgentsLevel,
   agentsLevel,
   type AgentTab,
-  type FileLevel,
-  fileLevel,
-  type HomeRow,
+  docLevel,
+  type DocLevel,
+  filesLevel,
+  type FilesLevel,
   type InFull,
   LABELS,
   type ListLevel,
@@ -15,14 +16,20 @@ import {
   type PageLevel,
   type Row,
   saidOnce,
+  searchLevel,
+  type SearchLevel,
+  type Section,
+  type SectionName,
+  sectionsOf,
   sessionLevel,
   type SessionLevel,
   threadLevel,
   type ThreadLevel,
   type TriggerCard,
 } from "../../view/index.ts";
+import type { Field } from "./field.ts";
 import type { Paint } from "./paint.ts";
-import { NEW_THREAD_KEY, SELF } from "./words.ts";
+import { NEW_THREAD_KEY, SEARCH_DETAIL, SELF } from "./words.ts";
 
 /** How wide a terminal has to be for two levels side by side, and for three. */
 export const TWO = 96;
@@ -38,6 +45,11 @@ export type Level = "agents" | "list" | "item";
 
 /** How many levels stand side by side at `width`: one at a time under 96 columns or when the person folds them, two from 96, three from 128. */
 export const levelsAt = (width: number, folded: boolean): 1 | 2 | 3 => (folded || width < TWO ? 1 : width < THREE ? 2 : 3);
+
+export function railWidth(width: number, folded: boolean): number {
+  const count = levelsAt(width, folded);
+  return count === 3 ? RAIL : count === 2 ? LIST : width;
+}
 
 /** The levels on show at `width`, left to right, when the keys are in `front`. */
 export function onShow(width: number, folded: boolean, front: Level): Level[] {
@@ -59,8 +71,8 @@ export function notesFor(frame: Frame, level: Level): string[] {
   const { levels, model } = frame;
   const of = (each: Level): string[] => {
     if (each === "agents") return levels.agents.notes;
-    if (each === "list") return levels.list?.notes ?? [];
-    if (model.open.item === undefined) return levels.page?.notes ?? levels.list?.notes ?? levels.agents.notes;
+    if (each === "list") return levels.files?.notes ?? levels.list?.notes ?? [];
+    if (model.open.item === undefined) return (levels.doc?.notes ?? levels.page?.notes ?? levels.list?.notes ?? levels.agents.notes);
     return [...(levels.session?.notes ?? []), ...(levels.thread?.notes ?? [])];
   };
   const shown = onShow(frame.width(), frame.folded, frame.front);
@@ -76,10 +88,11 @@ export interface Levels {
   session: SessionLevel | undefined;
   /** The page of the agent whose list is open, which stands where a thread would while none is open. */
   page: PageLevel | undefined;
-  /** The file of its home open where the page was. */
-  file: FileLevel | undefined;
+  doc: DocLevel | undefined;
+  files: FilesLevel | undefined;
   /** What stands where a thread would be while none is open on another list, or none is open. */
   nothing: string | undefined;
+  search: SearchLevel | undefined;
 }
 
 export interface LevelsOptions {
@@ -94,20 +107,23 @@ export interface LevelsOptions {
 
 export function levelsOf(model: Model, options: LevelsOptions): Levels {
   const at = { now: options.now, self: SELF, updates: options.updates };
-  const { file } = options.home;
+  const { home } = options;
   return {
     agents: agentsLevel(model, at),
     list: listLevel(model, { ...at, tab: options.tab }),
     thread: threadLevel(model, { ...at, inFull: options.inFull }),
     session: sessionLevel(model, { ...at, inFull: options.inFull }),
-    page: pageLevel(model, { ...at, opened: options.home.opened }),
-    file: file === undefined ? undefined : fileLevel(model, file, SELF),
+    page: pageLevel(model, at),
+    doc: home.file === undefined ? undefined : docLevel(model, home.file.path, { ...at, sort: home.sort, found: home.file.found }),
+    files:
+      options.tab === "files" ? filesLevel(model, { ...at, query: home.field.text, opened: home.opened }) : undefined,
     nothing: nothingOpen(model, NEW_THREAD_KEY),
+    search: searchLevel(model, at),
   };
 }
 
-/** The label over the rows of a list as it is drawn: none on an agent's, whose tabs say what it holds. */
-export const listLabel = (list: ListLevel): string | undefined => (list.ofAgent ? undefined : LABELS.threads);
+/** The label over the rows of a list as it is drawn: none on an agent's, whose tabs say what it holds, unless pinned threads stand above them. */
+export const listLabel = (list: ListLevel): string | undefined => (list.ofAgent && list.pinned.length === 0 ? undefined : LABELS.threads);
 
 /** The row of an agent's name at the top of its list, which opens its page. */
 export const pageRow = (list: ListLevel): Row => ({
@@ -125,42 +141,36 @@ export const pageRow = (list: ListLevel): Row => ({
 
 /**
  * The rows of a list in the order they are drawn: on an agent's, its name,
- * which opens its page; then the list's rows, then the row of its archived
- * threads, and theirs while `archived` has them open.
+ * which opens its page; then the list's pinned threads, then its other rows,
+ * then the row of its archived threads, and theirs while `archived` has them
+ * open.
  */
 export function listRows(list: ListLevel, archived: boolean): Row[] {
   const away = list.archived === undefined ? [] : [list.archived.row, ...(archived ? list.archived.rows : [])];
-  return [...(list.ofAgent ? [pageRow(list)] : []), ...list.rows, ...away];
+  return [...(list.ofAgent ? [pageRow(list)] : []), ...list.pinned, ...list.rows, ...away];
 }
 
 export const processTargetKey = (id: string): string => `process:${id}`;
 export const triggerTargetKey = (name: string): string => `trigger:${name}`;
 export const onceTargetKey = (id: string): string => `once:${id}`;
-export const homeTargetKey = (path: string): string => `home:${path}`;
 
 /** A row on an agent's page that the keys move through, in top-to-bottom order. */
 export type PageTarget =
   | { key: string; kind: "process"; agent: string; threadId: string }
   | { key: string; kind: "trigger"; agent: string; target: TriggerCard["target"] }
-  | { key: string; kind: "once"; agent: string; threadId: string }
-  | { key: string; kind: "home"; row: HomeRow };
+  | { key: string; kind: "once"; agent: string; threadId: string };
 
-/** Every selectable row on an agent's page: running processes, standing triggers, one-shot triggers, and home entries. */
+/** Every selectable row on an agent's page: running processes, standing triggers and one-shot triggers. */
 export function pageTargets(page: PageLevel | undefined): PageTarget[] {
   if (page === undefined || page.note !== undefined) return [];
   const targets: PageTarget[] = [];
   for (const proc of page.processes) targets.push({ key: processTargetKey(proc.id), kind: "process", agent: proc.agent, threadId: proc.threadId });
   for (const card of page.triggers ?? []) targets.push({ key: triggerTargetKey(card.name), kind: "trigger", agent: card.agent, target: card.target });
   for (const card of page.once) targets.push({ key: onceTargetKey(card.id), kind: "once", agent: card.agent, threadId: card.threadId });
-  for (const row of page.home) {
-    if (row.kind === "folder" || row.kind === "file" || row.kind === "other") {
-      targets.push({ key: homeTargetKey(row.path), kind: "home", row });
-    }
-  }
   return targets;
 }
 
-/** Whether an agent's page, or a file of its home, is what the thread's pane shows: an agent's list is open with nothing open in it. */
+/** Whether an agent's page, or a file or folder of its home, is what the thread's pane shows: an agent's list is open with nothing open in it. */
 export const pageShown = (model: Pick<Model, "open">): boolean => model.open.list?.kind === "agent" && model.open.item === undefined;
 
 /**
@@ -174,11 +184,60 @@ export function openedKey(item: Item | undefined): string | undefined {
   return item?.thread === undefined ? undefined : rowKey({ kind: "thread", id: item.thread });
 }
 
-/** What an agent's page has open: the folders open in its home tree, the target chosen by the keys, and the file open where the page was. */
+export type Seek = { heading: string } | "found" | "chosen";
+
+export interface OpenFile {
+  path: string;
+  trail: readonly Omit<OpenFile, "trail">[];
+  found: readonly string[];
+  line: number | undefined;
+  source: boolean;
+  folds: ReadonlySet<string>;
+  chosen: string | undefined;
+  seek: Seek | undefined;
+}
+
+/** What the open agent's files tab has open, and the file or folder of its home open where a thread would be. */
 export interface Home {
   opened: Set<string>;
-  chosen: string | undefined;
-  file: string | undefined;
+  field: Field;
+  recent: boolean;
+  sort: "name" | "changed";
+  file: OpenFile | undefined;
+}
+
+export const RECENT_SHOWN = 5;
+
+export type FilesRow =
+  | { key: string; kind: "page" }
+  | { key: string; kind: "recent" }
+  | { key: string; kind: "folder"; path: string; open: boolean }
+  | { key: string; kind: "file"; path: string; found: string[]; line?: number };
+
+export function filesRows(frame: Pick<Frame, "levels" | "home">): FilesRow[] {
+  const { files, list } = frame.levels;
+  if (files === undefined || list === undefined) return [];
+  const rows: FilesRow[] = [{ key: rowKey(pageRow(list)), kind: "page" }];
+  if (!files.running) return rows;
+  if (files.terms.length > 0) {
+    for (const file of files.files) rows.push({ key: `file ${file.path}`, kind: "file", path: file.path, found: files.terms });
+    for (const line of files.lines) rows.push({ key: `line ${line.path}:${String(line.line)}`, kind: "file", path: line.path, found: files.terms, line: line.line });
+    return rows;
+  }
+  rows.push({ key: "recent", kind: "recent" });
+  if (frame.home.recent)
+    for (const file of files.changed.slice(0, RECENT_SHOWN))
+      rows.push({
+        key: `recent ${file.path}`,
+        kind: "file",
+        path: file.path,
+        found: [],
+      });
+  for (const row of files.tree) {
+    if (row.kind === "folder") rows.push({ key: `folder ${row.path}`, kind: "folder", path: row.path, open: row.open });
+    else if (row.kind === "file") rows.push({ key: `file ${row.path}`, kind: "file", path: row.path, found: [] });
+  }
+  return rows;
 }
 
 /**
@@ -202,16 +261,56 @@ export interface Frame {
   archived: boolean;
   /** The tab on show on an agent's list. */
   tab: AgentTab;
-  /** What the open agent's page has open of its home. */
   home: Home;
   inFull: InFull;
-  /** The row chosen on the agents and rooms, and on the open list, by `rowKey`. */
-  chosen: { agents: string | undefined; list: string | undefined };
+  /** The row chosen on the agents and rooms, and on the open list, by `rowKey`, and on the agent's page. */
+  chosen: { agents: string | undefined; list: string | undefined; page: string | undefined };
   /** The member IDs of the agents that are running. */
   running: ReadonlySet<string>;
   /** The name of this machine, for the line that says who and where the person is. */
   machine: string | undefined;
+  shut: Set<SectionName>;
+  recentRoom: number;
+  searchAt: number;
 }
+
+export const SEARCH_ROW: Row = {
+  id: "search",
+  kind: "search",
+  label: LABELS.search,
+  name: LABELS.search,
+  tags: [],
+  detail: SEARCH_DETAIL,
+  working: false,
+  unread: 0,
+  yours: false,
+  look: undefined,
+};
+
+export const sectionRow = (section: Section): Row => ({
+  id: section.name,
+  kind: "section",
+  label: section.name,
+  name: section.name,
+  tags: [],
+  detail: "",
+  working: section.working,
+  unread: section.unread,
+  yours: false,
+  look: undefined,
+});
+
+export function railRows(frame: Pick<Frame, "levels" | "shut" | "recentRoom">): Row[] {
+  const sections = sectionsOf(frame.levels.agents).flatMap((section) => {
+    const rows = section.name === "recent" ? section.rows.slice(0, frame.recentRoom) : section.rows;
+    if (rows.length === 0) return [];
+    return frame.shut.has(section.name) ? [sectionRow(section)] : rows;
+  });
+  return frame.levels.agents.rows.length === 0 ? sections : [...sections, SEARCH_ROW];
+}
+
+export const sectionOf = (kind: string): SectionName | undefined =>
+  kind === "agent" ? "agents" : kind === "room" || kind === "read-only" ? "rooms" : kind === "recent" ? "recent" : undefined;
 
 /** The member IDs of the agents that are running, as the gateway lists them. */
 export const runningIn = (model: Model): Set<string> => new Set(agentEntries(model).filter((entry) => entry.running).map((entry) => entry.id));
@@ -243,7 +342,9 @@ export type Screen = (
   | ({ kind: "threads" } & ListLevel)
   | ({ kind: "thread" } & ThreadLevel)
   | ({ kind: "page" } & PageLevel)
-  | ({ kind: "file" } & FileLevel)
+  | ({ kind: "doc" } & DocLevel)
+  | ({ kind: "files" } & FilesLevel)
+  | ({ kind: "search" } & SearchLevel)
 ) & { levels: 1 | 2 | 3; can: Can };
 
 /** The level in front as a screen: what it shows and what its keys do there. */
@@ -251,17 +352,31 @@ export function screenOf(frame: Frame): Screen {
   const { levels, front, model } = frame;
   const count = levelsAt(frame.width(), frame.folded);
   const can: Can = { back: front !== "agents", send: false, choose: front !== "item" };
-  if (front === "item" && levels.file !== undefined && pageShown(model)) return { kind: "file", ...levels.file, levels: count, can };
+  if (front === "item" && levels.doc !== undefined && pageShown(model))
+    return {
+      kind: "doc",
+      ...levels.doc,
+      levels: count,
+      can: { ...can, choose: frame.home.file?.chosen !== undefined },
+    };
   if (front === "item" && levels.page !== undefined && pageShown(model)) {
     return { kind: "page", ...levels.page, levels: count, can: { ...can, choose: pageTargets(levels.page).length > 0 } };
   }
   if (front === "item" && levels.thread !== undefined) {
     return { kind: "thread", ...levels.thread, levels: count, can: { ...can, send: writable(frame) } };
   }
+  if (front === "list" && levels.search !== undefined)
+    return {
+      kind: "search",
+      ...levels.search,
+      levels: count,
+      can: { ...can, choose: levels.search.hits.length > 0 },
+    };
+  if (front === "list" && levels.files !== undefined) return { kind: "files", ...levels.files, levels: count, can: { ...can, choose: true } };
   if (front === "list" && levels.list !== undefined) {
     return { kind: "threads", ...levels.list, levels: count, can: { ...can, choose: listRows(levels.list, frame.archived).length > 0 } };
   }
-  return { kind: "agents", ...levels.agents, levels: count, can: { ...can, back: false, choose: levels.agents.rows.length > 0 } };
+  return { kind: "agents", ...levels.agents, levels: count, can: { ...can, back: false, choose: railRows(frame).length > 0 } };
 }
 
 /** The open item, as a key for what was typed in it: a thread the person can write in, by its place and ID, or "new" for one not started. */

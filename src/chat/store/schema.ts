@@ -1,7 +1,7 @@
 import type { Step, StoreFormat } from "../../lib/migration/node.ts";
 
 /** The tables' version, kept in the store's `user_version`. */
-const SCHEMA_VERSION = 13;
+const SCHEMA_VERSION = 14;
 
 /**
  * A change to the tables: the SQL that brings a store from the version before
@@ -198,6 +198,12 @@ CREATE TABLE read_marks (
   PRIMARY KEY (member_id, thread_id)
 ) STRICT, WITHOUT ROWID;
 
+CREATE TABLE mutes (
+  member_id TEXT NOT NULL REFERENCES members (id),
+  thread_id TEXT NOT NULL REFERENCES threads (id),
+  PRIMARY KEY (member_id, thread_id)
+) STRICT, WITHOUT ROWID;
+
 CREATE TABLE attachments (
   id TEXT NOT NULL PRIMARY KEY,
   owner_id TEXT NOT NULL REFERENCES members (id),
@@ -227,5 +233,16 @@ CREATE TABLE attachment_pieces (
 ) STRICT;
 `;
 
+const MUTES: ChatStep = {
+  version: 14,
+  statements: [
+    `CREATE TABLE mutes (
+      member_id TEXT NOT NULL REFERENCES members (id),
+      thread_id TEXT NOT NULL REFERENCES threads (id),
+      PRIMARY KEY (member_id, thread_id)
+    ) STRICT, WITHOUT ROWID`,
+  ],
+};
+
 /** This release's format, which a change to `SCHEMA` changes. */
-export const CHAT_FORMAT: ChatFormat = { schema: SCHEMA, current: SCHEMA_VERSION, oldest: { version: 13, release: "3.0.0" }, steps: [] };
+export const CHAT_FORMAT: ChatFormat = { schema: SCHEMA, current: SCHEMA_VERSION, oldest: { version: 13, release: "3.0.0" }, steps: [MUTES] };

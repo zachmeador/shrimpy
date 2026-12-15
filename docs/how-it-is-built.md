@@ -7,7 +7,7 @@ A short map of the codebase for reading or changing it. For setup and running ch
 Shrimpy runs as three separate programs:
 
 - **Agent (`src/agent/`):** One process per agent home. Owns the home's files, its Pi SQLite storage, and its private sessions (one per thread it participates in).
-- **Chat server (`src/chat/`):** Owns shared conversation state in its own SQLite database—channels, threads, messages, attachments, mentions, reactions, edits, receipts, read markers, and working status.
+- **Chat server (`src/chat/`):** Owns shared conversation state in its own SQLite database—channels, threads, messages, attachments, mentions, reactions, edits, receipts, read markers, mutes, and working status.
 - **Gateway (`src/gateway/`):** Owns network identity and routing—the roster, invitations, and the Chord relay between programs. Also serves the web client bundle and hosts shared workspace context (`context/` in the Shrimpy folder).
 
 The terminal and web clients (`src/clients/`) and the CLI (`src/cli/`) talk to these three programs and own no durable state.

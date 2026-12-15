@@ -24,6 +24,16 @@ export function pictureOf(bytes: Uint8Array): Picture | undefined {
   return undefined;
 }
 
+export function isAvif(bytes: Uint8Array): boolean {
+  if (!holds(bytes, 4, "ftyp")) return false;
+  const size = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0);
+  if (size < 16 || size > bytes.length) return false;
+  const avif = (at: number): boolean => holds(bytes, at, "avif") || holds(bytes, at, "avis");
+  if (avif(8)) return true;
+  for (let at = 16; at + 4 <= size; at += 4) if (avif(at)) return true;
+  return false;
+}
+
 function webp(bytes: Uint8Array, view: DataView, says: (at: number, text: string) => boolean): Picture | undefined {
   const at = (index: number): number => bytes[index] ?? 0;
   const sized = (width: number, height: number): Picture => ({ mediaType: "image/webp", width, height });

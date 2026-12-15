@@ -1,6 +1,8 @@
 import type { TestContext } from "node:test";
+import type { Facet } from "@earendil-works/chord";
 import type { Member, Thread } from "../../../contracts/chat/index.ts";
 import { memberNamed, type Speaking, speakingAs, startTestChat, type TestChat } from "../../../contracts/chat/testing/index.ts";
+import type { Principal } from "../../../contracts/gateway/index.ts";
 import { gatewaySocket } from "../../../contracts/gateway/node.ts";
 import { linkTestAgent, startTestGateway, type TestAgent, type TestGateway } from "../../../contracts/gateway/testing/index.ts";
 import { backoff } from "../../../lib/retry/index.ts";
@@ -9,8 +11,9 @@ import { dialAt } from "../../network/node.ts";
 import { type ClientState, createClientState, type Model } from "../index.ts";
 
 export interface RigOptions {
-  /** The agents to link to the gateway, by name: each is on the roster and linked, and serves nothing but its presence. Scout by default. */
+  /** The agents to link to the gateway, by name: each is on the roster and linked, and serves its presence and what `serving` has for it. Scout by default. */
   agents?: string[];
+  serving?: Record<string, Facet<Principal>>;
   /** Start no gateway, and so no agent: the test starts them. */
   noGateway?: boolean;
   /** How long a notice stays, in milliseconds. */
@@ -50,7 +53,7 @@ export async function startRig(t: TestContext, options: RigOptions = {}): Promis
   const agents: Record<string, TestAgent> = {};
   if (options.noGateway !== true) {
     await startTestGateway(t);
-    for (const name of options.agents ?? ["scout"]) agents[name] = await linkTestAgent(t, name);
+    for (const name of options.agents ?? ["scout"]) agents[name] = await linkTestAgent(t, name, { serving: options.serving?.[name] });
     // The client meets a chat server that is linked already.
     const person = await (await startTestGateway(t)).connect();
     await speakingAs(t, person);

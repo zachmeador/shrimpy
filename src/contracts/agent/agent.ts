@@ -6,6 +6,9 @@ import {
   HomeEntrySchema,
   ModelIdSchema,
   HomeFileSchema,
+  HomeFoundSchema,
+  HomeIndexSchema,
+  HomePictureSchema,
   OccurrenceSchema,
   OnceTriggerSchema,
   PigmentSchema,
@@ -141,10 +144,39 @@ export const Agent = remote("shrimpy.agent", {
     folder: method(obj({ path: str() }), answerOf(arr(HomeEntrySchema))),
     /**
      * One file of the home, at a path as `folder` takes one: as text, up to
-     * `MAX_TEXT_BYTES`, or as a PNG, JPEG, GIF or WebP image, up to
+     * `MAX_TEXT_BYTES`, or as a PNG, JPEG, GIF, WebP or AVIF image, up to
      * `MAX_IMAGE_BYTES`. Anything else is refused with why, and so is
      * anything in `state/` and any path `folder` refuses.
      */
     file: method(obj({ path: str() }), answerOf(HomeFileSchema)),
+    /**
+     * Every file of the home, in order of path, each at a path as `file` takes
+     * one. A link to a file in the home is listed where the link is, and a
+     * link to a folder is not followed, so a folder's files are listed only
+     * where the folder is. Nothing in `state/` or out of the home is listed,
+     * and neither is what is in a folder named `.git` or `node_modules`. It
+     * lists at most 20,000 files, and `cut` says the home has more.
+     */
+    files: method(undefined, answerOf(HomeIndexSchema)),
+    /**
+     * The lines of the home's text files that hold every word of `query`,
+     * whatever their case, with words in double quotes kept together, as
+     * chat's search reads a query. The text files are those `files` lists
+     * that `file` shows as text. Each line comes with its file's path, its
+     * number counting from 1, and its words with single spaces, cut to 400
+     * characters around the first word found. The files that changed last come first, and each file's
+     * lines in order. It answers with at most `limit` lines, 200 unless it
+     * says, and `cut` says more were found. A query with no words finds
+     * nothing.
+     */
+    find: method(obj({ query: str(), limit: opt(int({ min: 1, max: 500 })) }), answerOf(HomeFoundSchema)),
+    /**
+     * A picture of the home made small, to fit within 320 by 320 pixels, as a
+     * PNG or a JPEG, which `mediaType` says. `path` is as `file` takes one.
+     * Anything that isn't a PNG, JPEG, GIF or WebP picture is refused with
+     * why, AVIF included, and so is any path `file` refuses. The agent makes
+     * one thumbnail at a time.
+     */
+    thumbnail: method(obj({ path: str() }), answerOf(HomePictureSchema)),
   },
 });

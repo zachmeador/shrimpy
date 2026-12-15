@@ -1,3 +1,4 @@
+import { oneLine } from "../../lib/plain/index.ts";
 import type { TriggerSchedule } from "./shapes.ts";
 
 /** The shortest a trigger may repeat at, in milliseconds. Tests shorten it. */
@@ -39,7 +40,7 @@ export function cronFields(expression: string): string | undefined {
 
 /** A schedule as the model and a person read it: "every 1h", or `cron "0 3 * * *" in Europe/Berlin`. */
 export function describeSchedule(schedule: TriggerSchedule): string {
-  return "every" in schedule ? `every ${schedule.every}` : `cron "${schedule.cron}" in ${schedule.timezone}`;
+  return "every" in schedule ? `every ${oneLine(schedule.every)}` : `cron "${oneLine(schedule.cron)}" in ${oneLine(schedule.timezone)}`;
 }
 
 /** Whether two schedules make the same occurrences. */
