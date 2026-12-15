@@ -1100,6 +1100,54 @@ test("what is typed in a new thread while its first message is sent stays in the
   assert.ok(!lines().some((line) => line.includes("and one more thing")), "the next new thread's input is empty");
 });
 
+test("a message that fails after its new thread exists comes back to that thread's editor", { timeout: 30_000 }, async (t) => {
+  const rig = await startRig(t, { sendMs: 300 });
+  const terminal = new FakeTerminal(100, 30);
+  const drawing = startDrawing({ state: rig.state, terminal, now: () => now, quitWindowMs: 60_000 });
+  stopAfter(t, () => drawing.stop());
+  const lines = (): string[] => visible(drawing.render());
+  await rig.until((model) => model.open.list !== undefined && model.chat.state === "up", "the agent's list");
+  rig.state.startThread();
+  const stop = rig.state.subscribe((model) => {
+    if (model.open.item?.thread === undefined) return;
+    rig.chat.freeze();
+    stop();
+  });
+  stopAfter(t, () => rig.chat.thaw());
+
+  terminal.type("a fresh topic");
+  terminal.type(ENTER);
+  terminal.type("and one more thing");
+  terminal.type(ENTER);
+
+  await rig.until((model) => model.notice?.kind === "not-sent", "the second message to fail");
+  assert.notEqual(rig.state.model().open.item?.thread, undefined, "the thread the first message made is open");
+  await until(() => shows(lines(), "and one more thing"), "the message back in that thread's editor");
+});
+
+test("messages that are not sent come back to the editor in the order they were typed", { timeout: 30_000 }, async (t) => {
+  const rig = await startRig(t, { sendMs: 300 });
+  const thread = await rig.thread("scout", "go");
+  const terminal = new FakeTerminal(100, 30);
+  const drawing = startDrawing({ state: rig.state, terminal, now: () => now, quitWindowMs: 60_000 });
+  stopAfter(t, () => drawing.stop());
+  const lines = (): string[] => visible(drawing.render());
+  await rig.until((model) => model.open.list !== undefined && model.chat.state === "up", "the agent's list");
+  rig.state.openThread(thread.id);
+  await rig.until((model) => model.thread?.messages.length === 1, "the thread");
+  rig.chat.freeze();
+  stopAfter(t, () => rig.chat.thaw());
+
+  terminal.type("the tide");
+  terminal.type(ENTER);
+  terminal.type("is out");
+  terminal.type(ENTER);
+
+  await until(() => shows(lines(), "the tide") && shows(lines(), "is out"), "both messages back in the editor");
+  const row = (text: string): number => lines().findIndex((line) => line.split("│").at(-1)?.trim() === text);
+  assert.ok(row("the tide") < row("is out"), lines().join("\n"));
+});
+
 test("a thread on show is marked read as messages come, and one that is not on show is not", { timeout: 30_000 }, async (t) => {
   const rig = await startRig(t);
   const scout = await rig.member("scout");

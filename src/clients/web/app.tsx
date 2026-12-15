@@ -10,7 +10,7 @@ import { compareShrimpy, linksWith } from "../../contracts/gateway/index.ts";
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import { type Mode, WOOLS } from "../look/index.ts";
 import type { LinkStatus } from "../network/index.ts";
-import { agentEntries, agentNameOf, type ClientState, draftKey, type Model, type Place, placeKey, placeOfThread, sidesOf, writtenInOpen } from "../state/index.ts";
+import { agentEntries, agentNameOf, type ClientState, draftKey, type Item, type Model, type Place, placeKey, placeOfThread, sidesOf, writtenInOpen } from "../state/index.ts";
 import {
   type AgentTab,
   agentsLevel,
@@ -173,6 +173,9 @@ function useVisible(): boolean {
 }
 
 const samePlace = (a: Place | undefined, b: Place | undefined): boolean => a?.kind === b?.kind && a?.id === b?.id;
+
+/** The key of the thread pane, which is rebuilt only for another thread: a new thread keeps its pane, and its input, once it exists. */
+const paneKey = (item: Item): string => (item.start === undefined ? draftKey(item) : `${placeKey(item.place)}\nstart ${String(item.start)}`);
 
 /** Where the page is, from what the state has open and the level in front. */
 function routeNow(model: Model, page: PageState): Route {
@@ -678,7 +681,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     const key = draftKey(item);
     pane = (
       <ThreadView
-        key={key}
+        key={paneKey(item)}
         thread={{ ...thread, notes: said("thread") }}
         threadId={item.thread}
         dm={item.place.kind === "agent"}
@@ -695,6 +698,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
           drafts,
           trays,
           draftKey: key,
+          draftKeyNow: () => state.draftKeyOf(item),
           models,
           // `/rename` alone turns the name into an input, where the thread can be renamed.
           submit: (text, files) => {

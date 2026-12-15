@@ -1,6 +1,6 @@
 import type { AgentModel } from "../../../contracts/agent/index.ts";
 import { createListeners } from "../../../lib/listeners/index.ts";
-import type { ClientState, Farewell, Model } from "../index.ts";
+import { type ClientState, draftKey, type Farewell, type Model } from "../index.ts";
 
 /** A state that does nothing but remember what it was asked, for tests of what draws it and what its keys do. */
 export interface FakeState extends ClientState {
@@ -49,6 +49,7 @@ export function fakeState(initial: Model): FakeState {
       return Promise.resolve(answers.send);
     },
     drafts: () => new Map(),
+    draftKeyOf: (item) => draftKey(item),
     fetchFile(attachment) {
       calls.push(`fetch ${attachment.name}`);
       return Promise.resolve({ problem: { said: "A fake fetches nothing." } });

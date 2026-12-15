@@ -207,10 +207,10 @@ export function startDrawing(options: DrawingOptions): Drawing {
     const words = editor.wordsOf(text);
     const files = editor.filesIn(text);
     if (words === "" && files.length === 0) return;
-    const key = draftKey;
+    const { item } = state.model().open;
     void state.write(words, files).then((taken) => {
       if (taken) editor.sent(text);
-      else restore(key, text);
+      else restore(item === undefined || item.place.kind === "read-only" ? undefined : state.draftKeyOf(item), text);
     });
   };
 

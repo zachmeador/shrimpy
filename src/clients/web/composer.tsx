@@ -30,6 +30,8 @@ export interface ComposerProps {
   /** The files that wait to be sent in each thread, by the same key. */
   trays: Map<string, Waiting[]>;
   draftKey: string;
+  /** The key that what was typed here is kept under now, which is the thread's once a new thread exists. */
+  draftKeyNow: () => string;
   placeholder: string;
   /** Someone is working in the thread. */
   busy: boolean;
@@ -51,7 +53,7 @@ interface Choice {
   written: string;
 }
 
-export function Composer({ drafts, trays, draftKey, placeholder, busy, commands, models, submit, note, keys }: ComposerProps) {
+export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, busy, commands, models, submit, note, keys }: ComposerProps) {
   const [value, setValue] = useState(() => drafts.get(draftKey) ?? "");
   const [tray, setTray] = useState<Waiting[]>(() => trays.get(draftKey) ?? []);
   const [dropping, setDropping] = useState(false);
@@ -188,8 +190,9 @@ export function Composer({ drafts, trays, draftKey, placeholder, busy, commands,
       setValue((typed) => (typed === "" ? text : text === "" ? typed : `${text}\n${typed}`));
       setTray((since) => [...going, ...since]);
     } else {
-      if (text !== "") drafts.set(draftKey, drafts.has(draftKey) ? `${text}\n${drafts.get(draftKey) ?? ""}` : text);
-      trays.set(draftKey, [...going, ...(trays.get(draftKey) ?? [])]);
+      const key = draftKeyNow();
+      if (text !== "") drafts.set(key, drafts.has(key) ? `${text}\n${drafts.get(key) ?? ""}` : text);
+      trays.set(key, [...going, ...(trays.get(key) ?? [])]);
     }
   };
 

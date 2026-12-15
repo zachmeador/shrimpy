@@ -74,9 +74,11 @@ export type Place = { kind: "agent"; id: string } | { kind: "room"; id: string }
  * not started yet: it comes to be with its first message. `place` is the
  * channel it is in. `side` is the member ID of the agent whose view of the
  * session behind the thread is on show in place of the conversation, or
- * undefined while the conversation is.
+ * undefined while the conversation is. `start` numbers each thread the person
+ * starts and stays once the thread exists, so a new thread can be told apart
+ * from the next one started in the same place.
  */
-export type Item = { kind: "thread"; place: Place; thread: string | undefined; side: string | undefined };
+export type Item = { kind: "thread"; place: Place; thread: string | undefined; side: string | undefined; start?: number };
 
 /**
  * What is open at each level: whose list, and what in it. An agent's list is

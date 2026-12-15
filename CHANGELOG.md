@@ -28,6 +28,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - The runtime directory is `/run/user/<uid>/shrimpy` when `/run/user/<uid>` exists and `/tmp/shrimpy-<uid>` otherwise, whatever `XDG_RUNTIME_DIR` says, so commands from `sudo -iu`, `su` or cron find the programs a service started.
 - `--agent` works anywhere in a command.
 - Web and terminal client copy (notices, tooltips, menus, status lines, and failure messages) is shorter and uses standard UI wording; `/devices take back <device>` is now `/devices revoke <device>`.
+- When a message fails to send, the messages sent after it in the same thread aren't sent either, and go back into the input with it.
 
 ### Fixed
 
@@ -50,6 +51,11 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Connections still in their TLS handshake didn't count toward the 64 that may wait at once at the gateway's entry or the page's door.
 - An agent on another machine that restarted without its old connection closing was turned away for about 30 seconds and told its home was a copy.
 - Text typed while a new thread's first message was sending moved to the next new thread.
+- Starting two threads with the same agent or in the same room in quick succession could put both messages in one thread.
+- Sending a second message in a new thread before the first was posted could start another thread.
+- A message sent while an earlier one's files were uploading could be posted before it.
+- A message that failed after its new thread's first message was posted went back to the next new thread's input instead of that thread's.
+- The page's input lost focus when a new thread's first message was posted, which closed a phone's keyboard.
 - Warnings such as a lost gateway or a failed action could show nowhere.
 - On a phone, the page's first tap on an agent or the first Escape could do nothing.
 - A failed sign-in didn't name the provider or how to sign in again.

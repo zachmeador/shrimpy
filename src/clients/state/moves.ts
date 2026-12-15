@@ -16,10 +16,12 @@ export interface Moves {
   openFrom(agentId: string, threadId: string): void;
   /** Close what is open in the open list. */
   close(): void;
-  /** Start a thread in `place`, or in the open list's own place when none is given, and say which place that was. It comes to be with its first message. */
-  start(place: Place | undefined): Place | undefined;
-  /** The new thread that is open came to be, as `threadId`, with its first message. */
-  started(threadId: string): void;
+  /** Start a thread in `place`, or in the open list's own place when none is given, and say what was opened. It comes to be with its first message. */
+  start(place: Place | undefined): Item | undefined;
+  /** The new thread numbered `start` came to be as `threadId`, with its first message. If it is still open, it stays open as that thread. */
+  started(start: number | undefined, threadId: string): void;
+  /** The thread that the new thread numbered `start` came to be as, once it has. */
+  threadOf(start: number): string | undefined;
   turnOver(): void;
   /** In a thread, put the view of the agent with member ID `agent` on show, if it is one of its sides. */
   showView(agent: string): void;
@@ -32,6 +34,8 @@ export interface Moves {
 
 export function createMoves(store: Store, held: Holdings, startOnLanding = false): Moves {
   let landed = false;
+  let starts = 0;
+  const startedAs = new Map<number, string>();
 
   /** Open `item` in the list that is open. */
   const openItem = (item: Item): void => {
@@ -83,15 +87,19 @@ export function createMoves(store: Store, held: Holdings, startOnLanding = false
       const place = given ?? store.model().open.list;
       // A channel the person only reads takes no new thread.
       if (place === undefined || place.kind === "read-only") return undefined;
-      openItem({ kind: "thread", place, thread: undefined, side: undefined });
-      return place;
+      starts += 1;
+      const item: Item = { kind: "thread", place, thread: undefined, side: undefined, start: starts };
+      openItem(item);
+      return item;
     },
-    started(threadId) {
+    started(start, threadId) {
+      if (start !== undefined) startedAs.set(start, threadId);
       const { open } = store.model();
       const { item } = open;
-      if (item === undefined || item.thread !== undefined) return;
+      if (item === undefined || item.thread !== undefined || item.start !== start) return;
       store.set({ open: { ...open, item: { ...item, thread: threadId } }, notice: undefined });
     },
+    threadOf: (start) => startedAs.get(start),
     turnOver() {
       const model = store.model();
       const { open } = model;

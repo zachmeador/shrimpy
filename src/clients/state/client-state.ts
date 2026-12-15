@@ -5,7 +5,7 @@ import type { Backoff } from "../../lib/retry/index.ts";
 import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, problemOf } from "../network/index.ts";
 import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
 import { createAsking } from "./asking.ts";
-import { createDrafting } from "./drafts.ts";
+import { createDrafting, draftKey } from "./drafts.ts";
 import { readBack } from "./history.ts";
 import { createHoldings } from "./holdings.ts";
 import {
@@ -19,6 +19,7 @@ import {
   gatewayAhead,
   type HomeLookup,
   type HomeRead,
+  type Item,
   type Model,
   NOTHING_READ,
   type Notice,
@@ -95,6 +96,8 @@ export interface ClientState {
   /** Say something in the open thread, or in a new one, with `files`, and say whether it was sent. */
   send(text: string, files?: readonly FileToSend[]): Promise<boolean>;
   drafts<D>(): Map<string, D>;
+  /** The draft key for what was typed in `item`: a new thread's moves to the thread it became once its first message was posted. */
+  draftKeyOf(item: Item): string;
   /** The bytes of a file that came with a message, or why chat didn't give them. */
   fetchFile(attachment: Attachment): Promise<Fetched<Uint8Array>>;
   /** An image the session behind the open thread of the agent `agent` names, as the model was shown it, or why the agent didn't give it. */
@@ -516,6 +519,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     },
     send: (text, files) => sending.send(text, files),
     drafts: () => drafting.drafts(),
+    draftKeyOf: (item) => draftKey(item.thread === undefined && item.start !== undefined ? { place: item.place, thread: moves.threadOf(item.start) } : item),
     async fetchFile(attachment) {
       try {
         const bytes = await fetchFile(attachment.size, async (offset, length) =>
