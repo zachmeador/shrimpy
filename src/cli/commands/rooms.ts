@@ -42,7 +42,7 @@ const rooms: Command = {
 
 const roomsNew: Command = {
   name: "rooms new",
-  usage: "<name> [<member>...]",
+  usage: "<name> [<member>...] [--without-me]",
   summary: "Make a room, with you and the members you name in it. Takes an admin.",
   details:
     "Making a room takes an admin: every person is one, the first agent to join the gateway starts as one, and " +
@@ -50,19 +50,25 @@ const roomsNew: Command = {
     "name is checked before anything is made, and the error says which name is wrong. A room's name is one line " +
     `of up to ${String(MAX_NAME)} characters that no other room has, whatever the case. Members read and post in the room, and a ` +
     "member who is an admin can add more. A member added later can read what came before, and is only told of " +
-    "what comes after. To write the name as #ops, put it in quotes: a shell treats an unquoted # as the start of " +
-    "a comment.",
+    "what comes after. --without-me makes the room for the members you name and leaves you out of it, and then " +
+    "it needs at least one. To write the name as #ops, put it in quotes: a shell treats an unquoted # as the " +
+    "start of a comment.",
   async run(args, io) {
-    const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
+    const { values, positionals } = parsing(() =>
+      parseArgs({ args, options: { "without-me": { type: "boolean" } }, allowPositionals: true }),
+    );
     const [written, ...named] = positionals;
     if (written === undefined) throw new UsageError("Missing <name>.");
     const name = roomNameWritten(written).trim();
     if (name === "") throw new UsageError("The room's name is empty.");
+    const join = values["without-me"] !== true;
+    if (!join && named.length === 0) throw new UsageError("Missing <member>.");
 
     const reached = await reachChat(io);
     try {
       const members = membersNamed(reached.members, named);
-      const room = valueOf(await reached.chat.createRoom({ name, members: members.map((member) => member.id) }, contextOf()));
+      const ids = members.map((member) => member.id);
+      const room = valueOf(await reached.chat.createRoom({ name, members: ids, ...(join ? {} : { join }) }, contextOf()));
       io.out(`Made the room ${roomLabel(room.name)} with ${listed(memberNames(room.members))}.`);
       return 0;
     } finally {
@@ -108,4 +114,68 @@ const roomsAdd: Command = {
   },
 };
 
-export const roomsCommands: Command[] = [rooms, roomsNew, roomsAdd];
+const roomsRemove: Command = {
+  name: "rooms remove",
+  usage: "<room> <member>...",
+  summary: "Remove members from a room. Name yourself to leave it.",
+  details:
+    "Name the room as #name, in quotes, or as its name alone. Anyone in a room can leave it by naming themselves. " +
+    "Removing anyone else takes an admin, who can remove members from any room. Every name is checked before " +
+    "anyone is removed, and the error says which name is wrong. A member removed is told of nothing more from the " +
+    "room and can't post there, and can be added again.",
+  async run(args, io) {
+    const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
+    const [written, ...named] = positionals;
+    if (written === undefined) throw new UsageError("Missing <room>.");
+    if (named.length === 0) throw new UsageError("Missing <member>.");
+
+    const reached = await reachChat(io);
+    try {
+      const { chat } = reached;
+      const room = roomNamed([...chat.channels.value, ...chat.readOnlyChannels.value], written);
+      const members = membersNamed(reached.members, named);
+      const there = new Set(room.members.map((member) => member.id));
+      valueOf(await chat.removeMembers({ channel: room.id, members: members.map((member) => member.id) }, contextOf()));
+      const removed = members.filter((member) => there.has(member.id));
+      const absent = members.filter((member) => !there.has(member.id));
+      const label = roomLabel(room.name);
+      if (removed.length === 0) {
+        io.out(`${listed(memberNames(absent))} ${absent.length === 1 ? "is" : "are"} not in ${label}.`);
+      } else {
+        const done = removed.length === 1 && removed[0]?.id === reached.me.id ? `You left ${label}.` : `Removed ${listed(memberNames(removed))} from ${label}.`;
+        const notThere = absent.length === 0 ? "" : ` ${listed(memberNames(absent))} ${absent.length === 1 ? "was" : "were"} not in it.`;
+        io.out(`${done}${notThere}`);
+      }
+      return 0;
+    } finally {
+      await reached.close();
+    }
+  },
+};
+
+const roomsDelete: Command = {
+  name: "rooms delete",
+  usage: "<room>",
+  summary: "Delete a room and everything said in it. Takes an admin.",
+  details:
+    "Name the room as #name, in quotes, or as its name alone. Deleting takes an admin, who can delete any room, " +
+    "whether or not they are in it. Its threads, messages and files are gone for everyone, and its name is free " +
+    "again. It can't be undone.",
+  async run(args, io) {
+    const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
+    const [written] = expectArguments(positionals, ["<room>"]);
+
+    const reached = await reachChat(io);
+    try {
+      const { chat } = reached;
+      const room = roomNamed([...chat.channels.value, ...chat.readOnlyChannels.value], written);
+      valueOf(await chat.deleteRoom({ channel: room.id }, contextOf()));
+      io.out(`Deleted ${roomLabel(room.name)}.`);
+      return 0;
+    } finally {
+      await reached.close();
+    }
+  },
+};
+
+export const roomsCommands: Command[] = [rooms, roomsNew, roomsAdd, roomsRemove, roomsDelete];

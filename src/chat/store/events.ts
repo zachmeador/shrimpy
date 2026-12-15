@@ -138,8 +138,9 @@ export interface EventOperations {
   /**
    * The position of the newest event after `after` in the channels a member
    * belongs to, counting in each only those after it joined, or `after` when
-   * there is none. Positions only grow, so a caller that knew the answer once
-   * asks only about what came after it.
+   * there is none, and never before the newest it was offered in a room it
+   * left. Positions only grow, so a caller that knew the answer once asks only
+   * about what came after it.
    */
   headOf(memberId: string, after: number): number;
 }
@@ -169,11 +170,15 @@ export function eventOperations(sql: Sql): EventOperations {
     },
     headOf(memberId, after) {
       const row = sql.one(
-        `SELECT coalesce(max(e.seq), ?) AS head FROM events e
+        `SELECT max(
+           coalesce(max(e.seq), ?),
+           coalesce((SELECT left_seq FROM members WHERE id = ?), 0)
+         ) AS head FROM events e
          WHERE e.seq > ?
            AND EXISTS (SELECT 1 FROM memberships s
                         WHERE s.channel_id = e.channel_id AND s.member_id = ? AND s.since_seq < e.seq)`,
         after,
+        memberId,
         after,
         memberId,
       ) as { head: number };

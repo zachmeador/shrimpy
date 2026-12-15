@@ -12,7 +12,7 @@ import {
   threadOf,
   type TurnOutcome,
 } from "../inputs/index.ts";
-import type { ChatLink, LiveChat } from "../links/index.ts";
+import { type ChatLink, inChannel, type LiveChat } from "../links/index.ts";
 import type { Delivery, Told } from "../turns/index.ts";
 import { deliver, hasReply, postWakeLine } from "./deliver.ts";
 import { wakeLineOf } from "./reply.ts";
@@ -77,7 +77,9 @@ export function createDelivery(options: DeliveryOptions): ChatDelivery {
       if (thread === undefined || wakeLineOf(outstanding) === undefined) return "told";
       const tried = await once(
         signal,
-        (live, aborted) => postWakeLine(live.chat, outstanding, thread.threadId, options.recordsId, aborted)!,
+        async (live, aborted) => {
+          if (inChannel(live.chat, thread.channelId)) await postWakeLine(live.chat, outstanding, thread.threadId, options.recordsId, aborted);
+        },
         (error) => onError(lineRefused(outstanding, error)),
       );
       return tried === "later" ? "later" : "told";
@@ -90,7 +92,9 @@ export function createDelivery(options: DeliveryOptions): ChatDelivery {
       }
       const tried = await once(
         signal,
-        (live, aborted) => deliver(live.chat, outstanding, thread.threadId, outcome, posting, aborted),
+        async (live, aborted) => {
+          if (inChannel(live.chat, thread.channelId)) await deliver(live.chat, outstanding, thread.threadId, outcome, posting, aborted);
+        },
         (error) => onError(new Error(`Chat refused the receipt on ${idOf(outstanding)}, so it was dropped: ${error.message}`)),
       );
       return tried === "later" ? "later" : "told";

@@ -2,6 +2,18 @@
 
 Public releases at `0.1.0` or later get a short lyrical aquatic release name/tagline.
 
+## Unreleased
+
+### Upgrading
+
+- The chat server's first start on 3.2 keeps a copy of its store, which going back to 3.1 needs.
+
+### Added
+
+- Anyone in a room can leave it with `shrimpy rooms remove <room> <your name>`, and an admin can remove anyone from any room.
+- An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
+- `shrimpy rooms new --without-me` makes a room for others without you in it.
+
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 
 ### Upgrading

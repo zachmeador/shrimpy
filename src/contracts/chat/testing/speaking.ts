@@ -33,6 +33,8 @@ export interface Speaking {
   openDm(member: string): Promise<Channel>;
   createRoom(name: string, members: string[]): Promise<Channel>;
   addMembers(channel: string, members: string[]): Promise<Channel>;
+  removeMembers(channel: string, members: string[]): Promise<Channel>;
+  deleteRoom(channel: string): Promise<null>;
   edit(message: string, text: string, request?: string): Promise<Message>;
   delete(message: string, request?: string): Promise<Message>;
   react(message: string, emoji: string, request?: string): Promise<Message>;
@@ -108,6 +110,8 @@ export async function speakingAs(t: TestContext, holder: Holder): Promise<Speaki
     openDm: async (member) => valueOf(await chat.openDm({ member }, context)),
     createRoom: async (name, members) => valueOf(await chat.createRoom({ name, members }, context)),
     addMembers: async (channel, members) => valueOf(await chat.addMembers({ channel, members }, context)),
+    removeMembers: async (channel, members) => valueOf(await chat.removeMembers({ channel, members }, context)),
+    deleteRoom: async (channel) => valueOf(await chat.deleteRoom({ channel }, context)),
     edit: async (message, text, request = randomUUID()) => valueOf(await chat.edit({ message, text, request }, context)),
     delete: async (message, request = randomUUID()) => valueOf(await chat.delete({ message, request }, context)),
     react: async (message, emoji, request = randomUUID()) => valueOf(await chat.react({ message, emoji, request }, context)),

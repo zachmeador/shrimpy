@@ -9,7 +9,7 @@ import { isRefusal, refuse } from "../lib/refusal/index.ts";
 import { socketPathFor } from "../lib/runtime/node.ts";
 import { SHRIMPY_VERSION } from "../lib/version/index.ts";
 import { createAdmissions } from "./chat/durable.ts";
-import { channelOfThread, createDelivery, createWakes } from "./chat/index.ts";
+import { channelOfThread, createDelivery, createWakes, leftChannel } from "./chat/index.ts";
 import { chatTools } from "./chat-tools/durable.ts";
 import { homeContext } from "./context/durable.ts";
 import { type ContextPreview, previewContext } from "./context/index.ts";
@@ -138,6 +138,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
       read: () => readTriggers(paths, triggerCheck),
       onFilesChanged: () => reloadHome(),
       channelOf: (threadId, signal) => channelOfThread(untilChat, threadId, signal, options.chatWaitMs),
+      leftChannel: (threadId, channelId) => leftChannel(chat(), threadId, channelId),
       breadcrumbs,
       leaveBreadcrumb: (name, text) => writeBreadcrumb(paths, name, text),
       onError: report,

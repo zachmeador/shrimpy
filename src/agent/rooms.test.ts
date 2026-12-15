@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai";
 import type { WakePolicy } from "../contracts/agent/index.ts";
 import { saveWake } from "../contracts/agent/node.ts";
 import type { Message } from "../contracts/chat/index.ts";
@@ -11,9 +12,13 @@ import { homePaths } from "./home/index.ts";
 import { type Audience, written } from "./inputs/index.ts";
 import {
   loggedRequests,
+  releaseGate,
   roomWith,
+  type Script,
   startAgentRig,
   talking,
+  untilReleased,
+  writeTrigger,
 } from "./testing/index.ts";
 
 /*
@@ -338,4 +343,45 @@ test("a person's post that mentions nobody wakes every agent in a room, until ag
   await post(person, "@scout, still there?");
   assert.equal((await roomTurns()).length, 4);
   assert.equal(scout.reports.length, 2, "the agent said each of the two problems, once");
+});
+
+test("an agent taken out of a room as it works there ends its turn without a word there, and a trigger for the room fails without a turn", { timeout }, async (t) => {
+  let turns = 0;
+  const script: Script = async (_messages, home) => {
+    turns += 1;
+    await untilReleased(home);
+    return fauxAssistantMessage("The disk is at 91%.");
+  };
+  const scout = await startAgentRig(t, { script });
+  const connection = await scout.connect();
+  const { person, room, pinned } = await roomWith(t, scout.chat, "Ops", [scout.partner]);
+
+  await person.post(pinned.id, "@scout how full is the disk?", "you-1");
+  await eventually(
+    async () => (await person.threads(room.id)).find((thread) => thread.id === pinned.id)?.working.length ?? 0,
+    (working) => working > 0,
+    { what: "scout to take the message up", timeoutMs: PATIENT },
+  );
+  await person.removeMembers(room.id, [scout.partner.id]);
+  releaseGate(scout.home);
+  await eventually(
+    () => connection.sessions(),
+    (sessions) => sessions.some((session) => session.threadId === pinned.id && !session.working),
+    { what: "scout's turn in the room to end", timeoutMs: PATIENT },
+  );
+
+  const said = await person.read(pinned.id, null, 10);
+  assert.deepEqual(
+    said.map((item) => (item.kind === "message" ? [item.author.id, item.receipts.length] : item.kind)),
+    [[person.me.id, 0]],
+    "no reply and no receipt from scout",
+  );
+  assert.deepEqual(scout.reports, []);
+
+  writeTrigger(scout.home, "disk", ["every: 1h", `thread: ${pinned.id}`], "Check the disk.");
+  await connection.reload();
+  const fired = await connection.fire("disk");
+  assert.equal(fired.ended, "failed");
+  assert.ok(fired.reason?.includes(pinned.id), String(fired.reason));
+  assert.equal(turns, 1, "the model was asked only about the message");
 });

@@ -1,7 +1,7 @@
 import type { Step, StoreFormat } from "../../lib/migration/node.ts";
 
 /** The tables' version, kept in the store's `user_version`. */
-const SCHEMA_VERSION = 15;
+const SCHEMA_VERSION = 16;
 
 /**
  * A change to the tables: the SQL that brings a store from the version before
@@ -22,7 +22,7 @@ export interface ChatFormat extends StoreFormat<ChatStep> {
  * `events` is the log, and the one thing that gives positions. AUTOINCREMENT
  * keeps `seq` from ever being reused, so a cursor stays meaningful for the life
  * of the store. Every change to a message writes its event in the same
- * transaction as the change, and the events are never deleted.
+ * transaction as the change, and the events are deleted only with their room.
  *
  * A message is what its events add up to, kept folded in `messages`. It takes
  * the position of the event that posted it, which is why a post has no
@@ -48,6 +48,9 @@ export interface ChatFormat extends StoreFormat<ChatStep> {
  * by its `room_key`, its name in lower case, which no other room has. A member
  * is offered a channel's events after its `since_seq`: the position of the
  * newest event when it joined, so that nothing from before comes with it.
+ * A member's `left_seq` is the position of the newest event it was offered in
+ * a room it has left, or 0, so that where its feed ends never moves back past
+ * a place it has reached.
  *
  * `requests` keeps each request a member made of a message, by the member's
  * own ID for it: a post, an edit, a delete, a reaction or one taken back. It
@@ -78,7 +81,8 @@ CREATE TABLE store (
 CREATE TABLE members (
   id TEXT NOT NULL PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('person', 'agent')),
-  name TEXT NOT NULL
+  name TEXT NOT NULL,
+  left_seq INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 
 CREATE TABLE channels (
@@ -338,10 +342,15 @@ const WAKE_LINES: ChatStep = {
   ],
 };
 
+const LEFT_ROOMS: ChatStep = {
+  version: 16,
+  statements: ["ALTER TABLE members ADD COLUMN left_seq INTEGER NOT NULL DEFAULT 0"],
+};
+
 /** This release's format, which a change to `SCHEMA` changes. */
 export const CHAT_FORMAT: ChatFormat = {
   schema: SCHEMA,
   current: SCHEMA_VERSION,
   oldest: { version: 13, release: "3.0.0" },
-  steps: [MUTES, WAKE_LINES],
+  steps: [MUTES, WAKE_LINES, LEFT_ROOMS],
 };

@@ -391,12 +391,14 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     return () => removeEventListener("popstate", popped);
   }, []);
 
-  // The level in front follows what the state opens by itself, as it opens the only agent's list, while nothing waits to be opened.
+  // The level in front follows what the state opens and closes by itself while nothing waits to be opened: it opens the only agent's list, and closes a room deleted while open.
   const listOpen = useRef(model.open.list !== undefined);
   useEffect(() => {
     const open = model.open.list !== undefined;
     if (open && !listOpen.current && pending === undefined && page.level === 1) setPage((before) => ({ ...before, level: 2 }));
     listOpen.current = open;
+    const level = levelOf(routeNow(model, page));
+    if (pending === undefined && level < page.level) setPage((before) => ({ ...before, level }));
   });
 
   // The address follows what is open: a change the person made is one Back undoes, and any other takes the address's place.
