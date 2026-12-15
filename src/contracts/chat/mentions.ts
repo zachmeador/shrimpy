@@ -27,5 +27,10 @@ export function mentionsOf(text: string, name: string): { start: number; end: nu
   return found;
 }
 
+const MENTION_AT_END = new RegExp(`(?<!${BEFORE_A_MENTION.source})@\\S*$`, "u");
+
+/** The mention being written at the end of `before`: its `@` and what follows it up to the end, where `mentionsOf` would find a mention starting. */
+export const mentionAtEnd = (before: string): string | undefined => MENTION_AT_END.exec(before)?.[0];
+
 /** Whether `text` mentions the member called `name`: it says `@name`, whatever the case, or `@all`, which mentions every member. */
 export const mentions = (text: string, name: string): boolean => mentionsOf(text, EVERYONE).length > 0 || mentionsOf(text, name).length > 0;

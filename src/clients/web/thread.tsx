@@ -512,7 +512,7 @@ interface ThreadProps {
   /** The agent whose work is open where several work. */
   work: string | undefined;
   stillOpen: StillOpen;
-  composer: Omit<ComposerProps, "commands" | "busy" | "placeholder">;
+  composer: Omit<ComposerProps, "commands" | "mentionable" | "busy" | "placeholder">;
   placeholder: string;
   /** The thread's menu is open, with renaming, pinning, muting and archiving. */
   menu: boolean;
@@ -693,7 +693,13 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
             switchTrigger={props.switchTrigger}
           />
           {thread.writable ? (
-            <Composer {...props.composer} commands={thread.commands} busy={thread.working !== undefined} placeholder={props.placeholder} />
+            <Composer
+              {...props.composer}
+              commands={thread.commands}
+              mentionable={thread.mentionable}
+              busy={thread.working !== undefined}
+              placeholder={props.placeholder}
+            />
           ) : (
             thread.readOnly !== undefined && (
               <p class="readonly stepbox">

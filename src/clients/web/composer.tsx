@@ -2,17 +2,28 @@
  * The input of a thread: what is typed, and the pictures and files that wait
  * to go with it, picked with the paperclip, pasted, or dropped on the thread,
  * each kept for each thread; the commands that can be written there while it
- * starts with a slash, and the models after `/model `, as the views say which
- * fit what is typed before the cursor; and sending.
+ * starts with a slash, the models after `/model `, and the agents of a room
+ * after an `@`, as the views say which fit what is typed before the cursor;
+ * and sending.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import type { FileToSend } from "../../contracts/chat/index.ts";
+import { type FileToSend, mentionAtEnd } from "../../contracts/chat/index.ts";
 import { mediaTypeOf } from "../../lib/files/index.ts";
 import { pictureOf } from "../../lib/pictures/index.ts";
 import { sizeWords } from "../../lib/text/index.ts";
 import { type Notice, notAttachable } from "../state/index.ts";
-import { type CommandLine, commandsFitting, commandWord, type ModelLine, modelsFitting, modelWord, offersModels } from "../view/index.ts";
-import { Glyph } from "./marks.tsx";
+import {
+  type CommandLine,
+  commandsFitting,
+  commandWord,
+  type MentionLine,
+  mentionsFitting,
+  type ModelLine,
+  modelsFitting,
+  modelWord,
+  offersModels,
+} from "../view/index.ts";
+import { Glyph, Sigil } from "./marks.tsx";
 import { CONTROLS, removeFile } from "./words.ts";
 
 /** A file that waits to be sent: what goes to chat, and an address to show it by while it waits, for a picture. */
@@ -36,6 +47,8 @@ export interface ComposerProps {
   /** Someone is working in the thread. */
   busy: boolean;
   commands: CommandLine[];
+  /** The agents that `@` offers here. */
+  mentionable: MentionLine[];
   /** The models of the thread's agent for the list after `/model `, where it has one. */
   models: (() => Promise<ModelLine[] | undefined>) | undefined;
   /** Act on what was written, with the files that wait: false when it stays in the input, as a message that was not sent does. */
@@ -46,14 +59,19 @@ export interface ComposerProps {
   keys: { key: string; does: string }[] | undefined;
 }
 
-/** A choice in the list over the input: what it is called, one line on it, and what is in the input once it is chosen. */
+/** A choice in the list over the input: what it is called, one line on it, and the agent where it is a mention. */
 interface Choice {
   name: string;
   line: string;
+  mention: MentionLine | undefined;
+  /** What Enter sends, for a command or a model. Enter puts a mention in the input, to write on after it. */
+  sent: string | undefined;
+  /** What is in the input once it is chosen, and where the cursor is then, or undefined at its end. */
   written: string;
+  cursor: number | undefined;
 }
 
-export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, busy, commands, models, submit, note, keys }: ComposerProps) {
+export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, busy, commands, mentionable, models, submit, note, keys }: ComposerProps) {
   const [value, setValue] = useState(() => drafts.get(draftKey) ?? "");
   const [tray, setTray] = useState<Waiting[]>(() => trays.get(draftKey) ?? []);
   const [dropping, setDropping] = useState(false);
@@ -142,11 +160,12 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
     if (value !== "") box.style.height = `${String(Math.min(132, box.scrollHeight))}px`;
   }, [value]);
 
-  // What is typed before the cursor in the first line is what the list over the input fits.
+  // What is typed before the cursor is what the list over the input fits.
   const at = cursor ?? value.length;
   const before = value.slice(0, at).includes("\n") ? undefined : value.slice(0, at);
   const word = before === undefined ? undefined : commandWord(before);
   const typedModel = before === undefined || word !== undefined || models === undefined || !offersModels(commands) ? undefined : modelWord(before);
+  const typedMention = word !== undefined || typedModel !== undefined || mentionable.length === 0 ? undefined : mentionAtEnd(value.slice(0, at));
   const asking = typedModel !== undefined;
   useEffect(() => {
     if (!asking || modelLines !== undefined || models === undefined) return;
@@ -157,12 +176,22 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
 
   /** What is in the input once `chosen` takes the place of `typed`, which is before the cursor. */
   const writing = (typed: string, chosen: string): string => `${value.slice(0, at - typed.length)}${chosen}${value.slice(at)}`;
+  /** A command or a model: Enter sends it, and otherwise it is put in the input with a space after it, for what comes next. */
+  const sending = (typed: string, chosen: string, line: string): Choice => {
+    const sent = writing(typed, chosen);
+    return { name: chosen, line, mention: undefined, sent, written: `${sent} `, cursor: undefined };
+  };
+  /** A mention, put in the input with a space after it, and the cursor after that. */
+  const mentioning = (typed: string, mention: MentionLine): Choice => {
+    const after = value.slice(at);
+    const spaced = /^\s/.test(after) ? mention.name : `${mention.name} `;
+    const start = at - typed.length;
+    return { name: mention.name, line: mention.line, mention, sent: undefined, written: writing(typed, spaced), cursor: start + mention.name.length + 1 };
+  };
   let choices: Choice[] = [];
-  if (word !== undefined) {
-    choices = commandsFitting(word, commands).map((each) => ({ name: each.name, line: each.line, written: writing(word, each.name) }));
-  } else if (typedModel !== undefined) {
-    choices = modelsFitting(typedModel, modelLines ?? []).map((each) => ({ name: each.value, line: each.line, written: writing(typedModel, each.value) }));
-  }
+  if (word !== undefined) choices = commandsFitting(word, commands).map((each) => sending(word, each.name, each.line));
+  else if (typedModel !== undefined) choices = modelsFitting(typedModel, modelLines ?? []).map((each) => sending(typedModel, each.value, each.line));
+  else if (typedMention !== undefined) choices = mentionsFitting(typedMention, mentionable).map((each) => mentioning(typedMention, each));
   const open = choices.length > 0 && !shut;
   const shown = Math.min(chosen, Math.max(0, choices.length - 1));
 
@@ -174,6 +203,15 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
   };
   /** The cursor moved without anything typed. */
   const moved = (): void => setCursor(area.current?.selectionStart);
+  const choose = (choice: Choice): void => {
+    const box = area.current;
+    if (box !== null) {
+      box.value = choice.written;
+      const where = choice.cursor ?? choice.written.length;
+      box.setSelectionRange(where, where);
+    }
+    type(choice.written, choice.cursor);
+  };
 
   const send = async (text: string): Promise<void> => {
     const going = tray;
@@ -197,27 +235,28 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    const choice = choices[shown];
-    if (open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+    const choice = open ? choices[shown] : undefined;
+    const enter = event.key === "Enter" && !event.shiftKey && !event.isComposing;
+    if (choice !== undefined && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
       event.preventDefault();
       setChosen((shown + (event.key === "ArrowDown" ? 1 : choices.length - 1)) % choices.length);
-    } else if (open && event.key === "Tab" && choice !== undefined) {
+    } else if (choice !== undefined && (event.key === "Tab" || (enter && choice.sent === undefined))) {
       event.preventDefault();
-      type(`${choice.written} `);
-    } else if (open && event.key === "Escape") {
+      choose(choice);
+    } else if (choice !== undefined && event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
       setShut(true);
-    } else if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+    } else if (enter) {
       event.preventDefault();
-      void send(open && choice !== undefined ? choice.written : value);
+      void send(choice?.sent ?? value);
     }
   };
 
   return (
     <>
       {open && (
-        <ul class="slash stepbox" role="listbox" aria-label={CONTROLS.commands}>
+        <ul class="slash stepbox" role="listbox" aria-label={typedMention === undefined ? CONTROLS.commands : CONTROLS.agents}>
           {choices.map((each, index) => (
             <li
               key={each.name}
@@ -225,11 +264,18 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
               aria-selected={index === shown}
               onMouseDown={(event) => {
                 event.preventDefault();
-                type(`${each.written} `);
+                choose(each);
                 area.current?.focus();
               }}
             >
-              <code>{each.name}</code>
+              {each.mention === undefined ? (
+                <code>{each.name}</code>
+              ) : (
+                <span class={`who pg-${each.mention.look.pigment}`}>
+                  <Sigil look={each.mention.look} size="s12" off={!each.mention.running} />
+                  {each.name}
+                </span>
+              )}
               <span>{each.line}</span>
             </li>
           ))}

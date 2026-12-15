@@ -567,6 +567,7 @@ button.srow:hover { color: var(--ink); }
 .slash li { display: grid; grid-template-columns: minmax(78px, max-content) minmax(0, 1fr); gap: 10px; padding: 5px 8px; font-size: var(--t-small); color: var(--ink-2); cursor: pointer; }
 .slash li[aria-selected="true"] { background: var(--well); color: var(--ink); }
 .slash code { color: var(--coral-ink); }
+.slash .who { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; color: var(--who-ink, var(--ink)); }
 
 .composer { display: flex; align-items: flex-end; gap: 8px; padding: 7px 7px 7px 12px; }
 .composer:focus-within { --edge: var(--ink-3); }

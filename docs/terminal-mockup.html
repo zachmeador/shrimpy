@@ -171,6 +171,11 @@ html[data-view="live"] body { overflow: hidden; }
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="day" data-route="room:ch-7d21/thread:deck-saves" data-typed="/room the deck"></div></div>
     </div>
+    <p class="cap">In a room, <code>@</code> lists its agents under the input, as a slash lists the commands, and typing narrows them. Enter or Tab puts the one chosen in what you are writing, and Esc closes the list. A DM has only its agent, so <code>@</code> lists nothing there.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="room:ops/thread:ops-window" data-typed="@"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="room:ops/thread:ops-deploy" data-typed="can you two check the backup first, @s"></div></div>
+    </div>
   </section>
 
   <section class="sheet" id="still-going">
@@ -512,6 +517,11 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>Tab is my pick.</b> It is already the other view of where you are. ← would match the tree of an agent's files, and one ← too many on the way back from a list would shut a section.</li>
           <li><b>Shut, a section is one row:</b> its name, how many it holds, and at its end what is new in it and the mark of something working. The last line names Tab while the keys are in an open section.</li>
           <li><b>Recent gets the rows a shut section gives up.</b> At 80 by 24 the agents shut leave it four.</li>
+        </ul>
+        <h3 style="margin-top:18px">Mentions in a room, asked for on 2026-12-15 and built the same day</h3>
+        <ul>
+          <li><b>In a room, <code>@</code> lists the agents in it,</b> as you asked: "in a non-dm thread, <code>@</code> in the input box should bring a navigable autocomplete for the agents in the room". It is the editor's list, the one a slash opens, and the <a href="web-client-mockup.html">web mockup</a> says what it shows and how it narrows.</li>
+          <li><b>Enter puts a mention in, where it sends a command.</b> Enter or Tab puts <code>@name</code> and a space where it was typed, with the caret after them, since a mention is part of a message.</li>
         </ul>
       </div>
       <div class="card">
@@ -2694,7 +2704,10 @@ function term(win, o) {
       L([], { rule: edge });
       for (const ln of inputLines(mx - 1, s.level === 3 && !s.keys)) L(ln);
       L([], { rule: edge });
-      if (s.slash) s.slash.names.forEach((name, i) => L([[i === s.slash.at ? '→ ' : '  ', { f: 'coral' }], [`/${name}`.padEnd(11), i === s.slash.at ? { f: 'coral' } : INK], [COMMANDS[name][th.place.kind === 'room' ? 'room' : 'dm'], DIM]], { one: true, go: `cmd:${name}` }));
+      if (s.slash && s.slash.mention) {
+        const wide = Math.max(...s.slash.names.map((a) => nameOf(a).length)) + 3;
+        s.slash.names.forEach((a, i) => L([[i === s.slash.at ? '→ ' : '  ', { f: 'coral' }], [`@${nameOf(a)}`.padEnd(wide), i === s.slash.at ? { f: 'coral' } : INK], [AGENTS[a].running ? '' : 'offline', DIM]], { one: true, go: `mention:${a}` }));
+      } else if (s.slash) s.slash.names.forEach((name, i) => L([[i === s.slash.at ? '→ ' : '  ', { f: 'coral' }], [`/${name}`.padEnd(11), i === s.slash.at ? { f: 'coral' } : INK], [COMMANDS[name][th.place.kind === 'room' ? 'room' : 'dm'], DIM]], { one: true, go: `cmd:${name}` }));
     }
     if (out.length) out.unshift({ s: [] });
     return out;
@@ -3455,8 +3468,23 @@ function term(win, o) {
   function slash() {
     const th = thread();
     const m = /^\/(\S*)$/.exec(s.input);
-    const names = m && th ? cmds(th).filter((c) => c.startsWith(m[1])) : [];
-    s.slash = names.length ? { names, at: s.slash ? Math.min(s.slash.at, names.length - 1) : 0 } : null;
+    const named = !m && th && th.place.kind === 'room' ? /(?<![\p{L}\p{N}_])@(\S*)$/u.exec([...s.input].slice(0, s.caret).join('')) : null;
+    let names = m && th ? cmds(th).filter((c) => c.startsWith(m[1])) : [];
+    let mention = null;
+    if (named) {
+      const q = named[1].toLowerCase();
+      const fit = agentsOf(th.place.room).filter((a) => a.startsWith(q) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))).sort((a, b) => Number(b.startsWith(q)) - Number(a.startsWith(q)) || a.localeCompare(b));
+      names = fit.length === 1 && fit[0] === q ? [] : fit;
+      mention = { start: s.caret - [...named[0]].length, end: s.caret };
+    }
+    s.slash = names.length ? { names, at: s.slash ? Math.min(s.slash.at, names.length - 1) : 0, mention } : null;
+  }
+
+  function putMention(a) {
+    const { start, end } = s.slash.mention;
+    const spaced = /^\s/.test([...s.input].slice(end).join(''));
+    edit(start, end - start, `@${nameOf(a)}${spaced ? '' : ' '}`);
+    if (spaced) { s.caret += 1; slash(); }
   }
 
   function go(action) {
@@ -3530,6 +3558,7 @@ function term(win, o) {
     else if (k === 'side') { const th = thread(); if (th) { s.side = (s.side + 1) % (viewers(th).length + 1); s.scroll = 0; } }
     else if (k === 'end') s.scroll = 0;
     else if (k === 'cmd') { s.input = `/${v}`; s.slash = { names: [v], at: 0 }; send(); }
+    else if (k === 'mention') { if (s.slash && s.slash.mention) putMention(v); }
     else if (k === 'arch') { s.arch = !s.arch; s.level = 2; s.cur[2] = Math.max(0, listRows().indexOf('arch')); }
     /* The machine's own viewer, which here is a new tab. A file the page only names has nothing to open. */
     else if (k === 'open') { const f = opens[Number(v)]; const url = f && (f.url || URLS[f.pic]); if (url) window.open(url, '_blank', 'noopener'); }
@@ -3648,7 +3677,8 @@ function term(win, o) {
     }
     const typed = [...s.input].length;
     if (k === 'Tab') {
-      if (s.slash) { s.input = `/${s.slash.names[s.slash.at]} `; s.caret = [...s.input].length; s.slash = null; } else go('side');
+      if (s.slash && s.slash.mention) putMention(s.slash.names[s.slash.at]);
+      else if (s.slash) { s.input = `/${s.slash.names[s.slash.at]} `; s.caret = [...s.input].length; s.slash = null; } else go('side');
       return true;
     }
     /* Left goes back a level, but only from the start of what is typed, where there is nothing left to cross. */
@@ -3657,7 +3687,7 @@ function term(win, o) {
     if (k === 'ArrowRight') { s.caret = Math.min(typed, s.caret + 1); return true; }
     if (k === 'Home' || k === 'End') { s.caret = k === 'Home' ? 0 : typed; return true; }
     if (s.slash && (k === 'ArrowDown' || k === 'ArrowUp')) { s.slash.at = (s.slash.at + (k === 'ArrowDown' ? 1 : s.slash.names.length - 1)) % s.slash.names.length; return true; }
-    if (k === 'Enter') { send(); return true; }
+    if (k === 'Enter') { if (s.slash && s.slash.mention) putMention(s.slash.names[s.slash.at]); else send(); return true; }
     if (k === 'Backspace') { if (s.caret > 0) edit(s.caret - 1, 1); return true; }
     if (k === 'Delete') { if (s.caret < typed) edit(s.caret, 1); return true; }
     if ([...k].length === 1) { edit(s.caret, 0, k); return true; }

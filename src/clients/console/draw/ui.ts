@@ -30,7 +30,7 @@ import {
   writtenInOpen,
 } from "../../state/index.ts";
 import { type AgentTab, modelLines, type Row, SECTIONS, tabHolding, windowTitle } from "../../view/index.ts";
-import { commandList } from "./commands.ts";
+import { completions } from "./completions.ts";
 import { fieldOf, keyInField, PASTE_END, PASTE_START } from "./field.ts";
 import { homeAtStart, HomeKeys } from "./home.ts";
 import { interrupt } from "./interrupt.ts";
@@ -257,10 +257,11 @@ export function startDrawing(options: DrawingOptions): Drawing {
 
   // The screen as it was last drawn, which says what the keys do in front.
   let current: Screen = screenOf(frame);
-  // While what is typed in a thread starts with a slash, the editor lists the commands that can be written there, and the models of the agent after `/model `.
+  // While what is typed in a thread starts with a slash, the editor lists the commands that can be written there, and the models of the agent after `/model `; after an `@`, the agents of the room.
   editor.setAutocompleteProvider(
-    commandList({
+    completions({
       commands: () => frame.levels.thread?.commands ?? [],
+      mentionable: () => frame.levels.thread?.mentionable ?? [],
       async models() {
         const model = state.model();
         const { item } = model.open;
