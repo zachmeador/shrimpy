@@ -1,4 +1,4 @@
-import type { Member } from "../../contracts/chat/index.ts";
+import type { Member, MentionTyped } from "../../contracts/chat/index.ts";
 import { nameKey } from "../../contracts/gateway/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { agentRuns, type Model } from "../state/index.ts";
@@ -35,10 +35,9 @@ export function mentionFits(name: string, typed: string): boolean {
 }
 
 /**
- * The mentions that `typed`, as `mentionAtEnd` gives it from what is typed
- * before the cursor, could become: those whose name it starts, then those with
- * a word it starts. A name typed whole leaves nothing to choose, so there are
- * none.
+ * The mentions that `typed`, as `mentionAround` gives it, could become: those
+ * whose name it starts, then those with a word it starts. A name typed whole
+ * leaves nothing to choose, so there are none.
  */
 export function mentionsFitting(typed: string, agents: readonly MentionLine[]): MentionLine[] {
   const start = keyOf(typed);
@@ -46,4 +45,16 @@ export function mentionsFitting(typed: string, agents: readonly MentionLine[]): 
   const fitting = agents.filter((each) => mentionFits(each.name, typed)).sort((a, b) => Number(begins(b)) - Number(begins(a)));
   const [only] = fitting;
   return fitting.length === 1 && only !== undefined && keyOf(only.name) === start ? [] : fitting;
+}
+
+/**
+ * `text` with `name`, a mention with its `@`, in place of the mention being
+ * written, and where the cursor goes: past a space after it, added where the
+ * text ends there, or right after it where something else follows, such as a
+ * comma.
+ */
+export function putMention(text: string, typed: MentionTyped, name: string): { text: string; cursor: number } {
+  const after = text.slice(typed.end);
+  const spaced = after === "" || /^\s/.test(after);
+  return { text: `${text.slice(0, typed.start)}${name}${after === "" ? " " : ""}${after}`, cursor: typed.start + name.length + (spaced ? 1 : 0) };
 }

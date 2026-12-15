@@ -28,7 +28,7 @@ export {
   messageLinks,
   type Shown,
 } from "./home.ts";
-export { mentionFits, type MentionLine, mentionsFitting } from "./mentions.ts";
+export { mentionFits, type MentionLine, mentionsFitting, putMention } from "./mentions.ts";
 export { type HomeLinks, markdown, type MarkdownOptions, type Md, type MdElement, type MdTag, slugOf } from "./markdown.ts";
 export { type Hit, searchLevel, type SearchLevel } from "./search.ts";
 export { type AgentsLevel, agentsLevel, type AgentsOptions, type Recent, type Section, type SectionName, SECTIONS, sectionsOf } from "./agents.ts";

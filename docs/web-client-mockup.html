@@ -1537,7 +1537,8 @@ body:not([data-view="live"]) .live { display: none; }
         <ol start="98">
           <li><b>In a room, <code>@</code> lists the agents in it,</b> as you asked: "in a non-dm thread, <code>@</code> in the input box should bring a navigable autocomplete for the agents in the room". A DM has only its agent, so <code>@</code> opens nothing there. It opens where chat would find a mention, so not inside a word like <code>maya@host</code>.</li>
           <li><b>It is the commands' list,</b> with each agent's sigil and its name in its pigment, as a mention is drawn in a message. Agents come in alphabetical order, as the room's members are written under its title, and one that isn't running says offline. Names the typing starts come first, then names with a word it starts, so <code>@bob</code> would find an agent called nervous-bob. A letter found inside a word doesn't count, or <code>@s</code> would list lighthouse.</li>
-          <li><b>Enter puts a mention in, where it sends a command.</b> A mention is part of a message, so Enter, Tab or a tap puts <code>@name</code> and a space where it was typed, with the caret after them. The terminal does the same.</li>
+          <li><b>Enter puts a mention in, where it sends a command.</b> A mention is part of a message, so Enter, Tab or a tap puts <code>@name</code> where it was typed, in place of the whole mention when the caret is inside one, and the caret after it. At the end of the text a space comes after it too. The terminal does the same.</li>
+          <li><b>An <code>@</code> right after another mention opens the list,</b> as in <code>@scout,@</code>, since chat finds both mentions there. The terminal's editor opens its list only after a space, so there it needs one.</li>
           <li><b><code>@all</code> isn't offered,</b> though chat takes it for every member of the room.</li>
         </ol>
       </div>
@@ -4533,7 +4534,7 @@ function mount(host, kind, mode, route, flags = {}) {
     if (!ul || !th) return;
     const hide = () => { ul.hidden = true; s.slash = null; };
     const typed = /^\/(\S*)$/.exec(value);
-    const named = !typed && th.place.kind === 'room' ? /(?<![\p{L}\p{N}_])@(\S*)$/u.exec(value.slice(0, caret)) : null;
+    const named = !typed && th.place.kind === 'room' ? /(?<![\p{L}\p{N}_])@([^\s@]*)$/u.exec(value.slice(0, caret)) : null;
     if (typed) {
       const here = th.place.kind === 'room' ? 'room' : 'dm';
       const names = cmds(th).filter((n) => n.startsWith(typed[1].toLowerCase()));
@@ -4546,7 +4547,8 @@ function mount(host, kind, mode, route, flags = {}) {
       const fit = agentsOf(th.place.room).filter((a) => a.startsWith(q) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))).sort((a, b) => Number(b.startsWith(q)) - Number(a.startsWith(q)) || a.localeCompare(b));
       const names = fit.length === 1 && fit[0] === q ? [] : fit;
       if (!names.length) return hide();
-      s.slash = { names, at: Math.min(s.slash ? s.slash.at : 0, names.length - 1), mention: { start: caret - named[0].length, end: caret } };
+      const rest = /^[\p{L}\p{N}_-]*/u.exec(value.slice(caret))[0];
+      s.slash = { names, at: Math.min(s.slash ? s.slash.at : 0, names.length - 1), mention: { start: caret - named[0].length, end: caret + rest.length } };
       ul.innerHTML = names.map((a, i) => `<li role="option" data-at="${a}" aria-selected="${i === s.slash.at}"><span class="who ${pg(a)}">${sigil(a, 's12')}@${esc(nameOf(a))}</span><span>${AGENTS[a].running ? '' : 'offline'}</span></li>`).join('');
       ul.setAttribute('aria-label', 'Agents');
     } else return hide();
@@ -4556,8 +4558,8 @@ function mount(host, kind, mode, route, flags = {}) {
   function putMention(ta, a) {
     const { start, end } = s.slash.mention;
     const after = ta.value.slice(end);
-    ta.value = `${ta.value.slice(0, start)}@${nameOf(a)}${/^\s/.test(after) ? '' : ' '}${after}`;
-    const caret = start + nameOf(a).length + 2;
+    ta.value = `${ta.value.slice(0, start)}@${nameOf(a)}${after ? '' : ' '}${after}`;
+    const caret = start + nameOf(a).length + (!after || /^\s/.test(after) ? 2 : 1);
     ta.setSelectionRange(caret, caret);
     showSlash(ta.value, caret);
   }

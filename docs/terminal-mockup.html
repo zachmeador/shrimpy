@@ -521,7 +521,8 @@ html[data-view="live"] body { overflow: hidden; }
         <h3 style="margin-top:18px">Mentions in a room, asked for on 2026-12-15 and built the same day</h3>
         <ul>
           <li><b>In a room, <code>@</code> lists the agents in it,</b> as you asked: "in a non-dm thread, <code>@</code> in the input box should bring a navigable autocomplete for the agents in the room". It is the editor's list, the one a slash opens, and the <a href="web-client-mockup.html">web mockup</a> says what it shows and how it narrows.</li>
-          <li><b>Enter puts a mention in, where it sends a command.</b> Enter or Tab puts <code>@name</code> and a space where it was typed, with the caret after them, since a mention is part of a message.</li>
+          <li><b>Enter puts a mention in, where it sends a command.</b> Enter or Tab puts <code>@name</code> where it was typed, in place of the whole mention when the caret is inside one, since a mention is part of a message.</li>
+          <li><b>An <code>@</code> opens the list only after a space or at the start of a line,</b> as pi-tui's editor does, so <code>@scout,@</code> opens nothing here where the web opens it.</li>
         </ul>
       </div>
       <div class="card">
@@ -3468,23 +3469,24 @@ function term(win, o) {
   function slash() {
     const th = thread();
     const m = /^\/(\S*)$/.exec(s.input);
-    const named = !m && th && th.place.kind === 'room' ? /(?<![\p{L}\p{N}_])@(\S*)$/u.exec([...s.input].slice(0, s.caret).join('')) : null;
+    const named = !m && th && th.place.kind === 'room' ? /(?<=^|[\s([{<`])@([^\s@]*)$/u.exec([...s.input].slice(0, s.caret).join('')) : null;
     let names = m && th ? cmds(th).filter((c) => c.startsWith(m[1])) : [];
     let mention = null;
     if (named) {
       const q = named[1].toLowerCase();
       const fit = agentsOf(th.place.room).filter((a) => a.startsWith(q) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))).sort((a, b) => Number(b.startsWith(q)) - Number(a.startsWith(q)) || a.localeCompare(b));
       names = fit.length === 1 && fit[0] === q ? [] : fit;
-      mention = { start: s.caret - [...named[0]].length, end: s.caret };
+      const rest = /^[\p{L}\p{N}_-]*/u.exec([...s.input].slice(s.caret).join(''))[0];
+      mention = { start: s.caret - [...named[0]].length, end: s.caret + [...rest].length };
     }
     s.slash = names.length ? { names, at: s.slash ? Math.min(s.slash.at, names.length - 1) : 0, mention } : null;
   }
 
   function putMention(a) {
     const { start, end } = s.slash.mention;
-    const spaced = /^\s/.test([...s.input].slice(end).join(''));
-    edit(start, end - start, `@${nameOf(a)}${spaced ? '' : ' '}`);
-    if (spaced) { s.caret += 1; slash(); }
+    const after = [...s.input].slice(end).join('');
+    edit(start, end - start, `@${nameOf(a)}${after ? '' : ' '}`);
+    if (/^\s/.test(after)) { s.caret += 1; slash(); }
   }
 
   function go(action) {

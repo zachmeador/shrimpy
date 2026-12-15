@@ -515,6 +515,33 @@ test("in a room an @ lists its agents, which typing narrows, and Enter puts the 
   assert.deepEqual(state.calls, ["write ask @mechanic to look"]);
 });
 
+test("an agent chosen after @ takes the place of the whole mention the cursor is in, and one who left the room isn't put in", async (t) => {
+  const inRoom = aThread("th_2", { preview: "go" });
+  const ops = { kind: "room" as const, id: "ch_2" };
+  const room = (agents: string[]): Model =>
+    aModel({
+      open: { list: ops, item: { kind: "thread", place: ops, thread: "th_2", side: undefined } },
+      listing: aListing([anAgent("scout"), aChatServer()]),
+      rooms: { ch_2: aRoom("ops", agents, [inRoom]) },
+    });
+  const { terminal, state, drawn, lines } = start(t, room(["scout", "mechanic"]));
+
+  terminal.type("ask @scout tomorrow");
+  for (const _ of "out tomorrow") terminal.type(LEFT);
+  terminal.type(BACKSPACE);
+  await until(() => drawn().includes("@scout"), "the list, with the cursor in @scut");
+  terminal.type(ENTER);
+  assert.ok(shows(lines(), "ask @scout tomorrow"), "the whole mention is replaced, and what follows it kept");
+
+  for (const _ of "tomorrow") terminal.type(RIGHT);
+  terminal.type(" and @me");
+  await until(() => drawn().includes("@mechanic"), "the list");
+  state.show(room(["scout"]));
+  terminal.type(ENTER);
+  assert.ok(shows(lines(), "ask @scout tomorrow and @me"), "an agent no longer in the room is not put in");
+  assert.deepEqual(state.calls, []);
+});
+
 test("Esc and Left go back from a thread where the agent is working, and stop nothing", (t) => {
   const busy = aThread("th_1", { preview: "go", working: [{ memberId: scout.id, since: now }] });
   const model = onThread("scout", busy, aThreadView(busy, []), {

@@ -1,5 +1,5 @@
 import { type AutocompleteItem, type AutocompleteProvider, visibleWidth } from "@earendil-works/pi-tui";
-import { mentionAtEnd } from "../../../contracts/chat/index.ts";
+import { mentionAround } from "../../../contracts/chat/index.ts";
 import {
   type CommandLine,
   commandFits,
@@ -13,6 +13,7 @@ import {
   modelsFitting,
   modelWord,
   offersModels,
+  putMention,
 } from "../../view/index.ts";
 
 /** An item that offers a model, as no item of the list of commands does. */
@@ -80,36 +81,29 @@ export function completions(options: CompletionOptions): AutocompleteProvider {
         return { prefix: before.trimStart(), items: modelItems(fitting) };
       }
 
-      const mention = mentionAtEnd((lines[cursorLine] ?? "").slice(0, cursorCol));
-      const fitting = mention === undefined ? [] : mentionsFitting(mention, options.mentionable());
+      const mention = mentionAround(lines[cursorLine] ?? "", cursorCol);
+      const fitting = mention === undefined ? [] : mentionsFitting(mention.typed, options.mentionable());
       if (mention === undefined || fitting.length === 0) return null;
-      return { prefix: mention, items: fitting.map(mentionItem) };
+      return { prefix: mention.typed, items: fitting.map(mentionItem) };
     },
     // The editor hands back what was typed when it made the list, and keys that arrive together can change the text before the list is made again, so what is there now decides.
     applyCompletion(lines, cursorLine, cursorCol, item) {
       const unchanged = { lines, cursorLine, cursorCol };
       const line = lines[cursorLine] ?? "";
-      const after = line.slice(cursorCol);
-      let typed: string | undefined;
-      let written = item.value;
-      let cursorAfter = item.value.length;
+      const changed = (text: string, cursor: number) => ({ lines: lines.map((each, index) => (index === cursorLine ? text : each)), cursorLine, cursorCol: cursor });
       if (isMention(item)) {
-        typed = mentionAtEnd(line.slice(0, cursorCol));
-        if (typed === undefined || !mentionFits(item.value, typed)) return unchanged;
-        if (!/^\s/.test(after)) written = `${item.value} `;
-        cursorAfter += 1;
-      } else {
-        const before = firstLineBefore(lines, cursorLine, cursorCol);
-        const model = isModel(item);
-        typed = before === undefined ? undefined : model ? modelWord(before) : commandWord(before);
-        if (typed === undefined || !(model ? modelFits(item.value, typed) : commandFits(item.value, typed))) return unchanged;
+        const typed = mentionAround(line, cursorCol);
+        const here = options.mentionable().some((each) => each.name === item.value);
+        if (typed === undefined || !here || !mentionFits(item.value, typed.typed)) return unchanged;
+        const put = putMention(line, typed, item.value);
+        return changed(put.text, put.cursor);
       }
+      const before = firstLineBefore(lines, cursorLine, cursorCol);
+      const model = isModel(item);
+      const typed = before === undefined ? undefined : model ? modelWord(before) : commandWord(before);
+      if (typed === undefined || !(model ? modelFits(item.value, typed) : commandFits(item.value, typed))) return unchanged;
       const start = cursorCol - typed.length;
-      return {
-        lines: lines.map((each, index) => (index === cursorLine ? `${line.slice(0, start)}${written}${after}` : each)),
-        cursorLine,
-        cursorCol: start + cursorAfter,
-      };
+      return changed(`${line.slice(0, start)}${item.value}${line.slice(cursorCol)}`, start + item.value.length);
     },
   };
 }

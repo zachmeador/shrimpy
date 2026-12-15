@@ -7,7 +7,7 @@
  * and sending.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { type FileToSend, mentionAtEnd } from "../../contracts/chat/index.ts";
+import { type FileToSend, mentionAround, type MentionTyped } from "../../contracts/chat/index.ts";
 import { mediaTypeOf } from "../../lib/files/index.ts";
 import { pictureOf } from "../../lib/pictures/index.ts";
 import { sizeWords } from "../../lib/text/index.ts";
@@ -22,6 +22,7 @@ import {
   modelsFitting,
   modelWord,
   offersModels,
+  putMention,
 } from "../view/index.ts";
 import { Glyph, Sigil } from "./marks.tsx";
 import { CONTROLS, removeFile } from "./words.ts";
@@ -84,6 +85,7 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
   const [shut, setShut] = useState(false);
   const [modelLines, setModelLines] = useState<ModelLine[] | undefined>(undefined);
   const area = useRef<HTMLTextAreaElement>(null);
+  const listed = useRef<HTMLUListElement>(null);
   const alive = useRef(true);
   useEffect(() => {
     // Where there is a pointer to type beside, what is typed goes to the thread just opened. A phone would raise its keyboard.
@@ -165,7 +167,7 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
   const before = value.slice(0, at).includes("\n") ? undefined : value.slice(0, at);
   const word = before === undefined ? undefined : commandWord(before);
   const typedModel = before === undefined || word !== undefined || models === undefined || !offersModels(commands) ? undefined : modelWord(before);
-  const typedMention = word !== undefined || typedModel !== undefined || mentionable.length === 0 ? undefined : mentionAtEnd(value.slice(0, at));
+  const typedMention = word !== undefined || typedModel !== undefined || mentionable.length === 0 ? undefined : mentionAround(value, at);
   const asking = typedModel !== undefined;
   useEffect(() => {
     if (!asking || modelLines !== undefined || models === undefined) return;
@@ -181,19 +183,19 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
     const sent = writing(typed, chosen);
     return { name: chosen, line, mention: undefined, sent, written: `${sent} `, cursor: undefined };
   };
-  /** A mention, put in the input with a space after it, and the cursor after that. */
-  const mentioning = (typed: string, mention: MentionLine): Choice => {
-    const after = value.slice(at);
-    const spaced = /^\s/.test(after) ? mention.name : `${mention.name} `;
-    const start = at - typed.length;
-    return { name: mention.name, line: mention.line, mention, sent: undefined, written: writing(typed, spaced), cursor: start + mention.name.length + 1 };
+  const mentioning = (typed: MentionTyped, mention: MentionLine): Choice => {
+    const put = putMention(value, typed, mention.name);
+    return { name: mention.name, line: mention.line, mention, sent: undefined, written: put.text, cursor: put.cursor };
   };
   let choices: Choice[] = [];
   if (word !== undefined) choices = commandsFitting(word, commands).map((each) => sending(word, each.name, each.line));
   else if (typedModel !== undefined) choices = modelsFitting(typedModel, modelLines ?? []).map((each) => sending(typedModel, each.value, each.line));
-  else if (typedMention !== undefined) choices = mentionsFitting(typedMention, mentionable).map((each) => mentioning(typedMention, each));
+  else if (typedMention !== undefined) choices = mentionsFitting(typedMention.typed, mentionable).map((each) => mentioning(typedMention, each));
   const open = choices.length > 0 && !shut;
   const shown = Math.min(chosen, Math.max(0, choices.length - 1));
+  useLayoutEffect(() => {
+    if (open) listed.current?.children[shown]?.scrollIntoView({ block: "nearest" });
+  }, [open, shown, value]);
 
   const type = (text: string, where?: number): void => {
     setValue(text);
@@ -256,7 +258,7 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
   return (
     <>
       {open && (
-        <ul class="slash stepbox" role="listbox" aria-label={typedMention === undefined ? CONTROLS.commands : CONTROLS.agents}>
+        <ul ref={listed} class="slash stepbox" role="listbox" aria-label={typedMention === undefined ? CONTROLS.commands : CONTROLS.agents}>
           {choices.map((each, index) => (
             <li
               key={each.name}
