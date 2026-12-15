@@ -4,12 +4,12 @@
  * the open agent's page and a file of its home, the open thread with every
  * agent's work and what is still going in it, and the session on show; what is
  * new to the person, how each agent looks, what is not working, what can be
- * written after a slash and what comes of it, and every sentence a client says
- * but those that name its keys or gestures, which are its own. Everything that
- * came from another member, an agent or a tool passes through here made
- * harmless for a terminal, so nothing downstream has to trust it, but for an
- * SVG's text, which a client only draws as a picture. It must not know how
- * anything is drawn, or reach the network.
+ * written after a slash or an `@` and what comes of it, and every sentence a
+ * client says but those that name its keys or gestures, which are its own.
+ * Everything that came from another member, an agent or a tool passes through
+ * here made harmless for a terminal, so nothing downstream has to trust it,
+ * but for an SVG's text, which a client only draws as a picture. It must not
+ * know how anything is drawn, or reach the network.
  */
 export { foundIn, type Part as FoundPart, termsOf } from "./found.ts";
 export {
@@ -28,6 +28,7 @@ export {
   messageLinks,
   type Shown,
 } from "./home.ts";
+export { mentionFits, type MentionLine, mentionsFitting, putMention } from "./mentions.ts";
 export { type HomeLinks, markdown, type MarkdownOptions, type Md, type MdElement, type MdTag, slugOf } from "./markdown.ts";
 export { type Hit, searchLevel, type SearchLevel } from "./search.ts";
 export { type AgentsLevel, agentsLevel, type AgentsOptions, type Recent, type Section, type SectionName, SECTIONS, sectionsOf } from "./agents.ts";

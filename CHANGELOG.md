@@ -2,6 +2,12 @@
 
 Public releases at `0.1.0` or later get a short lyrical aquatic release name/tagline.
 
+## Unreleased
+
+### Added
+
+- In a room's thread, `@` lists the room's agents in the web and terminal clients, to pick one to mention.
+
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 
 ### Upgrading

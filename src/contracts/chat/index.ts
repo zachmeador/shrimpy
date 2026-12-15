@@ -37,7 +37,7 @@ export { AGENT_COMMANDS, type AgentCommand, agentCommandIn } from "./commands.ts
 export { fetchFile, type FileSender, type FileToSend, sendFile } from "./files.ts";
 export { isThreadId, THREAD_ID_PREFIX } from "./ids.ts";
 export { findDm, findMember, findRoom, namer } from "./lookups.ts";
-export { mentions, mentionsOf } from "./mentions.ts";
+export { mentionAround, mentions, mentionsOf, type MentionTyped } from "./mentions.ts";
 export { ChatPresence } from "./presence.ts";
 export {
   type Attachment,

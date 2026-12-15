@@ -39,6 +39,7 @@ import { termsOf } from "./found.ts";
 import { type FileRow, splitFiles } from "./files.ts";
 import { BRIEF, type LevelOptions, lookingAt, OUTPUT_LINES } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
+import { type MentionLine, mentionLines } from "./mentions.ts";
 import { notesOf } from "./notes.ts";
 import { elapsedOf, whenOf } from "./time.ts";
 import { type OutputShown, outputShown, type Shown, type Work, workOf } from "./work.ts";
@@ -240,6 +241,8 @@ export interface ThreadLevel {
   still: ThreadStill;
   queued: string[];
   commands: CommandLine[];
+  /** The agents that `@` offers in what the person writes here: a room's, and none in a DM. */
+  mentionable: MentionLine[];
   readOnly: string | undefined;
   joinable: boolean;
   status: StatusBlock | undefined;
@@ -328,6 +331,7 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
     still,
     queued: queuedOf(model),
     commands: reading ? [] : commandLines(dm ? "dm" : "room", standingOf(model), options.updates, threadFlagsIn(model, threadId)),
+    mentionable: place.kind === "room" ? mentionLines(model, members) : [],
     readOnly: reading && here.channel !== undefined ? readOnlyLine(here.channel, model.me?.name) : undefined,
     joinable: reading && here.channel?.kind === "room",
     status: model.status === undefined ? undefined : statusBlock(model.status),

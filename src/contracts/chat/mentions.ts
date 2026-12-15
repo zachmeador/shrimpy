@@ -27,5 +27,27 @@ export function mentionsOf(text: string, name: string): { start: number; end: nu
   return found;
 }
 
+const MENTION_BEFORE = new RegExp(`(?<!${BEFORE_A_MENTION.source})@[^\\s@]*$`, "u");
+const NAME_AFTER = new RegExp(`^${INSIDE_A_NAME.source}*`, "u");
+
+/** A mention being written: where its `@` is, what is typed of it before the cursor, and where it ends. */
+export interface MentionTyped {
+  start: number;
+  typed: string;
+  end: number;
+}
+
+/**
+ * The mention being written where the cursor is, at `cursor` in `text`: from
+ * its `@`, where `mentionsOf` would find a mention starting, to the end of a
+ * name the cursor is inside.
+ */
+export function mentionAround(text: string, cursor: number): MentionTyped | undefined {
+  const typed = MENTION_BEFORE.exec(text.slice(0, cursor))?.[0];
+  if (typed === undefined) return undefined;
+  const rest = NAME_AFTER.exec(text.slice(cursor))?.[0] ?? "";
+  return { start: cursor - typed.length, typed, end: cursor + rest.length };
+}
+
 /** Whether `text` mentions the member called `name`: it says `@name`, whatever the case, or `@all`, which mentions every member. */
 export const mentions = (text: string, name: string): boolean => mentionsOf(text, EVERYONE).length > 0 || mentionsOf(text, name).length > 0;
