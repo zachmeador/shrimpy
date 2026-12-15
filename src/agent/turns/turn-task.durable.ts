@@ -43,7 +43,7 @@ import { chatPause, type Delivery } from "./delivery.ts";
 import { failedRequestIn, failureOf } from "./failure.durable.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
 import { restartNotes } from "./restart.durable.ts";
-import { CUT_OFF, forReply, toOutcome } from "./turn.durable.ts";
+import { CUT_OFF, forReply, leakedReasoningHook, toOutcome } from "./turn.durable.ts";
 
 /** The name of the task that follows one input, from the moment it is taken up until its source is told how it ended. */
 export const TURN_TASK = "shrimpy.turn";
@@ -310,7 +310,7 @@ export function turnTask(options: TurnTaskOptions) {
     },
   });
 
-  const extension = defineExtension({ name: "turns", tasks: [task, wait, restarts.task], hooks: [restarts.hook] });
+  const extension = defineExtension({ name: "turns", tasks: [task, wait, restarts.task], hooks: [restarts.hook, leakedReasoningHook] });
   return { task, extension, findRestarts: restarts.find };
 }
 

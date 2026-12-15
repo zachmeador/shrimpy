@@ -15,7 +15,7 @@ import {
 } from "@earendil-works/pi-durable";
 import type { VersionChange } from "../inputs/index.ts";
 import { textOf } from "./content.ts";
-import { withoutLeakedReasoning } from "./reasoning.ts";
+import { partsWithoutLeakedReasoning, withoutLeakedReasoning } from "./reasoning.ts";
 
 /**
  * A non-waking message posted or edited in a thread while this session was
@@ -95,6 +95,20 @@ function outputOf(content: ToolResultMessage["content"], diagnostics: readonly T
 export function imagesIn(entry: EntryRecord): ImageContent[] {
   const content = entry.model?.[0]?.content;
   return Array.isArray(content) ? content.filter((block): block is ImageContent => block.type === "image") : [];
+}
+
+export function contentWithoutLeakedReasoning(content: AssistantMessage["content"]): AssistantMessage["content"] {
+  const texts = content.flatMap((block) => (block.type === "text" ? [block.text] : []));
+  if (texts.length === 0) return content;
+  const cleaned = partsWithoutLeakedReasoning(texts);
+  if (cleaned === undefined) return content;
+  let textIndex = 0;
+  return content.flatMap<AssistantMessage["content"][number]>((block) => {
+    if (block.type !== "text") return [block];
+    const next = cleaned[textIndex++]!;
+    if (next === block.text) return [block];
+    return next === "" ? [] : [{ ...block, text: next }];
+  });
 }
 
 /** The words of an answer entry, or nothing if the entry holds no answer. */

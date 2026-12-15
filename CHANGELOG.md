@@ -50,7 +50,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Pictures in messages an agent hadn't seen before it was woken reached the model only as file names.
 - The `bash` tool ran `sh`, so bash syntax such as `<(...)` and `{a,b}` failed on Debian and Ubuntu.
 - Tool calls in one step could run out of order, so a read could miss a write made earlier in the same step.
-- Replies could include reasoning that a model server left in the text, sometimes with the answer twice.
+- Replies and later turns could include reasoning that a model server left in the text, sometimes with the answer twice.
 - The thread didn't show when an update restarted an agent mid-turn, and the agent wasn't told.
 - An agent that crashed during a tool call and picked the turn up again wasn't told, and a turn a crash cut short didn't say so when it failed.
 - The page's Watch view could show a picture from another thread when two sessions' pictures had the same place.

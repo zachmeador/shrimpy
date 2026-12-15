@@ -1,9 +1,19 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
-import type { Cursor, EntryId, EntryQuery, EntryRecord, Page, RunFailure, SettledSubmissionRecord } from "@earendil-works/pi-durable";
+import {
+  type Cursor,
+  type EntryId,
+  type EntryQuery,
+  type EntryRecord,
+  GenerationTask,
+  hook,
+  type Page,
+  type RunFailure,
+  type SettledSubmissionRecord,
+} from "@earendil-works/pi-durable";
 import { failureWords } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
-import { answerEnding, answerText, readEntry } from "../transcript/durable.ts";
+import { answerEnding, answerText, contentWithoutLeakedReasoning, readEntry } from "../transcript/durable.ts";
 import { type FailedRequest, failureOf } from "./failure.durable.ts";
 
 /**
@@ -42,6 +52,17 @@ export function toOutcome(
   }
   return { kind: "failed", reason: failureWords(failure.reason, failure.detail) };
 }
+
+export const leakedReasoningHook = hook(GenerationTask, {
+  beforeRequest({ messages }) {
+    const shown = messages.map((message) => {
+      if (message.role !== "assistant") return message;
+      const content = contentWithoutLeakedReasoning(message.content);
+      return content === message.content ? message : { ...message, content };
+    });
+    return shown.every((message, index) => message === messages[index]) ? undefined : { messages: shown };
+  },
+});
 
 /** What a tool leaves in its result's details to send files with the reply its turn ends with: chat's attachments, in order. */
 export type ForReply = { forReply: string[] };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxToolCall, type Message } from "@earendil-works/pi-ai";
 import { MAX_MESSAGE_LENGTH } from "../contracts/chat/index.ts";
 import { Roster } from "../contracts/gateway/index.ts";
 import { eventually, tempDir, until, waitForView } from "../lib/testing/index.ts";
@@ -220,6 +220,86 @@ test("a reply leaves out reasoning a model's server left in its text, and keeps 
     await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
     assert.equal((await rig.replies()).at(-1)?.text, reply, JSON.stringify(text));
   }
+});
+
+test("the model is shown its earlier answers without leaked reasoning, while the session keeps what it wrote", { timeout }, async (t) => {
+  let shown: readonly Message[] = [];
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => {
+      shown = messages;
+      return saysWhatItIsToldTo(messages, home);
+    },
+  });
+  const quoted = "Example:\n```\nDraft.\n</think>\n\nReal.\n```";
+  const written = [
+    "The answer, drafted.\n</think>\n\nThe answer.",
+    "A draft.\n</think>\n\n    An indented line.\nThe rest.",
+    "Answer.\n<think>\nextra\n</think>",
+    quoted,
+  ];
+  const posted = ["The answer.", "    An indented line.\nThe rest.", "Answer.", quoted];
+
+  for (const text of [...written, "Next."]) await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
+  assert.deepEqual(
+    (await rig.replies()).slice(0, written.length).map((reply) => reply.text),
+    posted,
+  );
+  const earlier = shown.flatMap((message) => (message.role === "assistant" ? [message.content] : []));
+  assert.deepEqual(
+    earlier,
+    posted.map((text) => [{ type: "text", text }]),
+  );
+
+  const { session } = await rig.attach();
+  assert.deepEqual(
+    assistantItems(await waitForView(session, answered))
+      .slice(0, written.length)
+      .map((item) => item.text),
+    written,
+  );
+});
+
+test("cleaning leaked reasoning before replay keeps text blocks in place around tool calls and leaves stored entries untouched", { timeout }, async (t) => {
+  let followUp: readonly Message[] = [];
+  let calls = 0;
+  const rig = await startAgentRig(t, {
+    script: (messages) => {
+      calls += 1;
+      if (calls === 1) {
+        return fauxAssistantMessage(
+          [
+            { type: "text", text: "Before.\n<think>\ndraft\n</think>\n", textSignature: "sig-before" },
+            fauxToolCall("bash", { command: "echo ok" }, { id: "call-1" }),
+            { type: "text", text: "After.", textSignature: "sig-after" },
+          ],
+          { stopReason: "toolUse" },
+        );
+      }
+      followUp = messages;
+      return fauxAssistantMessage("Done.");
+    },
+  });
+
+  await rig.receiptOn(await rig.say("run a check"));
+
+  const replayed = followUp.find((message) => message.role === "assistant");
+  assert.ok(replayed?.role === "assistant");
+  assert.deepEqual(
+    replayed.content.map((block) =>
+      block.type === "text"
+        ? { type: "text", text: block.text, textSignature: block.textSignature }
+        : { type: block.type, name: block.type === "toolCall" ? block.name : undefined },
+    ),
+    [
+      { type: "text", text: "Before.\n", textSignature: "sig-before" },
+      { type: "toolCall", name: "bash" },
+      { type: "text", text: "After.", textSignature: "sig-after" },
+    ],
+  );
+
+  const { session } = await rig.attach();
+  const [stored] = assistantItems(await waitForView(session, answered));
+  assert.equal(stored?.text, "Before.\n<think>\ndraft\n</think>\nAfter.");
 });
 
 test("a turn that failed leaves a failed receipt with a reason, and posts nothing", { timeout }, async (t) => {

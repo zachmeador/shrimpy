@@ -11,4 +11,16 @@
  */
 export { textOf } from "./content.ts";
 export { answerEnded, answerEnding, toolCallsNotRun } from "./ending.ts";
-export { answerText, entryById, HeardEntry, imagesIn, kindOf, type ReadEntry, readEntry, type ReadToolResult, RestartedEntry, UpdatedEntry } from "./entries.durable.ts";
+export {
+  answerText,
+  contentWithoutLeakedReasoning,
+  entryById,
+  HeardEntry,
+  imagesIn,
+  kindOf,
+  type ReadEntry,
+  readEntry,
+  type ReadToolResult,
+  RestartedEntry,
+  UpdatedEntry,
+} from "./entries.durable.ts";
