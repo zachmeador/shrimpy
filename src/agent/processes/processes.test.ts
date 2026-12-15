@@ -55,11 +55,11 @@ test("background bash wakes its thread on exit with a process wake line and outp
 
   // Process exit posts a `process` wake line and wakes the session.
   const wake = await eventually(
-    async () => (await rig.said()).find((m) => m.wake?.kind === "process" && m.wake.state === "exited"),
+    async () => (await rig.said()).find((m) => m.kind === "wake" && m.wake.kind === "process" && m.wake.state === "exited"),
     (found) => found !== undefined,
     { what: "the process exit wake line" },
   );
-  assert.ok(wake?.wake?.kind === "process");
+  assert.ok(wake?.kind === "wake" && wake.wake.kind === "process");
   assert.equal(wake.wake.code, 0);
   assert.ok(wake.wake.output?.includes("finished-ok"), String(wake.wake.output));
 
@@ -174,11 +174,11 @@ test("a background command takes input, and eof lets one that reads to the end f
 
   await rig.receiptOn(await rig.say("close input"));
   const wake = await eventually(
-    async () => (await rig.said()).find((m) => m.wake?.kind === "process" && m.wake.state === "exited"),
+    async () => (await rig.said()).find((m) => m.kind === "wake" && m.wake.kind === "process" && m.wake.state === "exited"),
     (found) => found !== undefined,
     { what: "the exit wake line after eof" },
   );
-  assert.ok(wake?.wake?.kind === "process");
+  assert.ok(wake?.kind === "wake" && wake.wake.kind === "process");
   assert.equal(wake.wake.code, 0);
   assert.ok(wake.wake.output?.includes("eof-seen"), String(wake.wake.output));
 });
@@ -214,7 +214,7 @@ test("built-in check-in wakes the thread once while running, and /stop leaves ba
 
   // Built-in check-in fires once.
   await eventually(
-    async () => (await rig.said()).some((m) => m.wake?.kind === "process" && m.wake.state === "checkin" && m.wake.id === proc.id),
+    async () => (await rig.said()).some((m) => m.kind === "wake" && m.wake.kind === "process" && m.wake.state === "checkin" && m.wake.id === proc.id),
     (seen) => seen,
     { what: "the check-in wake line" },
   );
@@ -230,7 +230,7 @@ test("built-in check-in wakes the thread once while running, and /stop leaves ba
   await connection.killProcess(proc.id);
   await eventually(() => connection.processes(), (list) => list.length === 0, { what: "process to be removed after killProcess" });
   await eventually(
-    async () => (await rig.said()).some((m) => m.wake?.kind === "process" && m.wake.state === "killed" && m.wake.id === proc.id),
+    async () => (await rig.said()).some((m) => m.kind === "wake" && m.wake.kind === "process" && m.wake.state === "killed" && m.wake.id === proc.id),
     (seen) => seen,
     { what: "killed wake line after Agent.killProcess" },
   );
@@ -303,7 +303,7 @@ test("restarting an agent after a background process died wakes the owning threa
   });
   const conn2 = await second.connect();
   await eventually(
-    async () => (await second.said()).some((m) => m.wake?.kind === "process" && m.wake.state === "interrupted" && m.wake.id === proc.id),
+    async () => (await second.said()).some((m) => m.kind === "wake" && m.wake.kind === "process" && m.wake.state === "interrupted" && m.wake.id === proc.id),
     (seen) => seen,
     { what: "interrupted wake line after restart" },
   );

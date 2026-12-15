@@ -123,15 +123,17 @@ export async function readFeed(options: FeedOptions): Promise<void> {
         // What the agent did itself is the most of what the feed offers it, and is passed over without asking chat anything.
         const passed = passedOver(self, event);
         // Where the event is. A channel that chat does not list is taken for a room.
-        const channel = passed ? undefined : chat.channels().find((each) => each.id === event.message.channelId);
+        const channel = passed ? undefined : chat.channels().find((each) => each.id === event.channelId);
         const where = channel?.kind === "dm" ? "dm" : "room";
         // A command is acted on at once, ahead of anything queued, and goes no further: no wake policy turns it away, no
         // model reads it, and no session is handed it. The agent's place in the feed moves past it with the page.
-        const command = passed ? undefined : commandFor(self, event, where);
-        if (command !== undefined) {
-          await obey(command, event, { chat, admissions, signal, onError: reported });
-          at = event.seq;
-          continue;
+        if (!passed && event.kind === "posted") {
+          const command = commandFor(self, event, where);
+          if (command !== undefined) {
+            await obey(command, event, { chat, admissions, signal, onError: reported });
+            at = event.seq;
+            continue;
+          }
         }
         // A person's command that is for another agent, or for nobody, is no message for this one either: no model reads
         // a command as text, whoever it is for.
@@ -184,11 +186,11 @@ export async function readFeed(options: FeedOptions): Promise<void> {
           !passed &&
           policy !== "none" &&
           (event.kind === "posted" || event.kind === "edited") &&
-          (await admissions.isBusy(event.message.threadId))
+          (await admissions.isBusy(event.threadId))
         ) {
           const snapshot = heardSnapshot(self, event, channel);
           const withFiles = await snapshotInHome({ chat, files: options.files, signal }, snapshot);
-          if (await admissions.hear({ threadId: event.message.threadId, event: withFiles, at: event.at }, event.seq)) {
+          if (await admissions.hear({ threadId: event.threadId, event: withFiles, at: event.at }, event.seq)) {
             cursor = stored = at = event.seq;
           } else {
             at = event.seq;

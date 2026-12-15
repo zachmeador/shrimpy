@@ -645,7 +645,7 @@ test("in a room /model is for the agents it names, or every agent with @all", { 
   await Promise.all([answered("scout", again), answered("bob", again)]);
   assert.deepEqual([named("key-scout"), named("key-bob")], [["llama", "mistral"], ["qwen", "mistral"]]);
 
-  const lines = (await person.read(pinned.id, null, 200)).filter((message) => message.author.kind === "agent" && message.text !== "Ok");
+  const lines = (await person.read(pinned.id, null, 200)).filter((item) => item.kind === "message" && item.author.kind === "agent" && item.text !== "Ok");
   assert.deepEqual(lines.map((message) => message.author.id).sort(), [members.bob, members.scout, members.scout].sort(), "scout said a line for each command it was named in, and bob for the one that named everyone");
 
   // A /model that names nobody is for nobody: no agent acts on it, and no model reads it as text.

@@ -34,10 +34,10 @@ test("a client holding a Thread sees a post arrive, and a request ID's first use
   refusalOf(await talking.post({ thread: thread.id, text: "Something else.", request: "scout-1" }, context));
   const read = valueOf(await yourChat.read({ thread: thread.id, before: null, limit: 10 }, context));
   assert.deepEqual(
-    read.map((message) => message.text),
+    read.map((item) => (item.kind === "message" ? item.text : null)),
     ["The disk is at 91%."],
   );
-  await until(() => watching.messages.value[0]?.text === "The disk is at 91%.", "the edit to arrive");
+  await until(() => watching.messages.value[0]?.kind === "message" && watching.messages.value[0].text === "The disk is at 91%.", "the edit to arrive");
   assert.equal(watching.messages.value.length, 1);
 });
 
@@ -139,7 +139,7 @@ test("wake lines (trigger, process, answer) show once, never count as unread, na
       context,
     ),
   );
-  assert.equal(procLine.wake?.kind, "process");
+  assert.equal(procLine.wake.kind, "process");
   assert.equal(procLine.wake.code, 0);
 
   const ansLine = valueOf(
@@ -168,6 +168,13 @@ test("wake lines (trigger, process, answer) show once, never count as unread, na
   refusalOf(await yourChat.wakeLine({ ...trigReq, request: "you-1" }, context));
   refusalOf(await scouts.edit({ message: line.id, text: "No.", request: "scout-2" }, context));
   refusalOf(await yourChat.react({ message: line.id, emoji: "👀", request: "you-2" }, context));
+  assert.equal(valueOf(await yourChat.markRead({ message: line.id }, context)), null);
+
+  valueOf(await scouts.post({ thread: thread.id, text: "Disk is at 91%.", request: "scout-msg-1" }, context));
+  const trailing = valueOf(await scouts.wakeLine({ ...trigReq, request: "scout-line-trailing" }, context));
+  await until(() => yours.unread.value === 1, "posted message to count as unread");
+  assert.equal(valueOf(await yourChat.markRead({ message: trailing.id }, context)), null);
+  await until(() => yours.unread.value === 0, "marking read on a trailing wake line clears the preceding message");
 });
 
 test("archiving a thread clears its unread count, and unarchiving restores it", { timeout }, async (t) => {

@@ -15,7 +15,7 @@ export type Watched = { kind: "belongs" } | { kind: "receipt"; watch: Watch; rec
  */
 export function toWatch(event: ChatEvent, open: readonly Watch[]): Watched | undefined {
   for (const watch of open) {
-    if (event.actor.id !== watch.onAgent.id || event.message.threadId !== watch.toThread) continue;
+    if (event.actor.id !== watch.onAgent.id || event.threadId !== watch.toThread) continue;
     if (event.kind === "receipted" && event.event === watch.event) return { kind: "receipt", watch, receipt: event };
     const post = event.kind === "posted" || event.kind === "edited";
     if (post && event.seq > watch.seq) return { kind: "belongs" };
@@ -53,7 +53,7 @@ async function fromReceipt(
 export function resultOf(files: FilesContext, receipt: Receipted, onError: (error: Error) => void): Promise<WatchResult | undefined> {
   return fromReceipt(
     receipt,
-    (reply) => findReply(files.chat, receipt.message.threadId, receipt.seq, reply, files.signal),
+    (reply) => findReply(files.chat, receipt.threadId, receipt.seq, reply, files.signal),
     () =>
       onError(
         new Error(

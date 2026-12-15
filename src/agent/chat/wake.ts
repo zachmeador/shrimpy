@@ -1,19 +1,20 @@
 import type { WakePolicy } from "../../contracts/agent/index.ts";
-import type { Channel, ChatEvent, Member } from "../../contracts/chat/index.ts";
+import type { Channel, ChatEvent, Member, MessageRef } from "../../contracts/chat/index.ts";
 import { attachedOf, type ChatInput, type Snapshot } from "../inputs/index.ts";
 
 /** What the agent takes up of an event, with where it came from. */
 export type Taken = Omit<ChatInput, "earlier" | "missed" | "breadcrumbs">;
 
-/** A receipt that says another member answered, which is an event of the feed like any other. */
+/** A receipt that says another member answered a message, which is an event of the feed like any other. */
 export type Receipted = Extract<ChatEvent, { kind: "receipted" }>;
+export type AnsweredReceipt = Receipted & { message: MessageRef };
 
 /**
  * What an event means to the agent: it is taken up as it is, or it is a receipt
  * that says someone answered a message of the agent's own, whose reply the agent
  * has to ask chat for before it can say whether that wakes it.
  */
-export type Waking = { kind: "event"; taken: Taken } | { kind: "answer"; receipt: Receipted; reply: string };
+export type Waking = { kind: "event"; taken: Taken } | { kind: "answer"; receipt: AnsweredReceipt; reply: string };
 
 /**
  * Whether an event wakes the agent for nothing, whatever its policy: what the
@@ -23,7 +24,8 @@ export type Waking = { kind: "event"; taken: Taken } | { kind: "answer"; receipt
  * records.
  */
 export function passedOver(self: Member, event: ChatEvent): boolean {
-  return event.actor.id === self.id || event.message.deleted || event.receipts.some((receipt) => receipt.memberId === self.id);
+  const deleted = event.kind === "fired" ? false : event.message?.deleted === true;
+  return event.actor.id === self.id || deleted || event.receipts.some((receipt) => receipt.memberId === self.id);
 }
 
 /**
@@ -72,31 +74,30 @@ export function isUrgentPost(event: ChatEvent): boolean {
  */
 export function wakingOf(self: Member, event: ChatEvent, policy: WakePolicy, where: Channel["kind"]): Waking | undefined {
   if (policy === "none" || passedOver(self, event)) return undefined;
-  const { message } = event;
   const wakesAsPost = (mentions: readonly string[]): boolean => where === "dm" || wakesInRoom(self, policy, event.actor, mentions);
 
   const taken = (snapshot: Snapshot): Waking => ({
     kind: "event",
-    taken: { event: snapshot, threadId: message.threadId, channelId: message.channelId },
+    taken: { event: snapshot, threadId: event.threadId, channelId: event.channelId },
   });
   const { id, seq } = event;
   switch (event.kind) {
     case "posted":
       if (!wakesAsPost(event.mentions)) return undefined;
-      return taken({ kind: "posted", id, seq, author: message.author.name, sentAt: message.sentAt, text: event.text, ...attachedOf(event.attachments) });
+      return taken({ kind: "posted", id, seq, author: event.message.author.name, sentAt: event.message.sentAt, text: event.text, ...attachedOf(event.attachments) });
     case "edited":
       if (!wakesAsPost(event.mentions)) return undefined;
       return taken({
         kind: "edited",
         id,
         seq,
-        author: message.author.name,
-        sentAt: message.sentAt,
+        author: event.message.author.name,
+        sentAt: event.message.sentAt,
         at: event.at,
         text: event.text,
       });
     case "reacted":
-      if (message.author.id !== self.id) return undefined;
+      if (event.message.author.id !== self.id) return undefined;
       return taken({
         kind: "reacted",
         id,
@@ -104,14 +105,15 @@ export function wakingOf(self: Member, event: ChatEvent, policy: WakePolicy, whe
         by: event.actor.name,
         at: event.at,
         emoji: event.emoji,
-        sentAt: message.sentAt,
-        start: message.preview,
+        sentAt: event.message.sentAt,
+        start: event.message.preview,
       });
-    case "receipted":
+    case "receipted": {
       // In a room, the message is the agent's own and mentioned the member who answered it.
-      if (where === "dm" || event.status !== "answered" || event.reply === null) return undefined;
-      if (message.author.id !== self.id || !message.mentions.includes(event.actor.id)) return undefined;
-      return { kind: "answer", receipt: event, reply: event.reply };
+      if (where === "dm" || event.status !== "answered" || event.reply === null || event.message === null) return undefined;
+      if (event.message.author.id !== self.id || !event.message.mentions.includes(event.actor.id)) return undefined;
+      return { kind: "answer", receipt: { ...event, message: event.message }, reply: event.reply };
+    }
     case "deleted":
     case "unreacted":
     case "fired":

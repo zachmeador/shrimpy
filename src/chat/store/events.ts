@@ -1,6 +1,5 @@
-import type { ChatEvent, Member, Receipt } from "../../contracts/chat/index.ts";
+import type { ChatEvent, Member, MessageRef, Receipt, WakeLine } from "../../contracts/chat/index.ts";
 import { ATTACHMENTS_OF_MESSAGE, parseAttachments } from "./attachments.ts";
-import { wakeOf } from "./messages.ts";
 import { parseReceipts, RECEIPTS_ON_EVENT } from "./receipts.ts";
 import type { Sql } from "./sql.ts";
 
@@ -9,6 +8,8 @@ type EventRow = {
   id: string;
   kind: ChatEvent["kind"];
   at: number;
+  channel_id: string;
+  thread_id: string;
   text: string | null;
   /** The members a post or an edit mentioned, where `mentions` is those its message mentions now. */
   said_mentions: string | null;
@@ -22,35 +23,37 @@ type EventRow = {
   actor_id: string;
   actor_kind: Member["kind"];
   actor_name: string;
-  message_id: string;
-  channel_id: string;
-  thread_id: string;
-  sent_at: number;
-  mentions: string;
-  deleted: number;
-  preview: string;
-  author_id: string;
-  author_kind: Member["kind"];
-  author_name: string;
+  message_id: string | null;
+  sent_at: number | null;
+  mentions: string | null;
+  deleted: number | null;
+  preview: string | null;
+  author_id: string | null;
+  author_kind: Member["kind"] | null;
+  author_name: string | null;
   receipts: string;
   attachments: string;
+  wake_id: string | null;
   wake_data: string | null;
 };
 
 const SELECT = `
-  SELECT e.seq, e.id, e.kind, e.at, e.text, e.mentions AS said_mentions, e.emoji, e.status, e.detail,
+  SELECT e.seq, e.id, e.kind, e.at,
+         coalesce(m.channel_id, w.channel_id) AS channel_id,
+         coalesce(m.thread_id, w.thread_id) AS thread_id,
+         e.text, e.mentions AS said_mentions, e.emoji, e.status, e.detail,
          answered.id AS answers_id, replied.id AS reply_id,
          x.id AS actor_id, x.kind AS actor_kind, x.name AS actor_name,
-         m.id AS message_id, m.channel_id, m.thread_id, m.sent_at, m.mentions, m.deleted, m.preview,
+         m.id AS message_id, m.sent_at, m.mentions, m.deleted, m.preview,
          a.id AS author_id, a.kind AS author_kind, a.name AS author_name,
          ${RECEIPTS_ON_EVENT} AS receipts,
-         ${ATTACHMENTS_OF_MESSAGE} AS attachments,
-         w.data AS wake_data
+         CASE WHEN m.seq IS NULL THEN '[]' ELSE ${ATTACHMENTS_OF_MESSAGE} END AS attachments,
+         w.id AS wake_id, w.data AS wake_data
   FROM events e
   JOIN members x ON x.id = e.actor_id
-  JOIN messages m ON m.seq = e.message_seq
-  JOIN members a ON a.id = m.author_id
-  LEFT JOIN wake_lines w ON w.message_seq = m.seq
+  LEFT JOIN messages m ON m.seq = e.message_seq
+  LEFT JOIN members a ON a.id = m.author_id
+  LEFT JOIN wake_lines w ON w.seq = e.message_seq
   LEFT JOIN events answered ON answered.seq = e.answers_seq
   LEFT JOIN messages replied ON replied.seq = e.reply_seq`;
 
@@ -63,41 +66,56 @@ function stored<T>(row: EventRow, column: string, value: T | null): T {
 /** The members a post or an edit mentioned when it was written. */
 const saidMentions = (row: EventRow): string[] => JSON.parse(stored(row, "mentions", row.said_mentions)) as string[];
 
+function messageRefOf(row: EventRow): MessageRef | null {
+  if (row.message_id === null) return null;
+  return {
+    id: row.message_id,
+    author: {
+      id: stored(row, "author_id", row.author_id),
+      kind: stored(row, "author_kind", row.author_kind),
+      name: stored(row, "author_name", row.author_name),
+    },
+    sentAt: stored(row, "sent_at", row.sent_at),
+    mentions: JSON.parse(stored(row, "mentions", row.mentions)) as string[],
+    deleted: row.deleted === 1,
+    preview: stored(row, "preview", row.preview),
+    attachments: parseAttachments(row.attachments),
+  };
+}
+
 function toEvent(row: EventRow): ChatEvent {
-  const attachments = parseAttachments(row.attachments);
   const base = {
     id: row.id,
     seq: row.seq,
     at: row.at,
+    channelId: row.channel_id,
+    threadId: row.thread_id,
     actor: { id: row.actor_id, kind: row.actor_kind, name: row.actor_name },
-    message: {
-      id: row.message_id,
-      channelId: row.channel_id,
-      threadId: row.thread_id,
-      author: { id: row.author_id, kind: row.author_kind, name: row.author_name },
-      sentAt: row.sent_at,
-      mentions: JSON.parse(row.mentions) as string[],
-      deleted: row.deleted === 1,
-      preview: row.preview,
-      attachments,
-    },
     receipts: parseReceipts(row.receipts),
   };
   switch (row.kind) {
-    case "posted":
-      return { ...base, kind: row.kind, text: row.text ?? "", mentions: saidMentions(row), attachments };
+    case "posted": {
+      const message = stored(row, "message", messageRefOf(row));
+      return { ...base, message, kind: row.kind, text: row.text ?? "", mentions: saidMentions(row), attachments: message.attachments };
+    }
     case "edited":
-      return { ...base, kind: row.kind, text: row.text ?? "", mentions: saidMentions(row) };
+      return { ...base, message: stored(row, "message", messageRefOf(row)), kind: row.kind, text: row.text ?? "", mentions: saidMentions(row) };
     case "deleted":
-      return { ...base, kind: row.kind };
+      return { ...base, message: stored(row, "message", messageRefOf(row)), kind: row.kind };
     case "fired":
-      return { ...base, kind: row.kind, wake: stored(row, "wake", wakeOf(row)) };
+      return {
+        ...base,
+        wakeId: stored(row, "wake_id", row.wake_id),
+        kind: row.kind,
+        wake: JSON.parse(stored(row, "wake_data", row.wake_data)) as WakeLine,
+      };
     case "reacted":
     case "unreacted":
-      return { ...base, kind: row.kind, emoji: row.emoji ?? "" };
+      return { ...base, message: stored(row, "message", messageRefOf(row)), kind: row.kind, emoji: row.emoji ?? "" };
     case "receipted":
       return {
         ...base,
+        message: messageRefOf(row),
         kind: row.kind,
         event: stored(row, "event it answers", row.answers_id),
         status: stored(row, "status", row.status),

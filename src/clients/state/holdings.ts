@@ -1,5 +1,5 @@
 import type { SessionItem } from "../../contracts/agent/index.ts";
-import type { Message } from "../../contracts/chat/index.ts";
+import type { ThreadItem } from "../../contracts/chat/index.ts";
 import {
   type AgentCalls,
   type AgentShown,
@@ -36,7 +36,7 @@ export interface OpenThread {
   marked: string | undefined;
   met: boolean;
   firstNew: string | undefined;
-  around: { at: string; messages: Message[] } | undefined;
+  around: { at: string; messages: ThreadItem[] } | undefined;
 }
 
 export const amongNewest = (open: OpenThread, message: string): boolean => open.held.shown()?.messages.some((each) => each.id === message) === true;

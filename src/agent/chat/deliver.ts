@@ -1,4 +1,4 @@
-import type { LeftReceipt, Message } from "../../contracts/chat/index.ts";
+import type { LeftReceipt, Message, WakeEntry } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { isChat, type Outstanding, readFinalText, type Restart, type TurnOutcome } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
@@ -22,7 +22,7 @@ export function postWakeLine(
   threadId: string,
   recordsId: string,
   signal: AbortSignal,
-): Promise<Message> | undefined {
+): Promise<WakeEntry> | undefined {
   const wake = wakeLineOf(outstanding);
   if (wake === undefined) return undefined;
   return chat.wakeLine(threadId, wake, lineRequestId(recordsId, outstanding), signal);
@@ -46,7 +46,7 @@ export async function deliver(
   posting: Posting,
   signal: AbortSignal,
 ): Promise<void> {
-  let line: Message | undefined;
+  let line: WakeEntry | undefined;
   const lineCall = postWakeLine(chat, outstanding, threadId, posting.recordsId, signal);
   if (lineCall !== undefined) {
     try {

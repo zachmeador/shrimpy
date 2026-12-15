@@ -34,10 +34,11 @@ export async function withUnseen(context: UnseenContext, event: ChatEvent, taken
 
   const { threadId } = taken;
   const snapshot = taken.event;
-  const mentioned = event.kind === "posted" || event.kind === "edited" ? event.mentions : event.message.mentions;
+  const message = event.kind === "fired" ? null : event.message;
+  const mentioned = event.kind === "posted" || event.kind === "edited" ? event.mentions : (message?.mentions ?? []);
   const told: Snapshot =
-    channel.kind === "room" && (snapshot.kind === "posted" || snapshot.kind === "edited")
-      ? { ...snapshot, to: audienceOf(self, event.message.author, mentioned, channel) }
+    channel.kind === "room" && message !== null && (snapshot.kind === "posted" || snapshot.kind === "edited")
+      ? { ...snapshot, to: audienceOf(self, message.author, mentioned, channel) }
       : snapshot;
 
   let backlog: Backlog;
@@ -50,7 +51,7 @@ export async function withUnseen(context: UnseenContext, event: ChatEvent, taken
       before: snapshot.seq,
       since: await context.looked(threadId),
       ...(heard.size === 0 ? {} : { heard }),
-      except: event.message.id,
+      except: message?.id ?? "",
       signal,
     });
     // A member added since the room was first looked at may be among who the messages were for.

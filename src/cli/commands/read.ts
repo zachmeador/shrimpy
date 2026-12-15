@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { type Message, Thread } from "../../contracts/chat/index.ts";
+import { Thread, type ThreadItem } from "../../contracts/chat/index.ts";
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import { withoutPeriod } from "../../lib/text/index.ts";
 import { type Reached, reachChat } from "../talk/index.ts";
@@ -47,8 +47,8 @@ const read: Command = {
   },
 };
 
-/** The thread and every message in it, oldest first: the live view's newest messages, and the pages before them. */
-async function wholeThread(reached: Reached, threadId: string): Promise<{ thread: Thread; messages: Message[] }> {
+/** The thread and every item (message or wake line) in it, oldest first: the live view's newest items, and the pages before them. */
+async function wholeThread(reached: Reached, threadId: string): Promise<{ thread: Thread; messages: ThreadItem[] }> {
   const held = await reached.client.host.get(Thread, { thread: threadId }, contextOf());
   try {
     // Chat refuses a member a thread that is not there and one it may not read alike, and reachChat let only a member

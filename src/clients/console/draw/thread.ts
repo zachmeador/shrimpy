@@ -209,7 +209,7 @@ export class Conversation implements Component {
     } else if (thread !== undefined) {
       const files = pictures ? this.#actions.files : undefined;
       thread.messages.forEach((message, at) => {
-        const author = message.agent ? message.member : undefined;
+        const author = message.kind === "message" && message.agent ? message.member : undefined;
         const home = author === undefined ? {} : { home: homeOf(author) };
         lines.push(...messageLines(paint, this.#prose, message, mx, { inFull, previous: thread.messages[at - 1], jump: this.#actions.jump, files, found: thread.found, ...home }));
       });

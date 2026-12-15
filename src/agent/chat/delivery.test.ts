@@ -44,11 +44,11 @@ test("the agent posts, reads, starts a thread and shows a trigger's line holding
   }, never);
 
   assert.deepEqual(
-    read.map((message) => message.text),
+    read.map((item) => (item.kind === "message" ? item.text : null)),
     ["hello", "Hi."],
   );
   assert.deepEqual(
-    (await rig.said(side.id)).map((message) => (message.wake?.kind === "trigger" ? message.wake.name : null)),
+    (await rig.said(side.id)).map((item) => (item.kind === "wake" && item.wake.kind === "trigger" ? item.wake.name : null)),
     ["backups"],
   );
   assert.deepEqual(rig.asked, ["shrimpy.chat"], "and never a thread or a channel");

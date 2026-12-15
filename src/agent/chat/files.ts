@@ -1,4 +1,4 @@
-import { fetchFile, type Message } from "../../contracts/chat/index.ts";
+import { fetchFile, type ThreadItem } from "../../contracts/chat/index.ts";
 import { why } from "../../lib/files/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import type { KeptFiles } from "../home/index.ts";
@@ -56,9 +56,11 @@ export async function backlogInHome(context: FilesContext, backlog: Backlog): Pr
   return { ...backlog, messages };
 }
 
-/** The files of each of `messages`, in order, saved in the home, for the model to read the messages back. */
-export async function filesOfMessages(context: FilesContext, messages: readonly Message[]): Promise<Attached[][]> {
+/** The files of each of `items`, in order, saved in the home, for the model to read the messages back. */
+export async function filesOfMessages(context: FilesContext, items: readonly ThreadItem[]): Promise<Attached[][]> {
   const placed: Attached[][] = [];
-  for (const message of messages) placed.push(await inHome(context, attachedOf(message.attachments).attachments ?? [], message.sentAt));
+  for (const item of items) {
+    placed.push(item.kind === "message" ? await inHome(context, attachedOf(item.attachments).attachments ?? [], item.sentAt) : []);
+  }
   return placed;
 }

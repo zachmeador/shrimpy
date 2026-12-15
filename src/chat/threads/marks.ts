@@ -1,7 +1,7 @@
 import type { Member } from "../../contracts/chat/index.ts";
 import { identifier } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { readableMessage } from "./access.ts";
+import { readableItem } from "./access.ts";
 import type { ChatDeps } from "./deps.ts";
 
 /**
@@ -20,8 +20,9 @@ export function markRead(deps: ChatDeps, caller: Member, messageId: unknown): nu
   if (!keepsMarks(caller)) refuse("Only a person keeps read marks.");
   const id = identifier(messageId, "message");
   deps.store.transaction((tx) => {
-    const { message } = readableMessage(tx, deps, caller, id);
-    tx.markRead(caller.id, message);
+    const { item } = readableItem(tx, deps, caller, id);
+    const target = item.kind === "message" ? item : tx.latestMessageBefore(item.threadId, item.seq);
+    if (target !== undefined) tx.markRead(caller.id, target);
   });
   return null;
 }

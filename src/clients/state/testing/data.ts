@@ -1,6 +1,6 @@
 import type { SessionActivity, SessionItem, SessionStatus, SessionSummary } from "../../../contracts/agent/index.ts";
 import { sessionStatus } from "../../../contracts/agent/testing/index.ts";
-import type { Channel, Member, Message, Receipt, Thread } from "../../../contracts/chat/index.ts";
+import type { Channel, Member, Message, Receipt, Thread, ThreadItem, WakeEntry, WakeLine } from "../../../contracts/chat/index.ts";
 import type { Program, RosterEntry } from "../../../contracts/gateway/index.ts";
 import { PI_PACKAGES, SHRIMPY_VERSION } from "../../../lib/version/index.ts";
 import { type AgentView, type ChannelThreads, type Model, NOTHING_READ, type SessionView, type ThreadView } from "../index.ts";
@@ -120,6 +120,7 @@ export function aRoom(name: string, agents: string[], threads: Thread[], id = "c
 
 export function aMessage(id: string, author: Member, text: string, parts: Partial<Message> = {}): Message {
   return {
+    kind: "message",
     id,
     seq: Number(id.replace(/\D/g, "")) || 1,
     event: `evt_${id.replace(/\D/g, "") || "1"}`,
@@ -133,7 +134,22 @@ export function aMessage(id: string, author: Member, text: string, parts: Partia
     deleted: false,
     mentions: [],
     reactions: [],
-    wake: null,
+    receipts: [],
+    ...parts,
+  };
+}
+
+export function aWakeEntry(id: string, author: Member, wake: WakeLine, parts: Partial<WakeEntry> = {}): WakeEntry {
+  return {
+    kind: "wake",
+    id,
+    seq: Number(id.replace(/\D/g, "")) || 1,
+    event: `evt_${id.replace(/\D/g, "") || "1"}`,
+    channelId: "ch_1",
+    threadId: "th_1",
+    author,
+    sentAt: 0,
+    wake,
     receipts: [],
     ...parts,
   };
@@ -143,7 +159,7 @@ export function aReceipt(agent: string, status: Receipt["status"], detail: strin
   return { memberId: agentMember(agent).id, event: "evt_1", status, reply: null, detail };
 }
 
-export function aThreadView(thread: Thread, messages: Message[], earlier = 0, readOnly = false): ThreadView {
+export function aThreadView(thread: Thread, messages: ThreadItem[], earlier = 0, readOnly = false): ThreadView {
   return { thread, messages, earlier, readOnly, unread: 0, firstNew: undefined, around: false };
 }
 

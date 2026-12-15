@@ -17,17 +17,20 @@ export const RECEIPTS_ON_EVENT = `
     WHERE r.event_seq = e.seq)`;
 
 /**
- * The receipts on every event that names the message that the query calls `m`,
- * as a JSON array in order of event and then of member ID.
+ * The receipts on every event that names the thread item (`m` or `w`), as a
+ * JSON array in order of event and then of member ID.
  */
-export const RECEIPTS_ON_MESSAGE = `
+export const receiptsOn = (alias: string): string => `
   (SELECT json_group_array(
             json_object('memberId', r.member_id, 'event', v.id, 'status', r.status, 'reply', reply.id, 'detail', r.detail)
             ORDER BY r.event_seq, r.member_id)
      FROM receipts r
      JOIN events v ON v.seq = r.event_seq
      LEFT JOIN messages reply ON reply.seq = r.reply_seq
-    WHERE v.message_seq = m.seq)`;
+    WHERE v.message_seq = ${alias}.seq)`;
+
+export const RECEIPTS_ON_MESSAGE = receiptsOn("m");
+export const RECEIPTS_ON_WAKE = receiptsOn("w");
 
 export const parseReceipts = (json: string): Receipt[] => JSON.parse(json) as Receipt[];
 
@@ -69,11 +72,11 @@ export function receiptOperations(sql: Sql, report: ReportChange): ReceiptOperat
       );
       if (changed === 0) return false;
       // A receipt that names a reply can make that reply the line an agent said about a command, which names no thread.
-      if (receipt.reply !== null) refreshPreview(sql, event.message.threadId);
+      if (receipt.reply !== null) refreshPreview(sql, event.threadId);
       const named = sql.one("SELECT message_seq FROM events WHERE seq = ?", event.seq) as { message_seq: number };
       appendEvent(sql, {
         kind: "receipted",
-        channelId: event.message.channelId,
+        channelId: event.channelId,
         targetSeq: named.message_seq,
         actorId: memberId,
         at,
@@ -82,7 +85,7 @@ export function receiptOperations(sql: Sql, report: ReportChange): ReceiptOperat
         replySeq: receipt.reply?.seq ?? null,
         detail: receipt.detail,
       });
-      report({ kind: "event", channelId: event.message.channelId, threadId: event.message.threadId });
+      report({ kind: "event", channelId: event.channelId, threadId: event.threadId });
       return true;
     },
   };

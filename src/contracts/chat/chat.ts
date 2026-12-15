@@ -1,7 +1,17 @@
 import { arr, bool, bytes, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
 import { answerOf, chat } from "../gateway/index.ts";
 import { ChannelSchema } from "./channel.ts";
-import { ChatEventSchema, LeftReceiptSchema, MemberSchema, MessageSchema, SearchHitSchema, UploadSchema, WakeLineInputSchema } from "./shapes.ts";
+import {
+  ChatEventSchema,
+  LeftReceiptSchema,
+  MemberSchema,
+  MessageSchema,
+  SearchHitSchema,
+  ThreadItemSchema,
+  UploadSchema,
+  WakeEntrySchema,
+  WakeLineInputSchema,
+} from "./shapes.ts";
 import { ThreadSchema } from "./thread.ts";
 
 /**
@@ -101,17 +111,17 @@ export const Chat = remote("shrimpy.chat", {
      */
     addMembers: method(obj({ channel: str(), members: arr(str()) }), answerOf(ChannelSchema)),
     /**
-     * Up to `limit` messages of a thread older than the position `before`,
-     * or the newest when it is null, oldest first. A page of very long ones
-     * holds fewer.
+     * Up to `limit` items (messages and wake lines) of a thread older than the
+     * position `before`, or the newest when it is null, oldest first. A page of
+     * very long ones holds fewer.
      */
-    read: method(obj({ thread: str(), before: union([int(), nul()]), limit: int() }), answerOf(arr(MessageSchema))),
+    read: method(obj({ thread: str(), before: union([int(), nul()]), limit: int() }), answerOf(arr(ThreadItemSchema))),
     /**
-     * Up to `limit` messages of a thread centered around the position `seq`,
-     * oldest first. Useful for expanding context around a search hit when
-     * `seq` is sparse within a thread.
+     * Up to `limit` items (messages and wake lines) of a thread centered around
+     * the position `seq`, oldest first. Useful for expanding context around a
+     * search hit when `seq` is sparse within a thread.
      */
-    around: method(obj({ thread: str(), seq: int(), limit: int() }), answerOf(arr(MessageSchema))),
+    around: method(obj({ thread: str(), seq: int(), limit: int() }), answerOf(arr(ThreadItemSchema))),
     /**
      * Search non-deleted messages matching `query` (case-insensitive terms,
      * with quoted phrases kept together) across channels the caller may
@@ -196,10 +206,11 @@ export const Chat = remote("shrimpy.chat", {
     pin: method(obj({ thread: str(), pinned: bool(), revision: int() }), answerOf(ThreadSchema)),
     mute: method(obj({ thread: str(), muted: bool() }), answerOf(nul())),
     /**
-     * Moves your read mark in a message's thread up to that message, such
-     * as the newest one on show. A mark only moves forward, so a message at
-     * or before it changes nothing. Only you keep read marks, and an agent
-     * is refused.
+     * Moves your read mark in a thread up to a message, or up to the newest
+     * message before a wake line (doing nothing if none precedes it), such as
+     * the newest item on show. A mark only moves forward, so an item at or
+     * before it changes nothing. Only you keep read marks, and an agent is
+     * refused.
      */
     markRead: method(obj({ message: str() }), answerOf(nul())),
     /**
@@ -211,7 +222,7 @@ export const Chat = remote("shrimpy.chat", {
      */
     wakeLine: method(
       obj({ thread: str(), wake: WakeLineInputSchema, request: str() }),
-      answerOf(MessageSchema),
+      answerOf(WakeEntrySchema),
     ),
   },
 });

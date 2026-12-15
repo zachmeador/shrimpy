@@ -1,6 +1,6 @@
 import { arr, bool, int, nul, num, obj, remote, type Static, str, union } from "@earendil-works/chord";
 import { chat, RefusedSchema } from "../gateway/index.ts";
-import { MessageSchema, WorkingSchema } from "./shapes.ts";
+import { ThreadItemSchema, WorkingSchema } from "./shapes.ts";
 
 /** One conversation inside a channel, as a record. */
 export const ThreadSchema = obj({
@@ -68,8 +68,8 @@ export const Thread = remote("shrimpy.chat.thread", {
     refusal: union([RefusedSchema, nul()]),
     /** The thread, with its revision and who is working in it. */
     thread: union([ThreadSchema, nul()]),
-    /** Its newest messages, oldest first: at most 200, and fewer when they are very long. */
-    messages: arr(MessageSchema),
+    /** Its newest messages and wake lines, oldest first: at most 200, and fewer when they are very long. */
+    messages: arr(ThreadItemSchema),
     /** How many older messages there are, which `Chat`'s `read` gives. */
     earlier: int(),
     /** Whether the caller only reads it, as you read a channel you aren't in. */

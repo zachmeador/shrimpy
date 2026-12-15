@@ -1,4 +1,4 @@
-import { type Channel, type Member, type Message, ONLY_MEMBERS, type Thread } from "../../contracts/chat/index.ts";
+import { type Channel, type Member, ONLY_MEMBERS, type Thread, type ThreadItem } from "../../contracts/chat/index.ts";
 import { type Answer, refused, type Refused } from "../../contracts/gateway/index.ts";
 import { fitAnswer } from "../input/index.ts";
 import { isMember, readableChannel, readableThread, readsOthers } from "./access.ts";
@@ -72,7 +72,7 @@ export function channelView(deps: ChatDeps, caller: Member | undefined, channelI
 export type ThreadView = {
   refusal: Refused | null;
   thread: Thread | null;
-  messages: Message[];
+  messages: ThreadItem[];
   earlier: number;
   readOnly: boolean;
   /** How many messages are new to the caller, or null when chat keeps it no read marks. */

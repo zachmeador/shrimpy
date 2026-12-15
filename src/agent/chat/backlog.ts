@@ -1,4 +1,4 @@
-import type { Channel, Member, Message } from "../../contracts/chat/index.ts";
+import type { Channel, Member, ThreadItem } from "../../contracts/chat/index.ts";
 import { cutEnd } from "../../lib/text/index.ts";
 import { attachedOf, type Backlog, type Fired, type Said, written } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
@@ -35,14 +35,14 @@ export async function readUnseen(options: {
   heard?: ReadonlySet<number>;
   except: string;
   signal: AbortSignal;
-}): Promise<{ unseen: Message[]; more: boolean }> {
+}): Promise<{ unseen: ThreadItem[]; more: boolean }> {
   const { chat, self, threadId, before, since, heard, except, signal } = options;
-  const isUnseen = (message: Message): boolean => since === undefined || message.seq > since;
+  const isUnseen = (item: ThreadItem): boolean => since === undefined || item.seq > since;
   const page = await chat.read(threadId, before, PAGE, signal);
-  const receipted = page.flatMap((message) => message.receipts.filter((receipt) => receipt.memberId === self.id).map((receipt) => [message.id, receipt.reply]));
+  const receipted = page.flatMap((item) => item.receipts.filter((receipt) => receipt.memberId === self.id).map((receipt) => [item.id, receipt.reply]));
   const named = new Set(receipted.flat());
-  const seen = (message: Message): boolean => named.has(message.id) || (message.author.id === self.id && message.wake !== null);
-  const unseen = page.filter((message) => isUnseen(message) && !seen(message) && !heard?.has(message.seq) && !message.deleted && message.id !== except);
+  const seen = (item: ThreadItem): boolean => named.has(item.id) || (item.kind === "wake" && item.author.id === self.id);
+  const unseen = page.filter((item) => isUnseen(item) && !seen(item) && !heard?.has(item.seq) && (item.kind === "wake" || !item.deleted) && item.id !== except);
 
   // The page is the newest messages. Whether more of what is unseen lies beyond it takes one look at what is just before it.
   const oldest = page[0];
@@ -57,7 +57,7 @@ export async function readUnseen(options: {
  * for enough of it to be worth showing. What is left out is counted. `more` says
  * there were messages beyond the ones read, so the count is a least.
  */
-export function backlogOf(unseen: readonly Message[], more: boolean, self: Member, channel: Channel): Backlog {
+export function backlogOf(unseen: readonly ThreadItem[], more: boolean, self: Member, channel: Channel): Backlog {
   const messages = unseen.map((message) => said(message, self, channel));
   const shown: (Said | Fired)[] = [];
   let left = BACKLOG_BUDGET;
@@ -88,20 +88,20 @@ export function backlogOf(unseen: readonly Message[], more: boolean, self: Membe
 }
 
 /** A message as the model reads one that arrives: with the files that came with it, in a room with who it was for, and when it was edited if it was. A wake line carries what woke the agent. */
-function said(message: Message, self: Member, channel: Channel): Said | Fired {
-  if (message.wake !== null) {
-    return { kind: "fired", id: message.event, seq: message.seq, wake: message.wake };
+function said(item: ThreadItem, self: Member, channel: Channel): Said | Fired {
+  if (item.kind === "wake") {
+    return { kind: "fired", id: item.event, seq: item.seq, wake: item.wake };
   }
   return {
     kind: "posted",
-    id: message.event,
-    seq: message.seq,
-    author: message.author.name,
-    sentAt: message.sentAt,
-    text: message.text,
-    ...attachedOf(message.attachments),
-    ...(channel.kind === "room" ? { to: audienceOf(self, message.author, message.mentions, channel) } : {}),
-    ...(message.editedAt === null ? {} : { editedAt: message.editedAt }),
+    id: item.event,
+    seq: item.seq,
+    author: item.author.name,
+    sentAt: item.sentAt,
+    text: item.text,
+    ...attachedOf(item.attachments),
+    ...(channel.kind === "room" ? { to: audienceOf(self, item.author, item.mentions, channel) } : {}),
+    ...(item.editedAt === null ? {} : { editedAt: item.editedAt }),
   };
 }
 

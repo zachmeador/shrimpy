@@ -32,7 +32,8 @@ test("a second chat server is refused, and holds wait while chat is away and bin
 
   await until(() => thread.state.value.kind === "live", "your hold to bind again once chat is back");
   await until(() => thread.messages.value.length === 1, "the thread to show what was said");
-  assert.equal(thread.messages.value[0]?.text, "Before the restart.");
+  assert.ok(thread.messages.value[0]?.kind === "message");
+  assert.equal(thread.messages.value[0].text, "Before the restart.");
   await until(() => yours.state.value.kind === "live", "your hold of chat to bind again too");
   valueOf(await yours.post({ thread: made.id, text: "After it.", request: "you-2" }, context));
 });

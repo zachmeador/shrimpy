@@ -98,21 +98,21 @@ test("Chat.around returns messages centered on a sparse global seq", { timeout }
 
   const middle = valueOf(await yours.around({ thread: target.id, seq: posted[3]!.seq, limit: 3 }, context));
   assert.deepEqual(
-    middle.map((m) => m.text),
+    middle.map((m) => (m.kind === "message" ? m.text : null)),
     ["msg-3", "msg-4", "msg-5"],
   );
 
   // Near the start: fills remaining budget from after `seq`.
   const nearStart = valueOf(await yours.around({ thread: target.id, seq: posted[0]!.seq, limit: 4 }, context));
   assert.deepEqual(
-    nearStart.map((m) => m.text),
+    nearStart.map((m) => (m.kind === "message" ? m.text : null)),
     ["msg-1", "msg-2", "msg-3", "msg-4"],
   );
 
   // Near the end: fills remaining budget from before `seq`.
   const nearEnd = valueOf(await yours.around({ thread: target.id, seq: posted[6]!.seq, limit: 4 }, context));
   assert.deepEqual(
-    nearEnd.map((m) => m.text),
+    nearEnd.map((m) => (m.kind === "message" ? m.text : null)),
     ["msg-4", "msg-5", "msg-6", "msg-7"],
   );
 });
@@ -153,7 +153,7 @@ test("admin agents read, search, pin, and add members to channels they are not i
   assert.equal(scoutRead.refusal.value, null);
   assert.equal(scoutRead.readOnly.value, true);
   assert.deepEqual(
-    scoutRead.messages.value.map((m) => m.text),
+    scoutRead.messages.value.map((m) => (m.kind === "message" ? m.text : null)),
     ["Vault key is cobalt-42."],
   );
   refusalOf(await scouts.post({ thread: secretThread.id, text: "Posting before joining", request: "scout-no" }, context));

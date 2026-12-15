@@ -1,5 +1,5 @@
 import type { AgentModel, SessionPicture } from "../../contracts/agent/index.ts";
-import { agentCommandIn, type Attachment, fetchFile, type FileToSend, type Message, type SearchHit } from "../../contracts/chat/index.ts";
+import { agentCommandIn, type Attachment, fetchFile, type FileToSend, type SearchHit, type ThreadItem } from "../../contracts/chat/index.ts";
 import { type Answer, nameKey, valueOf } from "../../contracts/gateway/index.ts";
 import type { Backoff } from "../../lib/retry/index.ts";
 import { type AgentCalls, CONNECTING, type Dial, Down, keepGateway, problemOf } from "../network/index.ts";
@@ -181,13 +181,13 @@ const startingModel = (homes: HomeLookup | undefined): Model => ({
  * leaving out deleted messages and wake lines, so it is the `unread`th of those
  * from the end, or the earliest of them on show when fewer are.
  */
-function firstNewOf(messages: readonly Message[], unread: number, me: string | undefined): string | undefined {
+function firstNewOf(messages: readonly ThreadItem[], unread: number, me: string | undefined): string | undefined {
   let first: string | undefined;
   let counted = 0;
   for (let at = messages.length - 1; at >= 0 && counted < unread; at--) {
-    const message = messages[at];
-    if (message === undefined || message.deleted || message.author.id === me || message.wake !== null) continue;
-    first = message.id;
+    const item = messages[at];
+    if (item === undefined || item.kind !== "message" || item.deleted || item.author.id === me) continue;
+    first = item.id;
     counted += 1;
   }
   return first;

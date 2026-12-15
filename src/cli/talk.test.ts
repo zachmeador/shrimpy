@@ -62,7 +62,7 @@ test("run posts to a new thread, prints the agent's reply, and puts the thread's
     "the DM has the new thread and no other",
   );
   const [asked, reply] = await you.read(thread, null, 10);
-  assert.ok(asked && reply);
+  assert.ok(asked?.kind === "message" && reply?.kind === "message");
   assert.equal(asked.text, "what is in my inbox?");
   assert.equal(asked.author.id, you.me.id, "the command spoke as the person who runs it");
   const scout = await memberNamed(t, "scout");
@@ -115,7 +115,7 @@ test("--thread continues a thread, and a thread that is not in your DM with the 
   assert.equal(second.code, 0, second.stderr);
   assert.equal(second.stdout, "ack: second\n");
   const you = await talking.you();
-  assert.deepEqual((await you.read(thread, null, 10)).map((message) => message.text), [
+  assert.deepEqual((await you.read(thread, null, 10)).map((item) => (item.kind === "message" ? item.text : null)), [
     "first",
     "ack: first",
     "second",
@@ -140,7 +140,7 @@ test("--no-wait exits once the message is posted and prints the IDs to follow up
   assert.ok(messageId !== undefined && thread !== undefined, result.stdout);
   const you = await talking.you();
   const [message] = await you.read(thread, null, 10);
-  assert.ok(message);
+  assert.ok(message?.kind === "message");
   assert.equal(message.id, messageId);
   assert.equal(message.text, "when you can");
   assert.deepEqual(message.receipts, [], "the agent has not finished, and the command did not wait for it");
@@ -171,7 +171,7 @@ test("stopping run while it waits leaves the message and the agent's work alone,
     (messages) => messages.length === 2 && messages[0]?.receipts.length === 1,
     { what: "the reply, and the receipt on the message" },
   );
-  assert.ok(message && reply);
+  assert.ok(message?.kind === "message" && reply?.kind === "message");
   assert.equal(message.text, "take your time");
   assert.equal(reply.text, "done anyway");
   assert.equal(message.receipts[0]?.status, "answered");

@@ -1,5 +1,5 @@
 import type { Reference } from "@earendil-works/chord";
-import type { Message, Receipt, Thread } from "../../contracts/chat/index.ts";
+import type { Message, Receipt, Thread, ThreadItem } from "../../contracts/chat/index.ts";
 import { contextOf } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 
@@ -36,7 +36,7 @@ export async function waitForReceipt(
     function abandon(): void {
       finish(() => reject(asError(signal.reason)));
     }
-    const look = (messages: readonly Message[]): void => {
+    const look = (messages: readonly ThreadItem[]): void => {
       const waited = lookFor(messages, message, memberId);
       if (waited !== undefined) finish(() => resolve(waited));
     };
@@ -50,11 +50,12 @@ export async function waitForReceipt(
   });
 }
 
-function lookFor(messages: readonly Message[], wanted: Pick<Message, "id" | "event">, memberId: string): Waited | undefined {
+function lookFor(messages: readonly ThreadItem[], wanted: Pick<Message, "id" | "event">, memberId: string): Waited | undefined {
   const message = messages.find((candidate) => candidate.id === wanted.id);
   if (message === undefined) return { kind: "moved-on" };
   const receipt = message.receipts.find((candidate) => candidate.memberId === memberId && candidate.event === wanted.event);
   if (receipt === undefined) return undefined;
-  const reply = receipt.reply === null ? undefined : messages.find((candidate) => candidate.id === receipt.reply);
+  const reply =
+    receipt.reply === null ? undefined : messages.find((candidate): candidate is Message => candidate.kind === "message" && candidate.id === receipt.reply);
   return { kind: "receipt", receipt, reply };
 }

@@ -1,4 +1,4 @@
-import type { Member, Message, Reaction, SearchHit, WakeLine } from "../../contracts/chat/index.ts";
+import type { Member, Message, Reaction, SearchHit, ThreadItem } from "../../contracts/chat/index.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { matchesTerms } from "../../lib/text/index.ts";
 import { appendEvent } from "./append.ts";
@@ -6,7 +6,8 @@ import { ATTACHMENTS_OF_MESSAGE, attachmentOperations, parseAttachments } from "
 import type { ReportChange } from "./changes.ts";
 import { parseReceipts, RECEIPTS_ON_MESSAGE } from "./receipts.ts";
 import type { Sql } from "./sql.ts";
-import { refreshPreview } from "./threads.ts";
+import { bumpThread, refreshPreview } from "./threads.ts";
+import { loadWakeLines } from "./wake-lines.ts";
 
 type MessageRow = {
   seq: number;
@@ -25,9 +26,9 @@ type MessageRow = {
   reactions: string;
   receipts: string;
   attachments: string;
-  /** The wake line's JSON payload, or null for a message. */
-  wake_data: string | null;
 };
+
+type ItemRef = { seq: number; kind: "message" | "wake" };
 
 /**
  * The reactions on the message that the query calls `m`, as a JSON array: one
@@ -41,24 +42,18 @@ const REACTIONS_ON_MESSAGE = `
             WHERE message_seq = m.seq
             GROUP BY emoji) g)`;
 
-const SELECT = `
+const SELECT_MESSAGE = `
   SELECT m.seq, p.id AS event_id, m.id, m.channel_id, m.thread_id, m.text, m.sent_at, m.edited_at, m.deleted, m.mentions,
          a.id AS author_id, a.kind AS author_kind, a.name AS author_name,
          ${REACTIONS_ON_MESSAGE} AS reactions,
          ${RECEIPTS_ON_MESSAGE} AS receipts,
-         ${ATTACHMENTS_OF_MESSAGE} AS attachments,
-         w.data AS wake_data
+         ${ATTACHMENTS_OF_MESSAGE} AS attachments
   FROM messages m
   JOIN events p ON p.seq = m.seq
-  JOIN members a ON a.id = m.author_id
-  LEFT JOIN wake_lines w ON w.message_seq = m.seq`;
-
-/** The wake line from `wake_lines`, or null for a message. */
-export function wakeOf(row: { wake_data: string | null }): WakeLine | null {
-  return row.wake_data === null ? null : (JSON.parse(row.wake_data) as WakeLine);
-}
+  JOIN members a ON a.id = m.author_id`;
 
 const toMessage = (row: MessageRow): Message => ({
+  kind: "message",
   id: row.id,
   seq: row.seq,
   event: row.event_id,
@@ -72,15 +67,34 @@ const toMessage = (row: MessageRow): Message => ({
   deleted: row.deleted === 1,
   mentions: JSON.parse(row.mentions) as string[],
   reactions: JSON.parse(row.reactions) as Reaction[],
-  wake: wakeOf(row),
   receipts: parseReceipts(row.receipts),
 });
 
 /** The message at a position, as it now stands. It must exist. */
 export function loadMessage(sql: Sql, seq: number): Message {
-  const row = sql.one(`${SELECT} WHERE m.seq = ?`, seq) as MessageRow | undefined;
+  const row = sql.one(`${SELECT_MESSAGE} WHERE m.seq = ?`, seq) as MessageRow | undefined;
   if (row === undefined) throw new Error(`Message ${seq} was not stored`);
   return toMessage(row);
+}
+
+/** Hydrate an ordered list of `(seq, kind)` references into `ThreadItem`s in the same order. */
+function hydrateItems(sql: Sql, refs: readonly ItemRef[]): ThreadItem[] {
+  if (refs.length === 0) return [];
+  const messageSeqs = refs.filter((ref) => ref.kind === "message").map((ref) => ref.seq);
+  const wakeSeqs = refs.filter((ref) => ref.kind === "wake").map((ref) => ref.seq);
+  const bySeq = new Map<number, ThreadItem>();
+  if (messageSeqs.length > 0) {
+    const placeholders = messageSeqs.map(() => "?").join(", ");
+    for (const row of sql.all(`${SELECT_MESSAGE} WHERE m.seq IN (${placeholders})`, ...messageSeqs) as MessageRow[]) {
+      bySeq.set(row.seq, toMessage(row));
+    }
+  }
+  for (const wake of loadWakeLines(sql, wakeSeqs)) bySeq.set(wake.seq, wake);
+  return refs.map(({ seq }) => {
+    const item = bySeq.get(seq);
+    if (item === undefined) throw new Error(`Thread item ${seq} was not stored`);
+    return item;
+  });
 }
 
 export interface NewMessage {
@@ -91,13 +105,10 @@ export interface NewMessage {
   mentions: string[];
   /** The start of the text, for places that show only that. */
   preview: string;
-  /** For a wake line, which has no text and mentions nobody, what woke the agent. */
-  wake?: WakeLine;
   /** The finished uploads that are its files, in the order it shows them. */
   attachments?: readonly string[];
 }
 
-/** What an edit changes about a message. */
 export interface MessageEdit {
   actorId: string;
   at: number;
@@ -112,16 +123,17 @@ export interface MessageEdit {
  */
 export interface MessageOperations {
   /**
-   * Add a message to a thread, with its post event, or a trigger's line, with
-   * its `fired` event. An archived thread is brought back by either, which
-   * takes it to its next revision.
+   * Add a message to a thread, with its post event. An archived thread is
+   * brought back, which takes it to its next revision.
    */
   appendMessage(message: NewMessage): Message;
   message(id: string): Message | undefined;
-  /** Up to `limit` messages of a thread older than `before`, or the newest when it is null; oldest first. */
-  messagesIn(threadId: string, before: number | null, limit: number): Message[];
-  /** Up to `limit` messages of a thread centered around `seq`, oldest first. */
-  messagesAround(threadId: string, seq: number, limit: number): Message[];
+  messageAt(seq: number): Message;
+  latestMessageBefore(threadId: string, seq: number): Message | undefined;
+  /** Up to `limit` items (messages and wake lines) of a thread older than `before`, or the newest when it is null; oldest first. */
+  messagesIn(threadId: string, before: number | null, limit: number): ThreadItem[];
+  /** Up to `limit` items (messages and wake lines) of a thread centered around `seq`, oldest first. */
+  messagesAround(threadId: string, seq: number, limit: number): ThreadItem[];
   /** Search non-deleted messages matching every lowercase term, newest first. */
   searchMessages(options: {
     memberId: string;
@@ -143,19 +155,52 @@ export interface MessageOperations {
 export function messageOperations(sql: Sql, report: ReportChange): MessageOperations {
   const files = attachmentOperations(sql);
   const select = (where: string, ...params: (string | number | null)[]): Message[] =>
-    (sql.all(`${SELECT} ${where}`, ...params) as MessageRow[]).map(toMessage);
+    (sql.all(`${SELECT_MESSAGE} ${where}`, ...params) as MessageRow[]).map(toMessage);
+
+  const refsBefore = (threadId: string, before: number | null, limit: number): ItemRef[] =>
+    sql.all(
+      `SELECT seq, kind FROM (
+         SELECT seq, 'message' AS kind FROM messages WHERE thread_id = ? AND (? IS NULL OR seq < ?)
+         UNION ALL
+         SELECT seq, 'wake' AS kind FROM wake_lines WHERE thread_id = ? AND (? IS NULL OR seq < ?)
+         ORDER BY seq DESC LIMIT ?
+       ) ORDER BY seq`,
+      threadId,
+      before,
+      before,
+      threadId,
+      before,
+      before,
+      limit,
+    ) as ItemRef[];
+
+  const refsAfter = (threadId: string, seq: number, limit: number): ItemRef[] =>
+    sql.all(
+      `SELECT seq, 'message' AS kind FROM messages WHERE thread_id = ? AND seq > ?
+       UNION ALL
+       SELECT seq, 'wake' AS kind FROM wake_lines WHERE thread_id = ? AND seq > ?
+       ORDER BY seq ASC LIMIT ?`,
+      threadId,
+      seq,
+      threadId,
+      seq,
+      limit,
+    ) as ItemRef[];
+
   return {
     appendMessage(post) {
       const thread = sql.one("SELECT channel_id FROM threads WHERE id = ?", post.threadId) as
         | { channel_id: string }
         | undefined;
       if (thread === undefined) throw new Error(`Unknown thread ${post.threadId}`);
-      const posted = appendEvent(
-        sql,
-        post.wake === undefined
-          ? { kind: "posted", channelId: thread.channel_id, actorId: post.authorId, at: post.sentAt, text: post.text, mentions: post.mentions }
-          : { kind: "fired", channelId: thread.channel_id, actorId: post.authorId, at: post.sentAt },
-      );
+      const posted = appendEvent(sql, {
+        kind: "posted",
+        channelId: thread.channel_id,
+        actorId: post.authorId,
+        at: post.sentAt,
+        text: post.text,
+        mentions: post.mentions,
+      });
       sql.run(
         `INSERT INTO messages (seq, id, channel_id, thread_id, author_id, text, preview, sent_at, mentions)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -170,82 +215,28 @@ export function messageOperations(sql: Sql, report: ReportChange): MessageOperat
         JSON.stringify(post.mentions),
       );
       if (post.attachments !== undefined) files.attachTo(posted.seq, post.attachments);
-      if (post.wake !== undefined) {
-        sql.run(
-          "INSERT INTO wake_lines (message_seq, kind, data) VALUES (?, ?, ?)",
-          posted.seq,
-          post.wake.kind,
-          JSON.stringify(post.wake),
-        );
-      }
-      // A clock that steps back must not make a thread look older than it was. An archived thread comes back.
-      sql.run(
-        `UPDATE threads
-         SET message_count = message_count + 1, last_seq = ?, updated_at = max(updated_at, ?),
-             revision = revision + archived, archived = 0
-         WHERE id = ?`,
-        posted.seq,
-        post.sentAt,
-        post.threadId,
-      );
+      bumpThread(sql, post.threadId, posted.seq, post.sentAt);
       refreshPreview(sql, post.threadId);
       report({ kind: "event", channelId: thread.channel_id, threadId: post.threadId });
       return loadMessage(sql, posted.seq);
     },
     message: (id) => select("WHERE m.id = ?", id)[0],
+    messageAt: (seq) => loadMessage(sql, seq),
+    latestMessageBefore: (threadId, seq) => select("WHERE m.thread_id = ? AND m.seq < ? ORDER BY m.seq DESC LIMIT 1", threadId, seq)[0],
     messagesIn(threadId, before, limit) {
-      const rows = sql.all(
-        `SELECT * FROM (
-           ${SELECT}
-           WHERE m.thread_id = ? AND (? IS NULL OR m.seq < ?)
-           ORDER BY m.seq DESC LIMIT ?
-         ) ORDER BY seq`,
-        threadId,
-        before,
-        before,
-        limit,
-      ) as MessageRow[];
-      return rows.map(toMessage);
+      return hydrateItems(sql, refsBefore(threadId, before, limit));
     },
     messagesAround(threadId, seq, limit) {
       const halfBefore = Math.floor((limit - 1) / 2);
-      const upTo = sql.all(
-        `SELECT * FROM (
-           ${SELECT}
-           WHERE m.thread_id = ? AND m.seq <= ?
-           ORDER BY m.seq DESC LIMIT ?
-         ) ORDER BY seq`,
-        threadId,
-        seq,
-        halfBefore + 1,
-      ) as MessageRow[];
+      const upTo = refsBefore(threadId, seq + 1, halfBefore + 1);
       const afterLimit = Math.max(limit - upTo.length, limit - halfBefore - 1);
-      const after =
-        afterLimit <= 0
-          ? []
-          : (sql.all(
-              `${SELECT}
-               WHERE m.thread_id = ? AND m.seq > ?
-               ORDER BY m.seq ASC LIMIT ?`,
-              threadId,
-              seq,
-              afterLimit,
-            ) as MessageRow[]);
+      const after = afterLimit <= 0 ? [] : refsAfter(threadId, seq, afterLimit);
       const combined = [...upTo, ...after];
       if (combined.length < limit && upTo.length === halfBefore + 1 && upTo[0] !== undefined) {
-        const extra = sql.all(
-          `SELECT * FROM (
-             ${SELECT}
-             WHERE m.thread_id = ? AND m.seq < ?
-             ORDER BY m.seq DESC LIMIT ?
-           ) ORDER BY seq`,
-          threadId,
-          upTo[0].seq,
-          limit - combined.length,
-        ) as MessageRow[];
-        return [...extra, ...combined].map(toMessage);
+        const extra = refsBefore(threadId, upTo[0].seq, limit - combined.length);
+        return hydrateItems(sql, [...extra, ...combined]);
       }
-      return combined.map(toMessage);
+      return hydrateItems(sql, combined);
     },
     searchMessages({ memberId, readsAll, terms, channelId, threadId, limit }) {
       const clauses = ["m.deleted = 0", "m.text <> ''"];
@@ -274,13 +265,11 @@ export function messageOperations(sql: Sql, report: ReportChange): MessageOperat
                ${REACTIONS_ON_MESSAGE} AS reactions,
                ${RECEIPTS_ON_MESSAGE} AS receipts,
                ${ATTACHMENTS_OF_MESSAGE} AS attachments,
-               w.data AS wake_data,
                t.name AS thread_name
         FROM messages m
         JOIN events p ON p.seq = m.seq
         JOIN members a ON a.id = m.author_id
         JOIN threads t ON t.id = m.thread_id
-        LEFT JOIN wake_lines w ON w.message_seq = m.seq
         WHERE ${clauses.join(" AND ")}
         ORDER BY m.seq DESC${hasUnicode ? "" : " LIMIT ?"}`;
       const rows = (

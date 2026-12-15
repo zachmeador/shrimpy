@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import type { Member, Message } from "../../contracts/chat/index.ts";
+import type { Member } from "../../contracts/chat/index.ts";
 import { identifier } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import type { Transaction } from "../store/index.ts";
 
-/** A member's own ID for a request it makes of a message, and what the request said. */
+/** A member's own ID for a request it makes of a message or wake line, and what the request said. */
 export interface Request {
   id: string;
   digest: string;
@@ -22,20 +22,26 @@ export function requestOf(requestId: unknown, ...parts: string[]): Request {
 }
 
 /**
- * Do what the caller's request asks, once. A request ID's first use wins: a
- * retry answers with the message the first use posted or changed, as it now
- * stands, and changes nothing, so a replayed old change can't undo a newer
- * one. An ID used before for something else is refused, since going ahead
- * would hide the mistake. The request is kept even when it changes nothing,
- * so that it can't take effect later.
+ * Do what the caller's request asks of a message or wake line, once. A request
+ * ID's first use wins: a retry answers with the item the first use wrote or
+ * changed, as it now stands, and changes nothing, so a replayed old change
+ * can't undo a newer one. An ID used before for something else is refused,
+ * since going ahead would hide the mistake. The request is kept even when it
+ * changes nothing, so that it can't take effect later.
  */
-export function once(tx: Transaction, caller: Member, request: Request, act: () => Message): { message: Message; retry: boolean } {
+export function once<T extends { seq: number }>(
+  tx: Transaction,
+  caller: Member,
+  request: Request,
+  load: (seq: number) => T,
+  act: () => T,
+): { value: T; retry: boolean } {
   const earlier = tx.requested(caller.id, request.id);
   if (earlier !== undefined) {
     if (earlier.digest !== request.digest) refuse(`Request ${request.id} was used before for something else.`);
-    return { message: earlier.message, retry: true };
+    return { value: load(earlier.seq), retry: true };
   }
-  const message = act();
-  tx.keepRequest(caller.id, request.id, message.seq, request.digest);
-  return { message, retry: false };
+  const value = act();
+  tx.keepRequest(caller.id, request.id, value.seq, request.digest);
+  return { value, retry: false };
 }

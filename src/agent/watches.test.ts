@@ -79,11 +79,11 @@ test("posting to another agent's DM automatically watches and wakes the calling 
 
   // Answer wake line lands in scout's thread and scout wakes, archives the DM, and reports back.
   const wake = await eventually(
-    async () => (await scout.said()).find((m) => m.wake?.kind === "answer"),
+    async () => (await scout.said()).find((m) => m.kind === "wake" && m.wake.kind === "answer"),
     (found) => found !== undefined,
     { what: "the answer wake line" },
   );
-  assert.ok(wake?.wake?.kind === "answer");
+  assert.ok(wake?.kind === "wake" && wake.wake.kind === "answer");
   assert.equal(wake.wake.from.name, "maya");
   assert.equal(wake.wake.status, "answered");
   assert.equal(wake.wake.thread, open[0]!.toThread);

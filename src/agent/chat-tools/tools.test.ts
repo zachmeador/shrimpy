@@ -63,5 +63,5 @@ test("post to a room sets no watch and delivers to the room's pinned thread", { 
   assert.equal(model.answers[0]?.isError, false, model.answers[0]?.text ?? "");
   assert.equal((await connection.watches()).length, 0, "posting to a room sets no watch");
   const inOps = await rig.said(ops.pinned.id);
-  assert.ok(inOps.some((m) => m.text === "Deploy started."));
+  assert.ok(inOps.some((m) => m.kind === "message" && m.text === "Deploy started."));
 });

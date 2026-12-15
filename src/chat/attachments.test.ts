@@ -46,8 +46,9 @@ test("a file goes to chat in pieces, comes with its message, and is read back by
   refusalOf(await scouts.post({ thread: thread.id, text: "mine now", request: "steal", attachments: [id] }, context));
   const posted = valueOf(await yours.post({ thread: thread.id, text: "", request: "post-1", attachments: [id] }, context));
   assert.deepEqual(posted.attachments, [{ id, name: "board.png", mediaType: "image/png", size: picture.byteLength, width: 640, height: 480 }]);
-  const listed = valueOf(await yours.read({ thread: thread.id, before: null, limit: 1 }, context));
-  assert.equal(listed[0]?.attachments[0]?.id, id);
+  const [listed] = valueOf(await yours.read({ thread: thread.id, before: null, limit: 1 }, context));
+  assert.ok(listed?.kind === "message");
+  assert.equal(listed.attachments[0]?.id, id);
 
   await until(() => scouts.head.value > 0, "the post to reach scout's feed");
   const [event] = valueOf(await scouts.events({ after: 0, limit: 50 }, context)).filter((each) => each.kind === "posted");

@@ -505,7 +505,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
       return fresh;
     };
   }, [model.home.index, listAgent]);
-  const homeOf = (row: MessageRow): MessageHome | undefined => (row.agent ? homes(row.member) : undefined);
+  const homeOf = (row: MessageRow): MessageHome | undefined => (row.kind === "message" && row.agent ? homes(row.member) : undefined);
   // An agent's page stands where a thread would while none is in front.
   const onPage = !searching && page.level >= 2 && list?.kind === "agent" && shownDoc === undefined && (page.level === 2 || page.onPage || item === undefined);
   const front = page.level === 3 && shownDoc === undefined && !onPage;

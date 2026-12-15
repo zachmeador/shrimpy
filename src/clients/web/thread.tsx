@@ -6,7 +6,7 @@
 import { type ComponentChildren, createContext, Fragment } from "preact";
 import { useContext, useEffect, useRef } from "preact/hooks";
 import { MAX_NAME } from "../../contracts/gateway/index.ts";
-import type { AgentWork, FileRow, InFull, MessageRow, StillProcess, StillTrigger, StillWatch, ThreadLevel, ThreadStill } from "../view/index.ts";
+import type { AgentWork, ChatMessageRow, FileRow, InFull, MessageRow, StillProcess, StillTrigger, StillWatch, ThreadLevel, ThreadStill, WakeMessageRow } from "../view/index.ts";
 import { backgroundCommandsCount, commandParts, EMPTY, FIRED, LATEST_MESSAGES, moreCount, NEW_SINCE, NOT_RUNNING, OUT_OF_DATE_MARK } from "../view/index.ts";
 import { FileCards, Pictures } from "./attached.tsx";
 import { Composer, type ComposerProps } from "./composer.tsx";
@@ -138,9 +138,8 @@ function Naming({ who, name, called, keep, leave }: { who: string; name: string;
 }
 
 /** A wake line: a trigger that fired, a background command that ended or checked in, or an agent that answered. */
-function Wake({ row, jump }: { row: MessageRow; jump: (agentId: string, threadId: string) => void }) {
+function Wake({ row, jump }: { row: WakeMessageRow; jump: (agentId: string, threadId: string) => void }) {
   const { wake } = row;
-  if (wake === undefined) return null;
   if (wake.kind === "answer") {
     return (
       <>
@@ -219,7 +218,7 @@ function Receipts({ row, under }: { row: MessageRow; under?: boolean }) {
 /** What a message says: that it was deleted, a command as it was written, an agent's Markdown, or a person's words as typed. */
 const NO_TERMS: readonly string[] = [];
 
-function Words({ row, found, home }: { row: MessageRow; found: readonly string[]; home: MessageHome | undefined }) {
+function Words({ row, found, home }: { row: ChatMessageRow; found: readonly string[]; home: MessageHome | undefined }) {
   if (row.deleted) return <p class="deleted">{row.text}</p>;
   if (row.command) {
     return (
@@ -626,7 +625,7 @@ function ThreadBody(props: ThreadProps & { open: AgentWork | undefined }) {
   return (
     <>
       <div class="body">
-        <div class="scroll" data-follow="end" data-at={thread.messages.find((row) => row.hit)?.id}>
+        <div class="scroll" data-follow="end" data-at={thread.messages.find((row) => row.kind === "message" && row.hit)?.id}>
           <div class="col">
             {thread.lead !== undefined && <p class="earlier">{thread.lead}</p>}
             {thread.messages.map((row, at) => {

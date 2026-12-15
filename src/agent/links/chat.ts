@@ -9,7 +9,9 @@ import {
   type Message,
   type SearchHit,
   type Thread,
+  type ThreadItem,
   type Upload,
+  type WakeEntry,
   type WakeLineInput,
 } from "../../contracts/chat/index.ts";
 import {
@@ -65,10 +67,10 @@ export interface ChatCalls {
   uploadPiece(attachment: string, offset: number, data: Uint8Array, signal: AbortSignal): Promise<number>;
   /** Up to `length` bytes of an attachment from `offset`. */
   download(attachment: string, offset: number, length: number, signal: AbortSignal): Promise<Uint8Array>;
-  /** Up to `limit` messages older than the position `before`, or the newest when it is null, oldest first. */
-  read(thread: string, before: number | null, limit: number, signal: AbortSignal): Promise<Message[]>;
-  /** Up to `limit` messages centered around `seq`, oldest first. */
-  around(thread: string, seq: number, limit: number, signal: AbortSignal): Promise<Message[]>;
+  /** Up to `limit` items (messages and wake lines) older than the position `before`, or the newest when it is null, oldest first. */
+  read(thread: string, before: number | null, limit: number, signal: AbortSignal): Promise<ThreadItem[]>;
+  /** Up to `limit` items (messages and wake lines) centered around `seq`, oldest first. */
+  around(thread: string, seq: number, limit: number, signal: AbortSignal): Promise<ThreadItem[]>;
   /** Search non-deleted messages across readable channels (or scoped to one channel/thread), newest first. */
   search(
     options: { query: string; channel?: string; thread?: string; limit?: number },
@@ -79,7 +81,7 @@ export interface ChatCalls {
   /** Archive or unarchive a thread at `revision`. */
   archive(thread: string, archived: boolean, revision: number, signal: AbortSignal): Promise<Thread>;
   /** Record a wake line in a thread. A request ID's first use wins. */
-  wakeLine(thread: string, wake: WakeLineInput, request: string, signal: AbortSignal): Promise<Message>;
+  wakeLine(thread: string, wake: WakeLineInput, request: string, signal: AbortSignal): Promise<WakeEntry>;
 }
 
 /** How a post goes: quietly or not, and with which of the agent's finished uploads as its files. */

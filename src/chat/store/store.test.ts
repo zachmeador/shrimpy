@@ -122,8 +122,8 @@ test("the next release copies a store aside and migrates it, and this one then r
   const file = join(dataDir, "state", "chat.sqlite");
   const onError = reportToStderr;
   const zach = person("Zach");
-  const texts = (store: Store, threadId: string): string[] =>
-    store.transaction((tx) => tx.messagesIn(threadId, null, 10).map((message) => message.text));
+  const texts = (store: Store, threadId: string): (string | null)[] =>
+    store.transaction((tx) => tx.messagesIn(threadId, null, 10).map((item) => (item.kind === "message" ? item.text : null)));
   // The next release adds a column to the threads.
   const next: ChatFormat = {
     ...CHAT_FORMAT,
@@ -159,28 +159,145 @@ test("the next release copies a store aside and migrates it, and this one then r
   back.close();
 });
 
-test("a store as 3.0.0 wrote it is copied aside and migrated: what was said stays, and it keeps the threads you mute", (t) => {
+test("a store as 3.0.0 wrote it is copied aside and migrated: wake lines move out of messages, read marks remap, and mutes work", (t) => {
   const dataDir = tempDir(t, "chat-3.0.0");
   const file = writeStoreOf(dataDir, "3.0.0");
+  const pre = new DatabaseSync(file);
+  try {
+    pre.prepare("UPDATE read_marks SET message_seq = 5 WHERE member_id = 'mem_zach' AND thread_id = 'th_1z9e92680wgr'").run();
+    pre
+      .prepare(
+        `INSERT INTO events (seq, id, kind, channel_id, target_seq, actor_id, at, answers_seq, status, reply_seq, detail)
+         VALUES (12, 'evt_wake_receipt', 'receipted', 'ch_ft2b8fj92m76', 5, 'mem_scout', 1797220490000, 5, 'answered', 6, NULL)`,
+      )
+      .run();
+    pre
+      .prepare("INSERT INTO receipts (event_seq, member_id, status, reply_seq, detail) VALUES (5, 'mem_scout', 'answered', 6, NULL)")
+      .run();
+
+    pre
+      .prepare(
+        `INSERT INTO threads (id, channel_id, name, archived, revision, preview, message_count, last_seq, updated_at, pinned)
+         VALUES ('th_wake_only', 'ch_ft2b8fj92m76', 'wake-only', 0, 0, NULL, 1, 13, 1797220500000, NULL)`,
+      )
+      .run();
+    pre
+      .prepare(
+        `INSERT INTO events (seq, id, kind, channel_id, target_seq, actor_id, at)
+         VALUES (13, 'evt_wake_only', 'fired', 'ch_ft2b8fj92m76', NULL, 'mem_scout', 1797220500000)`,
+      )
+      .run();
+    pre
+      .prepare(
+        `INSERT INTO messages (seq, id, channel_id, thread_id, author_id, text, preview, sent_at, edited_at, deleted, mentions)
+         VALUES (13, 'msg_wakeonly0000', 'ch_ft2b8fj92m76', 'th_wake_only', 'mem_scout', '', '', 1797220500000, NULL, 0, '[]')`,
+      )
+      .run();
+    pre
+      .prepare(
+        `INSERT INTO wake_lines (message_seq, kind, data)
+         VALUES (13, 'trigger', '{"kind":"trigger","name":"nightly","firedAt":1797220500000,"prompt":"Run.","output":null}')`,
+      )
+      .run();
+    pre.prepare("INSERT INTO read_marks (member_id, thread_id, message_seq) VALUES ('mem_zach', 'th_wake_only', 13)").run();
+
+    pre
+      .prepare(
+        `INSERT INTO events (seq, id, kind, channel_id, target_seq, actor_id, at)
+         VALUES (14, 'evt_wake_reply', 'fired', 'ch_ft2b8fj92m76', NULL, 'mem_scout', 1797220790000)`,
+      )
+      .run();
+    pre
+      .prepare(
+        `INSERT INTO messages (seq, id, channel_id, thread_id, author_id, text, preview, sent_at, edited_at, deleted, mentions)
+         VALUES (14, 'msg_wakereply000', 'ch_ft2b8fj92m76', 'th_ajr4y3v27fzc', 'mem_scout', '', '', 1797220790000, NULL, 0, '[]')`,
+      )
+      .run();
+    pre
+      .prepare(
+        `INSERT INTO wake_lines (message_seq, kind, data)
+         VALUES (14, 'trigger', '{"kind":"trigger","name":"deploys","firedAt":1797220790000,"prompt":"Check.","output":null}')`,
+      )
+      .run();
+    pre
+      .prepare(
+        `INSERT INTO events (seq, id, kind, channel_id, target_seq, actor_id, at, answers_seq, status, reply_seq, detail)
+         VALUES (15, 'evt_reply_to_wake', 'receipted', 'ch_ft2b8fj92m76', 7, 'mem_scout', 1797220795000, 7, 'answered', 14, NULL)`,
+      )
+      .run();
+    pre
+      .prepare("INSERT INTO receipts (event_seq, member_id, status, reply_seq, detail) VALUES (7, 'mem_scout', 'answered', 14, NULL)")
+      .run();
+  } finally {
+    pre.close();
+  }
+
   const store = openStore(dataDir, { onError: reportToStderr });
   stopAfter(t, () => store.close());
 
   const copy = new DatabaseSync(migrationCopy(file), { readOnly: true });
-  assert.equal((copy.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13, "the copy is the store as 3.0.0 left it");
-  copy.close();
+  try {
+    assert.equal((copy.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 13, "the copy is the store as 3.0.0 left it");
+  } finally {
+    copy.close();
+  }
 
   store.transaction((tx) => {
     const dm = tx.directChannel("mem_zach", "mem_scout") ?? assert.fail("no DM of zach and scout");
-    const [deploys, disk] = tx.threadsIn(dm.id);
-    assert.ok(deploys !== undefined && disk !== undefined);
+    const threads = tx.threadsIn(dm.id);
+    const deploys = threads.find((thread) => thread.id === "th_ajr4y3v27fzc");
+    const disk = threads.find((thread) => thread.id === "th_1z9e92680wgr");
+    const wakeOnly = threads.find((thread) => thread.id === "th_wake_only");
+    assert.ok(deploys !== undefined && disk !== undefined && wakeOnly !== undefined);
+
+    const diskItems = tx.messagesIn(disk.id, null, 10);
     assert.deepEqual(
-      tx.messagesIn(disk.id, null, 10).map((message) => message.text),
-      ["How full is the disk?", "91%, mostly old logs.", "", "I can clear them tonight."],
+      diskItems.map((item) => (item.kind === "message" ? ["message", item.text] : ["wake", item.wake.kind])),
+      [
+        ["message", "How full is the disk?"],
+        ["message", "91%, mostly old logs."],
+        ["wake", "trigger"],
+        ["message", "I can clear them tonight."],
+      ],
     );
+    const migratedWake = diskItems[2];
+    assert.ok(migratedWake?.kind === "wake");
+    assert.equal(migratedWake.id, "wake_v8ft2hf4d69g");
+    assert.equal(migratedWake.receipts.length, 1);
+    assert.equal(migratedWake.receipts[0]?.status, "answered");
+
+    const wakeOnlyItems = tx.messagesIn(wakeOnly.id, null, 10);
+    assert.equal(wakeOnlyItems.length, 1);
+    assert.ok(wakeOnlyItems[0]?.kind === "wake");
+    assert.equal(wakeOnlyItems[0].id, "wake_wakeonly0000");
+    assert.equal(tx.markIn("mem_zach", wakeOnly.id), 0, "read mark on wake-only thread was deleted");
+
+    const deployQuestion = tx.message("msg_81dvvxa75g1q");
+    assert.ok(deployQuestion !== undefined);
+    const [receipt, ...moreReceipts] = deployQuestion.receipts;
+    assert.ok(receipt !== undefined && moreReceipts.length === 0);
+    assert.equal(receipt.status, "silent");
+    assert.equal(receipt.reply, null);
+    const receiptEvent = tx.event("evt_reply_to_wake");
+    assert.ok(receiptEvent?.kind === "receipted");
+    assert.equal(receiptEvent.status, "silent");
+    assert.equal(receiptEvent.reply, null);
+
+    assert.equal(tx.markIn("mem_zach", disk.id), 2, "read mark on wake line 5 moved back to real message 2");
     assert.deepEqual([tx.unreadIn("mem_zach", disk.id), tx.unreadIn("mem_zach", deploys.id)], [1, 1]);
     assert.deepEqual(tx.mutedInChannel("mem_zach", dm.id), []);
 
     tx.muteThread("mem_zach", disk, true);
     assert.deepEqual([tx.mutedIn("mem_zach", disk.id), tx.mutedInChannel("mem_zach", dm.id)], [true, [disk.id]]);
   });
+  store.close();
+
+  const migrated = new DatabaseSync(file, { readOnly: true });
+  try {
+    assert.deepEqual(migrated.prepare("PRAGMA foreign_key_check").all(), [], "foreign keys hold after migration");
+    const blankMessages = migrated.prepare("SELECT seq FROM messages WHERE seq IN (SELECT seq FROM wake_lines)").all();
+    assert.deepEqual(blankMessages, [], "wake lines are no longer rows in messages");
+  } finally {
+    migrated.close();
+  }
 });

@@ -70,7 +70,7 @@ test("a reply to what the agent posted from another session wakes a session that
   await rig.receiptOn(await rig.say("Watch the nightly build."));
   const report = (await rig.events()).find((event) => event.kind === "posted" && event.text.startsWith("Build report"));
   assert.ok(report);
-  const thread = report.message.threadId;
+  const thread = report.threadId;
 
   await rig.receiptOn(await rig.say("Why did it fail?", thread));
   const woken = model.shown[1] ?? "";

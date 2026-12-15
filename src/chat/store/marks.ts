@@ -17,8 +17,7 @@ const UNREAD = `
       AND m.thread_id = t.id
       AND m.seq > coalesce(r.message_seq, 0)
       AND m.author_id <> ?
-      AND m.deleted = 0
-      AND NOT EXISTS (SELECT 1 FROM wake_lines w WHERE w.message_seq = m.seq)`;
+      AND m.deleted = 0`;
 
 /** A member's read marks: in each thread, the last message it has seen there. */
 export interface MarkOperations {

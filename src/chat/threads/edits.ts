@@ -7,9 +7,8 @@ import { mentionedMembers } from "./mentions.ts";
 import { previewOf } from "./messages.ts";
 import { once, requestOf } from "./requests.ts";
 
-/** Refuse anyone but the author, who is the only member that changes a message, and a wake line, which nobody changes. */
+/** Refuse anyone but the author, who is the only member that changes a message. */
 function onlyAuthor(caller: Member, message: Message, doing: string): void {
-  if (message.wake !== null) refuse(`A wake line can't be changed, so nobody can ${doing} it.`);
   if (message.author.id !== caller.id) refuse(`Only the author of a message can ${doing} it.`);
 }
 
@@ -25,7 +24,7 @@ export function editMessage(deps: ChatDeps, caller: Member, messageId: unknown, 
   const request = requestOf(requestId, "edit", id, body);
   return deps.store.transaction(
     (tx) =>
-      once(tx, caller, request, () => {
+      once(tx, caller, request, (seq) => tx.messageAt(seq), () => {
         const { message, channel } = visibleMessage(tx, deps, caller, id);
         onlyAuthor(caller, message, "edit");
         if (message.deleted) refuse("That message was deleted, so it can't be edited.");
@@ -36,7 +35,7 @@ export function editMessage(deps: ChatDeps, caller: Member, messageId: unknown, 
           mentions: mentionedMembers(channel, caller, body),
           preview: previewOf(body),
         });
-      }).message,
+      }).value,
   );
 }
 
@@ -46,10 +45,10 @@ export function deleteMessage(deps: ChatDeps, caller: Member, messageId: unknown
   const request = requestOf(requestId, "delete", id);
   return deps.store.transaction(
     (tx) =>
-      once(tx, caller, request, () => {
+      once(tx, caller, request, (seq) => tx.messageAt(seq), () => {
         const { message } = visibleMessage(tx, deps, caller, id);
         onlyAuthor(caller, message, "delete");
         return tx.deleteMessage(message, caller.id, deps.now());
-      }).message,
+      }).value,
   );
 }

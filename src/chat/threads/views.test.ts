@@ -20,6 +20,7 @@ test("a thread of very long messages shows the newest that fit one part, and cou
 
   assert.ok(view.messages.length > 1 && view.messages.length < posted, String(view.messages.length));
   assert.equal(view.earlier, posted - view.messages.length);
-  assert.ok(view.messages.at(-1)?.text.startsWith(`${posted} `));
+  const last = view.messages.at(-1);
+  assert.ok(last?.kind === "message" && last.text.startsWith(`${posted} `));
   assert.ok(Buffer.byteLength(JSON.stringify(view.messages)) <= ANSWER_BYTES);
 });

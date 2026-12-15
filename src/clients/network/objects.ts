@@ -22,7 +22,7 @@ import {
   type TriggerSummary,
   type WatchSummary,
 } from "../../contracts/agent/index.ts";
-import { Channel, Chat, type Member, type Message, type SearchHit, Thread, type Upload } from "../../contracts/chat/index.ts";
+import { Channel, Chat, type Member, type Message, type SearchHit, Thread, type ThreadItem, type Upload } from "../../contracts/chat/index.ts";
 import {
   type Answer,
   contextOf,
@@ -146,7 +146,7 @@ export interface ChatCalls {
   pin(thread: string, pinned: boolean, revision: number, signal?: AbortSignal): Promise<Answer<Thread>>;
   mute(thread: string, muted: boolean, signal?: AbortSignal): Promise<Answer<null>>;
   search(query: string, limit: number, signal?: AbortSignal): Promise<Answer<SearchHit[]>>;
-  around(thread: string, seq: number, limit: number, signal?: AbortSignal): Promise<Answer<Message[]>>;
+  around(thread: string, seq: number, limit: number, signal?: AbortSignal): Promise<Answer<ThreadItem[]>>;
 }
 
 export function holdChat(link: GatewayLink, changed: () => void): Holding<ChatShown, ChatCalls> {
@@ -206,7 +206,7 @@ export function holdChannel(link: GatewayLink, id: string, changed: () => void):
 export type ThreadShown = {
   refusal: Refused | null;
   thread: Thread | null;
-  messages: Message[];
+  messages: ThreadItem[];
   earlier: number;
   readOnly: boolean;
   unread: number | null;

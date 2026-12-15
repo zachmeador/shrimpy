@@ -18,7 +18,7 @@ import type {
   WatchSummary,
 } from "../../contracts/agent/index.ts";
 import { placeLabel, YOUR_DM } from "../../contracts/agent/index.ts";
-import { type AgentCommand, type Channel, type Member, type Message, type SearchHit, type Thread, titleOf } from "../../contracts/chat/index.ts";
+import { type AgentCommand, type Channel, type Member, type SearchHit, type Thread, type ThreadItem, titleOf } from "../../contracts/chat/index.ts";
 import {
   compareShrimpy,
   linksWith,
@@ -40,7 +40,7 @@ import { agentsAmong, type AgentView, processesIn, processesOf, watchesIn, watch
  */
 export interface ThreadView {
   thread: Thread;
-  messages: Message[];
+  messages: ThreadItem[];
   earlier: number;
   readOnly: boolean;
   unread: number;

@@ -13,6 +13,8 @@ import type { Admissions } from "./admissions.ts";
 import { actOnModel } from "./model-command.ts";
 import { commandReplyRequestId, replyRefused } from "./reply.ts";
 
+export type PostedEvent = Extract<ChatEvent, { kind: "posted" }>;
+
 /**
  * What the agent does for each command a person can write in a thread, with no
  * model call, and the one line it says in the thread about it, if it says one.
@@ -21,12 +23,12 @@ import { commandReplyRequestId, replyRefused } from "./reply.ts";
  * text, after any mentions at its start, begins with a slash and the name of one
  * of these as a whole word; `words` is what follows the name.
  */
-const ACTIONS: Record<AgentCommand, (admissions: Admissions, event: ChatEvent, words: string) => Promise<string | undefined>> = {
+const ACTIONS: Record<AgentCommand, (admissions: Admissions, event: PostedEvent, words: string) => Promise<string | undefined>> = {
   stop: async (admissions, event) => {
-    await admissions.stopWork(event.message.threadId);
+    await admissions.stopWork(event.threadId);
     return undefined;
   },
-  model: (admissions, { message }, words) => actOnModel(admissions, message, words),
+  model: (admissions, event, words) => actOnModel(admissions, event, words),
 };
 
 /**
@@ -38,8 +40,8 @@ const ACTIONS: Record<AgentCommand, (admissions: Admissions, event: ChatEvent, w
  * agent writes is only text, since an agent has no say over another agent's
  * work.
  */
-export function commandFor(self: Member, event: ChatEvent, where: Channel["kind"]): AgentCommand | undefined {
-  if (event.kind !== "posted" || event.actor.kind !== "person") return undefined;
+export function commandFor(self: Member, event: PostedEvent, where: Channel["kind"]): AgentCommand | undefined {
+  if (event.actor.kind !== "person") return undefined;
   const found = agentCommandIn(event.text);
   if (found === undefined) return undefined;
   if (where === "room") {
@@ -68,13 +70,13 @@ export interface Obeying {
  * does the work again, and stopping twice stops once. The line is named for the
  * command's event and for what it says, so posting it again posts nothing twice.
  */
-export async function obey(command: AgentCommand, event: ChatEvent, { chat, admissions, signal, onError }: Obeying): Promise<void> {
-  const words = (event.kind === "posted" ? agentCommandIn(event.text)?.words : undefined) ?? "";
+export async function obey(command: AgentCommand, event: PostedEvent, { chat, admissions, signal, onError }: Obeying): Promise<void> {
+  const words = agentCommandIn(event.text)?.words ?? "";
   const line = await ACTIONS[command](admissions, event, words);
   let receipt: LeftReceipt = { status: "silent", reply: null, detail: null };
   if (line !== undefined) {
     try {
-      const posted = await chat.post(event.message.threadId, line, commandReplyRequestId(event.id, line), signal);
+      const posted = await chat.post(event.threadId, line, commandReplyRequestId(event.id, line), signal);
       receipt = { status: "answered", reply: posted.id, detail: null };
     } catch (error) {
       if (!isRefusal(error)) throw error;

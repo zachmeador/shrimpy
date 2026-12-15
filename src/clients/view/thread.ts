@@ -4,14 +4,14 @@ import {
   answerWakeWords,
   ARCHIVED,
   type Member,
-  type Message,
   mentionsOf,
   namer,
   processWakeWords,
   receiptWords,
+  type ThreadItem,
   titleOf,
   triggerLabel,
-  type WakeLine,
+  type WakeEntry,
 } from "../../contracts/chat/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import {
@@ -84,12 +84,10 @@ export type WakeRow =
       title: string;
     };
 
-/** One message of a thread, as it now stands, or a wake line. */
-export interface MessageRow {
+/** One chat message of a thread, as it now stands. */
+export interface ChatMessageRow {
+  kind: "message";
   id: string;
-  kind: "message" | "wake";
-  /** Present when `kind === "wake"`. */
-  wake: WakeRow | undefined;
   who: string;
   agent: boolean;
   member: string;
@@ -109,6 +107,19 @@ export interface MessageRow {
   /** The other files that came with it, each its name and size. */
   files: FileRow[];
 }
+
+/** One wake line of a thread. */
+export interface WakeMessageRow {
+  kind: "wake";
+  id: string;
+  wake: WakeRow;
+  when: string;
+  receipts: { words: string; failed: boolean }[];
+  firstNew: boolean;
+}
+
+/** One message of a thread, as it now stands, or a wake line. */
+export type MessageRow = ChatMessageRow | WakeMessageRow;
 
 export interface Mention {
   name: string;
@@ -427,60 +438,49 @@ interface RowContext {
   hit: string | undefined;
 }
 
-function receiptsOf(message: Message, names: (memberId: string) => string): MessageRow["receipts"] {
-  return message.receipts.flatMap((receipt) => {
+function receiptsOf(item: ThreadItem, names: (memberId: string) => string): MessageRow["receipts"] {
+  return item.receipts.flatMap((receipt) => {
     const words = receiptWords(receipt, names(receipt.memberId));
     return words === undefined ? [] : [{ words, failed: receipt.status === "failed" }];
   });
 }
 
-function messageRow(message: Message, context: RowContext, now: number): MessageRow {
-  if (message.wake !== null) return wakeRow(message, message.wake, context, now);
+function messageRow(item: ThreadItem, context: RowContext, now: number): MessageRow {
+  if (item.kind === "wake") return wakeRow(item, context, now);
   const { model, names, members, firstNew } = context;
-  const text = message.deleted ? DELETED : plain(message.text).trimEnd();
+  const text = item.deleted ? DELETED : plain(item.text).trimEnd();
   return {
-    id: message.id,
+    id: item.id,
     kind: "message",
-    wake: undefined,
-    who: oneLine(message.author.name),
-    agent: message.author.kind === "agent",
-    member: message.author.id,
-    look: message.author.kind === "agent" ? lookOf(model, message.author.id) : undefined,
-    when: whenOf(message.sentAt, now),
-    edited: message.editedAt === null || message.deleted ? undefined : editedAt(whenOf(message.editedAt, now)),
-    deleted: message.deleted,
+    who: oneLine(item.author.name),
+    agent: item.author.kind === "agent",
+    member: item.author.id,
+    look: item.author.kind === "agent" ? lookOf(model, item.author.id) : undefined,
+    when: whenOf(item.sentAt, now),
+    edited: item.editedAt === null || item.deleted ? undefined : editedAt(whenOf(item.editedAt, now)),
+    deleted: item.deleted,
     text,
-    command: !message.deleted && agentCommandIn(text) !== undefined,
-    mentions: message.deleted
+    command: !item.deleted && agentCommandIn(text) !== undefined,
+    mentions: item.deleted
       ? []
       : members
-          .filter((member) => member.kind === "agent" && message.mentions.includes(member.id))
+          .filter((member) => member.kind === "agent" && item.mentions.includes(member.id))
           .map((member) => ({ name: oneLine(member.name), look: lookOf(model, member.id) })),
-    reactions: message.reactions.map((reaction) => ({ emoji: oneLine(reaction.emoji), by: reactedBy(reaction.memberIds.map(names)) })),
-    receipts: receiptsOf(message, names),
-    firstNew: message.id === firstNew,
-    hit: message.id === context.hit,
-    ...splitFiles(message.attachments),
+    reactions: item.reactions.map((reaction) => ({ emoji: oneLine(reaction.emoji), by: reactedBy(reaction.memberIds.map(names)) })),
+    receipts: receiptsOf(item, names),
+    firstNew: item.id === firstNew,
+    hit: item.id === context.hit,
+    ...splitFiles(item.attachments),
   };
 }
 
-function wakeRow(message: Message, line: WakeLine, { model, names, firstNew }: RowContext, now: number): MessageRow {
+function wakeRow(entry: WakeEntry, { model, names, firstNew }: RowContext, now: number): WakeMessageRow {
+  const line = entry.wake;
   const base = {
-    id: message.id,
+    id: entry.id,
     kind: "wake" as const,
-    agent: false,
-    member: message.author.id,
-    look: undefined,
-    edited: undefined,
-    deleted: false,
-    command: false,
-    mentions: [],
-    reactions: [],
-    receipts: receiptsOf(message, names),
-    firstNew: message.id === firstNew,
-    hit: false,
-    pictures: [],
-    files: [],
+    receipts: receiptsOf(entry, names),
+    firstNew: entry.id === firstNew,
   };
   switch (line.kind) {
     case "trigger": {
@@ -489,9 +489,7 @@ function wakeRow(message: Message, line: WakeLine, { model, names, firstNew }: R
       const label = triggerLabel(line.name);
       return {
         ...base,
-        who: label,
         when: whenOf(line.firedAt, now),
-        text: brought,
         wake: { kind: "trigger", name: line.name, label, brought },
       };
     }
@@ -502,9 +500,7 @@ function wakeRow(message: Message, line: WakeLine, { model, names, firstNew }: R
       const brought = line.output === null ? "" : plain(line.output).trimEnd();
       return {
         ...base,
-        who: `$ ${command} ${how}`,
         when: whenOf(line.at, now),
-        text: brought,
         wake: { kind: "process", command, how, failed, brought },
       };
     }
@@ -514,12 +510,10 @@ function wakeRow(message: Message, line: WakeLine, { model, names, firstNew }: R
       const title = oneLine(line.title);
       return {
         ...base,
-        who: `${fromName} ${how}`,
         when: whenOf(line.at, now),
-        text: title,
         wake: {
           kind: "answer",
-          agent: message.author.id,
+          agent: entry.author.id,
           fromId: line.from.id,
           fromName,
           fromLook: lookOf(model, line.from.id),

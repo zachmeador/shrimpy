@@ -14,11 +14,13 @@ import { type RequestOperations, requestOperations } from "./requests.ts";
 import { CHAT_FORMAT, type ChatFormat } from "./schema.ts";
 import { createSql, type Sql } from "./sql.ts";
 import { type ThreadOperations, threadOperations } from "./threads.ts";
+import { type WakeLineOperations, wakeLineOperations } from "./wake-lines.ts";
 
 export type Transaction = MemberOperations &
   ChannelOperations &
   ThreadOperations &
   MessageOperations &
+  WakeLineOperations &
   RequestOperations &
   ReactionOperations &
   EventOperations &
@@ -102,6 +104,7 @@ function createTransaction(sql: Sql, report: (change: Change) => void): Transact
     ...channelOperations(sql, report),
     ...threadOperations(sql, report),
     ...messageOperations(sql, report),
+    ...wakeLineOperations(sql, report),
     ...requestOperations(sql),
     ...reactionOperations(sql, report),
     ...eventOperations(sql),

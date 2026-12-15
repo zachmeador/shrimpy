@@ -14,7 +14,8 @@ import { startRig } from "./testing/index.ts";
 
 const timeout = 30_000;
 
-const textsOf = (model: Model): string[] => model.thread?.messages.map((message) => message.text) ?? [];
+const textsOf = (model: Model): string[] =>
+  model.thread?.messages.flatMap((item) => (item.kind === "message" ? [item.text] : [])) ?? [];
 
 /** An agent's list or a room's is open: the person chose one, or was taken to the only agent. */
 const listOpen = (model: Model): boolean => model.open.list !== undefined;
@@ -103,7 +104,8 @@ test("saying something posts it as the person, and a new thread is made with its
   assert.equal(await rig.state.send("and this"), true);
   await rig.until((model) => textsOf(model).length === 2, "the new message in the view");
   const [, posted] = await (await rig.person()).read(thread.id, null, 10);
-  assert.deepEqual([posted?.author.id, posted?.text], [(await rig.person()).me.id, "and this"]);
+  assert.ok(posted?.kind === "message");
+  assert.deepEqual([posted.author.id, posted.text], [(await rig.person()).me.id, "and this"]);
 
   rig.state.startThread();
   const dm = { kind: "agent", id: scout.id } as const;
@@ -194,7 +196,7 @@ test("two new threads with the same agent keep their messages and drafts apart w
   assert.equal(threads.length, 2);
   const other = threads.find((thread) => thread.id !== open);
   assert.ok(other !== undefined);
-  const posted = async (id: string): Promise<string[]> => (await you.read(id, null, 10)).map((message) => message.text);
+  const posted = async (id: string): Promise<(string | null)[]> => (await you.read(id, null, 10)).map((item) => (item.kind === "message" ? item.text : null));
   assert.deepEqual(await posted(other.id), ["Topic A"]);
   assert.deepEqual(await posted(open), ["Topic B"]);
   assert.deepEqual([...drafts], [[draftKey({ place: fresh.place, thread: open }), "More on B"]]);
@@ -218,7 +220,7 @@ test("messages sent in a new thread before its first message is posted all go in
   const [made] = threads;
   assert.ok(made !== undefined);
   assert.deepEqual(
-    (await you.read(made.id, null, 10)).map((message) => message.text),
+    (await you.read(made.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)),
     ["here are my notes", "what do you think?"],
   );
 });
@@ -255,7 +257,7 @@ test("a message sent while an earlier one's files upload is posted after it", { 
   assert.deepEqual(await Promise.all([rig.state.send("here are my notes", [notes]), rig.state.send("what do you think?")]), [true, true]);
 
   assert.deepEqual(
-    (await (await rig.person()).read(thread.id, null, 10)).map((message) => message.text),
+    (await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)),
     ["first", "here are my notes", "what do you think?"],
   );
 });
@@ -266,7 +268,7 @@ test("a message that is not sent takes the ones sent after it in its thread with
   await rig.until(listOpen, "the agent's list");
   rig.state.openThread(thread.id);
   await rig.until((model) => textsOf(model).length === 1, "the thread's view");
-  const posted = async (): Promise<string[]> => (await (await rig.person()).read(thread.id, null, 10)).map((message) => message.text);
+  const posted = async (): Promise<(string | null)[]> => (await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null));
   const answered: string[] = [];
   const send = async (text: string): Promise<boolean> => {
     const sent = await rig.state.send(text);
@@ -296,7 +298,8 @@ test("a message goes with the person's files, which read back from chat, and a c
   assert.equal(rig.state.model().notice?.kind, "files-with-command");
   assert.equal(await rig.state.write("", [notes]), true);
   const model = await rig.until((each) => (each.thread?.messages.length ?? 0) === 2, "the message with its file");
-  const [file] = model.thread?.messages[1]?.attachments ?? [];
+  const second = model.thread?.messages[1];
+  const [file] = second?.kind === "message" ? second.attachments : [];
   assert.deepEqual([file?.name, file?.mediaType, file?.size], ["notes.txt", "text/plain", 15]);
   assert.ok(file !== undefined);
   const fetched = await rig.state.fetchFile(file);
@@ -310,7 +313,7 @@ test("a text that starts with a slash is never posted as a message, and a comman
   await rig.until(listOpen, "the agent's list");
   rig.state.openThread(thread.id);
   await rig.until((model) => textsOf(model).length === 1, "the thread's view");
-  const posted = async (): Promise<string[]> => (await (await rig.person()).read(thread.id, null, 10)).map((message) => message.text);
+  const posted = async (): Promise<(string | null)[]> => (await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null));
 
   assert.equal(await rig.state.write("/etc/hosts is wrong"), false, "a name that is no command is refused");
   assert.equal(rig.state.model().notice?.kind, "no-command");
@@ -347,7 +350,7 @@ test("in a room a command for nobody is posted only with an agent named before i
   assert.equal(await rig.state.write("@scuot /stop"), false, "a name nobody in the room has is refused, since it would stop no one");
   assert.deepEqual(rig.state.model().notice, { kind: "no-member", written: "@scuot" });
   assert.equal(await rig.state.write("@scout /model local/big-model"), true);
-  assert.deepEqual((await you.read(main.id, null, 10)).map((message) => message.text), ["@scout /model local/big-model"]);
+  assert.deepEqual((await you.read(main.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)), ["@scout /model local/big-model"]);
 });
 
 test("a message that is not sent says why, and the notice goes away by itself", { timeout }, async (t) => {
@@ -362,7 +365,7 @@ test("a message that is not sent says why, and the notice goes away by itself", 
   assert.equal(sent, false);
   const { notice } = rig.state.model();
   assert.ok(notice?.kind === "not-sent" && "said" in notice.problem, JSON.stringify(notice));
-  assert.deepEqual((await (await rig.person()).read(thread.id, null, 10)).map((message) => message.text), ["first"]);
+  assert.deepEqual((await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)), ["first"]);
   await rig.until((model) => model.notice === undefined, "the notice to go");
 });
 
@@ -382,7 +385,7 @@ test("a message to a chat server that stopped answering is not left in limbo, no
   rig.chat.thaw();
   await rig.until((model) => textsOf(model).length === 2, "the message the chat server had");
   assert.equal(await rig.state.send("hello"), true);
-  assert.deepEqual((await (await rig.person()).read(thread.id, null, 10)).map((message) => message.text), ["first", "hello"]);
+  assert.deepEqual((await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)), ["first", "hello"]);
 });
 
 test("leaving does not wait for a chat server that has stopped answering", { timeout }, async (t) => {

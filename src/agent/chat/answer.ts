@@ -1,8 +1,8 @@
 import type { WakePolicy } from "../../contracts/agent/index.ts";
-import type { Member, Message } from "../../contracts/chat/index.ts";
+import type { Member, Message, ThreadItem } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import type { ChatCalls } from "../links/index.ts";
-import { type Receipted, type Taken, wakesInRoom } from "./wake.ts";
+import { type AnsweredReceipt, type Taken, wakesInRoom } from "./wake.ts";
 
 /** Messages asked for at a time when looking for a reply, and how many times: a reply is posted just before its receipt, so it is among the newest. */
 const PAGE = 50;
@@ -23,12 +23,12 @@ export async function takeUpAnswer(
   chat: ChatCalls,
   self: Member,
   policy: WakePolicy,
-  receipt: Receipted,
+  receipt: AnsweredReceipt,
   reply: string,
   signal: AbortSignal,
   onError: (error: Error) => void,
 ): Promise<Taken | undefined> {
-  const found = await findReply(chat, receipt.message.threadId, receipt.seq, reply, signal);
+  const found = await findReply(chat, receipt.threadId, receipt.seq, reply, signal);
   if (found === undefined) {
     onError(
       new Error(
@@ -70,17 +70,17 @@ export async function findReply(
 ): Promise<Message | undefined> {
   let from = before;
   for (let page = 0; page < PAGES; page++) {
-    let messages: Message[];
+    let items: ThreadItem[];
     try {
-      messages = await chat.read(threadId, from, PAGE, signal);
+      items = await chat.read(threadId, from, PAGE, signal);
     } catch (error) {
       // A thread that chat won't show is a reply that can't be found: the agent is told, and goes on with the rest of the feed.
       if (isRefusal(error)) return undefined;
       throw error;
     }
-    const found = messages.find((message) => message.id === reply);
+    const found = items.find((item): item is Message => item.kind === "message" && item.id === reply);
     if (found !== undefined) return found;
-    const oldest = messages[0];
+    const oldest = items[0];
     if (oldest === undefined) return undefined;
     from = oldest.seq;
   }

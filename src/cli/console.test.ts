@@ -225,7 +225,7 @@ test("a thread of a room is read, written in and watched like one of a DM", { ti
   const [posted] = await eventually(() => you.read(disk.id, null, 10), (messages) => messages.length === 1, {
     what: "the message to be posted in the room",
   });
-  assert.ok(posted);
+  assert.ok(posted?.kind === "message");
   assert.equal(posted.text, "is the disk full?");
   assert.equal(posted.author.id, you.me.id);
   assert.deepEqual(scout.offered.map((offered) => offered.text), ["is the disk full?"]);
@@ -247,7 +247,8 @@ test("a thread of a room is read, written in and watched like one of a DM", { ti
   const [first] = await eventually(() => you.read(side.id, null, 10), (messages) => messages.length > 0, {
     what: "its first message",
   });
-  assert.equal(first?.text, "and the backups?");
+  assert.ok(first?.kind === "message");
+  assert.equal(first.text, "and the backups?");
 
   terminal.type(CTRL_C);
   terminal.type(CTRL_C);

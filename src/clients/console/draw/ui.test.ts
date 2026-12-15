@@ -29,6 +29,7 @@ import {
   aSession,
   aThread,
   aThreadView,
+  aWakeEntry,
   type FakeState,
   fakeState,
   onThread,
@@ -388,7 +389,7 @@ test("/status shows a block for the person alone, which goes once a message is s
   stopAfter(t, () => drawing.stop());
   const drawn = (): string => visible(drawing.render()).join("\n");
   const seen = (text: string): Promise<void> => until(() => drawn().includes(text), `the screen to show ${text}`);
-  const posted = async (): Promise<string[]> => (await (await rig.person()).read(thread.id, null, 10)).map((message) => message.text);
+  const posted = async (): Promise<(string | null)[]> => (await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null));
   /** The header of the block `/status` shows, as the views word it. */
   const header = async (): Promise<string> => {
     const model = await rig.until((each) => each.status !== undefined, "the reading");
@@ -702,8 +703,15 @@ test("text from other members and from tools can't reach the terminal, wherever 
       aMessage("msg_2", scout, `reply [a link](https://evil.example/${hostile}) ${hostile}`, {
         reactions: [{ emoji: `\u{1F44D}${hostile}`, memberIds: [stranger.id] }],
       }),
-      aMessage("msg_3", scout, "", {
-        wake: { kind: "process", id: `proc${hostile}`, command: `cmd${hostile}`, state: "exited", code: 1, afterMs: 5000, at: now, output: `tail${hostile}` },
+      aWakeEntry("wake_3", scout, {
+        kind: "process",
+        id: `proc${hostile}`,
+        command: `cmd${hostile}`,
+        state: "exited",
+        code: 1,
+        afterMs: 5000,
+        at: now,
+        output: `tail${hostile}`,
       }),
     ]),
     {
@@ -1618,7 +1626,7 @@ async function amongOthers(t: TestContext) {
   const drawn = (): string => lines().join("\n");
   const screen = (): Screen | undefined => shown;
   const seen = (text: string): Promise<void> => until(() => drawn().includes(text), `the screen to show ${text}`);
-  const said = async (threadId: string): Promise<string[]> => (await you.read(threadId, null, 50)).map((message) => message.text);
+  const said = async (threadId: string): Promise<(string | null)[]> => (await you.read(threadId, null, 50)).map((item) => (item.kind === "message" ? item.text : null));
   return { rig, scout, mechanic, you, asScout, mine, home, dm, lab, terminal, lines, drawn, screen, seen, said };
 }
 
@@ -1866,23 +1874,30 @@ test("wake lines stack without blank gaps, expand brought output on Ctrl+O, and 
     "scout",
     open,
     aThreadView(open, [
-      aMessage("msg_1", scout, "", {
-        sentAt: at(14, 0),
-        wake: { kind: "trigger", name: "nightly", firedAt: at(14, 0), prompt: "Check backups", output: "snapshot ok" },
-        receipts: [aReceipt("scout", "failed", "rate limit")],
-      }),
-      aMessage("msg_2", scout, "", {
-        sentAt: at(14, 5),
-        wake: { kind: "process", id: "proc_1", command: "make test", state: "exited", code: 2, afterMs: 120_000, at: at(14, 5), output: "FAIL suite.test.ts" },
-      }),
-      aMessage("msg_3", scout, "", {
-        sentAt: at(14, 6),
-        wake: { kind: "answer", from: mechanic, thread: "th_dm", title: "ROM sync", status: "answered", at: at(14, 6) },
-      }),
-      aMessage("msg_4", scout, "", {
-        sentAt: at(14, 7),
-        wake: { kind: "answer", from: mechanic, thread: "th_dm2", title: "Disk check", status: "stopped", at: at(14, 7) },
-      }),
+      aWakeEntry(
+        "wake_1",
+        scout,
+        { kind: "trigger", name: "nightly", firedAt: at(14, 0), prompt: "Check backups", output: "snapshot ok" },
+        { sentAt: at(14, 0), receipts: [aReceipt("scout", "failed", "rate limit")] },
+      ),
+      aWakeEntry(
+        "wake_2",
+        scout,
+        { kind: "process", id: "proc_1", command: "make test", state: "exited", code: 2, afterMs: 120_000, at: at(14, 5), output: "FAIL suite.test.ts" },
+        { sentAt: at(14, 5) },
+      ),
+      aWakeEntry(
+        "wake_3",
+        scout,
+        { kind: "answer", from: mechanic, thread: "th_dm", title: "ROM sync", status: "answered", at: at(14, 6) },
+        { sentAt: at(14, 6) },
+      ),
+      aWakeEntry(
+        "wake_4",
+        scout,
+        { kind: "answer", from: mechanic, thread: "th_dm2", title: "Disk check", status: "stopped", at: at(14, 7) },
+        { sentAt: at(14, 7) },
+      ),
     ]),
   );
   const { terminal, state, lines, drawn } = start(t, model, { columns: 100, rows: 30 });

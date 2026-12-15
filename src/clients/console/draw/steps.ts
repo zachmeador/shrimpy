@@ -2,6 +2,7 @@ import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works
 import type { ToolStatus } from "../../../contracts/agent/index.ts";
 import {
   type AgentWork,
+  type ChatMessageRow,
   FIRED,
   type FileRow,
   type HomeLinks,
@@ -15,7 +16,7 @@ import {
   OUT_OF_DATE_MARK,
   reactionsLine,
   type Step,
-  type WakeRow,
+  type WakeMessageRow,
   withMentions,
 } from "../../view/index.ts";
 import { markdownLines } from "./doc.ts";
@@ -118,7 +119,7 @@ export interface ImageDrawing {
 
 const clicked = (text: string, go: (() => void) | undefined): ThreadLine => (go === undefined ? { text } : { text, go });
 
-function filesLines(paint: Paint, row: Pick<MessageRow, "pictures" | "files">, width: number, drawing: FileDrawing | undefined): ThreadLine[] {
+function filesLines(paint: Paint, row: Pick<ChatMessageRow, "pictures" | "files">, width: number, drawing: FileDrawing | undefined): ThreadLine[] {
   const lines: ThreadLine[] = [];
   const line = (mark: string, file: FileRow): string => oneOf(paint, [[`${mark} `, "ink3"], [file.name, "ink"], [`  ${file.size}`, "ink3"]], width);
   let drew = false;
@@ -134,7 +135,7 @@ function filesLines(paint: Paint, row: Pick<MessageRow, "pictures" | "files">, w
 }
 
 /** What a message says, at a width: that it was deleted, a command as it was written, an agent's Markdown, or a person's words as typed. */
-function saidLines(paint: Paint, prose: Prose, row: MessageRow, width: number, found: readonly string[], home: AgentHome | undefined): readonly string[] {
+function saidLines(paint: Paint, prose: Prose, row: ChatMessageRow, width: number, found: readonly string[], home: AgentHome | undefined): readonly string[] {
   if (row.deleted) return wrap(paint, row.text, width, "ink3");
   if (row.command) return wrap(paint, row.text, width, role("code"));
   if (row.agent) return prose.lines(paint, row.text, width, home, row.mentions, found);
@@ -156,12 +157,12 @@ function broughtLines(paint: Paint, brought: string, width: number, inFull: InFu
  */
 function wakeLines(
   paint: Paint,
-  row: MessageRow,
-  wake: WakeRow,
+  row: WakeMessageRow,
   width: number,
   inFull: InFull,
   jump: (agent: string, threadId: string) => void,
 ): ThreadLine[] {
+  const { wake } = row;
   switch (wake.kind) {
     case "answer": {
       const markTone: Tone = wake.stopped ? role("bad") : "ink3";
@@ -210,8 +211,8 @@ export function messageLines(paint: Paint, prose: Prose, row: MessageRow, width:
     }
     return out;
   };
-  if (row.kind === "wake" && row.wake !== undefined) {
-    return [...fresh, ...gap, ...wakeLines(paint, row, row.wake, width, options.inFull, options.jump), ...receipts()];
+  if (row.kind === "wake") {
+    return [...fresh, ...gap, ...wakeLines(paint, row, width, options.inFull, options.jump), ...receipts()];
   }
   const who: Style = { tone: row.agent && row.look !== undefined ? row.look.pigment : "ink", bold: true };
   const head: Run[] = [[row.who, who], [`  ${row.when}`, "ink3"]];

@@ -20,6 +20,7 @@ export {
   aSession,
   aThread,
   aThreadView,
+  aWakeEntry,
   onThread,
   sessionView,
   workingView,

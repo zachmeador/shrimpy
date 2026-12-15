@@ -6,6 +6,7 @@ import {
   type Member,
   type Message,
   roomLabel,
+  type ThreadItem,
 } from "../../contracts/chat/index.ts";
 import { needsAdmin } from "../../contracts/gateway/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
@@ -95,6 +96,19 @@ export function visibleThread(
   return found;
 }
 
+/** A message or wake line in a channel the caller reads, with that channel. */
+export function readableItem(
+  tx: Transaction,
+  deps: ChatDeps,
+  caller: Member,
+  itemId: string,
+): { item: ThreadItem; channel: ChannelRecord } {
+  const item = tx.message(itemId) ?? tx.wakeLine(itemId);
+  const channel = item === undefined ? undefined : tx.channel(item.channelId);
+  if (item === undefined || channel === undefined || !mayRead(deps, channel, caller)) refuse(`Unknown message: ${itemId}`);
+  return { item, channel };
+}
+
 /** A message in a channel the caller reads, with that channel. */
 export function readableMessage(
   tx: Transaction,
@@ -123,7 +137,7 @@ export function visibleMessage(
 /** An event in a channel the caller is in. */
 export function visibleEvent(tx: Transaction, deps: ChatDeps, caller: Member, eventId: string): ChatEvent {
   const event = tx.event(eventId);
-  const channel = event === undefined ? undefined : tx.channel(event.message.channelId);
+  const channel = event === undefined ? undefined : tx.channel(event.channelId);
   if (event === undefined || channel === undefined || !mayRead(deps, channel, caller)) {
     refuse(`Unknown event: ${eventId}`);
   }

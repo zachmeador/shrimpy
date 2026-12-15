@@ -35,26 +35,28 @@ function anEvent({
     id: "evt_1",
     seq: 7,
     at: 2000,
+    channelId: "ch_1",
+    threadId: "th_1",
     actor,
     receipts,
-    message: { id: "msg_1", channelId: "ch_1", threadId: "th_1", author, sentAt: 1000, mentions, deleted, preview: "Shall I deploy it now?", attachments: [] },
   };
+  const message = { id: "msg_1", channelId: "ch_1", threadId: "th_1", author, sentAt: 1000, mentions, deleted, preview: "Shall I deploy it now?", attachments: [] };
   switch (kind) {
     case "posted":
-      return { ...base, kind, text: "hello", mentions, attachments: [] };
+      return { ...base, message, kind, text: "hello", mentions, attachments: [] };
     case "edited":
-      return { ...base, kind, text: "hello", mentions };
+      return { ...base, message, kind, text: "hello", mentions };
     case "deleted":
-      return { ...base, kind };
+      return { ...base, message, kind };
     case "reacted":
     case "unreacted":
-      return { ...base, kind, emoji: "👍" };
+      return { ...base, message, kind, emoji: "👍" };
     case "receipted":
       return answered
-        ? { ...base, kind, event: "evt_0", status: "answered", reply: "msg_2", detail: null }
-        : { ...base, kind, event: "evt_0", status: "silent", reply: null, detail: null };
+        ? { ...base, message, kind, event: "evt_0", status: "answered", reply: "msg_2", detail: null }
+        : { ...base, message, kind, event: "evt_0", status: "silent", reply: null, detail: null };
     case "fired":
-      return { ...base, kind, wake: { kind: "trigger", name: "groceries", firedAt: 2000, prompt: "Make the week's list.", output: null } };
+      return { ...base, wakeId: "wake_1", kind, wake: { kind: "trigger", name: "groceries", firedAt: 2000, prompt: "Make the week's list.", output: null } };
   }
 }
 

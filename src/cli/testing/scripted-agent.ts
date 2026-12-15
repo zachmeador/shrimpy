@@ -114,7 +114,7 @@ export async function startScriptedAgent(t: TestContext, options: ScriptedAgentO
   const left = new Promise<undefined>((resolve) => leaving.signal.addEventListener("abort", () => resolve(undefined), { once: true }));
 
   const work = async (post: Posted): Promise<void> => {
-    const { threadId } = post.message;
+    const { threadId } = post;
     valueOf(await chat.setWorking({ thread: threadId, working: true }, asking));
     try {
       // Work the test still holds when it ends is let go of, so the agent can leave.

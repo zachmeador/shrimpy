@@ -63,7 +63,7 @@ test("the log is what happened to messages, in order, and a delete takes the tex
 
   const view = threadView(deps, zach, main.id);
   assert.deepEqual(
-    view.messages.map((message) => [message.id, message.text, message.deleted, message.reactions]),
+    view.messages.map((item) => (item.kind === "message" ? [item.id, item.text, item.deleted, item.reactions] : null)),
     [
       [said.id, "", true, []],
       [other.id, "Something else.", false, []],

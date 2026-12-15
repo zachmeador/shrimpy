@@ -186,18 +186,14 @@ const ReactionSchema = obj({ emoji: str(), memberIds: arr(str()) });
 export type Reaction = Static<typeof ReactionSchema>;
 
 /**
- * A message as it now stands: the log of events folded into one record. A
- * thread also holds wake lines, each a record of this shape with `wake` set,
- * written by the agent that was woken, with no text, no mentions and no
- * reactions. A wake line never counts as unread, wakes nobody, is told to
- * nobody's devices, and can't be edited, deleted or reacted to. The agent
- * leaves its receipt on the line's event, as on a message it took up.
+ * A message as it now stands: the log of events folded into one record.
  */
 export const MessageSchema = obj({
+  kind: lit("message"),
   id: str(),
   /**
    * The position of the event that posted it, in the whole store's order.
-   * Messages are ordered and paged by it.
+   * Thread items are ordered and paged by it.
    */
   seq: int(),
   /** The ID of the event that posted it: the one a receipt names when an agent answers the message as first written. */
@@ -224,8 +220,6 @@ export const MessageSchema = obj({
   mentions: arr(str()),
   /** The emoji on it, in the order each first appeared. */
   reactions: arr(ReactionSchema),
-  /** For a wake line, what woke the agent; null for a message. */
-  wake: union([WakeLineSchema, nul()]),
   /**
    * What each agent did with each event that names this message, in order of
    * event and then of member ID. Silent receipts are here like any other:
@@ -234,6 +228,34 @@ export const MessageSchema = obj({
   receipts: arr(ReceiptSchema),
 });
 export type Message = Static<typeof MessageSchema>;
+
+/**
+ * A wake line in a thread, written by the agent that was woken. A wake line
+ * never counts as unread, wakes nobody, is told to nobody's devices, and can't
+ * be edited, deleted or reacted to. The agent leaves its receipt on the line's
+ * event, as on a message it took up.
+ */
+export const WakeEntrySchema = obj({
+  kind: lit("wake"),
+  id: str(),
+  /** The position of the `fired` event that recorded it, in the whole store's order. */
+  seq: int(),
+  /** The ID of the `fired` event that recorded it. */
+  event: str(),
+  channelId: str(),
+  threadId: str(),
+  author: MemberSchema,
+  sentAt: num(),
+  /** What woke the agent. */
+  wake: WakeLineSchema,
+  /** What each agent did with this wake line's event, in order of member ID. */
+  receipts: arr(ReceiptSchema),
+});
+export type WakeEntry = Static<typeof WakeEntrySchema>;
+
+/** One item in a thread, in store order: a message or a wake line. */
+export const ThreadItemSchema = union([MessageSchema, WakeEntrySchema]);
+export type ThreadItem = Static<typeof ThreadItemSchema>;
 
 /** One message matched by `Chat.search`, with its thread's title when it has one. */
 export const SearchHitSchema = obj({
@@ -248,8 +270,6 @@ export type SearchHit = Static<typeof SearchHitSchema>;
  */
 const MessageRefSchema = obj({
   id: str(),
-  channelId: str(),
-  threadId: str(),
   author: MemberSchema,
   sentAt: num(),
   mentions: arr(str()),
@@ -272,10 +292,10 @@ const EVENT_BASE = {
   seq: int(),
   /** When it happened, in milliseconds since the epoch. */
   at: num(),
+  channelId: str(),
+  threadId: str(),
   /** Who did it. */
   actor: MemberSchema,
-  /** The message it names. */
-  message: MessageRefSchema,
   /**
    * What each agent did with this event, as it stands when the event is read,
    * in order of member ID. An agent that finds its own receipt here has dealt
@@ -285,39 +305,40 @@ const EVENT_BASE = {
 };
 
 /**
- * One thing that happened to a message, in the order it did. The feed is a log
- * of these, and a message is what they add up to. An event carries what it
- * added: the text of a post or an edit and the members it mentioned, the emoji
- * of a reaction, the receipt of an agent, the trigger that fired for a trigger's
- * line, and the files a post came with. Once a message is deleted, its posts and edits carry no text: a delete
- * takes the text out of the log too. A `fired` event makes a trigger's line, as
- * a post makes a message.
+ * One thing that happened to a message or wake line, in the order it did. The
+ * feed is a log of these, and a message or wake line is what they add up to. An
+ * event carries what it added: the text of a post or an edit and the members it
+ * mentioned, the emoji of a reaction, the receipt of an agent, what woke the
+ * agent for a wake line, and the files a post came with. Once a message is
+ * deleted, its posts and edits carry no text: a delete takes the text out of
+ * the log too. A `fired` event records a wake line, as a post makes a message.
  *
  * The `mentions` of a post or an edit are the members its text mentioned then,
  * worked out as a message's are. Its `message` has the members the message
  * mentions now, which a later edit may have changed.
  *
  * A `receipted` event is a receipt an agent left. Its `actor` is that agent, its
- * `message` is the one the answered event names, and the rest is the receipt:
- * `event` is the ID of the event it answers. A receipt that replaces an earlier
- * one on the same event is an event of its own, and the message shows the one
- * that stands. Nothing is left on a receipt's own event, so its `receipts` are
- * always empty.
+ * `message` is the message the answered event names (or null when the answered
+ * event is a `fired` wake line), and the rest is the receipt: `event` is the ID
+ * of the event it answers. A receipt that replaces an earlier one on the same
+ * event is an event of its own, and the thread item shows the one that stands.
+ * Nothing is left on a receipt's own event, so its `receipts` are always empty.
  */
 export const ChatEventSchema = union([
-  obj({ ...EVENT_BASE, kind: lit("posted"), text: str(), mentions: arr(str()), attachments: arr(AttachmentSchema) }),
-  obj({ ...EVENT_BASE, kind: lit("edited"), text: str(), mentions: arr(str()) }),
-  obj({ ...EVENT_BASE, kind: lit("deleted") }),
-  obj({ ...EVENT_BASE, kind: lit("reacted"), emoji: str() }),
-  obj({ ...EVENT_BASE, kind: lit("unreacted"), emoji: str() }),
+  obj({ ...EVENT_BASE, message: MessageRefSchema, kind: lit("posted"), text: str(), mentions: arr(str()), attachments: arr(AttachmentSchema) }),
+  obj({ ...EVENT_BASE, message: MessageRefSchema, kind: lit("edited"), text: str(), mentions: arr(str()) }),
+  obj({ ...EVENT_BASE, message: MessageRefSchema, kind: lit("deleted") }),
+  obj({ ...EVENT_BASE, message: MessageRefSchema, kind: lit("reacted"), emoji: str() }),
+  obj({ ...EVENT_BASE, message: MessageRefSchema, kind: lit("unreacted"), emoji: str() }),
   obj({
     ...EVENT_BASE,
+    message: union([MessageRefSchema, nul()]),
     kind: lit("receipted"),
     event: str(),
     status: StatusSchema,
     reply: union([str(), nul()]),
     detail: union([str(), nul()]),
   }),
-  obj({ ...EVENT_BASE, kind: lit("fired"), wake: WakeLineSchema }),
+  obj({ ...EVENT_BASE, wakeId: str(), kind: lit("fired"), wake: WakeLineSchema }),
 ]);
 export type ChatEvent = Static<typeof ChatEventSchema>;

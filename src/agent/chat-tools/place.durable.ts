@@ -1,6 +1,6 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { DocumentReader } from "@earendil-works/pi-durable";
-import { type Channel, findDm, findRoom, isThreadId, type Member, type Message, namer, notInRoom, roomLabel, type Thread } from "../../contracts/chat/index.ts";
+import { type Channel, findDm, findRoom, isThreadId, type Member, namer, notInRoom, roomLabel, type Thread, type ThreadItem } from "../../contracts/chat/index.ts";
 import { nameKey, type RosterEntry } from "../../contracts/gateway/index.ts";
 import { type ChatCalls, type Named, nameOnRoster, readableChannels } from "../links/index.ts";
 import { threadOfSession } from "../records/durable.ts";
@@ -43,10 +43,10 @@ export interface ResolveThreadOptions {
 const channelsOf = (chat: ChatCalls, includeReadOnly?: boolean): readonly Channel[] =>
   includeReadOnly === true ? readableChannels(chat) : chat.channels();
 
-/** Resolve reactor member IDs to display names using the channel of `messages`. */
-export function reactorNames(chat: ChatCalls, messages: readonly Message[]): (memberId: string) => string {
-  const first = messages[0];
-  const reacted = messages.some((message) => message.reactions.length > 0);
+/** Resolve reactor member IDs to display names using the channel of `items`. */
+export function reactorNames(chat: ChatCalls, items: readonly ThreadItem[]): (memberId: string) => string {
+  const first = items[0];
+  const reacted = items.some((item) => item.kind === "message" && item.reactions.length > 0);
   const channel =
     first === undefined || !reacted
       ? undefined

@@ -54,7 +54,7 @@ test("you read a channel you are not in, with its thread read-only and a post th
   assert.equal(reading.refusal.value, null);
   assert.equal(reading.readOnly.value, true);
   assert.deepEqual(
-    reading.messages.value.map((message) => message.text),
+    reading.messages.value.map((item) => (item.kind === "message" ? item.text : null)),
     ["Disk is at 91%."],
   );
   refusalOf(await yours.post({ thread, text: "Can I join?", request: "you-1" }, context));

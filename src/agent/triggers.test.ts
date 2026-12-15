@@ -68,7 +68,7 @@ test("the trigger tool schedules one-time and recurring triggers in the current 
 
   // One-time trigger fires into the same thread with a wake line (`name: null`) and wakes the agent.
   await eventually(
-    async () => (await rig.said()).some((m) => m.wake?.kind === "trigger" && m.wake.name === null && m.wake.prompt === "Check deploy status."),
+    async () => (await rig.said()).some((m) => m.kind === "wake" && m.wake.kind === "trigger" && m.wake.name === null && m.wake.prompt === "Check deploy status."),
     (found) => found,
     { what: "the one-time trigger wake line to appear" },
   );
@@ -94,7 +94,7 @@ test("cancelTrigger cancels a pending one-time trigger silently without posting 
 
   await connection.cancelTrigger(pending[0]!.id);
   await eventually(() => connection.onceTriggers(), (list) => list.length === 0, { what: "one-time trigger to disappear" });
-  const wakes = (await rig.said()).filter((m) => m.wake !== null);
+  const wakes = (await rig.said()).filter((m) => m.kind === "wake");
   assert.equal(wakes.length, 0, "cancelling a one-time trigger leaves no wake line");
 });
 
@@ -159,14 +159,15 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
   await trigger(connection, "tidy", (found) => ended(found, "answered") >= 1, "the occurrence to be answered");
 
   const said = await rig.said();
-  const line = said.find((message) => message.wake?.kind === "trigger" && message.wake.name === "tidy");
-  assert.ok(line && line.wake?.kind === "trigger");
+  const line = said.find((item) => item.kind === "wake" && item.wake.kind === "trigger" && item.wake.name === "tidy");
+  assert.ok(line?.kind === "wake" && line.wake.kind === "trigger");
   assert.deepEqual([line.author.id, line.wake.prompt, line.wake.output], [rig.partner.id, "Tidy the notes.", null]);
-  const reply = said.find((message) => message.seq > line.seq && message.author.id === rig.partner.id && message.wake === null);
-  for (const fact of [rig.thread.id, rig.thread.channelId, "tidy", "Tidy the notes."]) assert.ok(reply?.text.includes(fact), `${fact} in ${String(reply?.text)}`);
+  const reply = said.find((item) => item.kind === "message" && item.seq > line.seq && item.author.id === rig.partner.id);
+  assert.ok(reply?.kind === "message");
+  for (const fact of [rig.thread.id, rig.thread.channelId, "tidy", "Tidy the notes."]) assert.ok(reply.text.includes(fact), `${fact} in ${reply.text}`);
   assert.deepEqual(
     line.receipts.map((receipt) => [receipt.status, receipt.reply]),
-    [["answered", reply?.id]],
+    [["answered", reply.id]],
   );
   const { session } = await rig.attach();
   const inputs = inputsOf(session.view);

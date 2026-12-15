@@ -1,5 +1,5 @@
 import { placeLabel, YOUR_DM } from "../../contracts/agent/index.ts";
-import { titleOf } from "../../contracts/chat/index.ts";
+import { type Message, titleOf } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { agentNameOf, agentRuns, type Model, type Place, sessionBusy, type SessionView, sidesOf } from "../state/index.ts";
 import { BRIEF, type LevelOptions, type Looking, lookingAt, OUTPUT_LINES } from "./level.ts";
@@ -88,7 +88,7 @@ function sessionOf(
   const busy = view !== undefined && !away && sessionBusy(view.status);
   const replies =
     model.thread?.thread.id === address
-      ? model.thread.messages.filter((message) => message.author.id === agentId && !message.deleted && message.wake === null && message.attachments.length > 0)
+      ? model.thread.messages.filter((item): item is Message => item.kind === "message" && item.author.id === agentId && !item.deleted && item.attachments.length > 0)
       : [];
   const watched =
     view === undefined

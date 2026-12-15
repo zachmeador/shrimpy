@@ -24,7 +24,7 @@ export function leaveReceipt(deps: ChatDeps, caller: Member, eventIds: unknown, 
     for (const id of ids) {
       const event = visibleEvent(tx, deps, caller, id);
       if (event.kind === "receipted") refuse(`${id} is a receipt, and a receipt can't be left on one.`);
-      if (left.reply !== null && (reply?.author.id !== caller.id || reply.threadId !== event.message.threadId)) {
+      if (left.reply !== null && (reply?.author.id !== caller.id || reply.threadId !== event.threadId)) {
         refuse(`${left.reply} is not a message you wrote in the same thread as ${id}.`);
       }
       if (tx.leaveReceipt(event, caller.id, { status: left.status, reply, detail: left.detail }, at)) named.push(event);

@@ -5,7 +5,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { eventually } from "../../../lib/testing/index.ts";
 import { type Client, valueOf } from "../../gateway/index.ts";
 import { startTestGateway } from "../../gateway/testing/index.ts";
-import { type Attachment, type Chat, type ChatEvent, fetchFile, type FileToSend, type Member, type Message, type Receipt, sendFile, type Thread } from "../index.ts";
+import { type Attachment, type Chat, type ChatEvent, fetchFile, type FileToSend, type Member, type Message, type Receipt, sendFile, type Thread, type ThreadItem } from "../index.ts";
 import { memberNamed, onChannel, onChat } from "./speaking.ts";
 
 const context = BACKGROUND_CONTEXT;
@@ -34,8 +34,8 @@ export interface Talk {
   react(message: Message, emoji: string): Promise<Message>;
   /** Take your own emoji back off a message. */
   unreact(message: Message, emoji: string): Promise<Message>;
-  /** Everything said in a thread, as it now stands, oldest first. */
-  said(threadId?: string): Promise<Message[]>;
+  /** Everything said in a thread (messages and wake lines), as it now stands, oldest first. */
+  said(threadId?: string): Promise<ThreadItem[]>;
   /** What the agent said in a thread, oldest first, without its triggers' lines. */
   replies(threadId?: string): Promise<Message[]>;
   /** Every event in the DM's channel, oldest first: the log, as your feed has it. */
@@ -95,7 +95,7 @@ export async function talkTo(t: TestContext, agentName: string): Promise<Talk> {
 
   /** What `ask` asks of chat, as you, linked again if need be. */
   const asking = async <T>(ask: (chat: Reference<typeof Chat>) => Promise<T>): Promise<T> => onChat(await connection(), ask);
-  const said = (threadId = thread.id): Promise<Message[]> =>
+  const said = (threadId = thread.id): Promise<ThreadItem[]> =>
     asking(async (held) => valueOf(await held.read({ thread: threadId, before: null, limit: 200 }, context)));
   const working = async (threadId = thread.id): Promise<string[]> =>
     onChannel(await connection(), dm.id, (held) => {
@@ -139,11 +139,11 @@ export async function talkTo(t: TestContext, agentName: string): Promise<Talk> {
     unreact: (message, emoji) => asking(async (held) => valueOf(await held.unreact({ message: message.id, emoji, request: randomUUID() }, context))),
     said,
     async replies(threadId) {
-      return (await said(threadId)).filter((message) => message.author.id === partner.id && message.wake === null);
+      return (await said(threadId)).filter((item): item is Message => item.kind === "message" && item.author.id === partner.id);
     },
     async events() {
       const events = await asking(async (held) => valueOf(await held.events({ after: 0, limit: 200 }, context)));
-      return events.filter((event) => event.message.channelId === dm.id);
+      return events.filter((event) => event.channelId === dm.id);
     },
     working,
     async untilWorking(threadId) {
@@ -153,6 +153,6 @@ export async function talkTo(t: TestContext, agentName: string): Promise<Talk> {
       await eventually(() => working(threadId), (ids) => ids.length === 0, { what: "the mark to be cleared" });
     },
     receiptOn: (message, timeoutMs) => receipt(message.event, message.threadId, timeoutMs),
-    receiptFor: (event, timeoutMs) => receipt(event.id, event.message.threadId, timeoutMs),
+    receiptFor: (event, timeoutMs) => receipt(event.id, event.threadId, timeoutMs),
   };
 }

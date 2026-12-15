@@ -28,7 +28,11 @@ const PATIENT = 30_000;
 
 /** The messages of a thread as `viewer` sees them, once `ready` is satisfied by them. */
 function messagesWhen(viewer: Speaking, threadId: string, ready: (messages: Message[]) => boolean, what: string): Promise<Message[]> {
-  return eventually(() => viewer.read(threadId, null, 200), ready, { what, timeoutMs: 30_000 });
+  return eventually(
+    async () => (await viewer.read(threadId, null, 200)).filter((item): item is Message => item.kind === "message"),
+    ready,
+    { what, timeoutMs: 30_000 },
+  );
 }
 
 /** Resolve once nobody is working in a thread of `channelId`. */
@@ -64,7 +68,7 @@ test("an agent that mentioned another is woken once by the answer, though it doe
   assert.ok(question && reply);
   assert.deepEqual([question.author.id, reply.author.id, reply.mentions], [scout.partner.id, bob.partner.id, []], "bob answered without mentioning scout");
   assert.equal((await scout.receiptOn(reply, PATIENT)).status, "answered");
-  const thanks = (await person.read(pinned.id, null, 10)).find((message) => message.text === "Thanks, stanza 2 is yours.");
+  const thanks = (await person.read(pinned.id, null, 10)).find((item): item is Message => item.kind === "message" && item.text === "Thanks, stanza 2 is yours.");
   assert.ok(thanks);
   assert.deepEqual(thanks.mentions, [], "the reply to an answer mentions nobody, so it wakes nobody");
 
@@ -162,7 +166,7 @@ test("a fresh start passes over an answer it has dealt with, and over the rest o
   await second.receiptOn(await second.say("Are you there?"), PATIENT);
 
   assert.equal(loggedRequests(first.home).length - asked, 1, "the model was asked for the new message and nothing from before");
-  const inRoom = (await person.read(pinned.id, null, 20)).filter((message) => message.author.id === first.partner.id);
+  const inRoom = (await person.read(pinned.id, null, 20)).filter((item): item is Message => item.kind === "message" && item.author.id === first.partner.id);
   assert.deepEqual(inRoom.map((message) => message.text), ["@bob, which stanza will you take?", "Thanks."], "and said nothing again in the room");
 });
 
@@ -194,7 +198,7 @@ test("an agent woken in a room is shown what was said since it last looked, then
   assert.ok(third.length < 22_000, `${String(third.length)} characters`);
   const numbered = [...third.matchAll(/^(\d\d) x+/gm)].map((found) => Number(found[1]));
   assert.equal(numbered.at(-1), 30, "the newest is kept");
-  const oldest = (await person.read(pinned.id, null, 200)).find((message) => message.text.startsWith(`${String(numbered[0]).padStart(2, "0")} x`));
+  const oldest = (await person.read(pinned.id, null, 200)).find((item) => item.kind === "message" && item.text.startsWith(`${String(numbered[0]).padStart(2, "0")} x`));
   assert.ok(oldest);
   // The line that says how to read the rest names read_messages' argument, and how many are left out.
   const pointer = third.split("\n").find((line) => line.includes(`before: ${String(oldest.seq)}`)) ?? "";

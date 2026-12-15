@@ -3,13 +3,13 @@ import {
   type Channel,
   channelLabel,
   type Member,
-  type Message,
   namer,
   NO_MESSAGES,
   receiptWords,
   roomLabel,
   taggedTitle,
   type Thread,
+  type ThreadItem,
   wakeLineWords,
 } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
@@ -45,42 +45,42 @@ export function renderRecentThreads(placed: Placed[]): string[] {
   return renderTable(["thread", "updated", "where", "working", "name"], rows);
 }
 
-/** What a message says as `read` prints it: its text and a line for each file that came with it, that it was deleted, or its wake line. */
-function bodyOf(message: Message): string {
-  if (message.wake !== null) {
-    const at = message.wake.kind === "trigger" ? message.wake.firedAt : message.wake.at;
-    return wakeLineWords(message.wake, localTime(at));
+/** What a thread item says as `read` prints it: its text and a line for each file that came with it, that it was deleted, or its wake line. */
+function bodyOf(item: ThreadItem): string {
+  if (item.kind === "wake") {
+    const at = item.wake.kind === "trigger" ? item.wake.firedAt : item.wake.at;
+    return wakeLineWords(item.wake, localTime(at));
   }
-  if (message.deleted) return "(deleted)";
-  return [message.text.trimEnd(), ...message.attachments.map(attachedLine)].filter((line) => line !== "").join("\n");
+  if (item.deleted) return "(deleted)";
+  return [item.text.trimEnd(), ...item.attachments.map(attachedLine)].filter((line) => line !== "").join("\n");
 }
 
 /**
- * A thread to read, with its messages as they now stand, oldest first: who said
- * what and when, the files that came with it, and each message's ID. An edited
- * message says when, a deleted one says it was deleted, a trigger's line says
- * which trigger fired and when, and the emoji on a message are listed with who
- * put them there. Below a
- * message, a line for each agent that failed, stopped or skipped it. An answer
- * is the message that follows, and a silent receipt is data nobody is shown, so
- * neither gets a line. At the end, a line for each member working in it now.
+ * A thread to read, with its messages and wake lines as they now stand, oldest
+ * first: who said what and when, the files that came with it, and each item's
+ * ID. An edited message says when, a deleted one says it was deleted, a
+ * trigger's line says which trigger fired and when, and the emoji on a message
+ * are listed with who put them there. Below an item, a line for each agent that
+ * failed, stopped or skipped it. An answer is the message that follows, and a
+ * silent receipt is data nobody is shown, so neither gets a line. At the end, a
+ * line for each member working in it now.
  */
-export function renderThread(thread: Thread, messages: Message[], channel: Channel, you: Member): string[] {
+export function renderThread(thread: Thread, messages: ThreadItem[], channel: Channel, you: Member): string[] {
   const nameOf = namer(channel.members);
   const lines = [`Thread ${thread.id} in ${channelLabel(channel, you.id)}: ${taggedTitle(thread)}`];
   if (messages.length === 0) lines.push("", NO_MESSAGES);
-  for (const message of messages) {
-    const edited = message.editedAt === null || message.deleted ? "" : `  edited ${localTime(message.editedAt)}`;
+  for (const item of messages) {
+    const edited = item.kind === "message" && item.editedAt !== null && !item.deleted ? `  edited ${localTime(item.editedAt)}` : "";
     lines.push(
       "",
-      `${message.author.name}  ${localTime(message.sentAt)}  ${message.id}${edited}`,
-      ...indent(bodyOf(message)),
+      `${item.author.name}  ${localTime(item.sentAt)}  ${item.id}${edited}`,
+      ...indent(bodyOf(item)),
     );
-    if (message.reactions.length > 0) {
-      const reactions = message.reactions.map((reaction) => `${reaction.emoji} ${reaction.memberIds.map(nameOf).join(", ")}`);
+    if (item.kind === "message" && item.reactions.length > 0) {
+      const reactions = item.reactions.map((reaction) => `${reaction.emoji} ${reaction.memberIds.map(nameOf).join(", ")}`);
       lines.push(...indent(reactions.join("  ")));
     }
-    for (const receipt of message.receipts) {
+    for (const receipt of item.receipts) {
       const note = receiptWords(receipt, nameOf(receipt.memberId));
       if (note !== undefined) lines.push(`-- ${note} --`);
     }

@@ -6,7 +6,7 @@ import { untilHeard } from "../../../lib/listeners/index.ts";
 import { eventually, stopAfter } from "../../../lib/testing/index.ts";
 import { holding, type Principal, type Revocation, Roster, valueOf } from "../../gateway/index.ts";
 import { linkTestAgent, startTestGateway, type TestAgent } from "../../gateway/testing/index.ts";
-import { Channel, Chat, type ChatEvent, type LeftReceipt, type Member, type Message, type SearchHit, Thread, type WakeLineInput } from "../index.ts";
+import { Channel, Chat, type ChatEvent, type LeftReceipt, type Member, type Message, type SearchHit, Thread, type ThreadItem, type WakeEntry, type WakeLineInput } from "../index.ts";
 
 const context = BACKGROUND_CONTEXT;
 
@@ -25,8 +25,8 @@ export interface Speaking {
   readOnlyChannels(): Promise<readonly Channel[]>;
   head(): number;
   threads(channel: string): Promise<readonly Thread[]>;
-  read(thread: string, before: number | null, limit: number): Promise<Message[]>;
-  around(thread: string, seq: number, limit: number): Promise<Message[]>;
+  read(thread: string, before: number | null, limit: number): Promise<ThreadItem[]>;
+  around(thread: string, seq: number, limit: number): Promise<ThreadItem[]>;
   search(query: string, options?: { channel?: string; thread?: string; limit?: number }): Promise<SearchHit[]>;
   post(thread: string, text: string, request?: string): Promise<Message>;
   createThread(channel: string, name: string | null): Promise<Thread>;
@@ -40,7 +40,7 @@ export interface Speaking {
   /** Archive a thread, or bring it back, at the revision it is at. */
   archive(thread: string, archived: boolean): Promise<Thread>;
   /** Record a wake line in a thread. Only an agent writes wake lines. */
-  wake(thread: string, wake: WakeLineInput): Promise<Message>;
+  wake(thread: string, wake: WakeLineInput): Promise<WakeEntry>;
   events(after: number, limit: number): Promise<ChatEvent[]>;
   leaveReceipt(events: string[], receipt: LeftReceipt): Promise<void>;
   /** Mark the member at work in a thread, or not, for as long as this holds chat. */

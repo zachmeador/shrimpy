@@ -1,4 +1,4 @@
-import type { Message, SearchHit } from "../../contracts/chat/index.ts";
+import type { SearchHit, ThreadItem } from "../../contracts/chat/index.ts";
 import { valueOf } from "../../contracts/gateway/index.ts";
 import { pause } from "../../lib/retry/index.ts";
 import { parseSearchTerms } from "../../lib/text/index.ts";
@@ -39,7 +39,7 @@ export function createSearching(store: Store, held: Holdings, moves: Moves, send
     }
   }
 
-  async function aroundOf(threadId: string, seq: number, stopped: AbortSignal): Promise<Message[] | undefined> {
+  async function aroundOf(threadId: string, seq: number, stopped: AbortSignal): Promise<ThreadItem[] | undefined> {
     try {
       const answer = await held.chat.calls.around(threadId, seq, AROUND, AbortSignal.any([stopped, AbortSignal.timeout(sendMs)]));
       return answer.kind === "done" ? answer.value : undefined;

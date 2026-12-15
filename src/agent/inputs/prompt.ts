@@ -1,5 +1,5 @@
 import { modelWords } from "../../contracts/agent/index.ts";
-import { type Message, roomLabel, type WakeLine, wakeLineWords } from "../../contracts/chat/index.ts";
+import { roomLabel, type ThreadItem, type WakeLine, wakeLineWords } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { cutEnd, listed, sizeWords } from "../../lib/text/index.ts";
 import { howLong, localTime } from "../../lib/time/index.ts";
@@ -340,13 +340,17 @@ function attachedWords({ name, mediaType, size, path, missing }: Attached): stri
  * A message as it now stands, for the model to read back, with the files that
  * came with it as `files` has them: where each is in the home, when it is.
  */
-export function standing(message: Message, nameOf: (memberId: string) => string, files: readonly Attached[] = message.attachments.map(attached)): string {
-  if (message.wake !== null) return wakeLineWords(message.wake, localTime(wakeAt(message.wake)));
-  const sent = `${message.author.name} wrote at ${localTime(message.sentAt)}`;
-  if (message.deleted) return `${sent}, and deleted it.`;
-  const lines = [`${message.editedAt === null ? `${sent}:` : `${sent}, and edited it at ${localTime(message.editedAt)}:`}${withFiles(message.text, files)}`];
-  if (message.reactions.length > 0) {
-    const reactions = message.reactions.map((reaction) => `${reaction.emoji} by ${listed(reaction.memberIds.map(nameOf))}`);
+export function standing(
+  item: ThreadItem,
+  nameOf: (memberId: string) => string,
+  files: readonly Attached[] = item.kind === "message" ? item.attachments.map(attached) : [],
+): string {
+  if (item.kind === "wake") return wakeLineWords(item.wake, localTime(wakeAt(item.wake)));
+  const sent = `${item.author.name} wrote at ${localTime(item.sentAt)}`;
+  if (item.deleted) return `${sent}, and deleted it.`;
+  const lines = [`${item.editedAt === null ? `${sent}:` : `${sent}, and edited it at ${localTime(item.editedAt)}:`}${withFiles(item.text, files)}`];
+  if (item.reactions.length > 0) {
+    const reactions = item.reactions.map((reaction) => `${reaction.emoji} by ${listed(reaction.memberIds.map(nameOf))}`);
     lines.push(`Reactions: ${reactions.join(", ")}`);
   }
   return lines.join("\n");

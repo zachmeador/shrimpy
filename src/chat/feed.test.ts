@@ -25,7 +25,7 @@ test("head moves live in the caller's channels, and events gives what came after
   await until(() => scouts.head.value === asked.seq, "scout's head to move to the post");
   const first = valueOf(await scouts.events({ after: 0, limit: 10 }, context));
   assert.deepEqual(
-    first.map((event) => [event.kind, event.message.id]),
+    first.map((event) => [event.kind, event.kind === "fired" ? event.wakeId : event.message?.id]),
     [["posted", asked.id]],
   );
 
@@ -48,7 +48,7 @@ test("head moves live in the caller's channels, and events gives what came after
   const said = valueOf(await scouts.post({ thread: between.id, text: "Hi, maya.", request: "scout-2" }, context));
   await until(() => scouts.head.value === said.seq, "scout's head to move to its post to maya");
   assert.notEqual(yours.head.value, said.seq);
-  assert.ok(valueOf(await yours.events({ after: 0, limit: 10 }, context)).every((event) => event.message.channelId === dm.id));
+  assert.ok(valueOf(await yours.events({ after: 0, limit: 10 }, context)).every((event) => event.channelId === dm.id));
 });
 
 test("a post in the feed keeps the members it mentioned after an edit takes them away", { timeout }, async (t) => {
@@ -68,7 +68,7 @@ test("a post in the feed keeps the members it mentioned after an edit takes them
   await until(() => scouts.head.value > asked.seq, "scout's head to move past the edit");
   const feed = valueOf(await scouts.events({ after: 0, limit: 10 }, context));
   assert.deepEqual(
-    feed.map((event) => [event.kind, "mentions" in event ? event.mentions : null, event.message.mentions]),
+    feed.map((event) => [event.kind, "mentions" in event ? event.mentions : null, event.kind === "fired" ? null : event.message?.mentions]),
     [
       ["posted", [scout.you.id], [maya.you.id]],
       ["edited", [maya.you.id], [maya.you.id]],

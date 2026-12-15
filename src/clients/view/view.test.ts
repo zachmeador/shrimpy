@@ -151,7 +151,7 @@ test("a message shows each emoji with who put it there, a failed receipt apart, 
   rig.state.openThread(thread.id);
   const shown = await rig.until((model) => model.thread?.messages.length === 2 && model.thread.messages[0]?.receipts.length === 1, "the thread");
   const [first, stop] = threadLevel(shown, at)?.messages ?? [];
-  assert.ok(first && stop);
+  assert.ok(first?.kind === "message" && stop?.kind === "message");
   assert.deepEqual(
     first.reactions.map((each) => each.emoji),
     ["👍", "👀"],
@@ -187,16 +187,32 @@ test("a wake line says what woke the agent and when, does not count as unread, a
   const read = await rig.until((model) => model.thread?.unread === 0, "the message, read");
 
   const [, groceries, nightly] = threadLevel(read, at)?.messages ?? [];
-  assert.ok(groceries && nightly);
-  assert.deepEqual([groceries.kind, nightly.kind], ["wake", "wake"]);
-  assert.deepEqual([groceries.wake?.kind, nightly.wake?.kind], ["trigger", "trigger"]);
-  assert.deepEqual([groceries.who, nightly.who], [triggerLabel("groceries"), triggerLabel("nightly")]);
-  assert.deepEqual([groceries.text, nightly.text], ["14", "Run the snapshot."], "what the check printed, and the prompt of a trigger with no check");
+  assert.ok(groceries?.kind === "wake" && nightly?.kind === "wake");
+  assert.ok(groceries.wake.kind === "trigger" && nightly.wake.kind === "trigger");
+  assert.deepEqual([groceries.wake.label, nightly.wake.label], [triggerLabel("groceries"), triggerLabel("nightly")]);
+  assert.deepEqual([groceries.wake.brought, nightly.wake.brought], ["14", "Run the snapshot."], "what the check printed, and the prompt of a trigger with no check");
   assert.deepEqual(firstNew(read), [false, false, false, true], "firstNew marks the real message, skipping wake lines");
   assert.deepEqual(
     groceries.receipts.map((each) => each.failed),
     [true],
   );
+
+  rig.state.look(false);
+  await asScout.post(thread.id, "Disk at 91%.");
+  for (let i = 0; i < 205; i += 1) {
+    await asScout.wake(thread.id, { kind: "trigger", name: "hourly", firedAt: firedAt + i + 1, prompt: "Hourly check.", output: null });
+  }
+  const flooded = await rig.until(
+    (model) =>
+      model.thread !== undefined &&
+      model.thread.messages.length === 200 &&
+      model.thread.messages.every((item) => item.kind === "wake") &&
+      model.thread.unread === 1,
+    "full page of trailing wake lines hiding an unread message",
+  );
+  assert.equal(flooded.thread?.unread, 1);
+  rig.state.look(true);
+  await rig.until((model) => model.thread?.unread === 0, "preceding message marked read even past a full page of wake lines");
 });
 
 test("renaming and archiving are the client's own, posting nothing, and an archived thread stands apart at the foot of its list with nothing in it new", { timeout }, async (t) => {
@@ -223,7 +239,7 @@ test("renaming and archiving are the client's own, posting nothing, and an archi
   const back = await rig.until((model) => listLevel(model, at)?.archived === undefined, "the thread back in the list");
   assert.ok(listLevel(back, at)?.rows.some((row) => row.id === thread.id));
   assert.deepEqual(
-    back.thread?.messages.map((message) => message.text),
+    back.thread?.messages.map((item) => (item.kind === "message" ? item.text : null)),
     ["check the disk", "43% used"],
     "nothing was posted",
   );
@@ -255,7 +271,7 @@ test("pinning and muting are the client's own, posting nothing: a pinned thread 
   assert.equal(await rig.state.write("/unmute"), true);
   const back = await rig.until((model) => listLevel(model, at)?.pinned.length === 0 && threadLevel(model, at)?.muted === false, "the thread back as it was");
   assert.deepEqual(
-    back.thread?.messages.map((message) => message.text),
+    back.thread?.messages.map((item) => (item.kind === "message" ? item.text : null)),
     ["check the disk", "43% used"],
     "nothing was posted",
   );
@@ -280,7 +296,7 @@ test("a search finds what was said in every thread, and a hit older than its thr
   const opened = await rig.until((model) => model.thread?.around === true, "the thread around the message found");
   const shown = threadLevel(opened, at);
   assert.deepEqual(
-    [shown?.messages.find((row) => row.hit)?.id, shown?.found, shown?.around],
+    [shown?.messages.find((row) => row.kind === "message" && row.hit)?.id, shown?.found, shown?.around],
     [hit.id, ["photo exports"], true],
   );
   await asScout.post(thread.id, "one more");

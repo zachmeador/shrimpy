@@ -212,7 +212,7 @@ test("read shows each message as it now stands, by its ID", { timeout }, async (
   const [asked, reply] = await you.read(thread, null, 10);
   assert.ok(asked && reply);
   const read = async (): Promise<string[]> => (await shrimpy(["read", thread])).stdout.split("\n");
-  const lineOf = (lines: string[], message: Message): string => lines.find((line) => line.includes(message.id)) ?? "";
+  const lineOf = (lines: string[], item: Pick<Message, "id">): string => lines.find((line) => line.includes(item.id)) ?? "";
 
   const before = await read();
   assert.ok(lineOf(before, asked).includes(asked.author.name) && lineOf(before, reply).includes(reply.author.name));

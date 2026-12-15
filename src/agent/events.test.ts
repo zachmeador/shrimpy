@@ -120,7 +120,9 @@ test("a reaction to a message the agent wrote wakes it, and other reactions and 
     assert.ok(answer?.text.includes(fact), `${fact} reached the model in\n${answer?.text}`);
   }
   const answered = (await rig.said()).flatMap((message) => message.receipts).map((each) => each.event);
-  const woken = (await rig.events()).filter((event) => answered.includes(event.id)).map((event) => `${event.kind} ${event.message.id}`);
+  const woken = (await rig.events())
+    .filter((event) => answered.includes(event.id))
+    .map((event) => `${event.kind} ${event.kind === "fired" ? event.wakeId : event.message?.id}`);
   assert.deepEqual(
     woken,
     [`posted ${hello.id}`, `posted ${another.id}`, `reacted ${greeting.id}`, `posted ${last.id}`],
@@ -129,7 +131,9 @@ test("a reaction to a message the agent wrote wakes it, and other reactions and 
   assert.equal(loggedRequests(rig.home).length, 4, "and the model was asked once for each");
 
   // All of it shows when the thread is read.
-  const standing = new Map((await rig.said()).map((message) => [message.id, message]));
+  const standing = new Map(
+    (await rig.said()).flatMap((item) => (item.kind === "message" ? [[item.id, item] as const] : [])),
+  );
   assert.deepEqual([standing.get(hello.id)?.deleted, standing.get(hello.id)?.text], [true, ""]);
   assert.deepEqual(standing.get(another.id)?.reactions, [{ emoji: THUMBS_UP, memberIds: [rig.me.id] }]);
   assert.deepEqual(standing.get(greeting.id)?.reactions, [], "the reaction to the agent's reply was taken back");
@@ -199,7 +203,7 @@ test("a receipt another member leaves on a message the agent wrote wakes the age
   // The agent wrote the question, so the mechanic's receipt on it is an event about a message of the agent's own.
   await mechanic.leaveReceipt([question.event], { status: "failed", reply: null, detail: "No model was reachable." });
   const [receipt] = (await mechanic.events(question.seq, 10)).filter((event) => event.kind === "receipted");
-  assert.deepEqual([receipt?.actor.id, receipt?.message.author.id], [mechanic.me.id, rig.partner.id]);
+  assert.deepEqual([receipt?.actor.id, receipt?.message?.author.id], [mechanic.me.id, rig.partner.id]);
   // Everything is taken in order, so once the agent has answered this it has been past the receipt.
   await rig.receiptOn(await rig.say("The last word."));
 

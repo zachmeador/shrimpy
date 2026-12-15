@@ -123,10 +123,12 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
         // One for each thread, however many of your messages there the receipt names.
         const byThread = new Map<string, ChatEvent>();
         for (const event of events) {
-          if (event.message.author.id === person.id && !byThread.has(event.message.threadId)) byThread.set(event.message.threadId, event);
+          if (event.kind !== "fired" && event.message !== null && event.message.author.id === person.id && !byThread.has(event.threadId)) {
+            byThread.set(event.threadId, event);
+          }
         }
         for (const event of byThread.values()) {
-          const { threadId, channelId } = event.message;
+          const { threadId, channelId } = event;
           const seen = store.transaction((tx) => tx.markIn(person.id, threadId));
           const said = receiptWords({ memberId: agent.id, event: event.id, status: "failed", reply: null, detail }, agent.name) ?? "";
           later((tx) => {

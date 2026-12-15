@@ -35,9 +35,18 @@ export function openDatabase(dataDir: string, format: ChatFormat): DatabaseSync 
       format,
     };
     const steps = beforeOpening(store, (to) => copySqlite(db, to));
-    db.exec("BEGIN IMMEDIATE");
-    upToDate(db, format, store.found, steps);
-    db.exec("COMMIT");
+    if (steps.length > 0) db.exec("PRAGMA foreign_keys = OFF");
+    try {
+      db.exec("BEGIN IMMEDIATE");
+      upToDate(db, format, store.found, steps);
+      if (steps.length > 0) {
+        const broken = db.prepare("PRAGMA foreign_key_check").all();
+        if (broken.length > 0) throw new Error(`Chat store migration broke foreign keys: ${JSON.stringify(broken)}`);
+      }
+      db.exec("COMMIT");
+    } finally {
+      if (steps.length > 0) db.exec("PRAGMA foreign_keys = ON");
+    }
   } catch (error) {
     db.close();
     if (!isLocked(error)) throw error;

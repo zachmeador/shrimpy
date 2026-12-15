@@ -1,4 +1,14 @@
-import { filesWords, MAX_ATTACHED_BYTES, type Member, type Message, type SearchHit, titleOf, type WakeLine } from "../../contracts/chat/index.ts";
+import {
+  filesWords,
+  MAX_ATTACHED_BYTES,
+  type Member,
+  type Message,
+  type SearchHit,
+  type ThreadItem,
+  titleOf,
+  type WakeEntry,
+  type WakeLine,
+} from "../../contracts/chat/index.ts";
 import {
   attachmentIds,
   DEFAULT_SEARCH_LIMIT,
@@ -47,7 +57,7 @@ export function post(
   const body = files.length === 0 ? messageText(text) : textWithFiles(text);
   const request = requestOf(requestId, id, body, ...files);
   const posted = deps.store.transaction((tx) =>
-    once(tx, caller, request, () => {
+    once(tx, caller, request, (seq) => tx.messageAt(seq), () => {
       const { channel } = visibleThread(tx, deps, caller, id);
       const uploads = finishedUploads(tx, caller, files);
       const total = uploads.reduce((sum, file) => sum + file.size, 0);
@@ -65,8 +75,8 @@ export function post(
       });
     }),
   );
-  if (!posted.retry && !quiet) deps.notifier.posted(posted.message);
-  return posted.message;
+  if (!posted.retry && !quiet) deps.notifier.posted(posted.value);
+  return posted.value;
 }
 
 /**
@@ -81,14 +91,14 @@ export function wakeLine(
   thread: unknown,
   rawWake: unknown,
   requestId: unknown,
-): Message {
+): WakeEntry {
   if (caller.kind !== "agent") refuse("Only an agent writes wake lines.");
   const threadId = identifier(thread, "thread");
   const input = checkWakeLine(rawWake);
   const request = requestOf(requestId, "wake", threadId, JSON.stringify(input));
   return deps.store.transaction(
     (tx) =>
-      once(tx, caller, request, () => {
+      once(tx, caller, request, (seq) => tx.wakeLineAt(seq), () => {
         visibleThread(tx, deps, caller, threadId);
         let wake: WakeLine;
         if (input.kind === "answer") {
@@ -105,19 +115,19 @@ export function wakeLine(
         } else {
           wake = input;
         }
-        return tx.appendMessage({ threadId, authorId: caller.id, text: "", sentAt: deps.now(), mentions: [], preview: "", wake });
-      }).message,
+        return tx.appendWakeLine({ threadId, authorId: caller.id, sentAt: deps.now(), wake });
+      }).value,
   );
 }
 
-/** Messages of a thread in a channel the caller reads, whether or not it is in it. */
+/** Items (messages and wake lines) of a thread in a channel the caller reads, whether or not it is in it. */
 export function readMessages(
   deps: ChatDeps,
   caller: Member,
   threadId: unknown,
   beforeSeq: unknown,
   limit: unknown,
-): Message[] {
+): ThreadItem[] {
   const id = identifier(threadId, "thread");
   const before = beforeSeq === null ? null : whole(beforeSeq, "before", 0);
   const count = Math.min(whole(limit, "limit", 1), MAX_PAGE);
@@ -127,14 +137,14 @@ export function readMessages(
   });
 }
 
-/** Messages of a thread centered around `seq`, oldest first. */
+/** Items (messages and wake lines) of a thread centered around `seq`, oldest first. */
 export function readAround(
   deps: ChatDeps,
   caller: Member,
   threadId: unknown,
   seq: unknown,
   limit: unknown,
-): Message[] {
+): ThreadItem[] {
   const id = identifier(threadId, "thread");
   const target = whole(seq, "seq", 0);
   const count = Math.min(whole(limit, "limit", 1), MAX_PAGE);

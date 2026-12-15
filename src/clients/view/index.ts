@@ -52,6 +52,7 @@ export { saidOnce } from "./notes.ts";
 export { sessionLevel, type SessionLevel, type SessionOptions, type Side } from "./session.ts";
 export {
   type AgentWork,
+  type ChatMessageRow,
   type Mention,
   type MessageRow,
   type ReverseWatch,
@@ -63,6 +64,7 @@ export {
   type ThreadLevel,
   type ThreadOptions,
   type ThreadStill,
+  type WakeMessageRow,
   type WakeRow,
   withMentions,
 } from "./thread.ts";
