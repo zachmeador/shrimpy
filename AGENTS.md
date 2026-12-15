@@ -72,7 +72,7 @@ Stored data moves forward, and who moves it depends on what it is:
 
 ## Git
 
-- **`nightly`** is the development branch and what the owner's machines run. Never commit to, merge into, or push to `nightly` without the owner's approval: either an approved pull request or a direct commit they asked for. Between releases its version is the next minor with `-dev` (e.g. `1.1.0-dev`).
+- **`nightly`** is the development branch and what the owner's machines run. Never commit to, merge into, or push to `nightly` without the owner's approval: either an approved pull request or a direct commit they asked for.
 - **Pull requests:** Branch from `nightly`, not from another open PR (squash-merging the first PR leaves its old commits behind in the second). Open one PR per complete piece of work, including any `CHANGELOG.md` lines.
 - **Don't rewrite pushed PR branches:** Once a PR branch is pushed, don't rebase or force-push it. Add review fixes as new commits on top so the owner's place in the review stays put.
 - **Catching up with `nightly`:** When a PR branch needs updates from `nightly` (for conflicts, dependencies, or when asked), merge `nightly` into the branch instead of rebasing. If there are conflicts, call out what changed in the resolution so the owner sees it before approving.
@@ -87,11 +87,19 @@ Use GitHub Releases for public versions.
 - A release is a commit on `nightly` that sets the version. `main` fast-forwards to it, and it's tagged there with a GitHub release: `gh release create <tag> --target main --title "<tag> - <release name>" --notes "<summary>"`.
 - A release candidate is a prerelease tag on a `nightly` commit, such as `v1.0.0-rc.1`, never on `main`, made with `--target nightly --prerelease`. It installs only by its exact version.
 - Tags are semantic versions with a `v` prefix, such as `v0.1.0`.
-- The owner picks the release name (a short aquatic tagline, e.g. **A Rising Tide**). Never invent one—keep the current release name unless the owner gives a new one, and include it in the release title and `CHANGELOG.md` heading.
+- The owner picks the release name (a short aquatic tagline, e.g. **A Rising Tide**). Never invent one—keep the current release name unless the owner gives a new one, and include it in the release title and `CHANGELOG.md` heading. Release names change independently of version numbers.
 - `CHANGELOG.md` is only for what matters to someone running Shrimpy: changes they'll notice, and anything they have to do, such as updating every machine at once. Each gets one short line under Unreleased, in its group: Upgrading for what someone has to do, then Added, Changed and Fixed. It's added in the change that makes it, and git history has the rest. A release's heading there is like `## 🦐 1.0.0 - A Rising Tide - YYYY-MM-DD`, since `shrimpy update` takes the release's name from it.
-- Minor releases may bump Pi. Programs only link on the same major and the same Pi packages, so a Pi bump updates every machine together and resets contract compatibility for that Pi version.
 - A release writes down its Pi packages and every contract it serves in `src/contracts/released.json`, since programs of one major on the same Pi packages keep serving what any such release shipped. `npm run check` fails at a release until it has, and prints what to write.
 - Public releases on `main` are always full releases, never prereleases, since the install script installs GitHub's latest release, which skips prereleases.
+
+### Version numbers
+
+Version numbers (`MAJOR.MINOR.PATCH`) tell programs whether they can link and tell operators what `shrimpy update` demands of an existing setup.
+
+- **Patch (`X.Y.Z`):** Fixes only (bugs, security, copy, or internal cleanup). A patch changes no Chord contracts, store formats, Pi packages, or Node version, and adds no `Upgrading` steps—so patches within `X.Y.*` mix freely and rolling back with `shrimpy update` works without restoring `.before-*` backups. Cut a patch by cherry-picking onto `main` after `nightly` has moved on, or directly from `nightly` if nothing minor-scoped has landed yet.
+- **Minor (`X.Y.0`):** Routine features and maintenance: automatic store migrations, backward-compatible contract evolutions, Node bumps, interactive UI or command cleanups, guardrail hardening, and Pi bumps. Programs link only on the same major and the same Pi packages, so a Pi bump updates every machine together and resets contract compatibility for that Pi version without churning Shrimpy's major for every upstream Pi release. An unattended `shrimpy update` on an existing setup should keep working without manually rewriting user-owned files or triggers.
+- **Major (`X.0.0`):** Breaking changes to Shrimpy itself: changes that require manually converting user-owned files, home layouts, trigger definitions, or core conversation/agent workflows through `Upgrading` steps; dropping support for earlier `X.*` Chord contracts without a Pi bump; or a milestone the owner explicitly calls a new major. Programs refuse to link across majors, forcing every machine to update together, and `src/contracts/released.json` starts a fresh contract baseline. Store migrations still follow the one-release rule above.
+- **Development (`-dev`):** After releasing `X.Y.Z`, `nightly` moves to the next minor with `-dev` (e.g. `3.1.0-dev`). The first change on `nightly` that triggers a major bump moves `nightly` to `(X+1).0.0-dev` immediately, with the owner's approval, so contract tests and `CHANGELOG.md` track the real target.
 
 ## Philosophy
 
