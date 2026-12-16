@@ -17,6 +17,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ### Fixed
 
+- The web client's markdown tables wider than the column wrap their words and scroll sideways, as a code block does, instead of crushing their short columns to a character's width.
 - The gateway refuses an agent name that breaks the rule for agent names, such as `scout jr`, as Shrimpy's commands already did. A mention of `@scout jr` also mentioned `scout`.
 
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
