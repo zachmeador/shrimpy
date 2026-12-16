@@ -18,6 +18,7 @@ export const CONTROLS = {
   whoseView: "Select agent view",
   send: "Send",
   commands: "Commands",
+  agents: "Agents",
   mode: "Toggle theme",
   join: "join",
   notify: "Enable notifications",

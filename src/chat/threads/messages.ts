@@ -57,7 +57,7 @@ export function post(
   const body = files.length === 0 ? messageText(text) : textWithFiles(text);
   const request = requestOf(requestId, id, body, ...files);
   const posted = deps.store.transaction((tx) =>
-    once(tx, caller, request, (seq) => tx.messageAt(seq), () => {
+    once(tx, deps, caller, request, (seq) => tx.messageAt(seq), () => {
       const { channel } = visibleThread(tx, deps, caller, id);
       const uploads = finishedUploads(tx, caller, files);
       const total = uploads.reduce((sum, file) => sum + file.size, 0);
@@ -98,7 +98,7 @@ export function wakeLine(
   const request = requestOf(requestId, "wake", threadId, JSON.stringify(input));
   return deps.store.transaction(
     (tx) =>
-      once(tx, caller, request, (seq) => tx.wakeLineAt(seq), () => {
+      once(tx, deps, caller, request, (seq) => tx.wakeLineAt(seq), () => {
         visibleThread(tx, deps, caller, threadId);
         let wake: WakeLine;
         if (input.kind === "answer") {

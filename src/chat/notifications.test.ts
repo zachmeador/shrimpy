@@ -77,6 +77,32 @@ test("in a room you are in, you are told only of a message that names you", { ti
   assert.equal(phone.notifications().length, 1);
 });
 
+test("what waits to be told of a room you leave, or of a room deleted, is never told", { timeout }, async (t) => {
+  const { you, phone, scout, thread, yours, scouts } = await withPhone(t);
+  const roomThread = async (name: string): Promise<{ room: string; thread: string }> => {
+    const room = valueOf(await yours.createRoom({ name, members: [scout.you.id] }, context));
+    const [first] = (await you.host.get(Channel, { channel: room.id }, context)).threads.value;
+    assert.ok(first);
+    return { room: room.id, thread: first.id };
+  };
+  const ops = await roomThread("ops");
+  const lab = await roomThread("lab");
+  assert.ok(you.you);
+
+  valueOf(await scouts.post({ thread: ops.thread, text: `@${you.you.name} the deploy is stuck.`, request: "scout-1" }, context));
+  valueOf(await yours.removeMembers({ channel: ops.room, members: [you.you.id] }, context));
+  const asked = valueOf(await yours.post({ thread: lab.thread, text: "@scout how full is the disk?", request: "you-1" }, context));
+  const receipt = { status: "failed", reply: null, detail: "The model is unreachable." } as const;
+  valueOf(await scouts.leaveReceipt({ events: [asked.event], receipt }, context));
+  valueOf(await yours.deleteRoom({ channel: lab.room }, context));
+  valueOf(await scouts.post({ thread, text: "The disk is at 91%.", request: "scout-2" }, context));
+
+  const [told] = await phone.untilNotified(1);
+  assert.equal(told?.line, "The disk is at 91%.");
+  await delay(WAIT_MS * 2);
+  assert.equal(phone.notifications().length, 1, "only the DM's message is told");
+});
+
 test("a receipt that says a message of yours failed is told to your phone", { timeout }, async (t) => {
   const { phone, scout, thread, yours, scouts } = await withPhone(t);
   const asked = valueOf(await yours.post({ thread, text: "How full is the disk?", request: "you-1" }, context));

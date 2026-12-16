@@ -32,7 +32,7 @@ export interface ServedParts {
   watches: Watches;
   look: Pick<KeptLook, "sigil" | "pigment">;
   paths: HomePaths;
-  pictures: Pick<Pictures, "thumbnail">;
+  pictures: Pick<Pictures, "preview" | "thumbnail">;
   reload(): Promise<Reloaded>;
   setModel(model: ModelId | null): Promise<Reloaded>;
   switchTrigger(name: string, on: boolean): Promise<TriggerSummary>;
@@ -64,15 +64,18 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
   const allow = async (principal: Principal, permission: Permission, context: Context): Promise<void> =>
     check(await callerNow(principal, context.abortSignal), permission);
 
-  let thumbnails: Promise<unknown> = Promise.resolve();
-  const thumbnailOf = (path: string, context: Context): Promise<HomePicture> => {
-    const made = thumbnails.then(() => {
+  /** Pictures are made one at a time: the processor's memory keeps what it last made, and a large one is a lot of it. */
+  let preparing: Promise<unknown> = Promise.resolve();
+  const oneAtATime = <T>(context: Context, work: () => Promise<T>): Promise<T> => {
+    const made = preparing.then(() => {
       context.abortSignal?.throwIfAborted();
-      return thumbnailAt(paths, path, (bytes, mediaType) => pictures.thumbnail(bytes, mediaType));
+      return work();
     });
-    thumbnails = made.catch(() => undefined);
+    preparing = made.catch(() => undefined);
     return made;
   };
+  const thumbnailOf = (path: string, context: Context): Promise<HomePicture> =>
+    oneAtATime(context, () => thumbnailAt(paths, path, (bytes, mediaType) => pictures.thumbnail(bytes, mediaType)));
 
   const watching = (principal: Principal): FollowAttach<Refused | null> =>
     follow({
@@ -166,7 +169,7 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
           file: async ({ path }, ctx) =>
             answering(async () => {
               await allow(principal, "watch", ctx);
-              return fileAt(paths, path);
+              return fileAt(paths, path, (bytes, mediaType) => oneAtATime(ctx, () => pictures.preview(bytes, mediaType)));
             }),
           files: async (ctx) =>
             answering(async () => {

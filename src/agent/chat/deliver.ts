@@ -1,6 +1,7 @@
+import { readFinalText } from "../../contracts/agent/index.ts";
 import type { LeftReceipt, Message, WakeEntry } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
-import { isChat, type Outstanding, readFinalText, type Restart, type TurnOutcome } from "../inputs/index.ts";
+import { isChat, type Outstanding, type Restart, type TurnOutcome } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
 import { inParts, lineRequestId, PICKED_UP_AGAIN, pickedUpAfterUpdate, receiptDetail, replyRefused, replyRequestId, wakeLineOf } from "./reply.ts";
 

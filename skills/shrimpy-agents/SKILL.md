@@ -31,7 +31,7 @@ context/              Markdown notes shown in every conversation
 skills/               its own skills, a folder each with a SKILL.md
 triggers/             its triggers, a small file each (see shrimpy-triggers)
 vault/                longer notes it reads when it needs them
-breadcrumbs/          facts that move, a small file each (see shrimpy-triggers)
+breadcrumbs/          small Markdown files holding changing state (see shrimpy-triggers)
 agent.json            its settings: its name, the model it starts with if it names one, its pigment and sigil, and what wakes it in each room (see shrimpy-chat)
 state/pi/models.json  model servers it can use
 state/pi/auth.json    its API keys

@@ -99,26 +99,27 @@ test("Watch view attaches an agent's reply pictures and files under its final te
   );
 });
 
-test("Watch view matches a reply's attachments by text when its attach tool call predated the session window", () => {
+test("Watch view matches a reply's attachments by the text that was posted when its attach tool call predated the session window", () => {
   const scout = agentMember("scout");
   const place = { kind: "agent" as const, id: scout.id };
   const thread = aThread("th_1");
   const chart = { id: "att_9", name: "chart.png", mediaType: "image/png", size: 22_000, width: 320, height: 200 };
-
-  const items: SessionItem[] = [
-    { type: "assistant", entry: 50, at: 500, text: "Here is the chart.", thinking: "", streaming: false, ended: done },
-  ];
   const messages = [aMessage("msg_50", scout, "Here is the chart.", { sentAt: 501, attachments: [chart] })];
-  const model = onThread("scout", thread, aThreadView(thread, messages), {
-    open: { list: place, item: { kind: "thread", place, thread: thread.id, side: scout.id } },
-    behind: { [scout.id]: sessionView({ items, before: 49 }) },
-  });
 
-  const view = sessionLevel(model, at);
-  assert.ok(view);
-  const [reply] = view.steps.filter((step) => step.kind === "text");
-  assert.deepEqual(
-    reply?.pictures.map((each) => each.name),
-    ["chart.png"],
-  );
+  for (const text of ["Here is the chart.", "Here is the chart.\n</think>", "A draft.\n</think>\n\nHere is the chart."]) {
+    const items: SessionItem[] = [{ type: "assistant", entry: 50, at: 500, text, thinking: "", streaming: false, ended: done }];
+    const model = onThread("scout", thread, aThreadView(thread, messages), {
+      open: { list: place, item: { kind: "thread", place, thread: thread.id, side: scout.id } },
+      behind: { [scout.id]: sessionView({ items, before: 49 }) },
+    });
+
+    const view = sessionLevel(model, at);
+    assert.ok(view);
+    const [reply] = view.steps.filter((step) => step.kind === "text");
+    assert.deepEqual(
+      reply?.pictures.map((each) => each.name),
+      ["chart.png"],
+      JSON.stringify(text),
+    );
+  }
 });

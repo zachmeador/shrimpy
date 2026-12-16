@@ -202,3 +202,20 @@ test("an agent beside the gateway whose token was taken back is refused as unkno
   assert.equal(fresh.roster, roster.id.value);
   assert.notEqual(fresh.you.id, scout.you.id, "a new agent taking a freed name gets a fresh ID");
 });
+
+test("an agent's name follows the rule for agent names, whether the agent says hello as it or is invited by it", { timeout }, async (t) => {
+  const gateway = await startGatewayInProcess(t, { listen: [{ host: "127.0.0.1", port: 0 }] });
+  const you = await connectTestClient(t, { path: gateway.socket });
+  const roster = await you.host.get(Roster, {}, context);
+  const agentHello = (name: string) => hello({ kind: "agent", name, token: newToken(), roster: null, home: `/home/${name}` }, thisMachine());
+
+  const spaced = await answerTo({ path: gateway.socket }, agentHello("scout jr"));
+  assert.ok(spaced.kind === "refused" && spaced.words.includes("letters, digits, dots, hyphens and underscores"), JSON.stringify(spaced));
+  const invited = await roster.invite({ name: "scout jr" }, context);
+  assert.equal(invited.kind, "refused");
+  assert.equal(roster.members.value.some((member) => member.kind === "agent"), false, "and no agent was made");
+
+  const hyphened = await answerTo({ path: gateway.socket }, agentHello("scout-jr"));
+  assert.equal(hyphened.kind === "welcome" ? hyphened.you?.name : hyphened.words, "scout-jr");
+  assert.equal((await roster.invite({ name: "crab-jr" }, context)).kind, "done");
+});

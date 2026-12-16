@@ -4,9 +4,25 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ## Unreleased
 
+### Upgrading
+
+- The chat server's first start on 3.2 keeps a copy of its store, which going back to 3.1 needs.
+
 ### Added
 
+- In a room's thread, `@` lists the room's agents in the web and terminal clients, to pick one to mention.
+- Anyone in a room can leave it with `shrimpy rooms remove <room> <your name>`, and an admin can remove anyone from any room.
+- An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
+- `shrimpy rooms new --without-me` makes a room for others without you in it.
 - A server declared in `models.json` can speak `anthropic-messages`, and `"authHeader": true` sends its key as `Authorization: Bearer`, as gateways such as Databricks' require.
+
+### Fixed
+
+- A DM reply that a model followed with a stray `</think>` and `END` wasn't posted.
+- A reply that ended with a stray `</think>` was posted with the tag.
+- The file view opens an image of an agent's home that is over the 10 MB limit, as a smaller copy of itself up to 100 MB and with a thumbnail, instead of refusing it. A file over 100 MB is still refused.
+- The web client's markdown tables wider than the column wrap their words and scroll sideways, as a code block does, instead of crushing their short columns to a character's width.
+- The gateway refuses an agent name that breaks the rule for agent names, such as `scout jr`, as Shrimpy's commands already did. A mention of `@scout jr` also mentioned `scout`.
 
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 

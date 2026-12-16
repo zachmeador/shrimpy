@@ -24,8 +24,11 @@ import {
 /** The most bytes a file of the home has for the agent to show it as text: 1 MB. */
 export const MAX_TEXT_BYTES = 1_000_000;
 
-/** The most bytes a file of the home has for the agent to show it as an image: 10 MB. */
+/** The most bytes a file of the home has for the agent to show it as an image, as it is: 10 MB. */
 export const MAX_IMAGE_BYTES = 10_000_000;
+
+/** The most bytes a file of the home has for the agent to open it at all: 100 MB, and an image over `MAX_IMAGE_BYTES` up to it shows as a smaller copy of itself. */
+export const MAX_PREVIEW_BYTES = 100_000_000;
 
 /**
  * One agent as the caller sees it, at `agent({ id: agent })`: its sessions,
@@ -144,9 +147,11 @@ export const Agent = remote("shrimpy.agent", {
     folder: method(obj({ path: str() }), answerOf(arr(HomeEntrySchema))),
     /**
      * One file of the home, at a path as `folder` takes one: as text, up to
-     * `MAX_TEXT_BYTES`, or as a PNG, JPEG, GIF, WebP or AVIF image, up to
-     * `MAX_IMAGE_BYTES`. Anything else is refused with why, and so is
-     * anything in `state/` and any path `folder` refuses.
+     * `MAX_TEXT_BYTES`, or as a PNG, JPEG, GIF, WebP or AVIF image, as it is
+     * up to `MAX_IMAGE_BYTES`, and a larger one, up to `MAX_PREVIEW_BYTES`,
+     * as a smaller copy of itself, a PNG or a JPEG, the way a model is shown
+     * it. Anything else is refused with why, and so is anything in `state/`
+     * and any path `folder` refuses.
      */
     file: method(obj({ path: str() }), answerOf(HomeFileSchema)),
     /**

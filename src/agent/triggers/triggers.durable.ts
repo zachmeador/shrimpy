@@ -28,6 +28,8 @@ export interface TriggersOptions {
   /** Called by the `trigger` tool after modifying `triggers/<name>.md` to reconcile immediately. */
   onFilesChanged(): Promise<void>;
   channelOf(threadId: string, signal: AbortSignal): Promise<{ channelId: string; place?: Place } | { problem: string }>;
+  /** Why the thread of a session in `channelId` can't be reached now that the agent is out of that channel, if it is. */
+  leftChannel(threadId: string, channelId: string): { problem: string } | undefined;
   breadcrumbs(): Promise<readonly Breadcrumb[]>;
   leaveBreadcrumb(name: string, text: string): Promise<void>;
   onError(error: Error): void;
@@ -56,7 +58,11 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
     const found = await stored(name);
     const thread = found?.definition.thread ?? null;
     if (thread === null || (found?.definition.check !== undefined && !afterCheck)) return undefined;
-    if ((await sessionOfThread(harness, thread, context)) !== undefined) return undefined;
+    const session = await sessionOfThread(harness, thread, context);
+    if (session !== undefined) {
+      const left = options.leftChannel(thread, session.channelId);
+      return left === undefined ? undefined : { thread, ...left };
+    }
     return { thread, ...(await options.channelOf(thread, signal)) };
   }
 
@@ -75,6 +81,7 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
     turn,
     defaults,
     breadcrumbs: () => options.breadcrumbs(),
+    leftChannel: (threadId, channelId) => options.leftChannel(threadId, channelId),
     onError: (error: Error) => options.onError(error),
   });
 

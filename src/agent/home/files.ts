@@ -11,7 +11,7 @@ export function shownIn(root: string, path: string): string {
   return inside === "" || outside ? path : inside.split(sep).join("/");
 }
 
-const CUT_MARKER = "\n[cut here: there is more]";
+const CUT_MARKER = "\n[truncated]";
 
 /**
  * `text` cut to at most `limit` characters, never between the two halves of a

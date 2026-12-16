@@ -15,7 +15,10 @@
  * and how what is in it stands, which every client says the same way, the
  * words for a trigger, which the `triggers` command and a page say the same
  * way, and what to do when the gateway doesn't know a home's token, which the agent and
- * a command in its shell both say. It also has the parts of a home's files that
+ * a command in its shell both say. How a turn's final text reads is here too, so
+ * that a client finds the reply the agent posted from it: the words left once
+ * reasoning a model's server left in it is taken out, and whether they are a
+ * reply or `END`. It also has the parts of a home's files that
  * the agent and the `shrimpy` command share and that open no file: the rule for an agent's name, how a model is
  * written, what wakes the agent in a room, how a trigger's schedule and a delay
  * are written, and the front matter a home's Markdown files start with. And it
@@ -24,10 +27,11 @@
  * a member's ID for an agent whose home says nothing of them.
  * This door is safe for browsers; `node.ts` adds the parts that need Node.
  */
-export { Agent, MAX_IMAGE_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
-export { checkAgentName, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
+export { Agent, MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
+export { agentNameProblem, checkAgentName, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
 export { AGENT_RUNTIME_DIR, type AgentEndpoint, endpointFile, HOME_AGENT } from "./endpoint.ts";
 export { failureWords, signInDetail } from "./failures.ts";
+export { partsWithoutLeakedReasoning, type Reading, readFinalText, withoutLeakedReasoning } from "./final-text.ts";
 export { frontmatter, frontmatterBlock, NO_FRONTMATTER } from "./frontmatter.ts";
 export {
   AGENT_HOME_VARIABLE,

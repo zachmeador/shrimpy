@@ -13,7 +13,8 @@ import {
 } from "@earendil-works/pi-durable";
 import { failureWords } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
-import { answerEnding, answerText, contentWithoutLeakedReasoning, readEntry } from "../transcript/durable.ts";
+import { threadOfSession } from "../records/durable.ts";
+import { answerEnding, contentWithoutLeakedReasoning, readEntry } from "../transcript/durable.ts";
 import { type FailedRequest, failureOf } from "./failure.durable.ts";
 
 /**
@@ -25,23 +26,23 @@ import { type FailedRequest, failureOf } from "./failure.durable.ts";
 export const CUT_OFF = failureWords("kept_crashing", null);
 
 /**
- * How a settled input ended, in the terms a message's receipt uses. `answer` is
- * the entry a `done` input points to. An input whose work was stopped after it
- * was placed in the transcript was being worked on: it was stopped. One stopped
- * while it still waited in the inbox never was: it was skipped, with no reason.
- * So was one the engine took back because the turn ahead of it failed, and its
- * reason says so, with why that turn failed when the session still says:
- * `ahead`.
+ * How a settled input ended, in the terms a message's receipt uses. `words` are
+ * the words of the answer a `done` input points to. An input whose work was
+ * stopped after it was placed in the transcript was being worked on: it was
+ * stopped. One stopped while it still waited in the inbox never was: it was
+ * skipped, with no reason. So was one the engine took back because the turn
+ * ahead of it failed, and its reason says so, with why that turn failed when the
+ * session still says: `ahead`.
  */
 export function toOutcome(
   record: SettledSubmissionRecord,
-  answer: EntryRecord | undefined,
+  words: string | undefined,
   ahead?: RunFailure,
   attachments: readonly string[] = [],
   failed?: FailedRequest,
 ): TurnOutcome {
   if (record.status === "done") {
-    return { kind: "answered", answer: String(record.answer), text: answerText(answer), ...(attachments.length === 0 ? {} : { attachments: [...attachments] }) };
+    return { kind: "answered", answer: String(record.answer), text: words ?? "", ...(attachments.length === 0 ? {} : { attachments: [...attachments] }) };
   }
   const failure = failureOf(record, failed);
   if (failure.reason === "stopped") return record.entry === undefined ? { kind: "skipped" } : { kind: "stopped" };
@@ -54,10 +55,11 @@ export function toOutcome(
 }
 
 export const leakedReasoningHook = hook(GenerationTask, {
-  beforeRequest({ messages }) {
+  async beforeRequest({ messages }, api, context) {
+    const inRoom = (await threadOfSession(api, api.conversationId, context))?.place?.kind === "room";
     const shown = messages.map((message) => {
       if (message.role !== "assistant") return message;
-      const content = contentWithoutLeakedReasoning(message.content);
+      const content = contentWithoutLeakedReasoning(message.content, inRoom);
       return content === message.content ? message : { ...message, content };
     });
     return shown.every((message, index) => message === messages[index]) ? undefined : { messages: shown };

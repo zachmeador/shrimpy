@@ -130,6 +130,10 @@ export function chatFailure(error: unknown, live: LiveChat, context: Context): {
   throw error;
 }
 
+/** Whether the agent is in a channel now: not in one it left, or a room deleted since. */
+export const inChannel = (chat: Pick<ChatCalls, "channels">, channelId: string): boolean =>
+  chat.channels().some((channel) => channel.id === channelId);
+
 /** All channels the agent can read: its own channels first, then read-only channels (for admins). */
 export const readableChannels = (chat: Pick<ChatCalls, "channels" | "readOnlyChannels">): readonly Channel[] => [
   ...chat.channels(),

@@ -15,7 +15,7 @@ export interface ChannelRecord {
   members: Member[];
 }
 
-type ChannelMemberRow = MemberRow & {
+type ChannelMemberRow = { [K in keyof MemberRow]: MemberRow[K] | null } & {
   channel_id: string;
   channel_kind: ChannelRecord["kind"];
   channel_name: string | null;
@@ -25,8 +25,8 @@ const CHANNEL_WITH_MEMBERS = `
   SELECT c.id AS channel_id, c.kind AS channel_kind, c.name AS channel_name,
          m.id, m.kind, m.name
   FROM channels c
-  JOIN memberships s ON s.channel_id = c.id
-  JOIN members m ON m.id = s.member_id`;
+  LEFT JOIN memberships s ON s.channel_id = c.id
+  LEFT JOIN members m ON m.id = s.member_id`;
 
 export interface ChannelOperations {
   channel(id: string): ChannelRecord | undefined;
@@ -44,10 +44,14 @@ export interface ChannelOperations {
   createRoom(name: string, members: Member[], now: number): ChannelRecord;
   /** Put members already on record in a channel. One that is in already stays as it is. */
   addToChannel(channelId: string, members: Member[]): ChannelRecord;
+  /** Take members out of a channel. One that is not in it stays as it is. */
+  removeFromChannel(channelId: string, memberIds: string[]): ChannelRecord;
   /** The IDs of the members in at least one room. */
   roomMembers(): string[];
   /** Take a member out of every room it is in. Its DMs stay as they are. */
   leaveRooms(memberId: string): void;
+  /** Delete a room with everything said in it. */
+  deleteRoom(channelId: string): void;
 }
 
 const directKey = (first: string, second: string): string => JSON.stringify([first, second].sort());
@@ -65,6 +69,21 @@ function join(sql: Sql, channelId: string, memberId: string): void {
   );
 }
 
+function leave(sql: Sql, channelId: string, memberId: string): boolean {
+  sql.run(
+    `UPDATE members SET left_seq = max(left_seq, (
+       SELECT coalesce(max(e.seq), 0) FROM events e
+        WHERE e.channel_id = ?
+          AND e.seq > (SELECT since_seq FROM memberships WHERE channel_id = ? AND member_id = ?)))
+     WHERE id = ?`,
+    channelId,
+    channelId,
+    memberId,
+    memberId,
+  );
+  return sql.run("DELETE FROM memberships WHERE channel_id = ? AND member_id = ?", channelId, memberId) > 0;
+}
+
 function group(rows: ChannelMemberRow[]): ChannelRecord[] {
   const channels = new Map<string, ChannelRecord>();
   for (const row of rows) {
@@ -73,7 +92,7 @@ function group(rows: ChannelMemberRow[]): ChannelRecord[] {
       channel = { id: row.channel_id, kind: row.channel_kind, name: row.channel_name, members: [] };
       channels.set(row.channel_id, channel);
     }
-    channel.members.push(toMember(row));
+    if (row.id !== null && row.kind !== null && row.name !== null) channel.members.push(toMember({ id: row.id, kind: row.kind, name: row.name }));
   }
   return [...channels.values()];
 }
@@ -148,6 +167,12 @@ export function channelOperations(sql: Sql, report: ReportChange): ChannelOperat
       if (after.members.length !== before.members.length) report({ kind: "channel", channelId });
       return after;
     },
+    removeFromChannel(channelId, memberIds) {
+      let left = false;
+      for (const memberId of memberIds) left = leave(sql, channelId, memberId) || left;
+      if (left) report({ kind: "channel", channelId });
+      return stored(channelId);
+    },
     roomMembers() {
       const rows = sql.all(
         `SELECT DISTINCT s.member_id FROM memberships s
@@ -164,9 +189,29 @@ export function channelOperations(sql: Sql, report: ReportChange): ChannelOperat
         memberId,
       ) as { channel_id: string }[];
       for (const { channel_id: channelId } of rooms) {
-        sql.run("DELETE FROM memberships WHERE channel_id = ? AND member_id = ?", channelId, memberId);
+        leave(sql, channelId, memberId);
         report({ kind: "channel", channelId });
       }
+    },
+    deleteRoom(channelId) {
+      const members = sql.all("SELECT member_id FROM memberships WHERE channel_id = ?", channelId) as { member_id: string }[];
+      for (const { member_id: memberId } of members) leave(sql, channelId, memberId);
+      const messages = "SELECT seq FROM messages WHERE channel_id = ?";
+      const threads = "SELECT id FROM threads WHERE channel_id = ?";
+      sql.run(`DELETE FROM attachment_pieces WHERE attachment_id IN (SELECT id FROM attachments WHERE message_seq IN (${messages}))`, channelId);
+      sql.run(`DELETE FROM attachments WHERE message_seq IN (${messages})`, channelId);
+      sql.run(`DELETE FROM reactions WHERE message_seq IN (${messages})`, channelId);
+      sql.run("DELETE FROM receipts WHERE event_seq IN (SELECT seq FROM events WHERE channel_id = ?)", channelId);
+      sql.run("DELETE FROM requests WHERE message_seq IN (SELECT seq FROM events WHERE channel_id = ?)", channelId);
+      sql.run(`DELETE FROM read_marks WHERE thread_id IN (${threads})`, channelId);
+      sql.run(`DELETE FROM mutes WHERE thread_id IN (${threads})`, channelId);
+      sql.run("DELETE FROM events WHERE channel_id = ? AND kind = 'receipted'", channelId);
+      sql.run("DELETE FROM wake_lines WHERE channel_id = ?", channelId);
+      sql.run("DELETE FROM messages WHERE channel_id = ?", channelId);
+      sql.run("DELETE FROM events WHERE channel_id = ?", channelId);
+      sql.run("DELETE FROM threads WHERE channel_id = ?", channelId);
+      sql.run("DELETE FROM channels WHERE id = ?", channelId);
+      report({ kind: "channel", channelId });
     },
   };
 }

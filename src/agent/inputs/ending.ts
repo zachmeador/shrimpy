@@ -1,33 +1,5 @@
+import { readFinalText } from "../../contracts/agent/index.ts";
 import { type Ending, isOccurrence, type Outstanding, type TurnOutcome } from "./input.ts";
-
-/** What a turn's final text means for the thread it came from. */
-export type Reading = { kind: "silent" } | { kind: "reply"; text: string };
-
-// Whitespace, quotes, backticks and asterisks may wrap `END`, and one period may follow it.
-const WRAPPERS = "\\s\"'“”‘’`*";
-const AROUND = `[${WRAPPERS}]*`;
-const END_LINE = new RegExp(`^${AROUND}END${AROUND}\\.?${AROUND}$`);
-
-/** Whether a line is `END`, in the forgiving sense: wrapped in whitespace, quotes, backticks or asterisks, or ending with a period. */
-function isEnd(line: string): boolean {
-  return END_LINE.test(line);
-}
-
-/**
- * Read the final text of a turn. `END`, or nothing, means the agent has nothing
- * to say. Text whose last line is `END` is posted without that line. A reply is
- * posted without the blank lines a model may put before it or the whitespace
- * after it, and is otherwise as written.
- */
-export function readFinalText(text: string): Reading {
-  const lines = text.split(/\r?\n/);
-  while (lines.length > 0 && lines[lines.length - 1]?.trim() === "") lines.pop();
-  const last = lines.pop();
-  if (last === undefined) return { kind: "silent" };
-  if (!isEnd(last)) return { kind: "reply", text: withoutBlankEdges(text) };
-  const rest = withoutBlankEdges(lines.join("\n"));
-  return rest === "" ? { kind: "silent" } : { kind: "reply", text: rest };
-}
 
 /**
  * How a turn ended, as the record of the task that followed its input keeps it.
@@ -43,9 +15,4 @@ export function endingOf(input: Outstanding, outcome: TurnOutcome): Ending {
     outcome.kind === "answered" ? (readFinalText(outcome.text).kind === "reply" ? "answered" : "silent") : outcome.kind;
   const reason = outcome.kind === "failed" || outcome.kind === "skipped" ? outcome.reason : undefined;
   return reason === undefined ? { ended } : { ended, reason };
-}
-
-/** The text without blank lines in front or whitespace at the end. The first line keeps its indent. */
-function withoutBlankEdges(text: string): string {
-  return text.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
 }

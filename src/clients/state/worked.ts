@@ -33,7 +33,7 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
     (id) => held.channel(id)?.shown(),
     agentEntries({ ...model, listing }),
   );
-  const open = joined(model.open, rooms);
+  const open = following(model.open, rooms, readOnly, shownChat !== undefined);
   const { item } = open;
   const reached = (session: HeldSession): boolean => session.held.status(linked("agent", session.agent)).state === "up";
   const behind: Model["behind"] = {};
@@ -107,14 +107,25 @@ function waiting(status: LinkStatus, others: readonly (LinkStatus | undefined)[]
   return other ? { state: "down", why: { kind: "other-version" } } : status;
 }
 
-/** What is open, with a room the person read and has since joined theirs: its list, and the place of a thread of it, become the room's. */
-function joined(open: Open, rooms: Record<string, ChannelThreads>): Open {
-  const mine = (place: Place): Place => (place.kind === "read-only" && rooms[place.id] !== undefined ? { kind: "room", id: place.id } : place);
-  const list = open.list === undefined ? undefined : mine(open.list);
+/**
+ * What is open, following its room: a room the person read and has since
+ * joined becomes theirs, one they were taken out of becomes one they read, and
+ * once chat lists the person's channels, one deleted closes with what was open
+ * in it.
+ */
+function following(open: Open, rooms: Record<string, ChannelThreads>, readOnly: Record<string, ChannelThreads>, listed: boolean): Open {
+  const now = (place: Place): Place | undefined => {
+    if (place.kind === "agent") return place;
+    const kind = rooms[place.id] !== undefined ? "room" : readOnly[place.id] !== undefined ? "read-only" : undefined;
+    if (kind === undefined) return listed ? undefined : place;
+    return kind === place.kind ? place : { kind, id: place.id };
+  };
+  const list = open.list === undefined ? undefined : now(open.list);
   const { item } = open;
-  const place = item === undefined ? undefined : mine(item.place);
+  const place = item === undefined ? undefined : now(item.place);
   if (list === open.list && (item === undefined || place === item.place)) return open;
-  return { list, item: item !== undefined && place !== undefined ? { ...item, place } : item };
+  if (open.list !== undefined && list === undefined) return { list: undefined, item: undefined };
+  return { list, item: item !== undefined && place !== undefined ? { ...item, place } : undefined };
 }
 
 /**

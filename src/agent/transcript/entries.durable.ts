@@ -13,9 +13,9 @@ import {
   ToolResultEntry,
   UserEntry,
 } from "@earendil-works/pi-durable";
+import { partsWithoutLeakedReasoning, withoutLeakedReasoning } from "../../contracts/agent/index.ts";
 import type { VersionChange } from "../inputs/index.ts";
 import { textOf } from "./content.ts";
-import { partsWithoutLeakedReasoning, withoutLeakedReasoning } from "./reasoning.ts";
 
 /**
  * A non-waking message posted or edited in a thread while this session was
@@ -97,10 +97,10 @@ export function imagesIn(entry: EntryRecord): ImageContent[] {
   return Array.isArray(content) ? content.filter((block): block is ImageContent => block.type === "image") : [];
 }
 
-export function contentWithoutLeakedReasoning(content: AssistantMessage["content"]): AssistantMessage["content"] {
+export function contentWithoutLeakedReasoning(content: AssistantMessage["content"], inRoom: boolean): AssistantMessage["content"] {
   const texts = content.flatMap((block) => (block.type === "text" ? [block.text] : []));
   if (texts.length === 0) return content;
-  const cleaned = partsWithoutLeakedReasoning(texts);
+  const cleaned = partsWithoutLeakedReasoning(texts, inRoom);
   if (cleaned === undefined) return content;
   let textIndex = 0;
   return content.flatMap<AssistantMessage["content"][number]>((block) => {
@@ -111,10 +111,10 @@ export function contentWithoutLeakedReasoning(content: AssistantMessage["content
   });
 }
 
-/** The words of an answer entry, or nothing if the entry holds no answer. */
-export function answerText(answer: EntryRecord | undefined): string {
+/** The words of an answer entry, read for the room or DM it was written in, or nothing if the entry holds no answer. */
+export function answerText(answer: EntryRecord | undefined, inRoom: boolean): string {
   const read = answer === undefined ? undefined : readEntry(answer);
-  return read?.kind === "assistant" ? withoutLeakedReasoning(textOf(read.message.content)) : "";
+  return read?.kind === "assistant" ? withoutLeakedReasoning(textOf(read.message.content), inRoom) : "";
 }
 
 export async function entryById(conversation: Conversation, id: number, context: Context): Promise<EntryRecord | undefined> {

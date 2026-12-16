@@ -21,6 +21,9 @@ export interface Pictures {
    * processor takes. It never rejects.
    */
   show(picture: Picture): Promise<ImageContent | TextContent>;
+  /** The picture `bytes` are, made as a model is shown it, for a picture too large to send as it is, as a PNG or a JPEG, or `undefined` when it can't be prepared. It never rejects. */
+  preview(bytes: Uint8Array, mediaType: string): Promise<HomePicture | undefined>;
+  /** The picture `bytes` are, made small to fit a thumbnail, as a PNG or a JPEG, or `undefined` when it can't be prepared. It never rejects. */
   thumbnail(bytes: Uint8Array, mediaType: string): Promise<HomePicture | undefined>;
 }
 
@@ -44,6 +47,14 @@ export function openPictures(home: string, processor: ImageProcessor): Pictures 
         return prepared === undefined ? unshown("unfit") : { type: "image", data: prepared.data, mimeType: prepared.mimeType };
       } catch {
         return unshown("unreadable");
+      }
+    },
+    async preview(bytes, mediaType) {
+      try {
+        const made = await processor.prepare(bytes, mediaType === "image/jpeg" ? mediaType : "image/png", DEFAULT_IMAGE_LIMITS);
+        return made === undefined ? undefined : { mediaType: made.mimeType, data: made.data };
+      } catch {
+        return undefined;
       }
     },
     async thumbnail(bytes, mediaType) {

@@ -17,6 +17,7 @@ import {
   createRoom,
   createThread,
   deleteMessage,
+  deleteRoom,
   download,
   editMessage,
   leaveReceipt,
@@ -29,6 +30,7 @@ import {
   react,
   readAround,
   readMessages,
+  removeMembers,
   renameThread,
   searchMessages,
   setWorking,
@@ -128,86 +130,92 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
 
     host.serve(ChatPresence, () => ({}));
 
-    host.serve(Chat, (_params, principal, self) => {
-      // Positions only grow, so each reading of the head starts where the last one ended.
-      let since = 0;
-      const state = self.follow(
-        followed(
-          deps,
-          () => {
-            const view = chatView(deps, whoIs(deps, principal), since);
-            since = view.head;
-            return view;
-          },
-          (change) => change.kind === "event" || change.kind === "channel",
-          () => false,
-        ),
-      );
-
-      // A working mark lasts while the hold that made it does: one per host that holds this object, by its incarnation.
-      const owner = crypto.randomUUID();
-      const holders = new Map<string, string>();
-      const holderFor = (incarnation: string): string => {
-        const known = holders.get(incarnation);
-        if (known !== undefined) return known;
-        const made = `${owner} ${incarnation}`;
-        holders.set(incarnation, made);
-        return made;
-      };
-      self.on(holds, async ({ value }) => {
-        const present = new Set(
-          value.flatMap((hold) => (hold.principal !== undefined && samePrincipal(hold.principal, principal) ? [hold.incarnation] : [])),
+    host.serve(
+      Chat,
+      (_params, principal, self) => {
+        // Positions only grow, so each reading of the head starts where the last one ended.
+        let since = 0;
+        const state = self.follow(
+          followed(
+            deps,
+            () => {
+              const view = chatView(deps, whoIs(deps, principal), since);
+              since = view.head;
+              return view;
+            },
+            (change) => change.kind === "event" || change.kind === "channel",
+            () => false,
+          ),
         );
-        for (const [incarnation, holder] of holders) {
-          if (present.has(incarnation)) continue;
-          holders.delete(incarnation);
-          deps.working.end(holder);
-        }
-      });
-      self.open(
-        async () => holders,
-        (open) => {
-          for (const holder of open.values()) deps.working.end(holder);
-          open.clear();
-        },
-      );
 
-      const caller = (): Member => callerOf(principal);
-      return {
-        you: self.derive([state], ([view]) => view.you),
-        channels: self.derive([state], ([view]) => view.channels),
-        readOnlyChannels: self.derive([state], ([view]) => view.readOnlyChannels),
-        head: self.derive([state], ([view]) => view.head),
-        store: constant(deps.store.id),
-        events: async ({ after, limit }) => answer(() => events(deps.store, caller(), after, limit)),
-        leaveReceipt: async ({ events: ids, receipt }) => answer(() => leaveReceipt(deps, caller(), ids, receipt)),
-        setWorking: async ({ thread, working }, ctx) =>
-          answer(() => setWorking(deps, holderFor(ctx.incarnation), caller(), thread, working)),
-        openDm: async ({ member }) => answer(() => openDm(deps, caller(), member)),
-        createRoom: async ({ name, members }) => answer(() => createRoom(deps, caller(), name, members)),
-        createThread: async ({ channel, name }) => answer(() => createThread(deps, caller(), channel, name)),
-        addMembers: async ({ channel, members }) => answer(() => addMembers(deps, caller(), channel, members)),
-        read: async ({ thread, before, limit }) => answer(() => readMessages(deps, caller(), thread, before, limit)),
-        around: async ({ thread, seq, limit }) => answer(() => readAround(deps, caller(), thread, seq, limit)),
-        search: async ({ query, channel, thread, limit }) =>
-          answer(() => searchMessages(deps, caller(), query, channel, thread, limit)),
-        post: async ({ thread, text, request, quiet, attachments }) =>
-          answer(() => post(deps, caller(), thread, text, request, quiet === true, attachments)),
-        upload: async ({ name, mediaType, size, request }) => answer(() => upload(deps, caller(), name, mediaType, size, request)),
-        uploadPiece: async ({ attachment, offset, data }) => answer(() => uploadPiece(deps, caller(), attachment, offset, data)),
-        download: async ({ attachment, offset, length }) => answer(() => download(deps, caller(), attachment, offset, length)),
-        edit: async ({ message, text, request }) => answer(() => editMessage(deps, caller(), message, text, request)),
-        delete: async ({ message, request }) => answer(() => deleteMessage(deps, caller(), message, request)),
-        react: async ({ message, emoji, request }) => answer(() => react(deps, caller(), message, emoji, request)),
-        unreact: async ({ message, emoji, request }) => answer(() => unreact(deps, caller(), message, emoji, request)),
-        rename: async ({ thread, name, revision }) => answer(() => renameThread(deps, caller(), thread, name, revision)),
-        archive: async ({ thread, archived, revision }) => answer(() => archiveThread(deps, caller(), thread, archived, revision)),
-        pin: async ({ thread, pinned, revision }) => answer(() => pinThread(deps, caller(), thread, pinned, revision)),
-        mute: async ({ thread, muted }) => answer(() => muteThread(deps, caller(), thread, muted)),
-        markRead: async ({ message }) => answer(() => markRead(deps, caller(), message)),
-        wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
-      };
-    });
+        // A working mark lasts while the hold that made it does: one per host that holds this object, by its incarnation.
+        const owner = crypto.randomUUID();
+        const holders = new Map<string, string>();
+        const holderFor = (incarnation: string): string => {
+          const known = holders.get(incarnation);
+          if (known !== undefined) return known;
+          const made = `${owner} ${incarnation}`;
+          holders.set(incarnation, made);
+          return made;
+        };
+        self.on(holds, async ({ value }) => {
+          const present = new Set(
+            value.flatMap((hold) => (hold.principal !== undefined && samePrincipal(hold.principal, principal) ? [hold.incarnation] : [])),
+          );
+          for (const [incarnation, holder] of holders) {
+            if (present.has(incarnation)) continue;
+            holders.delete(incarnation);
+            deps.working.end(holder);
+          }
+        });
+        self.open(
+          async () => holders,
+          (open) => {
+            for (const holder of open.values()) deps.working.end(holder);
+            open.clear();
+          },
+        );
+
+        const caller = (): Member => callerOf(principal);
+        return {
+          you: self.derive([state], ([view]) => view.you),
+          channels: self.derive([state], ([view]) => view.channels),
+          readOnlyChannels: self.derive([state], ([view]) => view.readOnlyChannels),
+          head: self.derive([state], ([view]) => view.head),
+          store: constant(deps.store.id),
+          events: async ({ after, limit }) => answer(() => events(deps.store, caller(), after, limit)),
+          leaveReceipt: async ({ events: ids, receipt }) => answer(() => leaveReceipt(deps, caller(), ids, receipt)),
+          setWorking: async ({ thread, working }, ctx) =>
+            answer(() => setWorking(deps, holderFor(ctx.incarnation), caller(), thread, working)),
+          openDm: async ({ member }) => answer(() => openDm(deps, caller(), member)),
+          createRoom: async ({ name, members, join }) => answer(() => createRoom(deps, caller(), name, members, join)),
+          createThread: async ({ channel, name }) => answer(() => createThread(deps, caller(), channel, name)),
+          addMembers: async ({ channel, members }) => answer(() => addMembers(deps, caller(), channel, members)),
+          removeMembers: async ({ channel, members }) => answer(() => removeMembers(deps, caller(), channel, members)),
+          deleteRoom: async ({ channel }) => answer(() => deleteRoom(deps, caller(), channel)),
+          read: async ({ thread, before, limit }) => answer(() => readMessages(deps, caller(), thread, before, limit)),
+          around: async ({ thread, seq, limit }) => answer(() => readAround(deps, caller(), thread, seq, limit)),
+          search: async ({ query, channel, thread, limit }) =>
+            answer(() => searchMessages(deps, caller(), query, channel, thread, limit)),
+          post: async ({ thread, text, request, quiet, attachments }) =>
+            answer(() => post(deps, caller(), thread, text, request, quiet === true, attachments)),
+          upload: async ({ name, mediaType, size, request }) => answer(() => upload(deps, caller(), name, mediaType, size, request)),
+          uploadPiece: async ({ attachment, offset, data }) => answer(() => uploadPiece(deps, caller(), attachment, offset, data)),
+          download: async ({ attachment, offset, length }) => answer(() => download(deps, caller(), attachment, offset, length)),
+          edit: async ({ message, text, request }) => answer(() => editMessage(deps, caller(), message, text, request)),
+          delete: async ({ message, request }) => answer(() => deleteMessage(deps, caller(), message, request)),
+          react: async ({ message, emoji, request }) => answer(() => react(deps, caller(), message, emoji, request)),
+          unreact: async ({ message, emoji, request }) => answer(() => unreact(deps, caller(), message, emoji, request)),
+          rename: async ({ thread, name, revision }) => answer(() => renameThread(deps, caller(), thread, name, revision)),
+          archive: async ({ thread, archived, revision }) => answer(() => archiveThread(deps, caller(), thread, archived, revision)),
+          pin: async ({ thread, pinned, revision }) => answer(() => pinThread(deps, caller(), thread, pinned, revision)),
+          mute: async ({ thread, muted }) => answer(() => muteThread(deps, caller(), thread, muted)),
+          markRead: async ({ message }) => answer(() => markRead(deps, caller(), message)),
+          wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
+        };
+      },
+      { accepts: { 4: { methods: { createRoom: { args: (asked) => asked } } } } },
+    );
 
     host.serve(
       Channel,

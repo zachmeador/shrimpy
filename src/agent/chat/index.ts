@@ -15,5 +15,5 @@ export { PICKED_UP_AGAIN, pickedUpAfterUpdate } from "./reply.ts";
 export { readFeed } from "./feed.ts";
 export { createWakes, type Wakes } from "./policy.ts";
 export { inParts } from "./reply.ts";
-export { channelOfThread } from "./thread.ts";
+export { channelOfThread, leftChannel } from "./thread.ts";
 export { markWorking } from "./working.ts";

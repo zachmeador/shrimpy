@@ -39,6 +39,7 @@ import {
 } from "../inputs/index.ts";
 import { ABORTED, type Pictures, type SignInOf, tasksOfKind } from "../host/durable.ts";
 import { keepSkipped, sessionAddress, sessionIn, SessionsDoc } from "../records/durable.ts";
+import { answerText } from "../transcript/durable.ts";
 import { chatPause, type Delivery } from "./delivery.ts";
 import { failedRequestIn, failureOf } from "./failure.durable.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
@@ -183,7 +184,7 @@ export function turnTask(options: TurnTaskOptions) {
         }
         const session = await sessionOf(waiting.input, runtime, context);
         const settled = await (await session.submit(foundAgain(waiting.input), context)).wait(context);
-        const outcome = await outcomeOf(settled, runtime, context, signInOf);
+        const outcome = await outcomeOf(settled, waiting.input, runtime, context, signInOf);
         const why = await runtime.memo<Restart>(RESTARTED, context);
         const marked = why !== undefined && (outcome.kind === "answered" || outcome.kind === "failed") && wentOn(settled);
         const result: TurnOutcome = marked ? { ...outcome, restarted: why } : outcome;
@@ -379,14 +380,22 @@ export async function withdrawUnhanded(harness: Harness, conversationId: Convers
 }
 
 /**
- * How a settled input ended, as the outcome of its input's turn. The engine
- * takes back the inputs behind a turn that fails, and the session says why that
- * turn failed until its next turn starts, which is read at once.
+ * How a settled input ended, as the outcome of its input's turn. Its answer is
+ * read for the room or DM `input` came from. The engine takes back the inputs
+ * behind a turn that fails, and the session says why that turn failed until its
+ * next turn starts, which is read at once.
  */
-async function outcomeOf(settled: SettledSubmissionRecord, runtime: Reader, context: Context, signInOf: SignInOf | undefined): Promise<TurnOutcome> {
+async function outcomeOf(
+  settled: SettledSubmissionRecord,
+  input: Outstanding,
+  runtime: Reader,
+  context: Context,
+  signInOf: SignInOf | undefined,
+): Promise<TurnOutcome> {
   if (settled.type === "input" && settled.status === "done") {
     const files = await forReply(settled.answer, (query, limit, cursor, at) => runtime.entries(query, limit, cursor, at), context);
-    return toOutcome(settled, await runtime.entry(settled.answer, context), undefined, files);
+    const words = answerText(await runtime.entry(settled.answer, context), input.place?.kind === "room");
+    return toOutcome(settled, words, undefined, files);
   }
   const failed = signInOf === undefined ? undefined : await failedRequestIn(runtime, signInOf, context);
   if (settled.status === "unanswered" && settled.reason === "run_failed") {
@@ -429,7 +438,7 @@ async function stopped(turn: Turn, runtime: Runtime, context: Context, signInOf:
   const { status } = await submission.status(context);
   if (status === "queued") await submission.abort(context);
   else if (status === "placed") await session.abort(context);
-  const outcome = await outcomeOf(await submission.wait(context), runtime, context, signInOf);
+  const outcome = await outcomeOf(await submission.wait(context), turn.input, runtime, context, signInOf);
   return status === "placed" && instead !== undefined ? instead : outcome;
 }
 

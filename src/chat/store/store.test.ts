@@ -301,3 +301,48 @@ test("a store as 3.0.0 wrote it is copied aside and migrated: wake lines move ou
     migrated.close();
   }
 });
+
+test("a store as 3.1.0 wrote it is copied aside and migrated, and a member that then leaves a room keeps where its feed ended", (t) => {
+  const dataDir = tempDir(t, "chat-3.1.0");
+  const file = writeStoreOf(dataDir, "3.1.0");
+  const store = openStore(dataDir, { onError: reportToStderr });
+  stopAfter(t, () => store.close());
+
+  const copy = new DatabaseSync(migrationCopy(file), { readOnly: true });
+  try {
+    assert.equal((copy.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, 15, "the copy is the store as 3.1.0 left it");
+  } finally {
+    copy.close();
+  }
+
+  store.transaction((tx) => {
+    const ops = tx.roomNamed("ops") ?? assert.fail("no room ops");
+    assert.deepEqual(
+      ops.members.map((member) => member.id),
+      ["mem_crab", "mem_scout", "mem_zach"],
+    );
+    assert.equal(tx.headOf("mem_zach", 0), 10, "zach last heard from the room");
+    tx.removeFromChannel(ops.id, ["mem_zach"]);
+    assert.deepEqual(
+      tx.channelsOf("mem_zach").map((channel) => channel.kind),
+      ["dm"],
+    );
+    assert.equal(tx.headOf("mem_zach", 0), 10, "and its feed still ends there");
+    assert.deepEqual(tx.eventsAfter("mem_zach", 10, 10), []);
+  });
+  store.close();
+
+  const indexesOf = (path: string): string[] => {
+    const db = new DatabaseSync(path, { readOnly: true });
+    try {
+      return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").all() as { name: string }[]).map(
+        (row) => row.name,
+      );
+    } finally {
+      db.close();
+    }
+  };
+  const fresh = openTestStore(t);
+  fresh.store.close();
+  assert.deepEqual(indexesOf(file), indexesOf(join(fresh.dataDir, "state", "chat.sqlite")), "a migrated store has every index a new one has");
+});

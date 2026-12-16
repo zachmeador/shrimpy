@@ -417,7 +417,8 @@ button.frow:hover, .frow.dir:hover { background: color-mix(in srgb, var(--raise)
 .prose pre code { padding: 0; color: inherit; background: none; font-size: inherit; }
 .prose blockquote { margin: 0.4em 0 0.6em; padding-left: 12px; border-left: 2px solid var(--line-2); color: var(--ink-2); }
 .prose hr { margin: 0.8em 0; border: 0; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
-.prose table { margin: 0.4em 0 0.6em; border-collapse: collapse; font-size: var(--t-small); }
+/* A table wider than the column scrolls sideways, as a code block does, and a cell breaks a long word only where it must, so a short column never crushes to a character's width. */
+.prose table { margin: 0.4em 0 0.6em; display: block; overflow-x: auto; overflow-wrap: break-word; border-collapse: collapse; font-size: var(--t-small); }
 .prose :is(th, td) { padding: 3px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
 .prose th { font-weight: 600; }
 .prose .cmd { font: 400 0.9em/1.6 var(--mono); }
@@ -567,6 +568,7 @@ button.srow:hover { color: var(--ink); }
 .slash li { display: grid; grid-template-columns: minmax(78px, max-content) minmax(0, 1fr); gap: 10px; padding: 5px 8px; font-size: var(--t-small); color: var(--ink-2); cursor: pointer; }
 .slash li[aria-selected="true"] { background: var(--well); color: var(--ink); }
 .slash code { color: var(--coral-ink); }
+.slash .who { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; color: var(--who-ink, var(--ink)); }
 
 .composer { display: flex; align-items: flex-end; gap: 8px; padding: 7px 7px 7px 12px; }
 .composer:focus-within { --edge: var(--ink-3); }

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { closeSync, ftruncateSync, mkdirSync, openSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { test, type TestContext } from "node:test";
-import { MAX_TEXT_BYTES } from "../../contracts/agent/index.ts";
+import { MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES, type HomePicture } from "../../contracts/agent/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { tempDir } from "../../lib/testing/index.ts";
-import { fileAt, filesIn, folderAt, linesWith } from "./browse.ts";
+import { aPng } from "../testing/index.ts";
+import { fileAt, filesIn, folderAt, linesWith, thumbnailAt } from "./browse.ts";
 import { homePaths } from "./layout.ts";
 
 /*
@@ -13,7 +14,10 @@ import { homePaths } from "./layout.ts";
  * nothing in state/ is listed or read, since it holds the agent's token and keys.
  */
 
-function write(path: string, content: string | Buffer): void {
+/** No preview: these tests read only files a preview would not be asked for. */
+const noPreview = async (): Promise<HomePicture | undefined> => undefined;
+
+function write(path: string, content: string | Uint8Array): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, content);
 }
@@ -51,7 +55,7 @@ test("no path leaves the home, by .., from / or through a link, and nothing in s
     { name: "token.json", kind: "other", size: null },
   ]);
   // A link that stays in the home is followed.
-  assert.deepEqual(await fileAt(paths, "context/notes.md"), { kind: "text", text: "# Notes\n" });
+  assert.deepEqual(await fileAt(paths, "context/notes.md", noPreview), { kind: "text", text: "# Notes\n" });
 
   const refusedFiles = [
     relative(paths.root, secret),
@@ -65,7 +69,7 @@ test("no path leaves the home, by .., from / or through a link, and nothing in s
     "vault/kept/member.json",
     "vault/gone.md",
   ];
-  for (const path of refusedFiles) await assert.rejects(fileAt(paths, path), isRefusal, path);
+  for (const path of refusedFiles) await assert.rejects(fileAt(paths, path, noPreview), isRefusal, path);
   for (const path of ["/", "..", "state", "./state/runtime", "vault/away", "vault/kept"]) {
     await assert.rejects(folderAt(paths, path), isRefusal, path);
   }
@@ -84,9 +88,9 @@ test("a file is read as text or as an image, and anything else, or anything too 
   write(join(paths.vault, "big.md"), "a".repeat(MAX_TEXT_BYTES + 1));
   write(join(paths.vault, "plan.md"), "# Plan\n\nShip it. 🦐\n");
 
-  assert.deepEqual(await fileAt(paths, "vault/plan.md"), { kind: "text", text: "# Plan\n\nShip it. 🦐\n" });
-  assert.deepEqual(await fileAt(paths, "vault/dot.png"), { kind: "image", mediaType: "image/png", data: png.toString("base64") });
-  for (const path of ["vault/data.bin", "vault/big.md", "vault"]) await assert.rejects(fileAt(paths, path), isRefusal, path);
+  assert.deepEqual(await fileAt(paths, "vault/plan.md", noPreview), { kind: "text", text: "# Plan\n\nShip it. 🦐\n" });
+  assert.deepEqual(await fileAt(paths, "vault/dot.png", noPreview), { kind: "image", mediaType: "image/png", data: png.toString("base64") });
+  for (const path of ["vault/data.bin", "vault/big.md", "vault"]) await assert.rejects(fileAt(paths, path, noPreview), isRefusal, path);
   await assert.rejects(folderAt(paths, "vault/plan.md"), isRefusal);
   assert.deepEqual(
     (await folderAt(paths, "vault")).map(({ name, kind }) => [name, kind]),
@@ -168,6 +172,48 @@ test("a file that is an AVIF picture is read as one, and another ISO media file 
   write(join(paths.vault, "photo.avif"), avif);
   write(join(paths.vault, "clip.mp4"), Buffer.from("\0\0\0\x18ftypisom\0\0\0\0iso2mp41", "latin1"));
 
-  assert.deepEqual(await fileAt(paths, "vault/photo.avif"), { kind: "image", mediaType: "image/avif", data: avif.toString("base64") });
-  await assert.rejects(fileAt(paths, "vault/clip.mp4"), isRefusal);
+  assert.deepEqual(await fileAt(paths, "vault/photo.avif", noPreview), { kind: "image", mediaType: "image/avif", data: avif.toString("base64") });
+  await assert.rejects(fileAt(paths, "vault/clip.mp4", noPreview), isRefusal);
+});
+
+test("a picture over the image limit comes back as the smaller copy it is handed, and what has no such copy is refused", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  const head = aPng(10, 10);
+  const avifHead = Buffer.from("\0\0\0\x18ftypmif1\0\0\0\0miafavif", "latin1");
+  write(join(paths.vault, "large.png"), Buffer.concat([head, Buffer.alloc(MAX_IMAGE_BYTES + 1 - head.length)]));
+  write(join(paths.vault, "large.avif"), Buffer.concat([avifHead, Buffer.alloc(MAX_IMAGE_BYTES + 1 - avifHead.length)]));
+  write(join(paths.vault, "small.png"), head);
+  const asked: string[] = [];
+  const smaller = { mediaType: "image/png", data: Buffer.from(head).toString("base64") };
+  const preview = async (bytes: Uint8Array, mediaType: string): Promise<HomePicture | undefined> => {
+    asked.push(`${mediaType}:${bytes.byteLength}`);
+    return smaller;
+  };
+
+  assert.deepEqual(await fileAt(paths, "vault/large.png", preview), { kind: "image", ...smaller });
+  assert.deepEqual(asked, [`image/png:${MAX_IMAGE_BYTES + 1}`], "the large picture is what the preview is asked for");
+  assert.deepEqual(await fileAt(paths, "vault/small.png", preview), { kind: "image", mediaType: "image/png", data: Buffer.from(head).toString("base64") });
+  assert.deepEqual(asked, [`image/png:${MAX_IMAGE_BYTES + 1}`], "a small picture never reaches the preview");
+  // What the preview can't make, and an AVIF it can't shrink, are refused, and neither reaches it.
+  await assert.rejects(fileAt(paths, "vault/large.png", async () => undefined), isRefusal);
+  await assert.rejects(fileAt(paths, "vault/large.avif", preview), isRefusal);
+  assert.deepEqual(asked, [`image/png:${MAX_IMAGE_BYTES + 1}`]);
+});
+
+test("a file over the preview limit is refused without being read, and so are a text and a not-a-picture over the image limit", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  mkdirSync(paths.vault, { recursive: true });
+  const fd = openSync(join(paths.vault, "huge.png"), "w");
+  ftruncateSync(fd, MAX_PREVIEW_BYTES + 1);
+  closeSync(fd);
+  write(join(paths.vault, "long.md"), "a".repeat(MAX_IMAGE_BYTES + 1));
+  write(join(paths.vault, "wide.bin"), Buffer.alloc(MAX_IMAGE_BYTES + 1));
+  let asked = 0;
+  const never = async (): Promise<HomePicture | undefined> => {
+    asked += 1;
+    return undefined;
+  };
+  for (const path of ["vault/huge.png", "vault/long.md", "vault/wide.bin"]) await assert.rejects(fileAt(paths, path, never), isRefusal, path);
+  await assert.rejects(thumbnailAt(paths, "vault/huge.png", never), isRefusal, "and the thumbnail of the huge one");
+  assert.equal(asked, 0, "the preview is never asked for what it is refused");
 });
