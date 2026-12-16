@@ -73,6 +73,26 @@ test("a server models.json declares is reached at its URL with its placeholder k
   assert.equal(sent.headers.authorization, "Bearer local");
 });
 
+test("an Anthropic server models.json declares is reached at its URL, with the key as a bearer token when authHeader is set", async (t) => {
+  const gateway = {
+    baseUrl: "http://gateway.invalid/anthropic",
+    api: "anthropic-messages",
+    apiKey: "gateway-token",
+    authHeader: true,
+    models: [{ id: "claude" }],
+  };
+  const files = home(t, { models: { providers: { gateway } } });
+  const models = await modelsOf({ ...files, named: () => ({ provider: "gateway", modelId: "claude" }) });
+  const requests = stubChatCompletions(t, "Hi");
+
+  await ask(models, "gateway", "claude");
+
+  const [sent] = requests;
+  const url = new URL(sent?.url ?? "");
+  assert.equal(`${url.origin}${url.pathname}`, "http://gateway.invalid/anthropic/v1/messages");
+  assert.equal(sent?.headers.authorization, "Bearer gateway-token");
+});
+
 test("a built-in provider uses the key in auth.json", async (t) => {
   const files = home(t, { auth: { openrouter: { type: "api_key", key: "sk-or-from-the-home" } } });
   const models = await modelsOf({ ...files, named: () => sol });

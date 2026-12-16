@@ -1,20 +1,26 @@
-import type { Model, OpenAICompletionsCompat } from "@earendil-works/pi-ai";
+import type { Model } from "@earendil-works/pi-ai";
 import type { ConfigObject } from "../../lib/json-config/index.ts";
 import { readConfig } from "../../lib/json-config/node.ts";
 import { checkKeyAsWritten } from "./credentials.ts";
 
 /** The API types a custom provider can speak. */
-const CUSTOM_APIS = ["openai-completions"] as const;
+const CUSTOM_APIS = ["openai-completions", "anthropic-messages"] as const;
 export type CustomApi = (typeof CUSTOM_APIS)[number];
 
-/** A provider that models.json declares: an OpenAI-compatible server and the models it serves. */
+/** A provider that models.json declares: a server that speaks one of the custom APIs, and the models it serves. */
 export interface CustomProvider {
   readonly id: string;
   readonly baseUrl: string;
   readonly api: CustomApi;
   /** The key to send when auth.json holds none for this provider. A local server takes a placeholder. */
   readonly apiKey: string | undefined;
-  readonly models: readonly Model<"openai-completions">[];
+  /**
+   * Whether the key also goes in an `Authorization: Bearer` header, as Pi's
+   * `authHeader` does. Some gateways in front of Anthropic-compatible servers
+   * refuse the `x-api-key` header alone.
+   */
+  readonly authHeader: boolean;
+  readonly models: readonly Model<CustomApi>[];
 }
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -26,7 +32,8 @@ const FREE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
  * Read the providers a home declares in models.json. A missing file declares
  * none. The file follows Pi's `models.json`, limited to the keys read below;
  * any other key is an error rather than being ignored. Compat flags for
- * servers that differ from OpenAI stay in the file, per provider or per model.
+ * servers that differ from OpenAI or Anthropic stay in the file, per provider
+ * or per model.
  */
 export function readCustomProviders(file: string): CustomProvider[] {
   const root = readConfig(file);
@@ -51,29 +58,30 @@ function parseProvider(id: string, provider: ConfigObject): CustomProvider {
   const api = provider.choice("api", CUSTOM_APIS);
   const apiKey = provider.optionalString("apiKey");
   if (apiKey !== undefined) checkKeyAsWritten(provider, "apiKey", apiKey);
+  const authHeader = provider.optionalBoolean("authHeader") ?? false;
   const compat = provider.optionalFreeform("compat");
   const definitions = provider.objects("models");
   provider.done();
   if (definitions.length === 0) throw provider.problem("models", "needs at least one model");
 
-  const models = definitions.map((definition) => parseModel({ provider: id, baseUrl, compat }, definition));
+  const models = definitions.map((definition) => parseModel({ provider: id, baseUrl, api, compat }, definition));
   const seen = new Set<string>();
   for (const { id: modelId } of models) {
     if (seen.has(modelId)) throw provider.problem("models", `lists "${modelId}" more than once`);
     seen.add(modelId);
   }
-  return { id, baseUrl, api, apiKey, models };
+  return { id, baseUrl, api, apiKey, authHeader, models };
 }
 
 function parseModel(
-  inherited: { provider: string; baseUrl: string; compat: Record<string, unknown> | undefined },
+  inherited: { provider: string; baseUrl: string; api: CustomApi; compat: Record<string, unknown> | undefined },
   definition: ConfigObject,
-): Model<"openai-completions"> {
+): Model<CustomApi> {
   const id = definition.string("id");
-  const model: Model<"openai-completions"> = {
+  const model: Model<CustomApi> = {
     id,
     name: definition.optionalString("name") ?? id,
-    api: "openai-completions",
+    api: inherited.api,
     provider: inherited.provider,
     baseUrl: inherited.baseUrl,
     reasoning: definition.optionalBoolean("reasoning") ?? false,
@@ -84,11 +92,11 @@ function parseModel(
   };
   const compat = { ...inherited.compat, ...definition.optionalFreeform("compat") };
   definition.done();
-  // Without any flags the library detects what it can from the URL.
-  return Object.keys(compat).length === 0 ? model : { ...model, compat: compat as OpenAICompletionsCompat };
+  // Without any flags the library detects what it can from the URL. Which flags apply depends on the API.
+  return Object.keys(compat).length === 0 ? model : { ...model, compat: compat as Model<CustomApi>["compat"] };
 }
 
-function parseCost(cost: ConfigObject | undefined): Model<"openai-completions">["cost"] {
+function parseCost(cost: ConfigObject | undefined): Model<CustomApi>["cost"] {
   if (cost === undefined) return FREE;
   const rates = {
     input: cost.number("input"),
