@@ -6,10 +6,12 @@ import { MAX_MESSAGE_LENGTH } from "../contracts/chat/index.ts";
 import { Roster } from "../contracts/gateway/index.ts";
 import { eventually, tempDir, until, waitForView } from "../lib/testing/index.ts";
 import {
+  type AgentRig,
   answered,
   assistantItems,
   latestUserText,
   releaseGate,
+  roomWith,
   SCOUT,
   type Script,
   startAgentRig,
@@ -42,6 +44,17 @@ function refusesOnce(): Script {
     if (asked === 1) return fauxAssistantMessage([], { stopReason: "error", errorMessage: "The model refused the request." });
     return fauxAssistantMessage(`You told me: ${latestUserText(messages)}`);
   };
+}
+
+async function assertFinalText(rig: AgentRig, text: string, outcome: string): Promise<void> {
+  const before = (await rig.replies()).length;
+  const receipt = await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
+  const replies = await rig.replies();
+  if (outcome === "silent") {
+    assert.deepEqual([receipt.status, receipt.reply, replies.length], ["silent", null, before], JSON.stringify(text));
+  } else {
+    assert.deepEqual([receipt.status, receipt.reply, replies.at(-1)?.text], ["answered", replies.at(-1)?.id, outcome], JSON.stringify(text));
+  }
 }
 
 test("a message in a DM becomes a turn, and only the turn's final text is the reply", { timeout }, async (t) => {
@@ -188,18 +201,7 @@ test("a final text of END is silent in its wrapped forms, with nothing, and a la
     ["The END", "The END"],
   ];
 
-  for (const [text, outcome] of cases) {
-    const before = (await rig.replies()).length;
-    const receipt = await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
-    const replies = await rig.replies();
-    if (outcome === "silent") {
-      assert.deepEqual([receipt.status, receipt.reply, replies.length], ["silent", null, before], JSON.stringify(text));
-    } else {
-      assert.equal(receipt.status, "answered", JSON.stringify(text));
-      assert.equal(replies.at(-1)?.text, outcome);
-      assert.equal(receipt.reply, replies.at(-1)?.id);
-    }
-  }
+  for (const [text, outcome] of cases) await assertFinalText(rig, text, outcome);
 });
 
 test("a reply leaves out reasoning a model's server left in its text, and keeps every reply it can't cut without losing words", { timeout }, async (t) => {
@@ -211,15 +213,18 @@ test("a reply leaves out reasoning a model's server left in its text, and keeps 
     ["A first pass.\n</think>\nA second pass.\n</think>\n\nThe answer.", "The answer."],
     ["Answer.\n<think>\n…\n</think>", "Answer."],
     ["A draft.\n</think>\n\n    An indented line.\nThe rest.", "    An indented line.\nThe rest."],
-    ["The answer is 42.\n</think>", "The answer is 42.\n</think>"],
+    ["The answer is 42.\n</think>", "The answer is 42."],
+    ["The queue must flow. 🦐\n</think>\n\nEND", "The queue must flow. 🦐"],
+    ["A draft.\n</think>\nThe final answer.\n</think>\n\nEND", "The final answer."],
+    ["Done here.\nEND\n</think>\n\nEND", "Done here."],
+    ["<think>\nNothing to add.\n</think>\n\nEND", "silent"],
+    ["END\n</think>\n\nEND", "silent"],
+    ["**END**.\n</think>\nEND", "silent"],
     [quoted, quoted],
     [mention, mention],
   ];
 
-  for (const [text, reply] of cases) {
-    await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
-    assert.equal((await rig.replies()).at(-1)?.text, reply, JSON.stringify(text));
-  }
+  for (const [text, outcome] of cases) await assertFinalText(rig, text, outcome);
 });
 
 test("the model is shown its earlier answers without leaked reasoning, while the session keeps what it wrote", { timeout }, async (t) => {
@@ -235,9 +240,10 @@ test("the model is shown its earlier answers without leaked reasoning, while the
     "The answer, drafted.\n</think>\n\nThe answer.",
     "A draft.\n</think>\n\n    An indented line.\nThe rest.",
     "Answer.\n<think>\nextra\n</think>",
+    "The queue must flow.\n</think>\n\nEND",
     quoted,
   ];
-  const posted = ["The answer.", "    An indented line.\nThe rest.", "Answer.", quoted];
+  const posted = ["The answer.", "    An indented line.\nThe rest.", "Answer.", "The queue must flow.", quoted];
 
   for (const text of [...written, "Next."]) await rig.receiptOn(await rig.say(`reply with: ${JSON.stringify(text)}`));
   assert.deepEqual(
@@ -257,6 +263,30 @@ test("the model is shown its earlier answers without leaked reasoning, while the
       .map((item) => item.text),
     written,
   );
+});
+
+test("in a room, END after a stray </think> is taken at its word: nothing is posted, and the model is shown END", { timeout }, async (t) => {
+  let shown: readonly Message[] = [];
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => {
+      shown = messages;
+      return saysWhatItIsToldTo(messages, home);
+    },
+  });
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner]);
+  const ask = (text: string, requestId: string) => person.post(pinned.id, `reply with: ${JSON.stringify(text)}`, requestId);
+
+  const receipt = await rig.receiptOn(await ask("That one is for the other agent, not me.\n</think>\nEND", "person-1"));
+  assert.deepEqual([receipt.status, receipt.reply], ["silent", null]);
+
+  await rig.receiptOn(await ask("Next.", "person-2"));
+  const thread = await person.read(pinned.id, null, 10);
+  assert.deepEqual(
+    thread.flatMap((item) => (item.kind === "message" && item.author.id === rig.partner.id ? [item.text] : [])),
+    ["Next."],
+  );
+  const [earlier] = shown.flatMap((message) => (message.role === "assistant" ? [message.content] : []));
+  assert.deepEqual(earlier, [{ type: "text", text: "END" }]);
 });
 
 test("cleaning leaked reasoning before replay keeps text blocks in place around tool calls and leaves stored entries untouched", { timeout }, async (t) => {

@@ -61,7 +61,7 @@ export function sessionLevel(model: Model, options: SessionOptions): SessionLeve
   const thread = (model.thread?.thread.id === threadId ? model.thread.thread : undefined) ?? here.threads.find((each) => each.id === threadId);
   const where = placeFor(model, item.place, here, item.side);
   const watching = watchingWords(behindThread(where, thread === undefined ? threadId : titleOf(thread)));
-  return sessionOf(model, item.side, threadId, model.behind[item.side], watching, options);
+  return sessionOf(model, item.side, threadId, here.channel?.kind === "room", model.behind[item.side], watching, options);
 }
 
 /** Where a thread is, as the list of the agent `viewer` says it: "your DM", "#ops" or "DM with mechanic". */
@@ -74,11 +74,12 @@ function placeFor(model: Model, place: Place, here: Looking, viewer: string): st
   return placeLabel({ kind: "dm", with: { name: other.name, kind: other.kind }, thread: { name: null } }, model.me?.name);
 }
 
-/** A session as `agentId` sees it, by its thread ID. */
+/** A session as `agentId` sees it, by its thread ID, and whether that thread is in a room. */
 function sessionOf(
   model: Model,
   agentId: string,
   address: string,
+  inRoom: boolean,
   view: SessionView | undefined,
   watching: string,
   options: SessionOptions,
@@ -93,7 +94,7 @@ function sessionOf(
   const watched =
     view === undefined
       ? undefined
-      : watchOf(view, { inFull: options.inFull ?? BRIEF, outputLines: options.outputLines ?? OUTPUT_LINES, now: options.now }, replies);
+      : watchOf(view, { inFull: options.inFull ?? BRIEF, outputLines: options.outputLines ?? OUTPUT_LINES, now: options.now }, replies, inRoom);
 
   let lead: string | undefined;
   if (watched !== undefined && watched.earlier) lead = earlierItems(address, name);

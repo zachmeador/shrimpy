@@ -1,8 +1,9 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { Conversation, EntryRecord, Harness, SettledSubmissionRecord, SubmissionId } from "@earendil-works/pi-durable";
+import type { Conversation, Harness, SettledSubmissionRecord, SubmissionId } from "@earendil-works/pi-durable";
 import type { Settlement } from "../../contracts/agent/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import type { SignInOf } from "../host/durable.ts";
+import { threadOfSession } from "../records/durable.ts";
 import { answerText, entryById } from "../transcript/durable.ts";
 import { type FailedRequest, failedRequestIn, failureOf } from "../turns/durable.ts";
 
@@ -20,13 +21,16 @@ export async function waitForSettlement(
     refuse(`Unknown submission: ${submissionId}`);
   }
   const settled = await submission.wait(context);
-  if (settled.status === "done" && settled.answer !== undefined) return toSettlement(settled, await entryById(conversation, settled.answer, context));
+  if (settled.status === "done" && settled.answer !== undefined) {
+    const inRoom = (await threadOfSession(harness, conversation.id, context))?.place?.kind === "room";
+    return toSettlement(settled, answerText(await entryById(conversation, settled.answer, context), inRoom));
+  }
   return toSettlement(settled, undefined, signInOf === undefined ? undefined : await failedRequestIn(conversation, signInOf, context));
 }
 
-/** `answer` is the entry a `done` submission points to. */
-function toSettlement(record: SettledSubmissionRecord, answer: EntryRecord | undefined, failed?: FailedRequest): Settlement {
-  if (record.status === "done") return { status: "answered", text: answerText(answer) };
+/** `words` are the words of the answer a `done` submission points to. */
+function toSettlement(record: SettledSubmissionRecord, words: string | undefined, failed?: FailedRequest): Settlement {
+  if (record.status === "done") return { status: "answered", text: words ?? "" };
   const failure = failureOf(record, failed);
   if (failure.reason === "stopped") return { status: "cancelled" };
   return { status: "unanswered", ...failure };

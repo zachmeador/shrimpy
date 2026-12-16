@@ -1,4 +1,14 @@
-import { imageWords, markerWords, type ProcessOutput, type SessionImage, type SessionItem, type ToolStatus, toolStatusWords } from "../../contracts/agent/index.ts";
+import {
+  imageWords,
+  markerWords,
+  type ProcessOutput,
+  readFinalText,
+  type SessionImage,
+  type SessionItem,
+  type ToolStatus,
+  toolStatusWords,
+  withoutLeakedReasoning,
+} from "../../contracts/agent/index.ts";
 import type { Message } from "../../contracts/chat/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import { cutEnd } from "../../lib/text/index.ts";
@@ -155,8 +165,8 @@ export interface Watched {
  * call with what it printed, and where it was reset or compacted. Thinking and
  * tool calls are brief unless asked for in full.
  */
-export function watchOf(session: SessionView, shown: Shown, replies: readonly Message[] = []): Watched {
-  const attached = replyFilesOf(session.items, session.before, replies);
+export function watchOf(session: SessionView, shown: Shown, replies: readonly Message[], inRoom: boolean): Watched {
+  const attached = replyFilesOf(session.items, session.before, replies, inRoom);
   const start = Math.max(0, session.items.length - SHOWN_ITEMS);
   const newest = session.items.slice(start);
   return {
@@ -306,17 +316,9 @@ function wholeCallOf(name: string, args: string): string {
   return plain(more > 0 ? `${text}\n${moreCharacters(more)}` : text).trimEnd();
 }
 
-const END_WRAPPERS = "\\s\"'“”‘’`*";
-const END_LINE = new RegExp(`^[${END_WRAPPERS}]*END[${END_WRAPPERS}]*\\.?[${END_WRAPPERS}]*$`);
-
-/** Normalize an assistant answer's text the way chat delivery posts it (stripping a trailing END line and blank edges). */
-function postedReplyText(text: string): string {
-  const lines = text.split(/\r?\n/);
-  while (lines.length > 0 && lines[lines.length - 1]?.trim() === "") lines.pop();
-  const last = lines.pop();
-  if (last === undefined) return "";
-  const body = END_LINE.test(last) ? lines.join("\n") : text;
-  return body.replace(/^(?:[ \t]*\r?\n)+/, "").trimEnd();
+function postedReplyText(text: string, inRoom: boolean): string {
+  const reading = readFinalText(withoutLeakedReasoning(text, inRoom));
+  return reading.kind === "reply" ? reading.text : "";
 }
 
 function fileBasename(given: string): string {
@@ -339,8 +341,8 @@ function sameAttachmentNames(message: Message, expected: readonly string[]): boo
   return message.attachments.length === expected.length && message.attachments.every((each, index) => each.name === expected[index]);
 }
 
-function replyTextMatches(assistantText: string, messageText: string): boolean {
-  const posted = postedReplyText(assistantText);
+function replyTextMatches(assistantText: string, messageText: string, inRoom: boolean): boolean {
+  const posted = postedReplyText(assistantText, inRoom);
   const actual = messageText.trimEnd();
   if (posted === actual) return true;
   // Long replies are split across multiple messages, with attachments on the final part.
@@ -354,7 +356,7 @@ function replyTextMatches(assistantText: string, messageText: string): boolean {
  * falling back to attachment names if the reply was edited), and matches by
  * non-empty reply text when the turn started before the session window.
  */
-function replyFilesOf(items: readonly SessionItem[], before: number | null, replies: readonly Message[]): Map<number, ReplyFiles> {
+function replyFilesOf(items: readonly SessionItem[], before: number | null, replies: readonly Message[], inRoom: boolean): Map<number, ReplyFiles> {
   const matched = new Map<number, ReplyFiles>();
   if (replies.length === 0) return matched;
   let attached: string[] = [];
@@ -389,10 +391,10 @@ function replyFilesOf(items: readonly SessionItem[], before: number | null, repl
 
     let found = -1;
     if (expected.length > 0) {
-      found = find((message) => sameAttachmentNames(message, expected) && replyTextMatches(item.text, message.text));
+      found = find((message) => sameAttachmentNames(message, expected) && replyTextMatches(item.text, message.text, inRoom));
       if (found === -1) found = find((message) => sameAttachmentNames(message, expected));
     } else if (truncatedBefore) {
-      found = find((message) => message.text.trim() !== "" && replyTextMatches(item.text, message.text));
+      found = find((message) => message.text.trim() !== "" && replyTextMatches(item.text, message.text, inRoom));
     }
     if (found !== -1) {
       matched.set(index, splitFiles(replies[found]!.attachments));

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFinalText } from "./ending.ts";
+import { readFinalText } from "./final-text.ts";
 
 test("END counts wrapped in whitespace, quotes, backticks or asterisks, or with a period, and so does nothing", () => {
   for (const form of ["END", " END ", '"END"', "“END”", "`END`", "**END**", "END.", " `END`. ", "", "\n\n"]) {

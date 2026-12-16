@@ -6,7 +6,7 @@
  * must not know the engine, how an input is stored or run, or how its source
  * is told how the turn ended.
  */
-export { endingOf, readFinalText } from "./ending.ts";
+export { endingOf } from "./ending.ts";
 export {
   attached,
   attachedOf,
