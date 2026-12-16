@@ -341,7 +341,7 @@ test("heard messages are capped at 20,000 characters per turn, and unshown messa
 
   const step2 = roomAsked[1] ?? "";
   assert.ok(step2.includes("BIG zzz"), "oversized message was clipped and heard");
-  assert.ok(step2.includes("cut here"), "clipped message tells the agent how to read the rest");
+  assert.ok(step2.includes("truncated"), "clipped message tells the agent how to read the rest");
   assert.ok(step2.length <= 21_000, `heard text stayed within 20k budget (got ${String(step2.length)})`);
   assert.ok(!step2.includes("short note past the cap"), "message after cap was not heard in this turn");
 
