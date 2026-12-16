@@ -15,6 +15,10 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
 - `shrimpy rooms new --without-me` makes a room for others without you in it.
 
+### Fixed
+
+- The gateway refuses an agent name that breaks the rule for agent names, such as `scout jr`, as Shrimpy's commands already did. A mention of `@scout jr` also mentioned `scout`.
+
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 
 ### Upgrading
