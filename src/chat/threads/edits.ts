@@ -24,7 +24,7 @@ export function editMessage(deps: ChatDeps, caller: Member, messageId: unknown, 
   const request = requestOf(requestId, "edit", id, body);
   return deps.store.transaction(
     (tx) =>
-      once(tx, caller, request, (seq) => tx.messageAt(seq), () => {
+      once(tx, deps, caller, request, (seq) => tx.messageAt(seq), () => {
         const { message, channel } = visibleMessage(tx, deps, caller, id);
         onlyAuthor(caller, message, "edit");
         if (message.deleted) refuse("That message was deleted, so it can't be edited.");
@@ -45,7 +45,7 @@ export function deleteMessage(deps: ChatDeps, caller: Member, messageId: unknown
   const request = requestOf(requestId, "delete", id);
   return deps.store.transaction(
     (tx) =>
-      once(tx, caller, request, (seq) => tx.messageAt(seq), () => {
+      once(tx, deps, caller, request, (seq) => tx.messageAt(seq), () => {
         const { message } = visibleMessage(tx, deps, caller, id);
         onlyAuthor(caller, message, "delete");
         return tx.deleteMessage(message, caller.id, deps.now());

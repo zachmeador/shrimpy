@@ -18,6 +18,7 @@ export {
   type LiveChat,
   openChatLink,
   type PostOptions,
+  inChannel,
   readableChannels,
 } from "./chat.ts";
 export { linkToGateway } from "./gateway.ts";

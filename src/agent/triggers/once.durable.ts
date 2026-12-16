@@ -14,6 +14,7 @@ import { ABORTED, COMPLETED, failTask, tasksOfKind } from "../host/durable.ts";
 import type { Breadcrumb, Place } from "../inputs/index.ts";
 import { learnPlace, openSession, type SessionDefaults } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
+import { ownerOf } from "./occurrence.durable.ts";
 import * as words from "./words.ts";
 
 /** The durable task that sleeps until a one-shot trigger fires, then takes it up as an `OccurrenceInput`. */
@@ -35,6 +36,8 @@ export interface OnceOptions {
   turn: TurnTask;
   defaults: SessionDefaults;
   breadcrumbs(): Promise<readonly Breadcrumb[]>;
+  /** Why the thread can't be reached now that the agent is out of its channel, if it is. */
+  leftChannel(threadId: string, channelId: string): { problem: string } | undefined;
   onError(error: Error): void;
 }
 
@@ -54,28 +57,14 @@ export function createOnceTask(options: OnceOptions) {
         const { id, threadId, channelId, askedAt, due, prompt } = waiting.input;
         try {
           const crumbs = await options.breadcrumbs();
+          const left = options.leftChannel(threadId, channelId);
           await runtime.commit(async (tx) => {
-            const now = runtime.now();
-            await takeUp(
-              tx,
-              options.turn,
-              runtime.conversationId,
-              {
-                occurrence: {
-                  id,
-                  trigger: null,
-                  due,
-                  firedAt: now,
-                  byHand: false,
-                  schedule: null,
-                  askedAt,
-                  prompt,
-                },
-                threadId,
-                channelId,
-              },
-              crumbs,
-            );
+            const occurrence = { id, trigger: null, due, firedAt: runtime.now(), byHand: false, schedule: null, askedAt, prompt };
+            if (left === undefined) {
+              await takeUp(tx, options.turn, runtime.conversationId, { occurrence, threadId, channelId }, crumbs);
+            } else {
+              await takeUp(tx, options.turn, await ownerOf(tx), { occurrence, unrun: { outcome: "failed", reason: left.problem } }, []);
+            }
             return COMPLETED;
           }, context);
         } catch (error) {

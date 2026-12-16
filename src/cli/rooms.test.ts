@@ -93,3 +93,29 @@ test("a room is made or added to only when every name is right, and the error na
     "no other room was made, and nobody was added to this one",
   );
 });
+
+test("anyone leaves a room, an admin removes others and deletes rooms, and a room can be made without its maker", { timeout }, async (t) => {
+  const talking = await startTalking(t);
+  const you = await talking.you();
+  const rex = await startAgentShell(t, "rex", { admin: true });
+  const kai = await startAgentShell(t, "kai");
+  await joinRoster(t, "maya");
+
+  const made = await rex.run(["rooms", "new", "ops", "kai", "maya", you.me.name, "--without-me"]);
+  assert.equal(made.code, 0, made.stderr);
+  const [room] = await you.channels();
+  assert.deepEqual(room?.members.map((member) => member.name).sort(), [you.me.name, "kai", "maya"].sort(), "rex set it up and is not in it");
+
+  assert.equal((await kai.run(["rooms", "remove", "ops", "maya"])).code, 1, "taking someone else out takes an admin");
+  const left = await kai.run(["rooms", "remove", "#ops", "kai"]);
+  assert.equal(left.code, 0, left.stderr);
+  const removed = await rex.run(["rooms", "remove", "ops", "maya", "kai"]);
+  assert.equal(removed.code, 0, `naming someone who isn't in the room is no failure: ${removed.stderr}`);
+  assert.deepEqual((await you.channels())[0]?.members.map((member) => member.name), [you.me.name]);
+
+  assert.equal((await kai.run(["rooms", "delete", "ops"])).code, 1, "deleting takes an admin");
+  const deleted = await shrimpy(["rooms", "delete", "#ops"]);
+  assert.equal(deleted.code, 0, deleted.stderr);
+  assert.deepEqual(await you.channels(), []);
+  assert.equal((await rex.run(["rooms", "new", "ops", "kai"])).code, 0, "and its name is free again");
+});

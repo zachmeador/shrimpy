@@ -24,6 +24,8 @@ export interface WorkingMarks {
   set(holder: string, memberId: string, threadId: string, working: boolean, now: number): void;
   /** Drop every mark a holder made. */
   end(holder: string): void;
+  /** Drop a member's mark in a thread, whoever made it, or every mark there when no member is named. */
+  clear(threadId: string, memberId?: string): void;
   /** Who is working in a thread, the longest first. */
   list(threadId: string): Working[];
   /** Be told a thread's ID whenever the members working in it change. */
@@ -75,6 +77,14 @@ export function createWorkingMarks(options: WorkingMarksOptions): WorkingMarks {
         }
       }
       for (const threadId of cleared) changed(threadId);
+    },
+    clear(threadId, memberId) {
+      const marks = byThread.get(threadId);
+      if (marks === undefined) return;
+      if (memberId === undefined) marks.clear();
+      else if (!marks.delete(memberId)) return;
+      if (marks.size === 0) byThread.delete(threadId);
+      changed(threadId);
     },
     list(threadId) {
       const marks = byThread.get(threadId) ?? new Map<string, Mark>();

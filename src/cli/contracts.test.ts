@@ -5,7 +5,7 @@ import { test } from "node:test";
 import type { Contract, Host, ParamsOf } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { Agent, AgentPresence, Session } from "../contracts/agent/index.ts";
-import { Channel, Chat, ChatPresence, Thread } from "../contracts/chat/index.ts";
+import { Channel, Chat, ChatPresence, ChatV4, Thread } from "../contracts/chat/index.ts";
 import { linksWith, Notifications, type Principal, type Revocation, Roster, type Versions, WorkspaceContext } from "../contracts/gateway/index.ts";
 import { eventually } from "../lib/testing/index.ts";
 import { PI_PACKAGES, SHRIMPY_VERSION } from "../lib/version/index.ts";
@@ -27,6 +27,7 @@ const DECLARATIONS = [
   declared(Roster, () => ({})),
   declared(Notifications, () => ({})),
   declared(WorkspaceContext, () => ({})),
+  declared(ChatV4, () => ({})),
   declared(Chat, () => ({})),
   declared(Channel, () => ({ channel: "ch_none" })),
   declared(Thread, () => ({ thread: "th_none" })),

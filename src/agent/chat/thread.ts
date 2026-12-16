@@ -1,7 +1,7 @@
 import type { Channel, Thread } from "../../contracts/chat/index.ts";
 import { isLost } from "../../contracts/gateway/index.ts";
 import type { Place } from "../inputs/index.ts";
-import { type ChatCalls, type LiveChat } from "../links/index.ts";
+import { type ChatCalls, inChannel, type LiveChat } from "../links/index.ts";
 import { describePlace } from "./place.ts";
 
 /** Where a thread is, among the channels whoever asks is in. */
@@ -68,6 +68,12 @@ export async function channelOfThread(
     if (live.lost.aborted || patience.aborted) return { problem: chatAway(threadId) };
     throw error;
   }
+}
+
+/** Why a session's thread can't be reached: chat is up and the agent is no longer in its channel. */
+export function leftChannel(live: LiveChat | undefined, threadId: string, channelId: string): { problem: string } | undefined {
+  if (live === undefined || inChannel(live.chat, channelId)) return undefined;
+  return { problem: notInAChannel(threadId) };
 }
 
 const chatAway = (threadId: string): string =>

@@ -95,6 +95,7 @@ export async function fire(
   const session = sessionIn((await tx.doc(SessionsDoc)).sessions, threadId);
 
   const found = session === undefined && where?.thread === threadId ? where : undefined;
+  const left = session !== undefined && where?.thread === threadId && "problem" in where ? where.problem : undefined;
   let unrun: Unrun | undefined;
   if (session === undefined) {
     if (found === undefined) {
@@ -102,6 +103,8 @@ export async function fire(
     } else if ("problem" in found) {
       unrun = { outcome: "failed", reason: found.problem };
     }
+  } else if (left !== undefined) {
+    unrun = { outcome: "failed", reason: left };
   } else if (definition.overlap === "skip" && (await goingOn(tx, session, definition.name))) {
     unrun = { outcome: "skipped", reason: words.LAST_STILL_GOING };
   }

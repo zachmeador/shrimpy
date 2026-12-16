@@ -40,7 +40,7 @@ export function frontPage(): string {
     "",
     "From a shell",
     row("  threads, read", "list and print threads"),
-    row("  rooms ...", "list and make rooms"),
+    row("  rooms ...", "rooms and who is in them"),
     "",
     "More than one machine",
     row("  install, uninstall", "keep Shrimpy running as a service"),

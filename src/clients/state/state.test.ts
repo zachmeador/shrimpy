@@ -353,6 +353,27 @@ test("in a room a command for nobody is posted only with an agent named before i
   assert.deepEqual((await you.read(main.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)), ["@scout /model local/big-model"]);
 });
 
+test("a room you are taken out of while it is open becomes one you read, and a room deleted while it is open closes", { timeout }, async (t) => {
+  const rig = await startRig(t);
+  const scout = await rig.member("scout");
+  const you = await rig.person();
+  const room = await you.createRoom("ops", [scout.id]);
+  const [main] = await you.threads(room.id);
+  assert.ok(main);
+  await rig.until((model) => model.rooms[room.id] !== undefined, "the room");
+  rig.state.selectRoom(room.id);
+  rig.state.openThread(main.id);
+  await rig.until((model) => model.thread?.thread.id === main.id, "the room's thread");
+
+  await you.removeMembers(room.id, [you.me.id]);
+  await rig.until((model) => model.open.list?.kind === "read-only", "the room to be one you read");
+  assert.deepEqual(rig.state.model().open.item?.place, { kind: "read-only", id: room.id });
+  assert.equal(rig.state.model().open.item?.thread, main.id, "with its thread still open");
+
+  await you.deleteRoom(room.id);
+  await rig.until((model) => model.open.list === undefined && model.open.item === undefined, "the room to close");
+});
+
 test("a message that is not sent says why, and the notice goes away by itself", { timeout }, async (t) => {
   const rig = await startRig(t, { noticeMs: 60 });
   const thread = await rig.thread("scout", "first");

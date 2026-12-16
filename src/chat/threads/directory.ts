@@ -49,33 +49,38 @@ function membersOf(deps: ChatDeps, caller: Member, ids: string[]): Member[] {
 }
 
 /**
- * Make a room, with the caller and the members given in it, and one thread,
- * pinned. Only an admin may. The name is a name for display, and no other room
- * has it, whatever the case. Everything is checked before anything is made.
+ * Make a room, with the members given in it, and the caller too unless `join`
+ * is false, and one thread, pinned. Only an admin may. The name is a name for
+ * display, and no other room has it, whatever the case. Everything is checked
+ * before anything is made.
  */
-export function createRoom(deps: ChatDeps, caller: Member, name: unknown, memberIds: unknown): Channel {
+export function createRoom(deps: ChatDeps, caller: Member, name: unknown, memberIds: unknown, join?: unknown): Channel {
   requireAdmin(deps, caller, "Making a room");
   const title = label(name, "The room's name");
+  const joining = join === undefined || flag(join, "join");
   const members = membersOf(deps, caller, identifiers(memberIds, "members", MAX_MEMBERS, 0));
+  if (!joining && members.length === 0) refuse("A room needs a member besides you.");
   return deps.store.transaction((tx) => {
     if (tx.roomNamed(title) !== undefined) {
       refuse(`Room "${title}" already exists.`);
     }
     for (const member of members) tx.saveMember(member);
-    return toChannel(tx.createRoom(title, [caller, ...members], deps.now()), caller);
+    return toChannel(tx.createRoom(title, joining ? [caller, ...members] : members, deps.now()), caller);
   });
 }
 
 /**
- * A room the caller can add members to: one it is in, and for any admin any
- * room, since a room an admin only reads is theirs to walk into. A DM is
- * refused: it has the two members and no more.
+ * A room the caller can change the members of: one it is in, and for any admin
+ * any room, since a room an admin only reads is theirs to walk into. A DM is
+ * refused with `dm`.
  */
-function roomOf(tx: Transaction, deps: ChatDeps, caller: Member, channelId: string): ChannelRecord {
+function roomOf(tx: Transaction, deps: ChatDeps, caller: Member, channelId: string, dm: string): ChannelRecord {
   const channel = readsOthers(deps, caller) ? readableChannel(tx, deps, caller, channelId) : visibleChannel(tx, deps, caller, channelId);
-  if (channel.kind !== "room") refuse(`${DM_TAKES_NO_MORE} Create a room instead.`);
+  if (channel.kind !== "room") refuse(dm);
   return channel;
 }
+
+const ADDING_TO_DM = `${DM_TAKES_NO_MORE} Create a room instead.`;
 
 /**
  * Add members to a room, as an admin: any room on the gateway, yourself
@@ -86,17 +91,55 @@ export function addMembers(deps: ChatDeps, caller: Member, channel: unknown, mem
   const channelId = identifier(channel, "channel");
   const ids = identifiers(memberIds, "members", MAX_MEMBERS);
   // Someone who is not in the room is refused as if there were none, before being told it takes an admin.
-  deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId));
+  deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId, ADDING_TO_DM));
   requireAdmin(deps, caller, "Adding members to a room");
   const added = membersOf(deps, caller, ids);
   return deps.store.transaction((tx) => {
-    const room = roomOf(tx, deps, caller, channelId);
+    const room = roomOf(tx, deps, caller, channelId, ADDING_TO_DM);
     // An admin naming itself in a room it is not in walks into it, as anyone it names does.
     const joining = ids.includes(caller.id) && !isMember(room, caller.id) ? [...added, caller] : added;
     for (const member of joining) tx.saveMember(member);
     return toChannel(tx.addToChannel(channelId, joining), caller);
   });
 }
+
+/**
+ * Take members out of a room: any member takes itself out, and an admin takes
+ * anyone out of any room. One who isn't in it stays as they are. Whoever is
+ * taken out is offered nothing more from the room, and its working marks there
+ * are dropped.
+ */
+export function removeMembers(deps: ChatDeps, caller: Member, channel: unknown, memberIds: unknown): Channel {
+  const channelId = identifier(channel, "channel");
+  const ids = [...new Set(identifiers(memberIds, "members", MAX_MEMBERS))];
+  deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId, REMOVING_FROM_DM));
+  if (ids.some((id) => id !== caller.id)) requireAdmin(deps, caller, "Removing others from a room");
+  const { room, threads } = deps.store.transaction((tx) => {
+    roomOf(tx, deps, caller, channelId, REMOVING_FROM_DM);
+    return { room: tx.removeFromChannel(channelId, ids), threads: tx.threadsIn(channelId) };
+  });
+  for (const thread of threads) for (const id of ids) deps.working.clear(thread.id, id);
+  return toChannel(room, caller);
+}
+
+const REMOVING_FROM_DM = "Members can't be removed from a DM.";
+
+/** Delete a room with everything said in it, as an admin: any room on the gateway. A DM is never deleted. */
+export function deleteRoom(deps: ChatDeps, caller: Member, channel: unknown): null {
+  const channelId = identifier(channel, "channel");
+  deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId, DELETING_A_DM));
+  requireAdmin(deps, caller, "Deleting a room");
+  const threads = deps.store.transaction((tx) => {
+    roomOf(tx, deps, caller, channelId, DELETING_A_DM);
+    const held = tx.threadsIn(channelId);
+    tx.deleteRoom(channelId);
+    return held;
+  });
+  for (const thread of threads) deps.working.clear(thread.id);
+  return null;
+}
+
+const DELETING_A_DM = "Only rooms can be deleted.";
 
 export function createThread(deps: ChatDeps, caller: Member, channel: unknown, name: unknown): Thread {
   const channelId = identifier(channel, "channel");
@@ -176,7 +219,7 @@ export function setWorking(
 ): null {
   const id = identifier(threadId, "thread");
   const mark = flag(working, "working");
-  deps.store.transaction((tx) => visibleThread(tx, deps, caller, id));
+  if (mark) deps.store.transaction((tx) => visibleThread(tx, deps, caller, id));
   deps.working.set(holder, caller.id, id, mark, deps.now());
   return null;
 }
