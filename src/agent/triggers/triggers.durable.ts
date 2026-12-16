@@ -81,6 +81,7 @@ export function createTriggers(harness: Harness, options: TriggersOptions): Trig
     turn,
     defaults,
     breadcrumbs: () => options.breadcrumbs(),
+    leftChannel: (threadId, channelId) => options.leftChannel(threadId, channelId),
     onError: (error: Error) => options.onError(error),
   });
 

@@ -19,6 +19,8 @@ export interface Faults {
   loseAnswerToNextPost(): void;
   /** How many times `method` was called, failed calls included. */
   calls(method: Method): number;
+  /** Hold the next answer to `events` once chat has given it: `answered` resolves then, and `release` lets it through. */
+  holdNextEvents(): { answered: Promise<void>; release(): void };
 }
 
 export interface ChatRig extends Talk {
@@ -102,6 +104,7 @@ interface FaultPlan {
   failures: Map<Method, { error: Error; times: number }>;
   counts: Map<Method, number>;
   loseAnswer: boolean;
+  held: { answered(): void; released: Promise<void> } | undefined;
   /** What a test is handed to set faults. */
   faults: Faults;
 }
@@ -111,6 +114,7 @@ function planFaults(): FaultPlan {
     failures: new Map(),
     counts: new Map(),
     loseAnswer: false,
+    held: undefined,
     faults: {
       fail(method, error, times = 1) {
         plan.failures.set(method, { error, times });
@@ -119,6 +123,14 @@ function planFaults(): FaultPlan {
         plan.loseAnswer = true;
       },
       calls: (method) => plan.counts.get(method) ?? 0,
+      holdNextEvents() {
+        let answer = (): void => undefined;
+        let release = (): void => undefined;
+        const answered = new Promise<void>((resolve) => (answer = resolve));
+        const released = new Promise<void>((resolve) => (release = resolve));
+        plan.held = { answered: answer, released };
+        return { answered, release };
+      },
     },
   };
   return plan;
@@ -147,6 +159,16 @@ function faulty(calls: ChatCalls, plan: FaultPlan): ChatCalls {
     leaveReceipt(messageIds, receipt, signal) {
       begin("leaveReceipt");
       return calls.leaveReceipt(messageIds, receipt, signal);
+    },
+    async events(after, limit, signal) {
+      const held = plan.held;
+      plan.held = undefined;
+      const answer = await calls.events(after, limit, signal);
+      if (held !== undefined) {
+        held.answered();
+        await held.released;
+      }
+      return answer;
     },
   };
 }

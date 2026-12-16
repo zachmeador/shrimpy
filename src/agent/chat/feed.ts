@@ -114,9 +114,9 @@ export async function readFeed(options: FeedOptions): Promise<void> {
         await wentBack(now);
         continue;
       }
-      // A head past the agent's place with nothing after it waits for the head to move again.
+      // A head past the agent's place with nothing after it waits for the head to move past where it stood when chat was asked.
       if (events.length === 0) {
-        await chat.untilHead(Math.max(head, chat.head()), signal);
+        await chat.untilHead(head, signal);
         continue;
       }
       for (const event of events) {

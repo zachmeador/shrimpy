@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import { fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxToolCall } from "@earendil-works/pi-ai";
 import type { WakePolicy } from "../contracts/agent/index.ts";
 import { saveWake } from "../contracts/agent/node.ts";
 import type { Message } from "../contracts/chat/index.ts";
@@ -345,12 +345,15 @@ test("a person's post that mentions nobody wakes every agent in a room, until ag
   assert.equal(scout.reports.length, 2, "the agent said each of the two problems, once");
 });
 
-test("an agent taken out of a room as it works there ends its turn without a word there, and a trigger for the room fails without a turn", { timeout }, async (t) => {
+test("an agent taken out of a room as it works there ends its turn without a word there, and its triggers for the room fail without a turn", { timeout }, async (t) => {
   let turns = 0;
   const script: Script = async (_messages, home) => {
     turns += 1;
+    if (turns > 1) return fauxAssistantMessage("The disk is at 91%.");
     await untilReleased(home);
-    return fauxAssistantMessage("The disk is at 91%.");
+    return fauxAssistantMessage([fauxToolCall("trigger", { action: "add", in: "1s", prompt: "Check the disk again." }, { id: "call-once" })], {
+      stopReason: "toolUse",
+    });
   };
   const scout = await startAgentRig(t, { script });
   const connection = await scout.connect();
@@ -376,12 +379,18 @@ test("an agent taken out of a room as it works there ends its turn without a wor
     [[person.me.id, 0]],
     "no reply and no receipt from scout",
   );
-  assert.deepEqual(scout.reports, []);
+  await eventually(() => connection.onceTriggers(), (list) => list.length === 0, { what: "the one-time trigger to come due", timeoutMs: PATIENT });
 
   writeTrigger(scout.home, "disk", ["every: 1h", `thread: ${pinned.id}`], "Check the disk.");
   await connection.reload();
   const fired = await connection.fire("disk");
   assert.equal(fired.ended, "failed");
   assert.ok(fired.reason?.includes(pinned.id), String(fired.reason));
-  assert.equal(turns, 1, "the model was asked only about the message");
+  assert.equal(turns, 2, "the model was asked only about the message, before and after the trigger tool");
+  const reported = await eventually(
+    () => Promise.resolve(scout.reports.map(String)),
+    (lines) => lines.some((line) => line.includes("one-time trigger") && line.includes(pinned.id)),
+    { what: "the one-time trigger's occurrence to fail", timeoutMs: PATIENT },
+  );
+  assert.ok(!reported.some((line) => line.includes("refused") || line.includes("would not mark")), reported.join("\n"));
 });

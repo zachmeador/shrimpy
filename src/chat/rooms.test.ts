@@ -82,6 +82,8 @@ test("anyone leaves a room, taking anyone else out takes an admin, and whoever i
   const working = (): string[] => watching.thread.value?.working.map((mark) => mark.memberId) ?? [];
   valueOf(await mayas.setWorking({ thread: main.id, working: true }, context));
   await until(() => working().length === 1, "maya's mark to show");
+  const asked = valueOf(await yours.post({ thread: main.id, text: "Is the disk full?", request: "you-0" }, context));
+  valueOf(await mayas.react({ message: asked.id, emoji: "👀", request: "maya-0" }, context));
 
   refusalOf(await mayas.removeMembers({ channel: room.id, members: [scout.you.id] }, context));
   const dm = valueOf(await yours.openDm({ member: scout.you.id }, context));
@@ -92,6 +94,8 @@ test("anyone leaves a room, taking anyone else out takes an admin, and whoever i
   await until(() => working().length === 0, "maya's mark to go with it");
   valueOf(await mayas.setWorking({ thread: main.id, working: false }, context));
   refusalOf(await mayas.post({ thread: main.id, text: "Still here?", request: "maya-1" }, context));
+  valueOf(await yours.edit({ message: asked.id, text: "Is the disk full yet?", request: "you-edit" }, context));
+  refusalOf(await mayas.react({ message: asked.id, emoji: "👀", request: "maya-0" }, context));
 
   const reached = mayas.head.value;
   const said = valueOf(await yours.post({ thread: main.id, text: "Disk is fine.", request: "you-1" }, context));

@@ -50,7 +50,9 @@ export interface ChatFormat extends StoreFormat<ChatStep> {
  * newest event when it joined, so that nothing from before comes with it.
  * A member's `left_seq` is the position of the newest event it was offered in
  * a room it has left, or 0, so that where its feed ends never moves back past
- * a place it has reached.
+ * a place it has reached. Every column that names an event or a message has an
+ * index, so that deleting a room checks what refers to each row it deletes
+ * without reading every row of the log.
  *
  * `requests` keeps each request a member made of a message, by the member's
  * own ID for it: a post, an edit, a delete, a reaction or one taken back. It
@@ -145,6 +147,9 @@ CREATE TABLE events (
   CHECK (detail IS NULL OR (kind = 'receipted' AND status IN ('failed', 'skipped', 'answered')))
 ) STRICT;
 CREATE INDEX events_by_message ON events (message_seq, seq);
+CREATE INDEX events_by_target ON events (target_seq);
+CREATE INDEX events_by_answers ON events (answers_seq);
+CREATE INDEX events_by_reply ON events (reply_seq);
 
 CREATE TABLE messages (
   seq INTEGER PRIMARY KEY REFERENCES events (seq),
@@ -180,6 +185,7 @@ CREATE TABLE reactions (
   event_seq INTEGER NOT NULL REFERENCES events (seq),
   PRIMARY KEY (message_seq, member_id, emoji)
 ) STRICT, WITHOUT ROWID;
+CREATE INDEX reactions_by_event ON reactions (event_seq);
 
 CREATE TABLE receipts (
   event_seq INTEGER NOT NULL REFERENCES events (seq),
@@ -192,6 +198,7 @@ CREATE TABLE receipts (
   CHECK (status <> 'failed' OR detail IS NOT NULL),
   CHECK (detail IS NULL OR status IN ('failed', 'skipped', 'answered'))
 ) STRICT, WITHOUT ROWID;
+CREATE INDEX receipts_by_reply ON receipts (reply_seq);
 
 CREATE TABLE requests (
   member_id TEXT NOT NULL REFERENCES members (id),
@@ -200,6 +207,7 @@ CREATE TABLE requests (
   digest TEXT NOT NULL,
   PRIMARY KEY (member_id, request_id)
 ) STRICT, WITHOUT ROWID;
+CREATE INDEX requests_by_message ON requests (message_seq);
 
 CREATE TABLE read_marks (
   member_id TEXT NOT NULL REFERENCES members (id),
@@ -342,9 +350,17 @@ const WAKE_LINES: ChatStep = {
   ],
 };
 
-const LEFT_ROOMS: ChatStep = {
+const ROOMS_LEFT_AND_DELETED: ChatStep = {
   version: 16,
-  statements: ["ALTER TABLE members ADD COLUMN left_seq INTEGER NOT NULL DEFAULT 0"],
+  statements: [
+    "ALTER TABLE members ADD COLUMN left_seq INTEGER NOT NULL DEFAULT 0",
+    "CREATE INDEX events_by_target ON events (target_seq)",
+    "CREATE INDEX events_by_answers ON events (answers_seq)",
+    "CREATE INDEX events_by_reply ON events (reply_seq)",
+    "CREATE INDEX reactions_by_event ON reactions (event_seq)",
+    "CREATE INDEX receipts_by_reply ON receipts (reply_seq)",
+    "CREATE INDEX requests_by_message ON requests (message_seq)",
+  ],
 };
 
 /** This release's format, which a change to `SCHEMA` changes. */
@@ -352,5 +368,5 @@ export const CHAT_FORMAT: ChatFormat = {
   schema: SCHEMA,
   current: SCHEMA_VERSION,
   oldest: { version: 13, release: "3.0.0" },
-  steps: [MUTES, WAKE_LINES, LEFT_ROOMS],
+  steps: [MUTES, WAKE_LINES, ROOMS_LEFT_AND_DELETED],
 };

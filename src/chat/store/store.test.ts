@@ -330,4 +330,19 @@ test("a store as 3.1.0 wrote it is copied aside and migrated, and a member that 
     assert.equal(tx.headOf("mem_zach", 0), 10, "and its feed still ends there");
     assert.deepEqual(tx.eventsAfter("mem_zach", 10, 10), []);
   });
+  store.close();
+
+  const indexesOf = (path: string): string[] => {
+    const db = new DatabaseSync(path, { readOnly: true });
+    try {
+      return (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL ORDER BY name").all() as { name: string }[]).map(
+        (row) => row.name,
+      );
+    } finally {
+      db.close();
+    }
+  };
+  const fresh = openTestStore(t);
+  fresh.store.close();
+  assert.deepEqual(indexesOf(file), indexesOf(join(fresh.dataDir, "state", "chat.sqlite")), "a migrated store has every index a new one has");
 });

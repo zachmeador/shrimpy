@@ -1,5 +1,5 @@
 import { asError } from "../../lib/errors/index.ts";
-import type { ChatLink, LiveChat } from "../links/index.ts";
+import { type ChatLink, inChannel, type LiveChat } from "../links/index.ts";
 import type { Working } from "../turns/index.ts";
 
 /**
@@ -8,7 +8,8 @@ import type { Working } from "../turns/index.ts";
  * receipt on its last event is left. A mark lasts as long as the agent's hold
  * on `Chat` that made it, which ends whenever chat is lost, so each time chat
  * comes up again it is told the whole list again, and while it is down nothing
- * is sent. Calls go out one at a time. Returns what stops it.
+ * is sent. A thread in a channel the agent is no longer in is not marked. Calls
+ * go out one at a time. Returns what stops it.
  */
 export function markWorking(link: ChatLink, working: Working, onError: (error: Error) => void): () => void {
   /** The threads marked while chat is up as it is now. */
@@ -35,7 +36,8 @@ export function markWorking(link: ChatLink, working: Working, onError: (error: E
     const here = marked.threads;
     let wanted: ReadonlySet<string>;
     try {
-      wanted = await working.threads();
+      const threads = [...(await working.threads())];
+      wanted = new Set(threads.flatMap(([threadId, channelId]) => (inChannel(live.chat, channelId) ? [threadId] : [])));
     } catch (error) {
       onError(asError(error));
       return;

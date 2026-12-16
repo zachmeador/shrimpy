@@ -43,8 +43,9 @@ const lineOf = (text: string): string =>
  * names you in a room you are in, and a receipt that says a message of yours
  * failed. A message is read once your read mark in its thread reaches it. A
  * receipt has no place in a thread to mark, so it counts as read once your mark
- * there moves at all. A deleted message, or one in a thread you muted, is told
- * nothing of. What waits is held in memory alone.
+ * there moves at all. A deleted message, or one in a thread you muted or a
+ * channel you are no longer in, is told nothing of. What waits is held in
+ * memory alone.
  */
 export function createNotifier(options: NotifierOptions): RunningNotifier {
   const { store, identity } = options;
@@ -79,6 +80,9 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
     waiting.add(timer);
   };
 
+  const stillIn = (tx: Transaction, channelId: string, person: Member): boolean =>
+    tx.channel(channelId)?.members.some((member) => member.id === person.id) === true;
+
   /** The room a thread's channel is, by name, or null for a DM. */
   const roomOf = (tx: Transaction, channelId: string): string | null => {
     const channel = tx.channel(channelId);
@@ -105,6 +109,7 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
         later((tx) => {
           const now = tx.message(message.id);
           if (now === undefined || now.deleted || tx.markIn(person.id, message.threadId) >= message.seq) return undefined;
+          if (!stillIn(tx, message.channelId, person)) return undefined;
           if (tx.mutedIn(person.id, message.threadId)) return undefined;
           return {
             from: now.author.name,
@@ -132,7 +137,7 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
           const seen = store.transaction((tx) => tx.markIn(person.id, threadId));
           const said = receiptWords({ memberId: agent.id, event: event.id, status: "failed", reply: null, detail }, agent.name) ?? "";
           later((tx) => {
-            if (tx.markIn(person.id, threadId) > seen) return undefined;
+            if (tx.markIn(person.id, threadId) > seen || !stillIn(tx, channelId, person)) return undefined;
             return { from: agent.name, room: roomOf(tx, channelId), line: lineOf(said), thread: threadId, unread: tx.unreadInAll(person.id) };
           });
         }

@@ -3,6 +3,8 @@ import type { Member } from "../../contracts/chat/index.ts";
 import { identifier } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import type { Transaction } from "../store/index.ts";
+import { readableItem } from "./access.ts";
+import type { ChatDeps } from "./deps.ts";
 
 /** A member's own ID for a request it makes of a message or wake line, and what the request said. */
 export interface Request {
@@ -24,13 +26,15 @@ export function requestOf(requestId: unknown, ...parts: string[]): Request {
 /**
  * Do what the caller's request asks of a message or wake line, once. A request
  * ID's first use wins: a retry answers with the item the first use wrote or
- * changed, as it now stands, and changes nothing, so a replayed old change
- * can't undo a newer one. An ID used before for something else is refused,
- * since going ahead would hide the mistake. The request is kept even when it
- * changes nothing, so that it can't take effect later.
+ * changed, as it now stands, to a caller that can still read it, and changes
+ * nothing, so a replayed old change can't undo a newer one. An ID used before
+ * for something else is refused, since going ahead would hide the mistake. The
+ * request is kept even when it changes nothing, so that it can't take effect
+ * later.
  */
-export function once<T extends { seq: number }>(
+export function once<T extends { seq: number; id: string }>(
   tx: Transaction,
+  deps: ChatDeps,
   caller: Member,
   request: Request,
   load: (seq: number) => T,
@@ -39,7 +43,9 @@ export function once<T extends { seq: number }>(
   const earlier = tx.requested(caller.id, request.id);
   if (earlier !== undefined) {
     if (earlier.digest !== request.digest) refuse(`Request ${request.id} was used before for something else.`);
-    return { value: load(earlier.seq), retry: true };
+    const value = load(earlier.seq);
+    readableItem(tx, deps, caller, value.id);
+    return { value, retry: true };
   }
   const value = act();
   tx.keepRequest(caller.id, request.id, value.seq, request.digest);

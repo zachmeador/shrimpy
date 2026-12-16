@@ -27,13 +27,13 @@ export function createWorking(harness: Harness): Working {
         const phase = phaseOf(record);
         // A session with no input being answered has nothing left to run for the task that follows it.
         const owing = phase === "tell" || (phase === "follow" && !busy.has(record.conversationId));
-        return { id: record.id, threadId: threadOf(record.input as Outstanding)?.threadId, owing };
+        return { id: record.id, thread: threadOf(record.input as Outstanding), owing };
       });
   }
 
   return {
     async threads() {
-      return new Set((await followed()).flatMap(({ threadId }) => (threadId === undefined ? [] : [threadId])));
+      return new Map((await followed()).flatMap(({ thread }) => (thread === undefined ? [] : [[thread.threadId, thread.channelId] as const])));
     },
 
     onChange: (listener) => onCommits(harness, ({ changes }) => changes.some(startsOrEndsATurn), listener),
