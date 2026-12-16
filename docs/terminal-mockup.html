@@ -308,7 +308,7 @@ html[data-view="live"] body { overflow: hidden; }
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:workshop-claude/thread:wc-labels" data-harness="1"></div></div>
     </div>
-    <p class="cap">Its page names the harness and the folder it works in, where another agent's page has its home. It has no home and no triggers, so Tab goes between two tabs, chat and observe, and the page has nothing for the arrows to choose.</p>
+    <p class="cap">Its page names the harness, its permissions and the folder it works in, where another agent's page has its home. It has no home and no triggers, so Tab goes between two tabs, chat and observe, and the page has nothing for the arrows to choose.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route="agent:homebox-agy-neon" data-harness="1" data-at="page"></div></div>
     </div>
@@ -552,7 +552,7 @@ html[data-view="live"] body { overflow: hidden; }
         </ul>
         <h3 style="margin-top:18px">An agent on another harness, drawn on 2026-12-15 from what you decided of it, and not built</h3>
         <ul>
-          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s, in cells,</b> whose notes say what was chosen for both: one sigil to a harness, no other mark, two tabs, the harness and its folder on the page in place of the home, <code>/model</code> that switches nothing, and <code>/effort</code>.</li>
+          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s, in cells,</b> whose notes say what was chosen for both: one sigil to a harness, no other mark, two tabs, the harness, its permissions and its folder on the page in place of the home, <code>/model</code> that switches nothing, and <code>/effort</code>.</li>
           <li><b>The first screen has no sigils, so there its name is all that says what it runs on.</b> By default that name ends in the harness's. The sigil is at the head of its list and on its page.</li>
           <li><b>Beside a long name the key for a new thread loses its word:</b> a list 34 columns wide has room for 13 characters before "ctrl+n new", and <code>homebox-agy-neon</code> has 16. That holds for any agent.</li>
           <li><b>The last line names no arrows on a page with nothing to choose,</b> which is every page of such an agent, and that of an agent on Pi with no triggers.</li>
@@ -1728,9 +1728,9 @@ const TRIGGERS = {
 
 /* Three agents that run on another harness in place of Pi, with what is said to them, only in the frames that show them. Each has its harness's sigil, and a pigment of its own. */
 Object.assign(AGENTS, {
-  'workshop-claude': { name: 'workshop-claude', sigil: 'claude', pig: 'peach', running: true, model: 'claude-opus-5-5', harness: { kind: 'claude', cwd: '~/shrimpy/agents/workshop-claude/workspace' } },
-  'homebox-agy': { name: 'homebox-agy', sigil: 'agy', pig: 'sky', running: true, model: null, harness: { kind: 'agy', cwd: '~/shrimpy/agents/homebox-agy/workspace' } },
-  'homebox-agy-neon': { name: 'homebox-agy-neon', sigil: 'agy', pig: 'plum', running: true, model: 'gemini-4-neon-high', harness: { kind: 'agy', cwd: '~/projects/door-status' } },
+  'workshop-claude': { name: 'workshop-claude', sigil: 'claude', pig: 'peach', running: true, model: 'claude-opus-5-5', harness: { kind: 'claude', permissions: 'auto', cwd: '~/shrimpy/agents/workshop-claude/workspace' } },
+  'homebox-agy': { name: 'homebox-agy', sigil: 'agy', pig: 'sky', running: true, model: null, harness: { kind: 'agy', permissions: 'auto', cwd: '~/shrimpy/agents/homebox-agy/workspace' } },
+  'homebox-agy-neon': { name: 'homebox-agy-neon', sigil: 'agy', pig: 'plum', running: true, model: 'gemini-4-neon-high', harness: { kind: 'agy', permissions: 'bypass', cwd: '~/projects/door-status' } },
 });
 const HARNESSED = ['workshop-claude', 'homebox-agy', 'homebox-agy-neon'];
 Object.assign(MACHINES, { 'workshop-claude': { host: 'workshop', system: 'Linux x86_64', user: 'zach' }, 'homebox-agy': HOMEBOX, 'homebox-agy-neon': HOMEBOX });
@@ -2976,13 +2976,13 @@ function term(win, o) {
       ['', [[machine, DIM]]],
       ...(linked ? [['model', [[modelOf(a), INK]]]] : []),
       ...(linked || a === away ? [['version', [[a === away ? AWAY.shrimpy : VERSION, INK]]]] : []),
-      ...(A.harness ? [['harness', [[A.harness.kind, INK]]], ['cwd', [[A.harness.cwd, INK]]]] : [['home', [[`~/shrimpy/agents/${A.name}`, INK]]]]),
+      ...(A.harness ? [['harness', [[A.harness.kind, INK]]], ['permissions', [[A.harness.permissions, INK]]], ['cwd', [[A.harness.cwd, INK]]]] : [['home', [[`~/shrimpy/agents/${A.name}`, INK]]]]),
     ];
-    const art = mx >= 62 ? halves(BITS[A.sigil]) : [];
+    const art = mx >= 62 ? halves(BITS[A.sigil]) : [], named = Math.max(...facts.map(([k]) => k.length)) + 2;
     const out = [{ s: [] }];
     for (let j = 0; j < Math.max(art.length, facts.length); j++) {
       const [k, v] = facts[j] || ['', []];
-      out.push({ s: [...(art.length ? [[(art[j] || '').padEnd(12), { f: 'press' }], ['   ', {}]] : []), [k.padEnd(9), DIM], ...v], one: true });
+      out.push({ s: [...(art.length ? [[(art[j] || '').padEnd(12), { f: 'press' }], ['   ', {}]] : []), [k.padEnd(named), DIM], ...v], one: true });
     }
     out.push({ s: [] });
     if (!linked) {

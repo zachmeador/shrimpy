@@ -1228,11 +1228,11 @@ body:not([data-view="live"]) .live { display: none; }
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="day" data-route="agent:workshop-claude/thread:wc-labels" data-harness="1" data-turned="1" data-fold="1"></div></div>
     </div></div>
-    <p class="cap" style="margin-top:44px">Its page names the harness and the folder it works in, where another agent's page has its home. It has no home and no triggers, so its list has two tabs, chat and observe, and its page ends with those facts.</p>
+    <p class="cap" style="margin-top:44px">Its page names the harness, its permissions and the folder it works in, where another agent's page has its home. It has no home and no triggers, so its list has two tabs, chat and observe, and its page ends with those facts.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:workshop-claude" data-harness="1"></div></div>
     </div></div>
-    <p class="cap" style="margin-top:44px">Two agents can run on one harness, here with one kept to a model. They share the arch and differ in pigment. One with no model of its own follows the harness, and its page says so.</p>
+    <p class="cap" style="margin-top:44px">Two agents can run on one harness, here with one kept to a model. They share the arch and differ in pigment. One with no model of its own follows the harness, and its page says so. The other is set to <code>bypass</code>, so it does anything without the harness checking it first.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-harness="1"></div></div>
       <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:homebox-agy" data-harness="1" data-page="1"></div></div>
@@ -1584,7 +1584,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>Each harness has one sigil, and every agent on it has that one.</b> Claude Code's is a small creature with two eyes and four legs, after the one it starts with. The one for <code>agy</code> is an arch, after Antigravity's mark. Such an agent can't change its sigil. Its pigment is its own, so two agents on one harness differ in color alone.</li>
           <li><b>Nothing else marks it:</b> it has no tag in the pane, at the head of its list or in a room.</li>
           <li><b>It has no home, so its list has no files tab and its page no triggers.</b> A file it names in a message is a path and not a link, since the viewer opens only the files of a home.</li>
-          <li><b>Its page has the harness and the folder it works in where the home was.</b> The version is still Shrimpy's. With no model of its own, its model reads "harness default".</li>
+          <li><b>Its page has the harness, its permissions and the folder it works in where the home was.</b> The permissions are <code>auto</code>, where the harness checks what the agent does, or <code>bypass</code>, where it doesn't. You asked for them on 2026-12-15: "this should be transparent to the user on the agent page". The version is still Shrimpy's. With no model of its own, its model reads "harness default".</li>
           <li><b><code>/model</code> says its model and switches nothing,</b> so the list of commands has "Show model" for it. <code>/model</code> with a name is answered "Model is fixed for this agent", with the model.</li>
           <li><b><code>/effort</code> is a command for every agent, on Pi too:</b> alone it says the thread's effort, with a level it switches it, and with <code>default</code> it goes back. The thread's head, <code>/status</code> and the foot of the agent's view say the effort while the thread has one of its own, as the head does a model.</li>
           <li><b>A message sent while it works is queued for its next turn,</b> where an agent on Pi takes it at its next step. If a harness turns out to take one while it works, the line says "next step" for it too.</li>
@@ -1609,7 +1609,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li>Your own settings and your devices, beyond <code>/devices</code>.</li>
           <li>A command in the background that wakes its agent after fifteen minutes to look at it, one that failed, and one lost when the agent restarted. Each has its line's words, and no frame.</li>
           <li>Which threads with other agents an agent archives, and when. Here one is archived and three are not.</li>
-          <li>An agent on another harness that isn't signed in there, or whose command is missing from its machine. Nor whether such an agent asks before it acts or skips the harness's permission checks, which its page doesn't say.</li>
+          <li>An agent on another harness that isn't signed in there, or whose command is missing from its machine.</li>
           <li>The feed. Its <a href="feed-mockup.html">own mockup</a> draws its row first in the pane, above the agents, and nothing drawn here is in that place.</li>
         </ul>
       </div>
@@ -2963,9 +2963,9 @@ const HOMES = {
 
 /* Three agents that run on another harness in place of Pi, with what is said to them, only in the frames that show them. Each has its harness's sigil, and a pigment of its own. */
 Object.assign(AGENTS, {
-  'workshop-claude': { name: 'workshop-claude', sigil: 'claude', pig: 'peach', running: true, model: 'claude-opus-5-5', harness: { kind: 'claude', cwd: '~/shrimpy/agents/workshop-claude/workspace' } },
-  'homebox-agy': { name: 'homebox-agy', sigil: 'agy', pig: 'sky', running: true, model: null, harness: { kind: 'agy', cwd: '~/shrimpy/agents/homebox-agy/workspace' } },
-  'homebox-agy-neon': { name: 'homebox-agy-neon', sigil: 'agy', pig: 'plum', running: true, model: 'gemini-4-neon-high', harness: { kind: 'agy', cwd: '~/projects/door-status' } },
+  'workshop-claude': { name: 'workshop-claude', sigil: 'claude', pig: 'peach', running: true, model: 'claude-opus-5-5', harness: { kind: 'claude', permissions: 'auto', cwd: '~/shrimpy/agents/workshop-claude/workspace' } },
+  'homebox-agy': { name: 'homebox-agy', sigil: 'agy', pig: 'sky', running: true, model: null, harness: { kind: 'agy', permissions: 'auto', cwd: '~/shrimpy/agents/homebox-agy/workspace' } },
+  'homebox-agy-neon': { name: 'homebox-agy-neon', sigil: 'agy', pig: 'plum', running: true, model: 'gemini-4-neon-high', harness: { kind: 'agy', permissions: 'bypass', cwd: '~/projects/door-status' } },
 });
 const HARNESSED = ['workshop-claude', 'homebox-agy', 'homebox-agy-neon'];
 Object.assign(MACHINES, { 'workshop-claude': { host: 'workshop', system: 'Linux x86_64', user: 'zach' }, 'homebox-agy': HOMEBOX, 'homebox-agy-neon': HOMEBOX });
@@ -3968,7 +3968,7 @@ function mount(host, kind, mode, route, flags = {}) {
       ['machine', `<code>${M.host}</code><span class="sub">${machine}</span>`],
       ...(linked ? [['model', A.model ? `<code>${A.model}</code>` : modelOf(a)]] : []),
       ...(linked || a === away ? [['version', `<code>${a === away ? AWAY.shrimpy : VERSION}</code>`]] : []),
-      ...(A.harness ? [['harness', `<code>${A.harness.kind}</code>`], ['cwd', `<code>${A.harness.cwd}</code>`]] : [['home', `<code>~/shrimpy/agents/${A.name}</code>`]]),
+      ...(A.harness ? [['harness', `<code>${A.harness.kind}</code>`], ['permissions', `<code>${A.harness.permissions}</code>`], ['cwd', `<code>${A.harness.cwd}</code>`]] : [['home', `<code>~/shrimpy/agents/${A.name}</code>`]]),
     ];
     const about = `<div class="about"><canvas data-relief="${A.sigil}" data-cell="${kind === 'phone' || kind === 'crop' ? 6 : 10}" aria-hidden="true"></canvas>
       <dl>${facts.map(([k, v, cls]) => `<dt>${k}</dt><dd${cls ? ` class="${cls}"` : ''}>${v}</dd>`).join('')}</dl></div>`;
