@@ -10,6 +10,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ### Added
 
+- In a room's thread, `@` lists the room's agents in the web and terminal clients, to pick one to mention.
 - Anyone in a room can leave it with `shrimpy rooms remove <room> <your name>`, and an admin can remove anyone from any room.
 - An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
 - `shrimpy rooms new --without-me` makes a room for others without you in it.

@@ -689,6 +689,7 @@ button.srow:hover { color: var(--ink); }
 .slash li { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; padding: 5px 8px; font-size: var(--t-small); color: var(--ink-2); cursor: pointer; }
 .slash li[aria-selected="true"] { background: var(--well); color: var(--ink); }
 .slash code { color: var(--coral-ink); }
+.slash .who { display: flex; align-items: center; gap: 7px; min-width: 0; font-weight: 600; color: var(--who-ink, var(--ink)); }
 
 .composer { display: flex; align-items: flex-end; gap: 8px; padding: 7px 7px 7px 12px; }
 .composer:focus-within { --edge: var(--ink-3); }
@@ -1121,6 +1122,11 @@ body:not([data-view="live"]) .live { display: none; }
       <div class="unit"><div class="crop frame" data-kind="crop" data-mode="day" data-route="room:ch-7d21" data-rename="the deck"></div></div>
       <div class="unit"><div class="pad frame" data-kind="pad" data-mode="dusk" data-route="room:ch-7d21/thread:deck-saves"></div></div>
     </div></div>
+    <p class="cap" style="margin-top:44px">In a room, <code>@</code> lists its agents over the input, as a slash lists the commands, and typing narrows them. Enter, Tab or a tap puts the one chosen in what you are writing, and Esc closes the list. A DM has only its agent, so <code>@</code> lists nothing there.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="pad frame" data-kind="pad" data-mode="dusk" data-route="room:ops/thread:ops-window" data-typed="@"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="room:ops/thread:ops-deploy" data-typed="can you two check the backup first, @s"></div></div>
+    </div></div>
   </section>
 
   <section class="sheet" id="still-going">
@@ -1526,6 +1532,14 @@ body:not([data-view="live"]) .live { display: none; }
           <li><b>Shut, a section is one line:</b> how many it holds, and the marks its rows would carry, what is new in it and the lantern while anything in it works. So shutting one hides no work. The control at its label's end, "new" at the rooms and the switch at recent, comes back when it opens.</li>
           <li><b>The strip of sigils shows every agent and room, shut or not.</b> A sigil there is the way to another agent (49), and the strip has no label to tap.</li>
           <li><b>Each device remembers which sections it has shut,</b> as it remembers its fold.</li>
+        </ol>
+        <h3 style="margin-top:18px">Mentions in a room, asked for on 2026-12-15 and built the same day</h3>
+        <ol start="98">
+          <li><b>In a room, <code>@</code> lists the agents in it,</b> as you asked: "in a non-dm thread, <code>@</code> in the input box should bring a navigable autocomplete for the agents in the room". A DM has only its agent, so <code>@</code> opens nothing there. It opens where chat would find a mention, so not inside a word like <code>maya@host</code>.</li>
+          <li><b>It is the commands' list,</b> with each agent's sigil and its name in its pigment, as a mention is drawn in a message. Agents come in alphabetical order, as the room's members are written under its title, and one that isn't running says offline. Names the typing starts come first, then names with a word it starts, so <code>@bob</code> would find an agent called nervous-bob. A letter found inside a word doesn't count, or <code>@s</code> would list lighthouse.</li>
+          <li><b>Enter puts a mention in, where it sends a command.</b> A mention is part of a message, so Enter, Tab or a tap puts <code>@name</code> where it was typed, in place of the whole mention when the caret is inside one, and the caret after it. At the end of the text a space comes after it too. The terminal does the same.</li>
+          <li><b>An <code>@</code> right after another mention opens the list,</b> as in <code>@scout,@</code>, since chat finds both mentions there. The terminal's editor opens its list only after a space, so there it needs one.</li>
+          <li><b><code>@all</code> isn't offered,</b> though chat takes it for every member of the room.</li>
         </ol>
       </div>
       <div class="card" data-follow><div class="wool"></div>
@@ -4512,20 +4526,42 @@ function mount(host, kind, mode, route, flags = {}) {
     s.turned = false;
   }
 
-  /* ---- the slash list ---- */
+  /* ---- the slash list, and the agents of a room after an @ ---- */
 
-  function showSlash(value) {
+  function showSlash(value, caret = value.length) {
     const ul = slot.querySelector('.slash');
     const th = thread();
     if (!ul || !th) return;
+    const hide = () => { ul.hidden = true; s.slash = null; };
     const typed = /^\/(\S*)$/.exec(value);
-    if (!typed) { ul.hidden = true; s.slash = null; return; }
-    const here = th.place.kind === 'room' ? 'room' : 'dm';
-    const names = cmds(th).filter((n) => n.startsWith(typed[1].toLowerCase()));
-    if (!names.length) { ul.hidden = true; s.slash = null; return; }
-    s.slash = { names, at: Math.min(s.slash ? s.slash.at : 0, names.length - 1) };
-    ul.innerHTML = names.map((n, i) => `<li role="option" data-cmd="${n}" aria-selected="${i === s.slash.at}"><code>/${n}</code><span>${esc(COMMANDS[n][here])}</span></li>`).join('');
+    const named = !typed && th.place.kind === 'room' ? /(?<![\p{L}\p{N}_])@([^\s@]*)$/u.exec(value.slice(0, caret)) : null;
+    if (typed) {
+      const here = th.place.kind === 'room' ? 'room' : 'dm';
+      const names = cmds(th).filter((n) => n.startsWith(typed[1].toLowerCase()));
+      if (!names.length) return hide();
+      s.slash = { names, at: Math.min(s.slash ? s.slash.at : 0, names.length - 1), mention: null };
+      ul.innerHTML = names.map((n, i) => `<li role="option" data-cmd="${n}" aria-selected="${i === s.slash.at}"><code>/${n}</code><span>${esc(COMMANDS[n][here])}</span></li>`).join('');
+      ul.setAttribute('aria-label', 'Commands');
+    } else if (named) {
+      const q = named[1].toLowerCase();
+      const fit = agentsOf(th.place.room).filter((a) => a.startsWith(q) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))).sort((a, b) => Number(b.startsWith(q)) - Number(a.startsWith(q)) || a.localeCompare(b));
+      const names = fit.length === 1 && fit[0] === q ? [] : fit;
+      if (!names.length) return hide();
+      const rest = /^[\p{L}\p{N}_-]*/u.exec(value.slice(caret))[0];
+      s.slash = { names, at: Math.min(s.slash ? s.slash.at : 0, names.length - 1), mention: { start: caret - named[0].length, end: caret + rest.length } };
+      ul.innerHTML = names.map((a, i) => `<li role="option" data-at="${a}" aria-selected="${i === s.slash.at}"><span class="who ${pg(a)}">${sigil(a, 's12')}@${esc(nameOf(a))}</span><span>${AGENTS[a].running ? '' : 'offline'}</span></li>`).join('');
+      ul.setAttribute('aria-label', 'Agents');
+    } else return hide();
     ul.hidden = false;
+  }
+
+  function putMention(ta, a) {
+    const { start, end } = s.slash.mention;
+    const after = ta.value.slice(end);
+    ta.value = `${ta.value.slice(0, start)}@${nameOf(a)}${after ? '' : ' '}${after}`;
+    const caret = start + nameOf(a).length + (!after || /^\s/.test(after) ? 2 : 1);
+    ta.setSelectionRange(caret, caret);
+    showSlash(ta.value, caret);
   }
 
   /* ---- what a click or a key does ---- */
@@ -4626,6 +4662,7 @@ function mount(host, kind, mode, route, flags = {}) {
   for (const kind of ['pointerdown', 'wheel', 'keydown']) app.addEventListener(kind, () => { atFoot = false; }, { passive: true });
   app.addEventListener('click', (e) => {
     const cmd = e.target.closest('.slash li');
+    if (cmd && cmd.dataset.at) { const ta = slot.querySelector('textarea'); ta.focus(); putMention(ta, cmd.dataset.at); return; }
     if (cmd) { const ta = slot.querySelector('textarea'); ta.value = `/${cmd.dataset.cmd} `; ta.focus(); showSlash(ta.value); return; }
     if (s.fold && !s.peek && rail.contains(e.target)) { peek(true, 0); return; }
     const hit = e.target.closest('[data-go]');
@@ -4657,7 +4694,7 @@ function mount(host, kind, mode, route, flags = {}) {
     ta.style.height = '';
     ta.style.height = `${Math.min(132, ta.scrollHeight)}px`;
     slot.querySelector('.send').disabled = !ta.value.trim() && !s.tray.length;
-    showSlash(ta.value);
+    showSlash(ta.value, ta.selectionStart);
   });
   app.addEventListener('keydown', (e) => {
     if (naming(e)) {
@@ -4678,7 +4715,8 @@ function mount(host, kind, mode, route, flags = {}) {
     }
     if (e.target.tagName === 'TEXTAREA') {
       const ta = e.target;
-      if (s.slash && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); s.slash.at = (s.slash.at + (e.key === 'ArrowDown' ? 1 : s.slash.names.length - 1)) % s.slash.names.length; showSlash(ta.value); return; }
+      if (s.slash && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); s.slash.at = (s.slash.at + (e.key === 'ArrowDown' ? 1 : s.slash.names.length - 1)) % s.slash.names.length; showSlash(ta.value, ta.selectionStart); return; }
+      if (s.slash && s.slash.mention && (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey))) { e.preventDefault(); putMention(ta, s.slash.names[s.slash.at]); return; }
       if (s.slash && e.key === 'Tab') { e.preventDefault(); ta.value = `/${s.slash.names[s.slash.at]} `; showSlash(ta.value); return; }
       if (s.slash && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); slot.querySelector('.slash').hidden = true; s.slash = null; return; }
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -4719,6 +4757,10 @@ function mount(host, kind, mode, route, flags = {}) {
   if (flags.slash) {
     const ta = slot.querySelector('textarea');
     if (ta) { command(thread(), 'status', '', '/status'); renderThread(); ta.value = '/'; showSlash('/'); slot.querySelector('.send').disabled = false; }
+  }
+  if (flags.typed) {
+    const ta = slot.querySelector('textarea');
+    if (ta) { ta.value = flags.typed; ta.dispatchEvent(new Event('input', { bubbles: true })); }
   }
   if (draft) {
     const ta = slot.querySelector('textarea');
