@@ -48,7 +48,7 @@ export { type ChatServer, startChatServer } from "./chat-server.ts";
 export { type ChatRequest, refuseRequests, stubChatCompletions } from "./chat-completions.ts";
 export { startAgentChild } from "./child.ts";
 export { SCOUT } from "./names.ts";
-export { aPng, pngs } from "./pictures.ts";
+export { aNoisyPng, aPng, pngs } from "./pictures.ts";
 export { type AgentRig, type AgentRigOptions, startAgentRig } from "./rig.ts";
 export { roomWith } from "./rooms.ts";
 export { shownSinceLastAnswer, type Talking, talking, type Turn } from "./talking.ts";

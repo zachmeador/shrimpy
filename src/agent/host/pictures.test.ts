@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
-import { pictureOf } from "../../lib/pictures/index.ts";
+import { MAX_IMAGE_BYTES } from "../../contracts/agent/index.ts";
+import { pictureOf, type Picture } from "../../lib/pictures/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { tempDir } from "../../lib/testing/index.ts";
-import { homePaths, thumbnailAt } from "../home/index.ts";
-import { aPng } from "../testing/index.ts";
+import { fileAt, homePaths, thumbnailAt } from "../home/index.ts";
+import { aNoisyPng, aPng } from "../testing/index.ts";
 import { openPictures } from "./pictures.durable.ts";
 
 test("a picture the processor fails on is shown as the line that says it can't be, and showing it doesn't reject", async (t) => {
@@ -36,4 +38,26 @@ test("a thumbnail fits a picture of the home within 320 by 320 as a PNG or a JPE
   for (const path of ["vault/plan.md", "vault/photo.avif", "vault", "state/member.json", "../wide.png"]) {
     await assert.rejects(thumbnail(path), isRefusal, path);
   }
+});
+
+test("a picture of the home over the image limit gets a preview and a thumbnail, and a broken one over it has neither", async (t) => {
+  const paths = homePaths(join(tempDir(t, "home"), "scout"));
+  mkdirSync(paths.vault, { recursive: true });
+  writeFileSync(join(paths.vault, "large.png"), aNoisyPng(2400, 1500));
+  // A header a picture is read from, over the limit, with an IDAT no decoder will take.
+  const broken = aPng(10, 10);
+  writeFileSync(join(paths.vault, "broken.png"), Buffer.concat([broken.subarray(0, 33), randomBytes(4096), Buffer.alloc(MAX_IMAGE_BYTES + 1 - 33 - 4096)]));
+  const pictures = openPictures(paths.root, await createNodePhotonImages({ worker: false }));
+  const preview = (bytes: Uint8Array, mediaType: Picture["mediaType"]) => pictures.preview(bytes, mediaType);
+  const thumbnail = (path: string) => thumbnailAt(paths, path, (bytes, mediaType) => pictures.thumbnail(bytes, mediaType));
+
+  const file = await fileAt(paths, "vault/large.png", preview);
+  assert.ok(file.kind === "image" && ["image/png", "image/jpeg"].includes(file.mediaType), "the large picture opens as a PNG or a JPEG");
+  const shown = Buffer.from(file.data, "base64");
+  assert.ok(shown.length < MAX_IMAGE_BYTES, "as a smaller copy of itself");
+  const seen = pictureOf(shown);
+  assert.ok(seen !== undefined && seen.width <= 2000 && seen.height <= 2000, "made to fit what a model is shown, within 2000 by 2000");
+  assert.deepEqual(pictureOf(Buffer.from((await thumbnail("vault/large.png")).data, "base64")), { mediaType: "image/jpeg", width: 320, height: 200 }, "and it gets a thumbnail");
+  await assert.rejects(fileAt(paths, "vault/broken.png", preview), isRefusal, "a broken large picture has no preview");
+  await assert.rejects(thumbnail("vault/broken.png"), isRefusal, "nor a thumbnail");
 });

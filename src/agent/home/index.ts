@@ -15,7 +15,8 @@
  * every file in it, reads its files, finds lines in them and makes thumbnails of
  * its pictures, for whoever may look at them, never leaving the home and never
  * showing `state/`. It must not know about the engine, the model runtime or how
- * the agent is reached, so it is handed what makes a thumbnail.
+ * the agent is reached, so it is handed what makes a thumbnail or a smaller
+ * copy of a picture.
  */
 export { type KeptFiles, keptFiles } from "./attachments.ts";
 export { BREADCRUMB_LIMIT, type BreadcrumbFile, readBreadcrumbs, removeBreadcrumb, writeBreadcrumb } from "./breadcrumbs.ts";

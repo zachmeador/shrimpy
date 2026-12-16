@@ -8,6 +8,7 @@ import {
   type HomeIndex,
   type HomePicture,
   MAX_IMAGE_BYTES,
+  MAX_PREVIEW_BYTES,
   MAX_TEXT_BYTES,
 } from "../../contracts/agent/index.ts";
 import { codeOf, compare, why } from "../../lib/files/index.ts";
@@ -28,10 +29,11 @@ const missing = (path: string): string => `${path} not found.`;
 const unreadable = (path: string, error: unknown): string => `Can't read ${path}: ${why(error)}.`;
 const notAFolder = (path: string): string => `${path} is not a folder.`;
 const notAFile = (path: string): string => `${path} is not a file.`;
-const tooBig = (path: string): string =>
-  `${path} is too large to preview (limit: ${megabytes(MAX_TEXT_BYTES)} text, ${megabytes(MAX_IMAGE_BYTES)} image).`;
+const tooBig = (path: string): string => `${path} is too large to preview (limit ${megabytes(MAX_PREVIEW_BYTES)}).`;
+const textTooBig = (path: string): string => `${path} is too large to preview (limit ${megabytes(MAX_TEXT_BYTES)} text).`;
 const notShown = (path: string): string => `${path} can't be previewed (not text or PNG/JPEG/GIF/WebP/AVIF).`;
 const noThumbnail = (path: string, reason: string): string => `${path} has no thumbnail (${reason}).`;
+const noPreview = (path: string, reason: string): string => `${path} has no smaller copy (${reason}).`;
 
 const MOST_FILES = 20_000;
 const UNWALKED = new Set([".git", "node_modules"]);
@@ -132,17 +134,31 @@ const LOOK_AT = 64 * 1024;
 
 /**
  * The file at `path` in the home, as `folderAt` takes a path: an image when it
- * starts as a PNG, JPEG, GIF, WebP or AVIF does, up to `MAX_IMAGE_BYTES`, or
- * text when it is UTF-8 with no NUL in it, up to `MAX_TEXT_BYTES`. Anything
- * else is refused with why.
+ * starts as a PNG, JPEG, GIF, WebP or AVIF does, as it is up to
+ * `MAX_IMAGE_BYTES` and, over it, up to `MAX_PREVIEW_BYTES`, as a smaller copy
+ * made by `preview`, or text when it is UTF-8 with no NUL in it, up to
+ * `MAX_TEXT_BYTES`. Anything else is refused with why.
  */
-export async function fileAt(paths: HomePaths, path: string): Promise<HomeFile> {
+export async function fileAt(
+  paths: HomePaths,
+  path: string,
+  preview: (bytes: Uint8Array, mediaType: Picture["mediaType"]) => Promise<HomePicture | undefined>,
+): Promise<HomeFile> {
   const { named, bytes } = await bytesAt(paths, path);
   const mediaType = imageTypeOf(bytes);
-  if (mediaType !== undefined) return { kind: "image", mediaType, data: bytes.toString("base64") };
+  if (mediaType !== undefined) {
+    if (bytes.length <= MAX_IMAGE_BYTES) return { kind: "image", mediaType, data: bytes.toString("base64") };
+    if (mediaType === "image/avif") refuse(noPreview(named, "AVIF not supported"));
+    const smaller = await preview(bytes, mediaType);
+    if (smaller !== undefined) {
+      const shrunken = pictureOf(Buffer.from(smaller.data, "base64"));
+      if (shrunken !== undefined) return { kind: "image", mediaType: shrunken.mediaType, data: smaller.data };
+    }
+    refuse(noPreview(named, "can't be decoded"));
+  }
   const text = textOf(bytes);
   if (text !== undefined) return { kind: "text", text };
-  refuse(bytes.length > MAX_TEXT_BYTES && startsAsText(bytes.subarray(0, LOOK_AT)) ? tooBig(named) : notShown(named));
+  refuse(bytes.length > MAX_TEXT_BYTES && startsAsText(bytes.subarray(0, LOOK_AT)) ? textTooBig(named) : notShown(named));
 }
 
 export async function thumbnailAt(
@@ -233,7 +249,7 @@ async function textAt(file: Listed): Promise<string | undefined> {
 async function bytesAt(paths: HomePaths, path: string): Promise<{ named: string; bytes: Buffer }> {
   const { real, info, named } = await find(paths, path);
   if (!info.isFile()) refuse(info.isDirectory() ? `${named} is a folder, not a file.` : notAFile(named));
-  if (info.size > MAX_IMAGE_BYTES) refuse(tooBig(named));
+  if (info.size > MAX_PREVIEW_BYTES) refuse(tooBig(named));
   return { named, bytes: await bytesOf(real, named) };
 }
 
@@ -245,7 +261,7 @@ async function bytesOf(real: string, named: string): Promise<Buffer> {
     const handle = await open(real, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
       const opened = await handle.stat();
-      if (opened.isFile() && opened.size > MAX_IMAGE_BYTES) problem = tooBig(named);
+      if (opened.isFile() && opened.size > MAX_PREVIEW_BYTES) problem = tooBig(named);
       else if (opened.isFile()) bytes = await handle.readFile();
     } finally {
       await handle.close();
@@ -254,7 +270,7 @@ async function bytesOf(real: string, named: string): Promise<Buffer> {
     refuse(unreadable(named, error));
   }
   if (bytes === undefined) refuse(problem);
-  if (bytes.length > MAX_IMAGE_BYTES) refuse(tooBig(named));
+  if (bytes.length > MAX_PREVIEW_BYTES) refuse(tooBig(named));
   return bytes;
 }
 
