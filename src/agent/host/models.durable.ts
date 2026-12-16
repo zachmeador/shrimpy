@@ -7,6 +7,7 @@ import {
   type Provider,
   type ProviderStreams,
 } from "@earendil-works/pi-ai";
+import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messages.lazy";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import type { ModelRef } from "@earendil-works/pi-durable";
 import { modelWords, signInDetail } from "../../contracts/agent/index.ts";
@@ -92,6 +93,7 @@ export class ModelSetupError extends Error {
 
 const STREAMS: Record<CustomApi, () => ProviderStreams> = {
   "openai-completions": openAICompletionsApi,
+  "anthropic-messages": anthropicMessagesApi,
 };
 
 /** The files a person changes to make a model usable: the home's, and the folder's when the agent was told of one. */
@@ -272,7 +274,7 @@ function customProvider(spec: CustomProvider): Provider {
           const key = stored ?? spec.apiKey;
           if (key === undefined) return Promise.resolve(undefined);
           return Promise.resolve({
-            auth: { apiKey: key },
+            auth: spec.authHeader ? { apiKey: key, headers: { Authorization: `Bearer ${key}` } } : { apiKey: key },
             source: stored === undefined ? "models.json" : "auth.json",
           });
         },
