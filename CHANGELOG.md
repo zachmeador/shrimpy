@@ -16,6 +16,10 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - `shrimpy rooms new --without-me` makes a room for others without you in it.
 - A server declared in `models.json` can speak `anthropic-messages`, and `"authHeader": true` sends its key as `Authorization: Bearer`, as gateways such as Databricks' require.
 
+### Changed
+
+- Agents are told to write what they learn in `context/` as they go, since a new conversation knows only what is in their home's files.
+
 ### Fixed
 
 - The page installed on an iPhone's home screen no longer keeps a dead band above the thread head, where the phone's top safe area is taller than its status bar occupies; the reservation is capped at what a status bar needs.
