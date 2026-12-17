@@ -18,9 +18,12 @@ test("the gateway serves the page whole, from nowhere but itself: its document a
   const html = await textAt("/");
   const asked = asksFor(html);
   assert.ok(asked.includes(SCRIPT) && asked.includes(STYLES) && asked.includes(MANIFEST), "the document asks for its script, its styles and its manifest");
-  // The styles ask for the faces' files.
-  const fonts = urlsIn(await textAt(STYLES));
+  // The styles ask for the faces' files, and cap the top safe area a phone reports, so a screen that gives
+  // more than its status bar occupies, as an iPhone installed to a home screen can, cannot take the top for itself.
+  const css = await textAt(STYLES);
+  const fonts = urlsIn(css);
   assert.ok(fonts.length > 0, "the styles ask for the faces' files");
+  assert.match(css, /--safe-top:\s*min\(env\(safe-area-inset-top,\s*0px\),\s*70px\)/, "the styles cap the top safe area at what a status bar needs");
   for (const file of [...asked, ...fonts]) {
     const served = await fetch(new URL(file, page));
     assert.equal(served.status, 200, `${file} is served`);

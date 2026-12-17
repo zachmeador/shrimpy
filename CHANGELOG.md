@@ -18,6 +18,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ### Fixed
 
+- The page installed on an iPhone's home screen no longer keeps a dead band above the thread head, where the phone's top safe area is taller than its status bar occupies; the reservation is capped at what a status bar needs.
 - A one-time trigger can be scheduled in a thread the agent has not yet worked in.
 - A DM reply that a model followed with a stray `</think>` and `END` wasn't posted.
 - A reply that ended with a stray `</think>` was posted with the tag.

@@ -119,7 +119,13 @@ body { background: var(--pane); color: var(--ink); font: 400 var(--t-ui)/1.45 va
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  --safe-top: env(safe-area-inset-top, 0px);
+  /*
+   * An installed iPhone can report a top safe area taller than its status bar occupies: the iPhone Duo's
+   * inner display gives about 90 points where the bar itself ends at about 69, the rest being screen.
+   * No status bar needs more than 70 points, so the reservation caps there and an over-reported safe area
+   * cannot take the top of the screen for itself; the heads and the tide keep to the cap together.
+   */
+  --safe-top: min(env(safe-area-inset-top, 0px), 70px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
 }
