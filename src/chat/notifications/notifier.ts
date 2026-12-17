@@ -40,12 +40,13 @@ const lineOf = (text: string): string =>
 /**
  * Decide what is worth telling you, and tell it once it has stayed unread for
  * `afterMs`: a message someone else wrote in a DM of yours, a message that
- * names you in a room you are in, and a receipt that says a message of yours
- * failed. A message is read once your read mark in its thread reaches it. A
- * receipt has no place in a thread to mark, so it counts as read once your mark
- * there moves at all. A deleted message, or one in a thread you muted or a
- * channel you are no longer in, is told nothing of. What waits is held in
- * memory alone.
+ * names you in a room you are in, and a receipt that says an agent failed on a
+ * message of yours, or on a wake line in a thread of a channel you are in, such
+ * as a trigger that fired. A message is read once your read mark in its thread
+ * reaches it. A receipt has no place in a thread to mark, so it counts as read
+ * once your mark there moves at all. A deleted message, and anything in a
+ * channel you are no longer in, is told nothing of. A thread you muted tells
+ * you only that a message of yours failed. What waits is held in memory alone.
  */
 export function createNotifier(options: NotifierOptions): RunningNotifier {
   const { store, identity } = options;
@@ -125,12 +126,11 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
       safely(() => {
         const person = you();
         if (person === undefined) return;
-        // One for each thread, however many of your messages there the receipt names.
+        // One for each thread, however many wake lines or messages of yours there the receipt names.
         const byThread = new Map<string, ChatEvent>();
         for (const event of events) {
-          if (event.kind !== "fired" && event.message !== null && event.message.author.id === person.id && !byThread.has(event.threadId)) {
-            byThread.set(event.threadId, event);
-          }
+          const worthTelling = event.kind === "fired" || event.message?.author.id === person.id;
+          if (worthTelling && !byThread.has(event.threadId)) byThread.set(event.threadId, event);
         }
         for (const event of byThread.values()) {
           const { threadId, channelId } = event;
@@ -138,6 +138,7 @@ export function createNotifier(options: NotifierOptions): RunningNotifier {
           const said = receiptWords({ memberId: agent.id, event: event.id, status: "failed", reply: null, detail }, agent.name) ?? "";
           later((tx) => {
             if (tx.markIn(person.id, threadId) > seen || !stillIn(tx, channelId, person)) return undefined;
+            if (event.kind === "fired" && tx.mutedIn(person.id, threadId)) return undefined;
             return { from: agent.name, room: roomOf(tx, channelId), line: lineOf(said), thread: threadId, unread: tx.unreadInAll(person.id) };
           });
         }

@@ -134,6 +134,25 @@ test("a thread you muted tells your phone nothing new, but still that a message 
   assert.equal(next?.line, "It is back.", "what came while it was muted is never told");
 });
 
+test("a receipt that says a trigger's run failed is told to your phone, unless you muted its thread", { timeout }, async (t) => {
+  const { phone, scout, thread, yours, scouts } = await withPhone(t);
+  const wake = { kind: "trigger", name: "nightly-review", firedAt: Date.now(), prompt: "Review the day's logs.", output: null } as const;
+  const receipt = { status: "failed", reply: null, detail: "Model error: Compaction failed: Summarization hit the token limit." } as const;
+
+  const fired = valueOf(await scouts.wakeLine({ thread, wake, request: "scout-line-1" }, context));
+  valueOf(await scouts.leaveReceipt({ events: [fired.event], receipt }, context));
+
+  const [told] = await phone.untilNotified(1);
+  const said = receiptWords({ memberId: scout.you.id, event: fired.event, ...receipt }, "scout");
+  assert.deepEqual(told, { from: "scout", room: null, line: said, thread, unread: 0 });
+
+  valueOf(await yours.mute({ thread, muted: true }, context));
+  const next = valueOf(await scouts.wakeLine({ thread, wake: { ...wake, firedAt: wake.firedAt + 1 }, request: "scout-line-2" }, context));
+  valueOf(await scouts.leaveReceipt({ events: [next.event], receipt }, context));
+  await delay(WAIT_MS * 2);
+  assert.equal(phone.notifications().length, 1, "a muted thread tells nothing of its wake lines");
+});
+
 test("where a device is told things, and the key the gateway signs with, outlast the gateway going away and coming back", { timeout }, async (t) => {
   const { chat, push, phone, scout, thread } = await withPhone(t);
 

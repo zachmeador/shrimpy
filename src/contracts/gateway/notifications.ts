@@ -5,7 +5,7 @@ import { gateway } from "./hosts.ts";
 import { openObject } from "./open.ts";
 
 const NOTIFICATION = {
-  /** Who wrote, by name: the author of a message, or the agent whose receipt says a message of yours failed. */
+  /** Who wrote, by name: the author of a message, or the agent whose receipt says it failed on a message of yours or a wake line. */
   from: str(),
   /** The room it was in, by name, or null for a DM. */
   room: union([str(), nul()]),
