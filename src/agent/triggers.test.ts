@@ -84,6 +84,25 @@ test("the trigger tool schedules one-time and recurring triggers in the current 
   assert.ok(reloaded.leftOut.some((item) => item.file === "triggers/legacy.md" && item.reason.includes("thread")), JSON.stringify(reloaded.leftOut));
 });
 
+test("a one-time trigger can wake a thread without an existing session", { timeout }, async (t) => {
+  const calls = [{ name: "trigger", args: { action: "add", in: "1s", thread: "", prompt: "Check the report." } }];
+  const model = callingTools([calls]);
+  const rig = await startAgentRig(t, { script: model.script, tokensPerSecond: 1_000_000 });
+  const side = await rig.newThread("Reports");
+  calls[0]!.args.thread = side.id;
+  const connection = await rig.connect();
+  assert.ok(!(await connection.sessions()).some((session) => session.threadId === side.id));
+
+  await rig.receiptOn(await rig.say("schedule a report"));
+  assert.equal(model.answers[0]?.isError, false, JSON.stringify(model.answers));
+  await eventually(
+    async () => (await rig.said(side.id)).some((message) => message.kind === "wake" && message.wake.kind === "trigger" && message.wake.prompt === "Check the report."),
+    (found) => found,
+    { what: "the one-time trigger to wake the new thread" },
+  );
+  await eventually(() => rig.replies(side.id), (replies) => replies.length > 0, { what: "the agent to answer in the new thread" });
+});
+
 test("cancelTrigger cancels a pending one-time trigger silently without posting a wake line", { timeout }, async (t) => {
   const rig = await startAgentRig(t, { scenario: "mixed", tokensPerSecond: 1_000_000 });
   const connection = await rig.connect();

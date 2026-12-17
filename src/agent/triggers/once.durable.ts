@@ -12,7 +12,7 @@ import { refuse } from "../../lib/refusal/index.ts";
 import { localTime } from "../../lib/time/index.ts";
 import { ABORTED, COMPLETED, failTask, tasksOfKind } from "../host/durable.ts";
 import type { Breadcrumb, Place } from "../inputs/index.ts";
-import { learnPlace, openSession, type SessionDefaults } from "../records/durable.ts";
+import { learnPlace, openSession, sessionIn, SessionsDoc, type SessionDefaults } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 import { ownerOf } from "./occurrence.durable.ts";
 import * as words from "./words.ts";
@@ -93,16 +93,20 @@ export async function scheduleOnce(
 ): Promise<OnceScheduled> {
   const id = `once_${String(api.taskId)}`;
   return api.commit(async (tx): Promise<OnceScheduled> => {
+    const sessions = (await tx.doc(SessionsDoc)).sessions;
+    const existingSession = sessionIn(sessions, target.threadId);
+    let waiting = 0;
+    if (existingSession !== undefined) {
+      for (const record of await tasksOfKind(tx, ONCE_TRIGGER_TASK, { conversationId: existingSession.conversationId })) {
+        const existing = record.input as OnceWaiting;
+        if (existing.id === id) return { trigger: toView(existing) };
+        if (isWaiting(record)) waiting += 1;
+      }
+    }
+    if (waiting >= MAX_ONCE_PER_THREAD) return { waiting };
     const session = await openSession(tx, defaults, { threadId: target.threadId, channelId: target.channelId });
     if (target.place !== undefined) learnPlace(session, target.place);
     const targetConv = session.conversationId;
-    let waiting = 0;
-    for (const record of await tasksOfKind(tx, ONCE_TRIGGER_TASK, { conversationId: targetConv })) {
-      const existing = record.input as OnceWaiting;
-      if (existing.id === id) return { trigger: toView(existing) };
-      if (isWaiting(record)) waiting += 1;
-    }
-    if (waiting >= MAX_ONCE_PER_THREAD) return { waiting };
     const input: OnceWaiting = {
       id,
       threadId: target.threadId,
