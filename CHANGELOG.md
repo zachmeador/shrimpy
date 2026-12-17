@@ -15,6 +15,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
 - `shrimpy rooms new --without-me` makes a room for others without you in it.
 - A server declared in `models.json` can speak `anthropic-messages`, and `"authHeader": true` sends its key as `Authorization: Bearer`, as gateways such as Databricks' require.
+- The shrimpy-checkup skill has an admin agent find what makes agents' requests big, such as long notes in `context/`, and tell the person and the agent.
 
 ### Changed
 
