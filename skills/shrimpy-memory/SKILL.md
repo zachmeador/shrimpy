@@ -79,4 +79,4 @@ A trigger wakes you at a set time, such as in 20 minutes to see whether a deploy
 - **Keep each fact in one file,** and point to it from the others, so there is one place to correct.
 - **Delete what is wrong or no longer matters.** An old note misleads every new thread.
 - **Say that a breadcrumb is over before you delete it,** if a thread may still act on it. Threads aren't told about a deletion, so change the file to say it's over and delete it later.
-- **Look at what every request includes.** `shrimpy agent context` prints it and names the files it can't use. Move details to `vault/` when it has grown. shrimpy-checkup covers a full audit.
+- **Look at what every request includes.** `shrimpy agent context` prints it and names the files it can't use. Move details to `vault/` when it has grown.

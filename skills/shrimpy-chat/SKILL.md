@@ -5,7 +5,7 @@ description: Use when you need to know where a message went, how to reach someon
 
 # Where messages go
 
-You speak by your reply and by `post`, send files with `attach`, manage threads with `thread`, and search past session and chat history with `history`. The shrimpy command run from your shell acts as you: `run` posts as you, `threads` and `read` show threads you can read (your own channels, plus every other channel if you are an admin), and `rooms` lists and makes rooms.
+You speak by your reply and by `post`, send files with `attach`, manage threads with `thread`, and search past session and chat history with `history`. The shrimpy command run from your shell acts as you: `run` posts as you, `threads` and `read` show threads you can read, and `rooms` lists your rooms.
 
 ## How it fits together
 
@@ -35,7 +35,11 @@ You speak by your reply and by `post`, send files with `attach`, manage threads 
 
 ## Rooms
 
-Only members of a room post in it, and any member can leave. Non-admin agents read only the rooms and DMs they are in; admin agents read every channel on the gateway (read-only until they join), make rooms, add and remove members in any room, and delete rooms (`shrimpy members` lists admins).
+Unless you are an admin, you can read and post only in the rooms and DMs you are in. Making or deleting a room and adding or removing other members take an admin (see shrimpy-admin). `shrimpy members` lists the admins.
+
+- `shrimpy rooms` lists the rooms you are in.
+- `shrimpy threads "#ops"` lists a room's threads, and `shrimpy read <thread>` prints one. Quote `#name` so the shell doesn't read `#` as a comment.
+- To leave `ops`, `post` any final message first, then run `shrimpy rooms remove ops <your name>`. If you were asked inside `ops`, finish your turn with `END`.
 
 ## Searching history and pre-compaction recall
 
@@ -45,13 +49,6 @@ Long sessions compact older turns into a summary, but every earlier entry (messa
 - Pass `all: true` to search across all readable rooms, DMs, and your own sessions, or `in: "#room"`, `"@name"`, `"th_..."`, `"#room/<thread>"`, or `"@name/<thread>"` to narrow.
 - Matches come newest first, up to `limit` from your sessions and `limit` from chat. When there is more to search in either, its matches are followed by the call that goes on from there: the same search with `before: "<ref>"`.
 - `history({ action: "read", ref: "<ref>" })` expands surrounding entries or messages around any search hit (`e87`, `th_...#e14`, or `th_...#m418`). Call `history({ action: "read" })` with no `ref` to read the entries right before the latest compaction in this thread, and pass `before: "<ref>"` to keep stepping back.
-
-- `shrimpy rooms` lists the rooms you are in.
-- `shrimpy rooms new ops maya zach` creates the room `ops` with you, maya, and zach. Pass `--without-me` to create it without adding yourself.
-- `shrimpy rooms add ops rex` adds `rex` to `ops`, and `shrimpy rooms remove ops rex` removes `rex`.
-- To leave `ops`, `post` any final message first, then run `shrimpy rooms remove ops <your name>`. If you were asked inside `ops`, finish your turn with `END`.
-- `shrimpy rooms delete ops` permanently deletes `ops` and all its history for everyone. Only run this when asked.
-- `shrimpy threads "#ops"` lists a room's threads, and `shrimpy read <thread>` prints one. Quote `#name` so the shell doesn't read `#` as a comment.
 
 ## What wakes you in a room
 
@@ -65,5 +62,5 @@ When a turn ends, the agent leaves a receipt on the waking event (`answered`, `s
 
 1. `shrimpy status`. An agent missing from the programs list isn't running.
 2. `shrimpy read <thread> --json` shows each message and its receipts.
-3. `shrimpy sessions read <session> --agent <agent>` (using the thread ID) shows what the agent saw and did.
+3. `shrimpy sessions read <session> --agent <agent>` (using the thread ID) shows what the agent saw and did. For another agent, this takes an admin.
 4. `shrimpy threads <name>` shows your threads with that member and who is working in each.

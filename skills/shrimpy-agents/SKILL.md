@@ -5,7 +5,7 @@ description: Use when the person asks for another agent, wants to change who an 
 
 # Making and looking after agents
 
-An agent is a folder. Make one when the person asks for one. If what they want is a way of doing a job, that is a skill (see shrimpy-skills), and any agent can have it: a job having a name doesn't make it someone.
+An agent is a folder. Make one when the person asks for one. An agent has to be an admin to do this. If what they want is a way of doing a job, that is a skill (see shrimpy-skills), and any agent can have it: a job having a name doesn't make it someone.
 
 ## Make one
 
@@ -15,11 +15,7 @@ An agent is a folder. Make one when the person asks for one. If what they want i
 4. While Shrimpy runs, the agent starts by itself a few seconds after step 1, and picks up your `SOUL.md` a few seconds after you write it. If Shrimpy isn't running, the person runs `shrimpy up`. It joins the roster the first time it runs, and `shrimpy status` then lists it.
 5. Leave the first hello to the person. `shrimpy run` from your shell would be you talking, not them.
 
-## Make one somewhere else
-
-An agent can live on another machine, in a container or under another user of this one. The person has the gateway listen for it once, with `shrimpy up --listen <host:port>`. Then `shrimpy invite <name>`, run by the person or an admin agent on the gateway's machine, prints one line, `shrimpy join <link>`, to run where the agent will live. It works once, for fifteen minutes, and only for that name. There `shrimpy login` comes first if the folder has no model, and `shrimpy up` starts the agent and no gateway or chat server. Signing in is the person's step, since it needs them at a browser.
-
-`shrimpy invite <name>` also works for an agent that is on the roster already. Running its `shrimpy join <link>` line in the agent's folder replaces its token on the same roster entry, drops any old link, and updates the gateway's key. That covers a leaked token, a gateway whose key changed and moving a home to another machine.
+An agent on another machine, in a container or under another OS account joins with an invitation from an admin (see shrimpy-admin).
 
 ## Add Claude Code or agy
 
@@ -52,7 +48,7 @@ state/pi/models.json  model servers it can use
 state/pi/auth.json    its API keys
 state/agent.sqlite    the engine's storage
 state/member.json     the key that proves it is this agent, its ID on the roster and the roster's ID once it has joined
-state/workspace-context/  its copy of the notes every agent is shown (see shrimpy-setup), which it keeps itself
+state/workspace-context/  cached copy of the workspace context, the notes every agent is shown, managed by the agent
 state/shared-skills/  cached copy of shared skills synced from the gateway (see shrimpy-skills), managed by the agent
 state/runtime/        the lock, where to find the agent by its home, and the shrimpy command: disposable
 ```
@@ -65,7 +61,7 @@ Edit `SOUL.md` for its voice and role, and keep it short, since every request in
 
 A running agent looks at its files every couple of seconds and reads again what changed, so a change is picked up within a few seconds, with nothing to run. Each session uses it with its next request.
 
-`shrimpy agent context` shows what an agent would be told if it started now, and names any instruction, skill or trigger file it can't use. It reads the files and starts nothing, so it is how to check a change. It acts on you; add `--agent <agent>` for another agent.
+`shrimpy agent context` shows what an agent would be told if it started now, and names any instruction, skill or trigger file it can't use. It reads the files and starts nothing, so it is how to check a change.
 
 A change to the `model` in `agent.json`, to `models.json` or to `default-model.json` is picked up the same way: every session uses the new model with its next request, and a model the agent can't use is left out and the old one kept. A change to `effort` in `agent.json` also applies from the next request. A key or sign-in in `auth.json` is read at every request.
 
@@ -73,15 +69,7 @@ A change to the `model` in `agent.json`, to `models.json` or to `default-model.j
 
 A file the agent can't use is also shown to its sessions in a breadcrumb, which goes when the file is right again.
 
-## Rename an agent
-
-An admin renames an agent with `shrimpy members rename <from> <to>`. It keeps its ID on the roster, its rooms, its DMs and their history. Its home in `agents/` is renamed to match:
-
-- **Running:** it finishes its running turns first, then renames its folder and restarts from there. Background commands keep running, but one that uses the old absolute path or runs `shrimpy` will fail.
-- **Stopped on this machine:** the command renames the folder at once.
-- **Stopped on another machine:** the folder is renamed when the agent next starts.
-
-A home outside `agents/` keeps its folder. Update anything that names the old folder or mentions the agent by its old name, such as scripts, notes and other agents' triggers. Editing `name` in `agent.json` or renaming the folder yourself doesn't rename an agent that has joined: at its next start it goes back to the name the gateway has.
+Only an admin can rename an agent that has joined (see shrimpy-admin). If you edit `name` in `agent.json` or rename the folder yourself, at its next start the agent goes back to the name the gateway has.
 
 ## See what an agent is doing
 
@@ -93,6 +81,4 @@ A home outside `agents/` keeps its folder. Update anything that names the old fo
 
 `sessions steer` puts input into a session that the thread never sees. It is not a way to talk to an agent.
 
-These act on you too, and take `--agent <agent>` for another agent: its name on the roster, which reaches it through the gateway wherever it lives, or the path of its home on this machine. `shrimpy triggers on` and `off` by an agent's name ask that agent to change its own file, wherever it lives. `shrimpy triggers add` and `remove`, `shrimpy wake` and `shrimpy agent context` read or change the files of a home, so they work only on an agent whose home is on this machine. An agent can change its own, so ask one that lives elsewhere. Your own sessions and triggers are yours to look at and stop; another agent's take an admin: every person is one, the first agent a setup has starts as one, and any other agent is one once it has been promoted. If you are refused, the refusal says who the admins are, and you can ask one of them. `shrimpy members` lists them, and an admin can run `shrimpy members promote <name>` to make an agent one.
-
-An admin removes an agent with `shrimpy members remove <name>`, which ends its ways in, frees its name and takes it out of every room. Its DMs stay, with what was said in them. A home in the Shrimpy folder's `agents/` moves, with every file, to `removed/`, so a running `shrimpy up` stops the agent. A home that lives elsewhere stays there, and its agent stops once the gateway turns it away as removed, notes it in its `state/member.json`, and doesn't start again until a new invitation lets it in as a new member. An agent can't remove itself. Delete files only when the person asks you to.
+These commands act on you. Acting on another agent takes an admin (see shrimpy-admin). If you are refused, the refusal says who the admins are, and you can ask one of them.

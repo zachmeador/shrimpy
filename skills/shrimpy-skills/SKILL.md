@@ -24,7 +24,7 @@ A skill is a folder with a `SKILL.md`: instructions for one kind of job, read wh
 
 ## Shared skills
 
-To share a skill across multiple agents, place its folder in `skills/` in the Shrimpy folder on the gateway machine using the same format as in an agent home. The gateway syncs shared skills to every agent on the network within a few seconds of any change, except Claude Code and `agy`, which don't use Shrimpy's skills. Two optional front matter keys restrict which agents receive a skill, each as a comma-separated list of agent names on one line:
+Among agents, only an admin changes shared skills, and only when asked (see shrimpy-admin). To share a skill across multiple agents, place its folder in `skills/` in the Shrimpy folder on the gateway machine using the same format as in an agent home. The gateway syncs shared skills to every agent on the network within a few seconds of any change, except Claude Code and `agy`, which don't use Shrimpy's skills. Two optional front matter keys restrict which agents receive a skill, each as a comma-separated list of agent names on one line:
 
 ```text
 ---
@@ -52,4 +52,4 @@ Under `<skills>`, each entry lists a skill's name, description, and `SKILL.md` p
 
 Other files in a skill's folder are not shown. The `SKILL.md` can name them by path for the agent to read when it needs them. A folder with no `SKILL.md` is not a skill, and neither is a hidden one.
 
-`shrimpy agent context` shows the `<skills>` section as the agent will get it, for you, or for another agent with `--agent <agent>`. A skill with no front matter or no description is left out, and the same output names it and says why.
+`shrimpy agent context` shows the `<skills>` section as the agent will get it. A skill with no front matter or no description is left out, and the same output names it and says why.
