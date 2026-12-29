@@ -1,7 +1,8 @@
 /*
- * The tide over the list of agents: water that drifts, and a lighthouse whose
- * lamp flickers while any agent works and whose beam turns while something is
- * new to you, drawn on the stitch and redrawn twice a second.
+ * The tide over the list of agents: water that drifts, and a lighthouse. Its
+ * lamp is lit while the client is connected and flickers while any agent works,
+ * and its beam turns while something is new to you. It is drawn on the stitch
+ * and redrawn twice a second.
  */
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -32,7 +33,7 @@ interface Size {
 
 const STRIP = 100;
 
-function draw(canvas: HTMLCanvasElement, size: Size, sign: { working: boolean; fresh: boolean }, mode: Mode, tick: number): void {
+function draw(canvas: HTMLCanvasElement, size: Size, sign: { connected: boolean; working: boolean; fresh: boolean }, mode: Mode, tick: number): void {
   const dpr = Math.max(1, Math.round(window.devicePixelRatio));
   const px = STITCH * dpr;
   const W = Math.ceil(size.width / STITCH);
@@ -68,10 +69,20 @@ function draw(canvas: HTMLCanvasElement, size: Size, sign: { working: boolean; f
   for (let x = 0; x < W; x += 2) if (strip || x <= rock.from || x >= rock.to) put(x, hz, wool.tide2);
   if (strip) return;
   const reach = { left: cx - Math.ceil(size.wordmark / STITCH) - 2, right: W - cx - 4 };
-  drawLighthouse(put, wool, { cx, hz, working: sign.working, fresh: sign.fresh, tick, reach });
+  drawLighthouse(put, wool, { cx, hz, ...sign, tick, reach });
 }
 
-export function Tide({ working, fresh, mode, children }: { working: number; fresh: number; mode: Mode; children: ComponentChildren }) {
+interface TideProps {
+  connected: boolean;
+  /** How many agents work. */
+  working: number;
+  /** How many messages are new to the person. */
+  fresh: number;
+  mode: Mode;
+  children: ComponentChildren;
+}
+
+export function Tide({ connected, working, fresh, mode, children }: TideProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState<Size>({ width: 0, height: 0, band: 0, wordmark: 0 });
@@ -97,10 +108,10 @@ export function Tide({ working, fresh, mode, children }: { working: number; fres
   const turning = fresh > 0;
   useEffect(() => {
     if (canvas.current === null || size.width === 0) return;
-    draw(canvas.current, size, { working: lit, fresh: turning }, mode, tick);
-  }, [size, lit, turning, mode, tick]);
+    draw(canvas.current, size, { connected, working: lit, fresh: turning }, mode, tick);
+  }, [size, connected, lit, turning, mode, tick]);
 
-  const words = lighthouseWords(working, fresh);
+  const words = lighthouseWords(connected, working, fresh);
   return (
     <div class="tide" ref={box}>
       <canvas ref={canvas} role="img" aria-label={words} title={words} />

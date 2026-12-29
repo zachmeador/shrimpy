@@ -1,6 +1,7 @@
 import { relative, sep } from "node:path";
 import { compare, type LeftOut, type MarkdownFile, stillHeld, stillKept, takesIn } from "../../lib/files/index.ts";
-import { readMarkdown, readText } from "../../lib/files/node.ts";
+import { readText } from "../../lib/files/node.ts";
+import { readContext } from "./context.ts";
 import { isInside, shownIn } from "./files.ts";
 import { INCLUDED_SKILLS } from "./included.ts";
 import type { HomePaths } from "./layout.ts";
@@ -44,7 +45,7 @@ export async function readHomeSnapshot(paths: HomePaths): Promise<HomeSnapshot> 
   const workspace = await readWorkspaceCopy(paths, inHome);
   leftOut.push(...workspace.leftOut);
 
-  const context = await readMarkdown(paths.context, { named: inHome });
+  const context = await readContext(paths);
   leftOut.push(...context.leftOut);
 
   const own = await readSkills(paths.skills, inHome, leftOut);

@@ -39,6 +39,7 @@ export {
   type ProcessEvent,
   type ProcessInput,
   queuedSource,
+  queuedText,
   requestIdOf,
   type Restart,
   type Missed,

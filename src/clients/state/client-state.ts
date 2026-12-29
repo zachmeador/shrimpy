@@ -119,6 +119,8 @@ export interface ClientState {
   models(): Promise<AgentModel[] | undefined>;
   /** Read the entries of a folder of the home of the agent whose list is open. */
   readFolder(path: string): void;
+  /** Read which files of `context/` the agent whose list is open reads, and what it skips there. */
+  readContext(): void;
   /** Read a file of the home of the agent whose list is open. */
   readFile(path: string): void;
   /** Read again what the page of the agent whose list is open shows of its home. */
@@ -559,6 +561,7 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
     note: (notice) => store.say(notice),
     models: () => asking.models(),
     readFolder: (path) => browsing.readFolder(path),
+    readContext: () => browsing.readContext(),
     readFile: (path) => browsing.readFile(path),
     readIndex: () => browsing.readIndex(),
     findInHome: (query) => browsing.findInHome(query),

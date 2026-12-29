@@ -1,5 +1,5 @@
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { EMPTY, FOLDER_ORDERS, foundIn, inFolder, LINKED_FROM, type DocLevel, type Md, type MdElement } from "../../view/index.ts";
+import { type ContextPage, EMPTY, EMPTY_FOLDER, FOLDER_ORDERS, foundIn, inFolder, LINKED_FROM, type DocLevel, type Md, type MdElement, type Shown, skippedFiles } from "../../view/index.ts";
 import { cutRuns, type Paint, role, type Run, runsWidth, type Style, type Tone } from "./paint.ts";
 import type { PageLine } from "./page.ts";
 import { FOUND, marking, spread } from "./rows.ts";
@@ -29,9 +29,13 @@ export interface DocLines {
   lines: PageLine[];
   targets: DocTarget[];
   found: number | undefined;
+  /** The line of each heading, and of the start of each file on the page of `context/`, by `placeIn`. */
   headings: ReadonlyMap<string, number>;
   starts: readonly number[];
 }
+
+/** What `headings` calls a heading of `file` on the page of `context/`, or the start of the file. A heading of a page that is one file goes by its own name. */
+export const placeIn = (file: string, heading = ""): string => `${file}#${heading}`;
 
 const MARK = "⁤";
 const FOUND_AT = "⁡";
@@ -49,6 +53,8 @@ interface Drawing {
   starts: number[];
   links: number;
   folds: number;
+  /** The file being drawn, on the page of `context/`. */
+  file: string | undefined;
 }
 
 const merged = (style: Style | Tone, more: Style): Style => ({ ...(typeof style === "string" ? { tone: style } : style), ...more });
@@ -260,11 +266,13 @@ function pictures(drawing: Drawing, nodes: readonly MdElement[], lead: string): 
   }
 }
 
+/** An empty line under what is drawn so far, unless there is one already. */
+function gap({ lines }: Drawing): void {
+  if (lines.length > 0 && lines.at(-1)?.text.trim() !== "") lines.push({ text: "" });
+}
+
 function block(drawing: Drawing, node: MdElement, lead: string): void {
   const { paint, lines } = drawing;
-  const gap = (): void => {
-    if (lines.length > 0 && lines.at(-1)?.text.trim() !== "") lines.push({ text: "" });
-  };
   switch (node.tag) {
     case "h1":
     case "h2":
@@ -272,15 +280,18 @@ function block(drawing: Drawing, node: MdElement, lead: string): void {
     case "h4":
     case "h5":
     case "h6": {
-      gap();
-      if (node.heading !== undefined && !drawing.headings.has(node.heading)) drawing.headings.set(node.heading, lines.length);
+      gap(drawing);
+      if (node.heading !== undefined) {
+        const place = drawing.file === undefined ? node.heading : placeIn(drawing.file, node.heading);
+        if (!drawing.headings.has(place)) drawing.headings.set(place, lines.length);
+      }
       const runs: Run[] = [];
       inline(drawing, node.children, { tone: "ink", bold: true, underline: node.tag === "h1" }, runs);
       said(drawing, runs, lead);
       return;
     }
     case "p": {
-      gap();
+      gap(drawing);
       const shown = node.children.filter((child) => typeof child !== "string" || child.trim() !== "");
       const drawn = shown.map(pictureOf);
       if (shown.length > 0 && drawn.every((each) => each !== undefined)) {
@@ -293,17 +304,17 @@ function block(drawing: Drawing, node: MdElement, lead: string): void {
       return;
     }
     case "pre": {
-      gap();
+      gap(drawing);
       for (const line of textOf(node.children).replace(/\n$/, "").split("\n")) said(drawing, [[line, role("code")]], `${lead}  `);
       return;
     }
     case "blockquote":
-      gap();
+      gap(drawing);
       blocks(drawing, node.children, `${lead}${paint.text("▏ ", "line2")}`);
       return;
     case "ul":
     case "ol": {
-      gap();
+      gap(drawing);
       let number = node.start ?? 1;
       for (const item of node.children) {
         if (typeof item === "string" || item.tag !== "li") continue;
@@ -316,7 +327,7 @@ function block(drawing: Drawing, node: MdElement, lead: string): void {
       return;
     }
     case "details": {
-      gap();
+      gap(drawing);
       const key = `details:${String(drawing.folds++)}`;
       const target: DocTarget = { key, kind: "details" };
       drawing.targets.push(target);
@@ -330,11 +341,11 @@ function block(drawing: Drawing, node: MdElement, lead: string): void {
       return;
     }
     case "table":
-      gap();
+      gap(drawing);
       table(drawing, rowsOf(node), lead);
       return;
     case "hr":
-      gap();
+      gap(drawing);
       push(drawing, { text: `${lead}${paint.text("┈".repeat(Math.max(1, drawing.width - visibleWidth(lead))), "line2")}` });
       return;
     case "dt": {
@@ -397,7 +408,7 @@ function rowsOf(table: MdElement): MdElement[][] {
 
 function rowLine(drawing: Drawing, path: string, runs: readonly Run[], end: string): void {
   const { paint, width } = drawing;
-  const key = `row:${path}`;
+  const key = drawing.file === undefined ? `row:${path}` : `row:${drawing.file}:${path}`;
   const target: DocTarget = { key, kind: "row", path };
   drawing.targets.push(target);
   const { on, start } = marking({ focus: drawing.state.focus, chosen: drawing.state.chosen === key, open: false });
@@ -426,50 +437,107 @@ const NO_ACTIONS: DocActions = { open: () => undefined, picture: () => undefined
 
 export function markdownLines(paint: Paint, doc: readonly Md[], width: number): string[] {
   const state: DocState = { chosen: undefined, focus: false, folds: "open", sort: "name", source: false, found: [] };
-  const drawing: Drawing = { paint, width, follows: false, state, actions: NO_ACTIONS, targets: [], lines: [], found: undefined, headings: new Map(), starts: [], links: 0, folds: 0 };
+  const drawing: Drawing = { paint, width, follows: false, state, actions: NO_ACTIONS, targets: [], lines: [], found: undefined, headings: new Map(), starts: [], links: 0, folds: 0, file: undefined };
   blocks(drawing, doc);
   return drawing.lines.map((line) => line.text);
 }
 
 export function docLines(paint: Paint, doc: DocLevel, width: number, state: DocState, actions: DocActions): DocLines {
-  const drawing: Drawing = { paint, width, follows: true, state, actions, targets: [], lines: [{ text: "" }], found: undefined, headings: new Map(), starts: [], links: 0, folds: 0 };
-  const done = (): DocLines => ({ lines: drawing.lines, targets: drawing.targets, found: drawing.found, headings: drawing.headings, starts: drawing.starts });
+  const drawing: Drawing = { paint, width, follows: true, state, actions, targets: [], lines: [{ text: "" }], found: undefined, headings: new Map(), starts: [], links: 0, folds: 0, file: undefined };
   const { shown } = doc;
-  if (shown?.kind === "note") for (const line of wrapTextWithAnsi(paint.text(shown.note, role("caution")), width)) push(drawing, { text: line });
-  if (doc.folder) {
+  if (shown !== undefined) bodyLines(drawing, doc, shown, true);
+  if (doc.context !== undefined) contextLines(drawing, doc.context);
+  else if (doc.folder) {
     if (doc.readme !== undefined) blocks(drawing, doc.readme.doc);
     if (drawing.lines.length > 1) drawing.lines.push({ text: "" });
     sortLine(drawing, doc.path);
     if (doc.rows.length === 0) push(drawing, { text: paint.text(`  ${EMPTY}`, "ink3") });
     for (const row of doc.rows) {
+      if (row.empty) {
+        push(drawing, { text: spread(paint, [[`  ${row.name}/`, "ink3"]], [[EMPTY_FOLDER, "ink3"]], width + 1) });
+        continue;
+      }
       const name: Run = row.folder ? [`▸ ${row.name}/`, { tone: "ink", bold: true }] : [`  ${row.name}`, "ink2"];
       rowLine(drawing, row.path, [name], [row.size, row.when].filter((part) => part !== undefined).join("  "));
     }
-    return done();
   }
-  if (shown === undefined || shown.kind === "note") return done();
-  if (shown.kind === "markdown" && !state.source) {
-    if (shown.front !== undefined) for (const line of shown.front.split("\n")) said(drawing, [[line, "ink3"]], paint.text("▏ ", "line2"));
-    blocks(drawing, shown.doc);
-  } else if (shown.kind === "markdown" || shown.kind === "text" || (shown.kind === "svg" && state.source)) {
-    const text = shown.kind === "text" ? shown.text : shown.source;
+  if (shown !== undefined && shown.kind !== "note") linkedLines(drawing, doc.from);
+  return { lines: drawing.lines, targets: drawing.targets, found: drawing.found, headings: drawing.headings, starts: drawing.starts };
+}
+
+/** What a file holds: its text as it reads or as it is written, its picture, or why it isn't shown. `sought` is whether it is the file that was opened, whose lines the words found are marked in. */
+function bodyLines(drawing: Drawing, file: Pick<DocLevel, "path" | "leaf" | "sub">, shown: Shown, sought: boolean): void {
+  const { paint, width, state, actions } = drawing;
+  const named = (): void => push(drawing, { text: cut(drawing, [["▣ ", "ink3"], [file.leaf, "ink"], [`  ${file.sub}`, "ink3"]]) });
+  const written = (text: string): void => {
     for (const line of text.split("\n")) {
-      drawing.starts.push(drawing.lines.length);
-      said(drawing, foundIn(line, state.found).flatMap((part): Run[] => (part.found ? [[FOUND_AT, "ink2"], [part.text, FOUND]] : [[part.text, "ink2"]])));
+      if (sought) drawing.starts.push(drawing.lines.length);
+      said(drawing, foundIn(line, sought ? state.found : []).flatMap((part): Run[] => (part.found ? [[FOUND_AT, "ink2"], [part.text, FOUND]] : [[part.text, "ink2"]])));
     }
-  } else if (shown.kind === "svg") {
-    push(drawing, { text: cut(drawing, [["▣ ", "ink3"], [doc.leaf, "ink"], [`  ${doc.sub}`, "ink3"]]) });
-    drawing.lines.push({ text: "" });
-    said(drawing, [[SVG_NOT_SHOWN, "ink3"]]);
-  } else if (shown.kind === "picture") {
-    const drawn = actions.picture(doc.path, width);
-    if (drawn === undefined) push(drawing, { text: cut(drawing, [["▣ ", "ink3"], [doc.leaf, "ink"], [`  ${doc.sub}`, "ink3"]]) });
-    else for (const text of drawn) push(drawing, { text });
-  } else push(drawing, { text: paint.text(EMPTY, "ink3") });
-  if (doc.from !== undefined && doc.from.length > 0) {
-    drawing.lines.push({ text: "" });
-    push(drawing, { text: cut(drawing, [[LINKED_FROM, "ink3"]]) });
-    for (const path of doc.from) rowLine(drawing, path, [[path, "ink2"]], "");
+  };
+  switch (shown.kind) {
+    case "note":
+      for (const line of wrapTextWithAnsi(paint.text(shown.note, role("caution")), width)) push(drawing, { text: line });
+      return;
+    case "empty":
+      push(drawing, { text: paint.text(EMPTY, "ink3") });
+      return;
+    case "text":
+      written(shown.text);
+      return;
+    case "markdown":
+      if (state.source) return written(shown.source);
+      if (shown.front !== undefined) for (const line of shown.front.split("\n")) said(drawing, [[line, "ink3"]], paint.text("▏ ", "line2"));
+      blocks(drawing, shown.doc);
+      return;
+    case "svg":
+      if (state.source) return written(shown.source);
+      named();
+      drawing.lines.push({ text: "" });
+      said(drawing, [[SVG_NOT_SHOWN, "ink3"]]);
+      return;
+    case "picture": {
+      const drawn = actions.picture(file.path, width);
+      if (drawn === undefined) named();
+      else for (const text of drawn) push(drawing, { text });
+    }
   }
-  return done();
+}
+
+function linkedLines(drawing: Drawing, from: readonly string[] | undefined): void {
+  if (from === undefined || from.length === 0) return;
+  gap(drawing);
+  push(drawing, { text: cut(drawing, [[LINKED_FROM, "ink3"]]) });
+  for (const path of from) rowLine(drawing, path, [[path, "ink2"]], "");
+}
+
+/** A dotted rule across the page, between what it is over and what is said of that at its end. */
+function ruleLine(drawing: Drawing, over: Run, end: string): void {
+  const { paint, width } = drawing;
+  const tail: Run[] = end === "" ? [] : [[` ${end}`, "ink3"]];
+  const named = cutRuns([over], Math.max(1, width - runsWidth(tail) - 4));
+  const dots = Math.max(0, width - runsWidth(named) - runsWidth(tail) - 1);
+  push(drawing, { text: paint.runs([...named, [` ${"┈".repeat(dots)}`, "line2"], ...tail]) });
+}
+
+/** `context/` as one page: each file the agent reads under a rule with its path, in the agent's order, then what the agent skips. */
+function contextLines(drawing: Drawing, page: ContextPage): void {
+  const { paint, lines, width } = drawing;
+  for (const { path, sub, shown, from } of page.files) {
+    gap(drawing);
+    drawing.file = path;
+    drawing.headings.set(placeIn(path), lines.length);
+    ruleLine(drawing, [path, { tone: "ink", bold: true }], sub);
+    lines.push({ text: "" });
+    if (shown !== undefined) bodyLines(drawing, { path, leaf: path, sub }, shown, path === page.at);
+    linkedLines(drawing, from);
+  }
+  drawing.file = undefined;
+  if (page.skipped.length === 0) return;
+  gap(drawing);
+  ruleLine(drawing, [skippedFiles(page.skipped.length), "ink3"], "");
+  for (const row of page.skipped) {
+    if (row.opens) rowLine(drawing, row.path, [[row.name, "ink2"]], row.reason);
+    else push(drawing, { text: spread(paint, [[row.name, "ink3"]], [[row.reason, "ink3"]], width + 1) });
+  }
 }

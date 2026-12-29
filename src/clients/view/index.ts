@@ -12,22 +12,9 @@
  * know how anything is drawn, or reach the network.
  */
 export { foundIn, type Part as FoundPart, termsOf } from "./found.ts";
-export {
-  docLevel,
-  type DocLevel,
-  type DocOptions,
-  filesLevel,
-  type FilesLevel,
-  type FilesOptions,
-  type FolderRow,
-  type FoundFile,
-  type FoundLine,
-  type HomeOrder,
-  type HomeRow,
-  linkName,
-  messageLinks,
-  type Shown,
-} from "./home.ts";
+export { type ContextPage, docLevel, type DocLevel, type DocOptions, type FolderRow, type Shown } from "./doc.ts";
+export { filesLevel, type FilesLevel, type FilesOptions, type FoundFile, type FoundLine, type HomeOrder, type HomeRow } from "./home.ts";
+export { CONTEXT, linkName, messageLinks } from "./home-links.ts";
 export { mentionFits, type MentionLine, mentionsFitting, putMention } from "./mentions.ts";
 export { type HomeLinks, markdown, type MarkdownOptions, type Md, type MdElement, type MdTag, slugOf } from "./markdown.ts";
 export { type Hit, searchLevel, type SearchLevel } from "./search.ts";
@@ -76,6 +63,7 @@ export {
   browserLabel,
   commandParts,
   EMPTY,
+  EMPTY_FOLDER,
   farewellLine,
   FIRED,
   type InFull,
@@ -90,6 +78,9 @@ export {
   notificationTitle,
   OUT_OF_DATE,
   OUT_OF_DATE_MARK,
+  queuedCount,
+  queuedLine,
+  type QueuedRow,
   reactionsLine,
   READ_ONLY_TAG,
   type SaidPart,
@@ -101,6 +92,7 @@ export {
   LATEST_MESSAGES,
   LINKED_FROM,
   SEARCH_PLACEHOLDER,
+  skippedFiles,
   SOURCE,
   SOMETHING_NEW,
   thenStart,

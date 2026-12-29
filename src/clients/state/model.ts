@@ -1,5 +1,6 @@
 import type {
   Effort,
+  HomeContext,
   HomeEntry,
   HomeFile,
   HomeFound,
@@ -270,6 +271,8 @@ export type Fetched<T> = { value: T } | { problem: Problem };
  */
 export interface HomeRead {
   folders: Record<string, Fetched<HomeEntry[]>>;
+  /** Which files of `context/` the agent reads, and what it skips there. */
+  context: Fetched<HomeContext> | undefined;
   files: Record<string, Fetched<HomeFile>>;
   index: Fetched<HomeIndex> | undefined;
   found: { query: string; read: Fetched<HomeFound> | undefined } | undefined;
@@ -278,7 +281,7 @@ export interface HomeRead {
 }
 
 /** Nothing read of a home yet. */
-export const NOTHING_READ: HomeRead = { folders: {}, files: {}, index: undefined, found: undefined, thumbnails: {}, links: {} };
+export const NOTHING_READ: HomeRead = { folders: {}, context: undefined, files: {}, index: undefined, found: undefined, thumbnails: {}, links: {} };
 
 /** Where the file of the trigger `name` is in its agent's home. */
 export const triggerFile = (name: string): string => `triggers/${name}.md`;

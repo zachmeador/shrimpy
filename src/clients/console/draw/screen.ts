@@ -3,10 +3,12 @@ import {
   type AgentsLevel,
   agentsLevel,
   type AgentTab,
+  CONTEXT,
   docLevel,
   type DocLevel,
   filesLevel,
   type FilesLevel,
+  type HomeRow,
   type InFull,
   LABELS,
   type ListLevel,
@@ -43,21 +45,28 @@ export const MEASURE = 96;
 /** A level: the agents and rooms, the open list, or what is open in it. */
 export type Level = "agents" | "list" | "item";
 
-/** How many levels stand side by side at `width`: one at a time under 96 columns or when the person folds them, two from 96, three from 128. */
-export const levelsAt = (width: number, folded: boolean): 1 | 2 | 3 => (folded || width < TWO ? 1 : width < THREE ? 2 : 3);
-
-export function railWidth(width: number, folded: boolean): number {
-  const count = levelsAt(width, folded);
-  return count === 3 ? RAIL : count === 2 ? LIST : width;
+/**
+ * How many levels stand side by side at `width`, when the keys are in `front`:
+ * one at a time under 96 columns or when the person folds them, two from 96,
+ * three from 128. The agents and rooms are never one of two, since nothing is
+ * open beside them.
+ */
+export function levelsAt(width: number, folded: boolean, front: Level): 1 | 2 | 3 {
+  if (folded || width < TWO) return 1;
+  if (width < THREE) return front === "agents" ? 1 : 2;
+  return 3;
 }
+
+/** How wide the agents and rooms are at `width`: a column beside the other two levels, or the whole window. */
+export const railWidth = (width: number, folded: boolean): number => (levelsAt(width, folded, "agents") === 3 ? RAIL : width);
 
 /** The levels on show at `width`, left to right, when the keys are in `front`. */
 export function onShow(width: number, folded: boolean, front: Level): Level[] {
-  switch (levelsAt(width, folded)) {
+  switch (levelsAt(width, folded, front)) {
     case 1:
       return [front];
     case 2:
-      return [front === "agents" ? "agents" : "list", "item"];
+      return ["list", "item"];
     case 3:
       return ["agents", "list", "item"];
   }
@@ -184,7 +193,8 @@ export function openedKey(item: Item | undefined): string | undefined {
   return item?.thread === undefined ? undefined : rowKey({ kind: "thread", id: item.thread });
 }
 
-export type Seek = { heading: string } | "found" | "chosen";
+/** Where a file is opened: at a heading, or at its start without one; at the words it was found by; or at what the keys had chosen in it. */
+export type Seek = { heading: string | undefined } | "found" | "chosen";
 
 export interface OpenFile {
   path: string;
@@ -195,6 +205,8 @@ export interface OpenFile {
   folds: ReadonlySet<string>;
   chosen: string | undefined;
   seek: Seek | undefined;
+  /** What `seek` went to on the page of `context/`, on which line, and the top of the page then. More of the page can come in above that line, so the page goes to it again until the reader scrolls. */
+  held: { seek: Seek; line: number; top: number } | undefined;
 }
 
 /** What the open agent's files tab has open, and the file or folder of its home open where a thread would be. */
@@ -213,6 +225,18 @@ export type FilesRow =
   | { key: string; kind: "recent" }
   | { key: string; kind: "folder"; path: string; open: boolean }
   | { key: string; kind: "file"; path: string; found: string[]; line?: number };
+
+/** The paths of the rows of an agent's files that are marked as open: the file's own, and `context/` for a file on that folder's page. */
+export const openPaths = ({ levels, home }: Pick<Frame, "levels" | "home">): string[] =>
+  home.file === undefined ? [] : levels.doc?.context === undefined ? [home.file.path] : [home.file.path, CONTEXT];
+
+/** What a row of an agent's home opens, if it opens at all. `context/` opens as a file does, since it is one page and never expands. */
+export function openedBy(row: HomeRow): FilesRow | undefined {
+  if (row.kind === "folder") return { key: `folder ${row.path}`, kind: "folder", path: row.path, open: row.open };
+  if (row.kind !== "file" && row.kind !== "context") return undefined;
+  const path = row.kind === "context" ? `${row.path}/` : row.path;
+  return { key: `file ${path}`, kind: "file", path, found: [] };
+}
 
 export function filesRows(frame: Pick<Frame, "levels" | "home">): FilesRow[] {
   const { files, list } = frame.levels;
@@ -233,11 +257,7 @@ export function filesRows(frame: Pick<Frame, "levels" | "home">): FilesRow[] {
         path: file.path,
         found: [],
       });
-  for (const row of files.tree) {
-    if (row.kind === "folder") rows.push({ key: `folder ${row.path}`, kind: "folder", path: row.path, open: row.open });
-    else if (row.kind === "file") rows.push({ key: `file ${row.path}`, kind: "file", path: row.path, found: [] });
-  }
-  return rows;
+  return [...rows, ...files.tree.flatMap((row) => openedBy(row) ?? [])];
 }
 
 /**
@@ -350,7 +370,7 @@ export type Screen = (
 /** The level in front as a screen: what it shows and what its keys do there. */
 export function screenOf(frame: Frame): Screen {
   const { levels, front, model } = frame;
-  const count = levelsAt(frame.width(), frame.folded);
+  const count = levelsAt(frame.width(), frame.folded, front);
   const can: Can = { back: front !== "agents", send: false, choose: front !== "item" };
   if (front === "item" && levels.doc !== undefined && pageShown(model))
     return {

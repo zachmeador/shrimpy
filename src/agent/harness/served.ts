@@ -15,7 +15,7 @@ import {
 import { follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import type { Admissions } from "../chat/index.ts";
-import { placeShown, promptText, queuedSource, settledInput, watchSummary } from "../inputs/index.ts";
+import { placeShown, promptText, queuedSource, queuedText, settledInput, watchSummary } from "../inputs/index.ts";
 import type { Working } from "../turns/index.ts";
 import type { Runner, Settings } from "./runner.ts";
 import type { HarnessStore } from "./store.ts";
@@ -110,7 +110,7 @@ export function harnessServed(store: HarnessStore, runner: Runner, settings: () 
         : last?.type === "tool" && last.status === "running"
           ? { kind: "tool", name: last.name }
           : { kind: "working" };
-    const queued: QueuedInput[] = store.waiting(threadId).map(({ input }) => ({ when: "next_turn", text: promptText(input), source: queuedSource(input) }));
+    const queued: QueuedInput[] = store.waiting(threadId).map(({ input }) => ({ when: "next_turn", text: queuedText(input, promptText(input)), source: queuedSource(input) }));
     return { activity, queued, model: modelOf(), ownModel: false, usage: thread.usage, failure: thread.failure };
   };
   const nothing = follow<never[]>({ read: () => [], watch: () => () => undefined });
@@ -163,6 +163,7 @@ export function harnessServed(store: HarnessStore, runner: Runner, settings: () 
     },
     home: {
       folder: () => refuse(words.NO_HOME),
+      context: () => refuse(words.NO_HOME),
       file: () => refuse(words.NO_HOME),
       files: () => refuse(words.NO_HOME),
       find: () => refuse(words.NO_HOME),

@@ -34,6 +34,10 @@ export interface Wool {
   tide2: string;
   /** A lantern between two pulses of its light. */
   ember: string;
+  /** The lighthouse's lamp while nothing works and nothing is new. */
+  lamp: string;
+  /** The shadow of the tide on the lists scrolled under it. */
+  shadow: string;
   /** The flecks of the wool, for a client that can draw them. */
   flecks: readonly [string, string, string];
   pigments: Record<PigmentName, { mark: string; word: string }>;
@@ -58,6 +62,8 @@ export const WOOLS: Record<Mode, Wool> = {
     tide: "#29354d",
     tide2: "#374863",
     ember: "#85704e",
+    lamp: "#dbcda9",
+    shadow: "#0f131d",
     flecks: ["#2b3248", "#9a563f", "#ed8b72"],
     pigments: {
       coral: same("#ed8b72"),
@@ -85,6 +91,8 @@ export const WOOLS: Record<Mode, Wool> = {
     tide: "#b3cbe0",
     tide2: "#86a9cb",
     ember: "#debb7c",
+    lamp: "#ddb977",
+    shadow: "#cec2ac",
     flecks: ["#c3d0dc", "#dc9a82", "#93a8c2"],
     pigments: {
       coral: { mark: "#d76549", word: "#ae4024" },

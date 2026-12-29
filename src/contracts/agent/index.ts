@@ -111,6 +111,7 @@ export {
   EFFORTS,
   type Harness,
   isEffort,
+  type HomeContext,
   type HomeEntry,
   type HomeFile,
   type HomeFound,

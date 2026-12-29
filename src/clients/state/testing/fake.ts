@@ -80,6 +80,7 @@ export function fakeState(initial: Model): FakeState {
     note: (notice) => void calls.push(`note ${notice.kind}`),
     models: () => Promise.resolve(answers.models),
     readFolder: (path) => void calls.push(`folder ${path}`),
+    readContext: () => void calls.push("context"),
     readIndex: () => void calls.push("index"),
     findInHome: (query) => void calls.push(`find ${query}`),
     readThumbnail: (path) => void calls.push(`thumbnail ${path}`),

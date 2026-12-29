@@ -39,6 +39,8 @@ export type Put = (x: number, y: number, color: string, alpha?: number) => void;
 export interface Lighthouse {
   cx: number;
   hz: number;
+  /** Whether the client is connected to the gateway. The lamp is dark only when it isn't. */
+  connected: boolean;
   working: boolean;
   fresh: boolean;
   tick: number;
@@ -79,7 +81,7 @@ export function drawLighthouse(put: Put, wool: Wool, at: Lighthouse): void {
     }
   };
   if (turn === "front") glow(hail, 11);
-  if (working) glow(lit, [6.4, 8, 7.2][tick % 3] ?? 7);
+  if (working) glow(lit, [7.2, 9, 8][tick % 3] ?? 8);
   if (turn === "left") beam(-1);
   if (turn === "right") beam(1);
 
@@ -91,14 +93,21 @@ export function drawLighthouse(put: Put, wool: Wool, at: Lighthouse): void {
     s: mix(wool.ground, wool.ink3, 0.24),
   };
   const shining = working ? lit : turn === "away" ? undefined : hail;
+  const steady = at.connected && shining === undefined;
   BEACON.forEach((line, dy) => {
     for (let dx = 0; dx < line.length; dx++) {
       const letter = line.charAt(dx);
-      const color = letter === "l" ? (shining ?? tones.b) : tones[letter];
+      const color = letter === "l" ? (shining ?? (steady ? wool.lamp : tones.b)) : tones[letter];
       if (color !== undefined) put(left + dx, top + dy, color);
     }
   });
   if (working) put(cx, lamp - 1 + (tick % 3), wool.pigments.sand.mark);
+  if (steady) {
+    for (let k = 2; k <= 6; k += 2) {
+      const half = k < 6 ? 2 : 1;
+      for (let dx = -half; dx <= half; dx++) put(cx + dx, hz + k, wool.lamp, 0.62 - k * 0.07);
+    }
+  }
   if (shining === undefined) return;
   for (let k = 2; k <= 12; k += 2) {
     const sway = (k / 2 + tick) % 3 === 0 ? 1 : 0;

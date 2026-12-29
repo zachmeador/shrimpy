@@ -13,6 +13,7 @@ test("each note is said once, in a pane on show, in the views that left one out"
     { name: "a phone with an agent's view on show", width: 390, level: 3, turned: true, lists: "open", said: { watch: ["gateway", "agent", "notice"] } },
     { name: "a tablet with an agent's view on show", width: 900, level: 3, turned: true, lists: "open", said: { list: ["gateway", "agent"], watch: ["notice"] } },
     { name: "a narrow desk with an agent's view on show", width: 1200, level: 3, turned: true, lists: "open", said: { rail: ["gateway"], thread: ["agent", "notice"] } },
+    { name: "a tablet with nothing chosen", width: 900, level: 1, turned: false, lists: "open", said: { rail: ["gateway"] } },
     { name: "the lists folded with nothing chosen", width: 900, level: 1, turned: false, lists: "folded", said: { thread: ["gateway", "agent", "notice"] } },
     { name: "the folded lists brought back over a thread", width: 900, level: 3, turned: false, lists: "peeking", said: { rail: ["gateway"], list: ["agent"], thread: ["notice"] } },
     { name: "a phone with the lists folded at a wider width", width: 390, level: 2, turned: false, lists: "folded", said: { list: ["gateway", "agent"] } },

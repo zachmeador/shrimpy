@@ -47,12 +47,12 @@ test("no path leaves the home, by .., from / or through a link, and nothing in s
   assert.deepEqual((await folderAt(paths, "")).map(({ name }) => name), ["SOUL.md", "context", "vault"]);
   // A link out of the home or into what it keeps is listed as what it is not, a folder or a file, and never followed.
   assert.deepEqual(await folderAt(paths, "vault"), [
-    { name: "away", kind: "other", size: null },
-    { name: "gone.md", kind: "other", size: null },
-    { name: "kept", kind: "other", size: null },
-    { name: "notes.md", kind: "file", size: 8 },
-    { name: "out.md", kind: "other", size: null },
-    { name: "token.json", kind: "other", size: null },
+    { name: "away", kind: "other", size: null, empty: false },
+    { name: "gone.md", kind: "other", size: null, empty: false },
+    { name: "kept", kind: "other", size: null, empty: false },
+    { name: "notes.md", kind: "file", size: 8, empty: false },
+    { name: "out.md", kind: "other", size: null, empty: false },
+    { name: "token.json", kind: "other", size: null, empty: false },
   ]);
   // A link that stays in the home is followed.
   assert.deepEqual(await fileAt(paths, "context/notes.md", noPreview), { kind: "text", text: "# Notes\n" });
@@ -73,6 +73,13 @@ test("no path leaves the home, by .., from / or through a link, and nothing in s
   for (const path of ["/", "..", "state", "./state/runtime", "vault/away", "vault/kept"]) {
     await assert.rejects(folderAt(paths, path), isRefusal, path);
   }
+});
+
+test("a folder with nothing in it is listed as empty, and one with only a hidden file is not", async (t) => {
+  const paths = homePaths(join(tempDir(t, "browse"), "scout"));
+  mkdirSync(join(paths.vault, "drafts"), { recursive: true });
+  write(join(paths.vault, "kept", ".gitkeep"), "");
+  assert.deepEqual((await folderAt(paths, "vault")).map(({ name, empty }) => [name, empty]), [["drafts", true], ["kept", false]]);
 });
 
 test("a file is read as text or as an image, and anything else, or anything too big, is listed and refused", async (t) => {

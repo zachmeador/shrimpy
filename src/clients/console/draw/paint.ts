@@ -25,7 +25,7 @@ export type Ground = "ground" | "list" | "pane" | "well" | "raise";
  * words, and with " mark" after it the brighter form for marks. A ground's
  * name is its color, for a mark that has to meet a ground, as a stepped corner does.
  */
-export type Tone = "ink" | "ink2" | "ink3" | "line" | "line2" | "press" | "tide" | "tide2" | "ember" | PigmentName | `${PigmentName} mark` | Ground;
+export type Tone = "ink" | "ink2" | "ink3" | "line" | "line2" | "press" | "tide" | "tide2" | "ember" | "lamp" | PigmentName | `${PigmentName} mark` | Ground;
 
 /** What a pigment that means something is for, as the look names it: busy, fresh, caution, bad, good, link and code. */
 export type Role = keyof typeof ROLES;
@@ -78,6 +78,7 @@ const OWN_INKS: Record<Exclude<Tone, PigmentName | `${PigmentName} mark`>, { col
   tide: { color: 8, dim: true },
   tide2: { color: 8 },
   ember: { color: 3, dim: true },
+  lamp: {},
   ground: {},
   list: {},
   pane: {},

@@ -1,6 +1,6 @@
 import { type Component, stripTerminalSequences, type TuiMouseEvent, type TuiMouseEventResult, visibleWidth } from "@earendil-works/pi-tui";
 import { halves, SHRIMP } from "../../look/index.ts";
-import { LATEST_MESSAGES, messageLinks, moreListed, NOT_RUNNING, OUT_OF_DATE_MARK, type SessionLevel } from "../../view/index.ts";
+import { LATEST_MESSAGES, messageLinks, moreCount, moreListed, NOT_RUNNING, OUT_OF_DATE_MARK, queuedCount, queuedLine, type SessionLevel } from "../../view/index.ts";
 import { cutRuns, type Ground, role, type Run, runsWidth, type Tone } from "./paint.ts";
 import { type DocActions, docLines, type DocLines } from "./doc.ts";
 import { pageHead, type PageLine, pageLines, turnsOver } from "./page.ts";
@@ -12,6 +12,9 @@ import { LATEST_KEY, sourceHint, turnHint } from "./words.ts";
 
 /** The shrimp that walks while an agent works, one frame after another. */
 const WALK = ["🦐  ", " 🦐 ", "  🦐", " 🦐 "];
+
+/** How many queued inputs the dock lists while tool calls are in full. */
+const QUEUED_LISTED = 4;
 
 /** An agent's view of the session behind the open thread is on show. */
 const viewing = (frame: Frame): boolean => frame.levels.session !== undefined;
@@ -325,7 +328,17 @@ export class Dock implements Component {
           for (const line of wrap(paint, saidRuns(thread.stopCommand, "ink3", role("code")), mx)) add(line);
         }
       }
-      for (const queued of thread.queued) one([[queued, "ink3"]]);
+      const { queued } = thread;
+      const [only] = queued;
+      if (only !== undefined && queued.length === 1) one([[queuedLine(only), "ink3"]]);
+      if (queued.length > 1) {
+        const under = (...runs: Run[]): void => one([["  ▏ ", "line2"], ...runs]);
+        one([["≡ ", "ink3"], [queuedCount(queued.length), "ink2"]], [["ctrl+o", "ink2"]]);
+        if (frame.inFull.toolCalls) {
+          for (const { when, what } of queued.slice(0, QUEUED_LISTED)) under([when === undefined ? "" : `${when}  `, "ink3"], [what, "ink3"]);
+          if (queued.length > QUEUED_LISTED) under([moreCount(queued.length - QUEUED_LISTED), "ink3"]);
+        }
+      }
       const can = writable(frame);
       const { still } = thread;
       const [proc] = still.processes;

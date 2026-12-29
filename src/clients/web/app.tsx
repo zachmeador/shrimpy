@@ -58,11 +58,12 @@ import { ListView } from "./list.tsx";
 import { Glyph } from "./marks.tsx";
 import { PageView } from "./page.tsx";
 import type { MessageHome } from "./prose.tsx";
-import { layoutOf, type Lists, listsAt, notesOnShow, onPhone, onShow } from "./panes.ts";
+import { edgeOf, GROUND_OF, layoutOf, type Lists, listsAt, notesOnShow, onPhone, onShow } from "./panes.ts";
 import { askPush, onTapped, type Push, startPush } from "./push.ts";
 import { Rail } from "./rail.tsx";
 import { SearchView } from "./search.tsx";
-import { Empty, ReloadOffer, type StillOpen, ThreadView } from "./thread.tsx";
+import type { StillOpen } from "./still.tsx";
+import { Empty, ReloadOffer, ThreadView } from "./thread.tsx";
 import { WatchView } from "./watch.tsx";
 import { CONTROLS, FOLD, keyHints, NEW_THREAD_KEY, pageOutOfDate, PICK_RESULT, SELF, UNFOLD } from "./words.ts";
 
@@ -73,7 +74,7 @@ export interface Retry {
   subscribe(listener: () => void): () => void;
 }
 
-const CLOSED_STILL: StillOpen = { proc: false, wait: false, trig: false };
+const CLOSED_STILL: StillOpen = { queued: false, proc: false, wait: false, trig: false };
 
 /** What only the page holds. */
 interface PageState {
@@ -428,11 +429,6 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const looking = visible && page.level === 3 && page.home.file === undefined && !page.onPage && model.open.item !== undefined;
   useEffect(() => state.look(looking), [state, looking]);
 
-  useLayoutEffect(() => {
-    document.documentElement.dataset.mode = mode;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", WOOLS[mode].pane);
-  }, [mode]);
-
   /** Navigate to `route` by pushing a history entry and updating the file-viewer back target. */
   const go = (route: Route, seek?: Seek): void => {
     pushing.current = true;
@@ -507,7 +503,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
       if (made.has(agent)) return made.get(agent);
       const links = messageLinks(model, agent);
       const fresh: MessageHome | undefined =
-        links === undefined ? undefined : { links, open: (path, heading) => openHome.current(agent, path, heading === undefined ? undefined : { heading }) };
+        links === undefined ? undefined : { links, open: (path, heading) => openHome.current(agent, path, { heading }) };
       made.set(agent, fresh);
       return fresh;
     };
@@ -547,6 +543,12 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const layout = layoutOf(useWidth(app));
   const lists = listsAt(layout, folding);
   const shown = onShow(layout, { level: page.level, turned: watching !== undefined, lists });
+  const edge = edgeOf(layout, shown);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.mode = mode;
+    document.documentElement.dataset.edge = edge;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", WOOLS[mode][GROUND_OF[edge]]);
+  }, [mode, edge]);
   // The gateway serves the page of its own release, so one newer than the page is taken by reloading, on any level.
   const gatewayRuns = model.listing?.versions?.shrimpy;
   const outOfDate = gatewayRuns !== undefined && (compareShrimpy(gatewayRuns, SHRIMPY_VERSION) ?? 0) > 0 ? pageOutOfDate(gatewayRuns) : undefined;

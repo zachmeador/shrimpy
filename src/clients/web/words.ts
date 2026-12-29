@@ -49,6 +49,7 @@ export const CONTROLS = {
   openNote: "Open file",
   stopTurn: "Stop turn",
   stillGoing: "Active in thread",
+  stillQueuedTitle: "Show queued",
   stillProcTitle: "Show output",
   stillWaitTitle: "Show waits",
   waitsFromTitle: "Open source thread",

@@ -38,10 +38,9 @@ export function pageHead(frame: Frame, width: number): string[] {
   return [spread(paint, [[" ", "ink"], name], list?.startable === true ? hint(NEW_THREAD) : [], width), paint.text("─".repeat(width), "line")];
 }
 
-export const turnsOver = (frame: Pick<Frame, "levels">): boolean => {
-  const shown = frame.levels.doc?.shown?.kind;
-  return shown === "markdown" || shown === "svg";
-}
+/** Whether Tab turns what is open over to its source: a note, an SVG, or the notes on the page of `context/`. */
+export const turnsOver = ({ levels: { doc } }: Pick<Frame, "levels">): boolean =>
+  doc?.context !== undefined ? doc.context.files.length > 0 : doc?.shown?.kind === "markdown" || doc?.shown?.kind === "svg";
 
 /** A line under a part of the page: its label, and a dotted rule to `width`. */
 const rule = (frame: Frame, text: string, width: number): Line => ({

@@ -25,6 +25,7 @@ const GROUNDS: Record<string, Exclude<keyof Wool, "flecks" | "pigments">> = {
   "--tide": "tide",
   "--tide-2": "tide2",
   "--ember": "ember",
+  "--shadow": "shadow",
 };
 
 /** The seed of each wool's flecks, so each keeps its own pattern. */

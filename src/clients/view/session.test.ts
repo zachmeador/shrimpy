@@ -36,6 +36,24 @@ test("the agent's view of a thread says where it is, what the session is doing w
   assert.ok(threadLevel(model, at)?.works[0]?.doing.includes("bash"), "the work beside the conversation says what the agent is doing too");
 });
 
+test("a message queued for two agents of a room is one input, and each command of an agent is one, even if the same command ran before", () => {
+  const [scout, lurker] = ["scout", "lurker"].map(agentMember);
+  assert.ok(scout && lurker);
+  const main = aThread("th_1", { channelId: "ch_2" });
+  const [one, two] = [workingView([], { kind: "working" }), workingView([], { kind: "working" })];
+  const message = { when: "next_turn", text: "and the logs", source: { kind: "message" } } as const;
+  const command = { when: "next_turn", text: "", source: { kind: "process", command: "make", state: "exited" } } as const;
+  one.status.queued.push(message, command, command);
+  // One agent takes it at its next step, and the other, which runs in an external harness, at its next turn.
+  two.status.queued.push(command, { ...message, when: "next_step" });
+  const model = onThread("scout", main, aThreadView(main, []), {
+    open: { list: { kind: "agent", id: scout.id }, item: { kind: "thread", place: { kind: "room", id: "ch_2" }, thread: main.id, side: undefined } },
+    rooms: { ch_2: aRoom("ops", ["scout", "lurker"], [main]) },
+    behind: { [scout.id]: one, [lurker.id]: two },
+  });
+  assert.deepEqual(threadLevel(model, at)?.queued.map(({ what }) => what), ["and the logs", "$ make", "$ make", "$ make"]);
+});
+
 test("Watch view attaches an agent's reply pictures and files under its final text, without leaking mid-turn posts", () => {
   const scout = agentMember("scout");
   const place = { kind: "agent" as const, id: scout.id };

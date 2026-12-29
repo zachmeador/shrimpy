@@ -1,5 +1,5 @@
 import { constants, type Dirent, type Stats } from "node:fs";
-import { open, readdir, realpath, stat } from "node:fs/promises";
+import { open, opendir, readdir, realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type HomeEntry,
@@ -74,7 +74,7 @@ interface Found {
  * `..`, from `/` or through a link, when it leads into `state/`, and when there
  * is nothing there.
  */
-async function find(paths: HomePaths, path: string): Promise<Found> {
+export async function find(paths: HomePaths, path: string): Promise<Found> {
   if (path.startsWith("/")) refuse(outside(path));
   const parts = path.split("/").filter((part) => part !== "" && part !== ".");
   if (parts.includes("..")) refuse(outside(path));
@@ -115,18 +115,33 @@ export async function folderAt(paths: HomePaths, path: string): Promise<HomeEntr
   return entries.sort((a, b) => compare(a.name, b.name));
 }
 
-async function entryOf(shown: Shown, path: string, name: string): Promise<HomeEntry> {
+/** An entry of a folder, as `folderAt` lists it: `path` is where it is and `name` what it is called there. */
+export async function entryOf(shown: Shown, path: string, name: string): Promise<HomeEntry> {
   try {
     const real = await realpath(path);
     if (shown.shows(real)) {
       const info = await stat(real);
-      if (info.isDirectory()) return { name, kind: "folder", size: null };
-      if (info.isFile()) return { name, kind: "file", size: info.size };
+      if (info.isDirectory()) return { name, kind: "folder", size: null, empty: await isEmpty(real) };
+      if (info.isFile()) return { name, kind: "file", size: info.size, empty: false };
     }
   } catch {
     // A link to nothing, or an entry that can't be looked at, is something other than a folder or a file to open.
   }
-  return { name, kind: "other", size: null };
+  return { name, kind: "other", size: null, empty: false };
+}
+
+/** Whether a folder has no entries, hidden ones included. One that can't be read isn't called empty, so that opening it says why. */
+async function isEmpty(folder: string): Promise<boolean> {
+  try {
+    const entries = await opendir(folder);
+    try {
+      return (await entries.read()) === null;
+    } finally {
+      await entries.close();
+    }
+  } catch {
+    return false;
+  }
 }
 
 /** How much of a file is looked at to tell whether it is text, before it is decoded whole. */

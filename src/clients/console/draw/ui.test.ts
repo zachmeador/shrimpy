@@ -32,6 +32,7 @@ import {
   aWakeEntry,
   type FakeState,
   fakeState,
+  homeEntries,
   onThread,
   sessionView,
   startRig,
@@ -99,7 +100,7 @@ const sent = (state: FakeState): string[] => state.calls.filter((call) => call.s
 
 /** What the drawing asked of the state, but for reading an agent's page and home. */
 const asked = (state: FakeState): string[] =>
-  state.calls.filter((call) => !/^(page|folder|file|index|links|thumbnail)\b/.test(call));
+  state.calls.filter((call) => !/^(page|folder|context|file|index|links|thumbnail)\b/.test(call));
 
 /** Whether a line of the level furthest right holds `text` and nothing else. */
 const shows = (lines: string[], text: string): boolean => lines.some((line) => line.split("│").at(-1)?.trim() === text);
@@ -138,6 +139,19 @@ const inThread = (threadId: string, parts: Partial<Model> = {}): Model => {
   const dm = { kind: "agent" as const, id: scout.id };
   return scoutsList({ open: { list: dm, item: { kind: "thread", place: dm, thread: threadId, side: undefined } }, ...parts });
 };
+
+test("several queued inputs take one line of the dock, and Ctrl+O lists the first of them", (t) => {
+  const work = workingView([userItem("go")], { kind: "working" });
+  for (let at = 1; at <= 40; at += 1) work.status.queued.push({ when: "next_turn", text: "", source: { kind: "process", command: `make part-${String(at)}`, state: "exited" } });
+  const working = aThread("th_1", { preview: "go", working: [{ memberId: scout.id, since: now }] });
+  const { terminal, drawn } = start(t, onThread("scout", working, undefined, { behind: { [scout.id]: work } }));
+
+  assert.ok(drawn().includes("40 queued"));
+  assert.ok(!drawn().includes("make part-"));
+  terminal.type(CTRL_O);
+  assert.deepEqual(drawn().match(/make part-\d+/g), ["make part-1", "make part-2", "make part-3", "make part-4"]);
+  assert.ok(drawn().includes("36 more"));
+});
 
 test("the agent's page says what is not working when it is the only level on show", (t) => {
   const model = scoutsList({ gateway: { state: "down", why: { kind: "lost" } } });
@@ -301,6 +315,12 @@ test("the levels stand side by side as the width allows, and Ctrl+\\ puts them b
   assert.equal(screen()?.levels, 1);
   sized(96);
   assert.deepEqual(onShow(), { agents: false, list: true, thread: true }, "two from 96");
+  terminal.type(ESC);
+  terminal.type(ESC);
+  assert.ok(onShow().agents && !onShow().thread, "but the agents and rooms have the whole window");
+  assert.equal(screen()?.levels, 1);
+  terminal.type(RIGHT);
+  terminal.type(RIGHT);
   sized(128);
   assert.deepEqual(onShow(), { agents: true, list: true, thread: true }, "three from 128");
 
@@ -1074,8 +1094,7 @@ test("in Watch view, files attached to the agent's reply appear under its words 
 });
 
 test("an agent's files tab is its home: a folder opens beside the tree, a file where a thread would be, and Left goes back to the tab", (t) => {
-  const entries = (...names: string[]) => names.map((name) => ({ name, kind: name.includes(".") ? ("file" as const) : ("folder" as const), size: name.includes(".") ? 40 : null }));
-  const top = { value: entries("SOUL.md", "agent.json", "context", "state", "triggers") };
+  const top = { value: homeEntries("SOUL.md", "agent.json", "inbox/", "vault", "state", "triggers") };
   const home = (parts: Partial<Model["home"]> = {}): Model => scoutsList({ home: { ...NOTHING_READ, folders: { "": top }, ...parts } });
   const { terminal, state, drawn, screen } = start(t, home());
   terminal.type(TAB);
@@ -1084,19 +1103,18 @@ test("an agent's files tab is its home: a folder opens beside the tree, a file w
   assert.ok(state.calls.includes("folder ") && state.calls.includes("index"), "the tab reads the home's top and every file in it");
   assert.ok(
     drawn().includes("SOUL.md") &&
-      drawn().includes("context/") &&
+      drawn().includes("vault/") &&
       !drawn().includes("agent.json") &&
       !drawn().includes("state/"),
     "the home as the tab lists it",
   );
 
   terminal.type(DOWN);
-
   terminal.type(DOWN);
   terminal.type(RIGHT);
   assert.equal(screen()?.kind, "files", "a folder opens beside the tree, with the keys still in it");
-  assert.ok(state.calls.includes("folder context"), "and is read");
-  state.show(home({ folders: { "": top, context: { value: entries("backups.md") } } }));
+  assert.ok(state.calls.includes("folder vault"), "and is read, and the empty one above it is passed over");
+  state.show(home({ folders: { "": top, vault: { value: homeEntries("backups.md") } } }));
   assert.ok(drawn().includes("backups.md"), drawn());
   terminal.type(RIGHT);
   assert.equal(screen()?.kind, "doc", "→ again goes into the folder");
@@ -1106,11 +1124,11 @@ test("an agent's files tab is its home: a folder opens beside the tree, a file w
   terminal.type(DOWN);
   terminal.type(RIGHT);
   assert.ok(
-    state.calls.includes("file context/backups.md") &&
-      state.calls.includes("links context/backups.md"),
+    state.calls.includes("file vault/backups.md") &&
+      state.calls.includes("links vault/backups.md"),
     "a file opens where a thread would be, with what links to it",
   );
-  state.show(home({ folders: { "": top, context: { value: entries("backups.md") } }, files: { "context/backups.md": { value: { kind: "text", text: "Snapshots nightly." } } } }));
+  state.show(home({ folders: { "": top, vault: { value: homeEntries("backups.md") } }, files: { "vault/backups.md": { value: { kind: "text", text: "Snapshots nightly." } } } }));
   assert.equal(screen()?.kind, "doc");
   assert.ok(drawn().includes("Snapshots nightly."));
 
@@ -1250,9 +1268,8 @@ test("a hit opens its thread at the message it found, and one opened around an o
 });
 
 test("in an agent's files a shut folder opens again, and a folder's page changes its order", (t) => {
-  const entries = (...names: string[]) => names.map((name) => ({ name, kind: name.includes(".") ? ("file" as const) : ("folder" as const), size: name.includes(".") ? 40 : null }));
-  const folders = { "": { value: entries("context") }, context: { value: entries("a.md", "b.md") } };
-  const index = { value: { files: [{ path: "context/a.md", size: 40, changed: at(9, 0) }, { path: "context/b.md", size: 40, changed: at(14, 0) }], cut: false } };
+  const folders = { "": { value: homeEntries("vault") }, vault: { value: homeEntries("a.md", "b.md") } };
+  const index = { value: { files: [{ path: "vault/a.md", size: 40, changed: at(9, 0) }, { path: "vault/b.md", size: 40, changed: at(14, 0) }], cut: false } };
   const home = (): Model => scoutsList({ home: { ...NOTHING_READ, folders, index } });
   const { terminal, state, screen, lines } = start(t, home(), { columns: 100, rows: 30 });
   searchable(state);
@@ -1260,11 +1277,11 @@ test("in an agent's files a shut folder opens again, and a folder's page changes
   terminal.type(TAB);
   for (let at = 0; at < 3; at += 1) terminal.type(DOWN);
   terminal.type(RIGHT);
-  assert.ok(rowAt(lines(), "▾ context/") > 0, "→ opens a folder in the tree");
+  assert.ok(rowAt(lines(), "▾ vault/") > 0, "→ opens a folder in the tree");
   terminal.type(LEFT);
-  assert.ok(rowAt(lines(), "▸ context/") > 0, "← shuts it");
+  assert.ok(rowAt(lines(), "▸ vault/") > 0, "← shuts it");
   terminal.type(RIGHT);
-  assert.ok(rowAt(lines(), "▾ context/") > 0 && screen()?.kind === "files", "and → opens it in the tree again, with the keys left there");
+  assert.ok(rowAt(lines(), "▾ vault/") > 0 && screen()?.kind === "files", "and → opens it in the tree again, with the keys left there");
 
   terminal.type(RIGHT);
   assert.equal(screen()?.kind, "doc", "→ on the open folder goes into its page");
@@ -1279,11 +1296,10 @@ test("in an agent's files a shut folder opens again, and a folder's page changes
 });
 
 test("Ctrl+N from a file or folder of an agent's files starts a thread with its path typed and from the agent's other tabs an empty one, and closes the search but for while the search is in front", (t) => {
-  const entries = (...names: string[]) => names.map((name) => ({ name, kind: name.includes(".") ? ("file" as const) : ("folder" as const), size: name.includes(".") ? 40 : null }));
-  const home = (): Model => scoutsList({ home: { ...NOTHING_READ, folders: { "": { value: entries("context") }, context: { value: entries("a.md") } } } });
+  const home = (): Model => scoutsList({ home: { ...NOTHING_READ, folders: { "": { value: homeEntries("vault") }, vault: { value: homeEntries("a.md") } } } });
   const dm: Place = { kind: "agent", id: scout.id };
   const started = (): Model => ({ ...home(), open: { list: dm, item: { kind: "thread", place: dm, thread: undefined, side: undefined, start: 1 } } });
-  const typed = (lines: string[]): boolean => lines.some((line) => line.split("│").at(-1)?.includes("context/") === true);
+  const typed = (lines: string[]): boolean => lines.some((line) => line.split("│").at(-1)?.includes("vault/") === true);
   const { terminal, state, screen, lines } = start(t, home(), { columns: 100, rows: 30 });
   searchable(state);
   terminal.type(TAB);
@@ -1355,8 +1371,7 @@ test("nothing a terminal would act on comes out of a note's entities or encoded 
   const note = [`# Head ${encoded}`, "", `Words ${encoded}`, "", `[a link](a%1b%5d0%3bpwned%07.md) ![a picture ${encoded}](b%1b[2J.png)`, "", `<details open><summary>fold ${encoded}</summary>`, "", "inside", "", "</details>"].join("\n");
   const svg = `<svg>\u001b]52;c;cHduZWQ=\u0007\u009b6n<text>\u001b[2J\u202e</text></svg>`;
   const files = { "note.md": { value: { kind: "text" as const, text: note } }, "draw.svg": { value: { kind: "text" as const, text: svg } } };
-  const entries = [{ name: "draw.svg", kind: "file" as const, size: 90 }, { name: "note.md", kind: "file" as const, size: 90 }];
-  const { terminal, drawing, screen } = start(t, scoutsList({ home: { ...NOTHING_READ, folders: { "": { value: entries } }, files } }), { columns: 150, rows: 40 });
+  const { terminal, drawing, screen } = start(t, scoutsList({ home: { ...NOTHING_READ, folders: { "": { value: homeEntries("draw.svg", "note.md") } }, files } }), { columns: 150, rows: 40 });
   const drawn: string[] = [];
   terminal.type(TAB);
   terminal.type(TAB);
@@ -1402,9 +1417,8 @@ test("a note's folds start as it writes them, its writer's marks are not what a 
   ].join("\n");
   const index = { value: { files: ["note.md", "other.md", "tide.png"].map((path) => ({ path, size: 9, changed: at(9, 0) })), cut: false } };
   const files = { "note.md": { value: { kind: "text" as const, text: note } } };
-  const entries = [{ name: "note.md", kind: "file" as const, size: 90 }];
   const thumbnails = { "tide.png": { problem: { said: "Not made." } } };
-  const { terminal, state, drawing, lines, screen } = start(t, scoutsList({ home: { ...NOTHING_READ, folders: { "": { value: entries } }, files, index, thumbnails } }), { columns: 100, rows: 30 });
+  const { terminal, state, drawing, lines, screen } = start(t, scoutsList({ home: { ...NOTHING_READ, folders: { "": { value: homeEntries("note.md") } }, files, index, thumbnails } }), { columns: 100, rows: 30 });
   terminal.type(TAB);
   terminal.type(TAB);
   terminal.type(DOWN);
@@ -1421,6 +1435,72 @@ test("a note's folds start as it writes them, its writer's marks are not what a 
   for (let at = 0; at < 2; at += 1) terminal.type(DOWN);
   terminal.type(RIGHT);
   assert.ok(state.calls.includes("file other.md"), "→ on the picture opens what it links to");
+});
+
+test("→ on context/ opens the files the agent reads there as one page, a link to one of them goes to it on the page, and ← goes back to the link", async (t) => {
+  const filler = Array.from({ length: 60 }, (_, at) => `filler ${String(at + 1)}`).join("\n\n");
+  const text = (written: string): Model["home"]["files"][string] => ({ value: { kind: "text", text: written } });
+  const home: Model["home"] = {
+    ...NOTHING_READ,
+    folders: { "": { value: homeEntries("context") } },
+    context: { value: { files: ["context/boats.md", "context/tides.md"], skipped: [{ path: "context/map.txt", kind: "file", reason: "not Markdown" }] } },
+    files: { "context/boats.md": text(`# Boats\n\nThey wait for [the tides](tides.md).\n\n${filler}`), "context/tides.md": text(`# Tides\n\n${filler}`) },
+  };
+  const { terminal, state, lines, screen } = start(t, scoutsList({ home }), { columns: 100, rows: 30 });
+  terminal.type(TAB);
+  terminal.type(TAB);
+  for (let at = 0; at < 3; at += 1) terminal.type(DOWN);
+  terminal.type(RIGHT);
+  assert.equal(screen()?.kind, "doc");
+  for (const path of ["context/boats.md", "context/tides.md"]) assert.ok(state.calls.includes(`file ${path}`) && state.calls.includes(`links ${path}`), path);
+  assert.ok(rowAt(lines(), "context/boats.md") > 0 && rowAt(lines(), "Boats") > 0);
+
+  terminal.type(RIGHT);
+  const atTides = (heading: string) => (): boolean => rowAt(lines(), "context/tides.md") > 0 && rowAt(lines(), heading) > 0 && rowAt(lines(), "Boats") === -1;
+  await until(atTides("Tides"), "the page at the file the link names");
+  terminal.type(TAB);
+  await until(atTides("# Tides"), "the source of the same file");
+  terminal.type(TAB);
+  await until(() => atTides("Tides")() && rowAt(lines(), "# Tides") === -1, "and the file as it reads again");
+  terminal.type(LEFT);
+  await until(() => rowAt(lines(), "They wait for the tides") > 0, "the link that was followed");
+  terminal.type(LEFT);
+  assert.equal(screen()?.kind, "files");
+});
+
+test("the page of context/ stays at the file it was opened at while what links to the files above comes in, and goes back to it once the agent is reached again", async (t) => {
+  const filler = Array.from({ length: 60 }, (_, at) => `filler ${String(at + 1)}`).join("\n\n");
+  const text = (written: string): Model["home"]["files"][string] => ({ value: { kind: "text", text: written } });
+  const notes = ["vault/moon.md", ...Array.from({ length: 12 }, (_, at) => `vault/trip-${String(at + 1)}.md`)];
+  const linking = (paths: string[], to: string): Model["home"]["links"][string] => ({ value: { lines: paths.map((path) => ({ path, line: 1, text: `See [it](../context/${to}).` })), cut: false } });
+  const read = ["context/boats.md", "context/tides.md", "context/winds.md"];
+  const home: Model["home"] = {
+    ...NOTHING_READ,
+    folders: { "": { value: homeEntries("context") } },
+    context: { value: { files: read, skipped: [] } },
+    index: { value: { files: [...read, ...notes].map((path) => ({ path, size: 40, changed: at(9, 0) })), cut: false } },
+    files: { "context/boats.md": text(`They wait for [the tides](tides.md).\n\n${filler}`), "context/tides.md": text("High at noon."), "context/winds.md": text(filler) },
+  };
+  const { terminal, state, lines } = start(t, scoutsList({ home }), { columns: 100, rows: 30 });
+  terminal.type(TAB);
+  terminal.type(TAB);
+  for (let at = 0; at < 3; at += 1) terminal.type(DOWN);
+  terminal.type(RIGHT);
+  terminal.type(RIGHT);
+  await until(() => rowAt(lines(), "High at noon.") > 0, "the file the link names");
+  const row = rowAt(lines(), "High at noon.");
+
+  const linked = { ...home, links: { "context/boats.md": linking(notes.slice(1), "boats.md"), "context/tides.md": linking(["vault/moon.md"], "tides.md") } };
+  state.show(scoutsList({ home: linked }));
+  await until(() => rowAt(lines(), "High at noon.") === row && rowAt(lines(), "vault/moon.md") > row, "the same file, with the note that links to it");
+
+  const failed = { problem: { said: "not reached" } };
+  const gone = Object.fromEntries(read.map((path) => [path, failed]));
+  state.show(scoutsList({ ...scoutSays({ link: { state: "down", why: { kind: "lost" } } }), home: { ...linked, context: failed, files: gone } }));
+  await until(() => rowAt(lines(), "High at noon.") === -1, "the agent gone");
+  state.show(scoutsList({ home: { ...linked, files: gone } }));
+  state.show(scoutsList({ home: linked }));
+  await until(() => rowAt(lines(), "High at noon.") === row, "the file again, where it was");
 });
 
 test("what couldn't be read of an agent's home, or found in it, is asked for again once the agent is reached", (t) => {
@@ -1466,8 +1546,8 @@ test("what doesn't fit in an agent's files or a file's page wraps or is cut with
     home: {
       ...NOTHING_READ,
       folders: {
-        "": { value: [{ name: "context", kind: "folder", size: null }, { name: "note.md", kind: "file", size: 900 }] },
-        context: { value: [{ name: `${long}.md`, kind: "file", size: 123456 }] },
+        "": { value: homeEntries("vault", "note.md") },
+        vault: { value: [{ name: `${long}.md`, kind: "file", size: 123456, empty: false }] },
       },
       index: { value: { files: [{ path: "note.md", size: 900, changed: at(14, 0) }], cut: false } },
       files: { "note.md": { value: { kind: "text", text: note } } },
@@ -2036,8 +2116,7 @@ test("dock triggers, thread-control commands in autocomplete, and /stop still-go
 });
 
 test("an agent's page shows processes, triggers, and once triggers, fetches output on Ctrl+O, and walks all rows with arrows", (t) => {
-  const entries = (...names: string[]) => names.map((name) => ({ name, kind: name.includes(".") ? ("file" as const) : ("folder" as const), size: name.includes(".") ? 40 : null }));
-  const top = { value: entries("SOUL.md", "context") };
+  const top = { value: homeEntries("SOUL.md", "context") };
   const proc = { id: "proc_1", threadId: "th_1", command: "rclone sync nas: offsite:", startedAt: at(14, 50) };
   const threadTrigger = { name: "nightly", schedule: { cron: "0 3 * * *", timezone: "UTC" }, thread: "th_1", on: true, next: at(16, 0), last: null, lastCheck: null };
   const noteTrigger = { name: "disk", schedule: { every: "1h" }, thread: null, on: false, next: null, last: null, lastCheck: null };

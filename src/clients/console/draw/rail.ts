@@ -20,11 +20,13 @@ const SWEEP = ["left", "front", "right", "away", "away", "away"] as const;
 
 /**
  * The agents and rooms: the wordmark, Shrimpy's version and the release's
- * name, the tide with a lighthouse whose lamp flickers while any agent works
- * and whose beam turns while something is new, what is not working, every agent with how it stands and how much is new by it, the rooms
- * and the rooms only read, the newest of recent where there is room, each
- * section shut to one row as the person asks, and at the foot who and where
- * the person is. `notes` are the notes shown here. A click on a row opens it.
+ * name, the tide with a lighthouse whose lamp is lit while the client is
+ * connected and flickers while any agent works, and whose beam turns while
+ * something is new, what is not working, every agent with how it stands and
+ * how much is new by it, the rooms and the rooms only read, the newest of
+ * recent where there is room, each section shut to one row as the person asks,
+ * and at the foot who and where the person is. `notes` are the notes shown
+ * here. A click on a row opens it.
  */
 export function drawRail(frame: Frame, width: number, height: number, notes: readonly string[], open: (row: Row) => void): Line[] {
   const { top, listed, searchLines, foot, recentOf, recentSection } = railParts(frame, width, notes, open);
@@ -137,6 +139,7 @@ function water(frame: Frame, cells: number): Run[] {
 }
 
 function lighthouse(frame: Frame, working: boolean, fresh: number, reach: number): Run[][] {
+  const steady: Tone = frame.levels.agents.connected ? "lamp" : "line2";
   const turn = fresh > 0 ? (SWEEP[Math.floor(frame.tick / 3) % SWEEP.length] ?? "away") : "away";
   const beam = role("fresh", true);
   return BEACON.map((line, at) => {
@@ -148,7 +151,7 @@ function lighthouse(frame: Frame, working: boolean, fresh: number, reach: number
     const shown = BEAM.left.slice(BEAM.left.length - Math.max(0, reach));
     const lead: Run[] = shown.slice(0, -2).map((cell) => [turn === "left" ? cell : " ", turn === "left" ? beam : "ink"]);
     if (turn === "left") shown.slice(-2).forEach((cell, step) => (cells[step] = [cell, beam]));
-    const light: Tone = turn === "front" || (!working && turn !== "away") ? beam : working ? lamp(frame.tick) : "line2";
+    const light: Tone = turn === "front" || (!working && turn !== "away") ? beam : working ? lamp(frame.tick) : steady;
     cells[2] = ["▪", light];
     if (turn === "right") BEAM.right.forEach((cell, step) => (cells[3 + step] = [cell, beam]));
     if (turn === "front") {

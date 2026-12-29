@@ -11,7 +11,7 @@ export type Read =
 export async function readText(path: string): Promise<Read> {
   try {
     const text = await readFile(path, "utf8");
-    return text.includes("\0") ? { kind: "unreadable", reason: "it is not text" } : { kind: "text", text };
+    return text.includes("\0") ? { kind: "unreadable", reason: "not text" } : { kind: "text", text };
   } catch (error) {
     return codeOf(error) === "ENOENT" ? { kind: "missing" } : { kind: "unreadable", reason: why(error) };
   }

@@ -27,6 +27,9 @@ import {
 import { Glyph, Sigil } from "./marks.tsx";
 import { CONTROLS, removeFile } from "./words.ts";
 
+/** The device's main pointer is a finger, so what is typed on it comes from a touch keyboard, which has no Shift+Enter to add a line with. */
+const typedByTouch = (): boolean => matchMedia("(pointer: coarse)").matches;
+
 /** A file that waits to be sent: what goes to chat, and an address to show it by while it waits, for a picture. */
 export interface Waiting {
   file: FileToSend;
@@ -88,8 +91,8 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
   const listed = useRef<HTMLUListElement>(null);
   const alive = useRef(true);
   useEffect(() => {
-    // Where there is a pointer to type beside, what is typed goes to the thread just opened. A phone would raise its keyboard.
-    if (matchMedia("(pointer: fine)").matches) area.current?.focus();
+    // At a desk, what is typed goes to the thread just opened. A phone would raise its keyboard.
+    if (!typedByTouch()) area.current?.focus();
     return () => {
       alive.current = false;
     };
@@ -249,7 +252,7 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
       event.preventDefault();
       event.stopPropagation();
       setShut(true);
-    } else if (enter) {
+    } else if (enter && (choice !== undefined || event.ctrlKey || event.metaKey || !typedByTouch())) {
       event.preventDefault();
       void send(choice?.sent ?? value);
     }
@@ -324,7 +327,15 @@ export function Composer({ drafts, trays, draftKey, draftKeyNow, placeholder, bu
             void add(files);
           }}
         />
-        <button class="send" type="button" aria-label={CONTROLS.send} disabled={value.trim() === "" && tray.length === 0} onClick={() => void send(value)}>
+        <button
+          class="send"
+          type="button"
+          aria-label={CONTROLS.send}
+          disabled={value.trim() === "" && tray.length === 0}
+          // The focus stays in the input, so a phone's keyboard stays up for the next message.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => void send(value)}
+        >
           <Glyph name="send" />
         </button>
         <input

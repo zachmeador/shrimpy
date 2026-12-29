@@ -57,7 +57,8 @@ import {
   MUTED,
   newRoomThreadHint,
   newThreadHint,
-  queuedLine,
+  type QueuedRow,
+  queuedRow,
   reactedBy,
   READ_ONLY_TAG,
   readOnlyLine,
@@ -242,7 +243,8 @@ export interface ThreadLevel {
   works: AgentWork[];
   /** Everything still going in this thread: background commands, open watches, triggers, and reverse watches. */
   still: ThreadStill;
-  queued: string[];
+  /** What is queued for the thread's agents. */
+  queued: QueuedRow[];
   commands: CommandLine[];
   /** The agents that `@` offers in what the person writes here: a room's, and none in a DM. */
   mentionable: MentionLine[];
@@ -424,9 +426,27 @@ function worksOf(model: Model, from: string | undefined, shown: Shown): AgentWor
     .sort((a, b) => Number(b.agent === from) - Number(a.agent === from) || a.name.localeCompare(b.name));
 }
 
-function queuedOf(model: Model): string[] {
-  const lines = Object.values(model.behind).flatMap((view) => (view.reached ? view.status.queued.map((input) => queuedLine(input, (id) => agentNameOf(model, id))) : []));
-  return [...new Set(lines)];
+/** Every input queued for the thread's agents, by agent. A message queued for several agents is one row, and everything else is each agent's own. */
+function queuedOf(model: Model): QueuedRow[] {
+  const rows: QueuedRow[] = [];
+  const shared: string[] = [];
+  for (const view of Object.values(model.behind)) {
+    if (!view.reached) continue;
+    // What the agents before this one have queued too. Each is matched once, so a message sent twice is two rows.
+    const others = [...shared];
+    for (const input of view.status.queued) {
+      if (input.source?.kind === "message") {
+        const same = others.indexOf(input.text);
+        if (same !== -1) {
+          others.splice(same, 1);
+          continue;
+        }
+        shared.push(input.text);
+      }
+      rows.push(queuedRow(input, (id) => agentNameOf(model, id)));
+    }
+  }
+  return rows;
 }
 
 function statusBlock(status: Status): StatusBlock {

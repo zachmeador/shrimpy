@@ -64,11 +64,11 @@ export function codeOf(error: unknown): string | undefined {
 
 /**
  * Why an entry a folder lists could not be looked at, in a few words that
- * finish "<file> was left out: <reason>.": a link to nothing when what it names
- * is not there, and otherwise as `why` says.
+ * finish "<file> was left out: <reason>.": a broken symlink when it leads to
+ * nothing or back to itself, and otherwise as `why` says.
  */
 export function whyUnseen(error: unknown): string {
-  return codeOf(error) === "ENOENT" ? "it is a link to nothing" : why(error);
+  return ["ENOENT", "ELOOP"].includes(codeOf(error) ?? "") ? "broken symlink" : why(error);
 }
 
 /** Why a file could not be read, in a few words that finish "<file> was left out: <reason>." */

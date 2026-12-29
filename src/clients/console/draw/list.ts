@@ -14,7 +14,7 @@ import {
 import { fieldLine } from "./field.ts";
 import { role, type Run, runsWidth } from "./paint.ts";
 import { foundRuns, hint, isChosen, label, lamp, type Line, marking, noteRuns, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
-import { type FilesRow, type Frame, listLabel, onShow, openedKey, pageRow, pageShown, RECENT_SHOWN, rowKey } from "./screen.ts";
+import { type FilesRow, type Frame, listLabel, onShow, openedBy, openedKey, openPaths, pageRow, pageShown, RECENT_SHOWN, rowKey } from "./screen.ts";
 import { homeDetail, NEW, NEW_THREAD, NEW_THREAD_KEY, RECENT, SEARCH_DETAIL, TABS_KEY } from "./words.ts";
 
 export interface ListActions {
@@ -162,7 +162,8 @@ function drawFiles(frame: Frame, files: FilesLevel, width: number, height: numbe
   if (notes.length > 0) lines.push({ text: "" });
   if (files.said !== undefined) lines.push(...wrapped(paint, files.said, width, "ink3"), { text: "" });
   const listed: Line[] = [];
-  const open = (path: string): boolean => home.file?.path === path || home.file?.path === `${path}/`;
+  const opened = openPaths(frame);
+  const open = (path: string): boolean => opened.includes(path) || opened.includes(`${path}/`);
   const marks = (key: string, path: string | undefined): { on: Line["on"]; start: Run[] } =>
     marking({
       focus,
@@ -220,7 +221,7 @@ function drawFiles(frame: Frame, files: FilesLevel, width: number, height: numbe
   }
   for (const row of files.tree) {
     const indent = "  ".repeat(row.depth);
-    if (row.kind === "empty") {
+    if (row.kind === "none") {
       listed.push({ text: paint.text(`  ${indent}  ${EMPTY}`, "ink3") });
       continue;
     }
@@ -228,17 +229,17 @@ function drawFiles(frame: Frame, files: FilesLevel, width: number, height: numbe
       listed.push(...wrapped(paint, [[row.name, role("caution")]], width));
       continue;
     }
-    const key = `${row.kind === "folder" ? "folder" : "file"} ${row.path}`;
-    const { on, start } = marks(key, row.kind === "other" ? undefined : row.path);
+    const end: Run[] = row.end === undefined ? [] : [[row.end, "ink3"]];
+    // An empty folder doesn't open, so it has no arrow and the keys pass over it.
+    if (row.kind === "empty") {
+      listed.push({ text: spread(paint, [["  ", "ink"], [`${indent}  ${row.name}/`, "ink3"]], end, width) });
+      continue;
+    }
+    const target = openedBy(row);
+    const { on, start } = marks(target?.key ?? "", target === undefined ? undefined : row.path);
     const mark: Run = row.kind === "folder" ? [row.open ? "▾ " : "▸ ", "ink3"] : ["  ", "ink"];
-    const name: Run = row.kind === "folder" ? [`${row.name}/`, { tone: "ink", bold: true }] : [row.name, row.kind === "file" ? "ink2" : "ink3"];
-    const end: Run[] = row.when === undefined ? [] : [[row.when, "ink3"]];
-    const target: FilesRow | undefined =
-      row.kind === "folder"
-        ? { key, kind: "folder", path: row.path, open: row.open }
-        : row.kind === "file"
-          ? { key, kind: "file", path: row.path, found: [] }
-          : undefined;
+    const folder = row.kind === "folder" || row.kind === "context";
+    const name: Run = folder ? [`${row.name}/`, { tone: "ink", bold: true }] : [row.name, row.kind === "file" ? "ink2" : "ink3"];
     const arrow = 2 + indent.length + 2;
     listed.push({
       text: spread(paint, [...start, [indent, "ink"], mark, name], end, width),
@@ -246,7 +247,7 @@ function drawFiles(frame: Frame, files: FilesLevel, width: number, height: numbe
       ...(target === undefined
         ? {}
         : {
-            key,
+            key: target.key,
             go: (column: number) =>
               target.kind === "folder" && column < arrow ? actions.toggle(target.path) : actions.files(target),
           }),

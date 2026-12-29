@@ -1,4 +1,4 @@
-import type { HomeEntry, HomeFile, HomeFound, HomeIndex, HomePicture } from "../../contracts/agent/index.ts";
+import type { HomeContext, HomeEntry, HomeFile, HomeFound, HomeIndex, HomePicture } from "../../contracts/agent/index.ts";
 import type { Answer } from "../../contracts/gateway/index.ts";
 import { pause } from "../../lib/retry/index.ts";
 import { parseSearchTerms } from "../../lib/text/index.ts";
@@ -23,6 +23,7 @@ interface Visit {
 export interface Browsing {
   useHome(agent: string | undefined): void;
   readFolder(path: string): void;
+  readContext(): void;
   readFile(path: string): void;
   readIndex(): void;
   findInHome(query: string): void;
@@ -60,6 +61,10 @@ export function createBrowsing(store: Store, askAgent: AskAgent): Browsing {
     readFolder(path) {
       const keep: Keep<HomeEntry[]> = (home, entries) => ({ ...home, folders: { ...home.folders, [path]: entries } });
       if (visit !== undefined) once(visit, `folder ${path}`, (calls, signal) => calls.folder(path, signal), keep);
+    },
+    readContext() {
+      const keep: Keep<HomeContext> = (home, context) => ({ ...home, context });
+      if (visit !== undefined) once(visit, "context", (calls, signal) => calls.context(signal), keep);
     },
     readFile(path) {
       const keep: Keep<HomeFile> = (home, file) => ({ ...home, files: { ...home.files, [path]: file } });

@@ -6,6 +6,7 @@ import {
   type DefaultModel,
   type Effort,
   type Harness,
+  type HomeContext,
   type HomeEntry,
   type HomeFile,
   type HomeFound,
@@ -252,6 +253,8 @@ export interface AgentCalls {
   models(signal?: AbortSignal): Promise<Answer<AgentModel[]>>;
   /** The entries of a folder of its home, by the folder's path there, "" for the home itself. */
   folder(path: string, signal?: AbortSignal): Promise<Answer<HomeEntry[]>>;
+  /** Which files of its home's `context/` it reads, in its order, and what it skips there. */
+  context(signal?: AbortSignal): Promise<Answer<HomeContext>>;
   /** A file of its home, by its path there, as text or an image. */
   file(path: string, signal?: AbortSignal): Promise<Answer<HomeFile>>;
   files(signal?: AbortSignal): Promise<Answer<HomeIndex>>;
@@ -304,6 +307,7 @@ export function holdAgent(link: GatewayLink, id: string, changed: () => void): H
     {
       models: (signal) => held.models(contextOf(signal)),
       folder: (path, signal) => held.folder({ path }, contextOf(signal)),
+      context: (signal) => held.context(contextOf(signal)),
       file: (path, signal) => held.file({ path }, contextOf(signal)),
       files: (signal) => held.files(contextOf(signal)),
       find: (query, limit, signal) => held.find({ query, ...(limit === undefined ? {} : { limit }) }, contextOf(signal)),

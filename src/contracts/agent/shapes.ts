@@ -16,16 +16,43 @@ export const isEffort = (value: string): value is Effort => (EFFORTS as readonly
 export const HarnessSchema = obj({ kind: oneOf(...HARNESSES), permissions: oneOf(...PERMISSIONS), cwd: str() });
 export type Harness = Static<typeof HarnessSchema>;
 
-/** An entry of a folder of an agent's home. */
-export const HomeEntrySchema = obj({
+const HOME_ENTRY = {
   /** Its name in the folder. */
   name: str(),
   /** A folder, a file, or anything else, such as a link that leads out of the home, which is listed and never opened. */
   kind: oneOf("folder", "file", "other"),
   /** A file's size in bytes, or null for anything else. */
   size: union([int(), nul()]),
+};
+
+/** An entry of a folder of an agent's home, as version 5 of the agent's contract has it. */
+export const HomeEntryV5Schema = obj(HOME_ENTRY);
+
+/** An entry of a folder of an agent's home. */
+export const HomeEntrySchema = obj({
+  ...HOME_ENTRY,
+  /** Whether it is a folder with no entries. A folder that can't be read isn't called empty. */
+  empty: bool(),
 });
 export type HomeEntry = Static<typeof HomeEntrySchema>;
+
+/**
+ * What an agent reads from its home's `context/`: the files, by their paths in
+ * the home, in the order it reads them, and what it skips, in order of path,
+ * each with why in a few words, such as `hidden`.
+ */
+export const HomeContextSchema = obj({
+  files: arr(str()),
+  skipped: arr(
+    obj({
+      path: str(),
+      /** A folder, a file, or anything else, such as a broken symlink, as `folder` lists it. */
+      kind: oneOf("folder", "file", "other"),
+      reason: str(),
+    }),
+  ),
+});
+export type HomeContext = Static<typeof HomeContextSchema>;
 
 /** A file of an agent's home: its text, or an image, by its media type and its bytes in base64. */
 export const HomeFileSchema = union([
@@ -431,8 +458,9 @@ export type SessionActivity = Static<typeof SessionActivitySchema>;
  * Input the session has accepted but not picked up yet, and when it will be:
  * `next_step` joins the running turn at its next step, `next_turn` waits for
  * the turn after it, and `other` is anything else, such as an entry the engine
- * writes, which `text` names as the engine does. `source` says what the input
- * is:
+ * writes, which `text` names as the engine does. Otherwise `text` is what the
+ * model will be shown, or for a chat message its own words. `source` says what
+ * the input is:
  *
  * - `message`: a chat message, or an edit of one or a reaction.
  * - `trigger`: an occurrence of a trigger; `name` is the trigger's, or null for

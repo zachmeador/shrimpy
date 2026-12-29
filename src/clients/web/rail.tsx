@@ -117,6 +117,7 @@ function RecentPart({ section, props }: { section: Section; props: RailProps }) 
 
 export function Rail(props: RailProps) {
   const { agents } = props;
+  const [scrolled, setScrolled] = useState(false);
   const [agentSection, roomSection, recentSection] = sectionsOf(agents);
   const row = (each: Row) => (
     <RailRow key={each.id} row={each} current={each.id === props.current} running={props.running.has(each.id)} choose={() => props.choose(each)} />
@@ -130,15 +131,15 @@ export function Rail(props: RailProps) {
     );
   return (
     <>
-      <Tide working={agentSection?.rows.filter((each) => each.working).length ?? 0} fresh={agents.stale ? 0 : agents.unread} mode={props.mode}>
+      <Tide connected={agents.connected} working={agentSection?.rows.filter((each) => each.working).length ?? 0} fresh={agents.stale ? 0 : agents.unread} mode={props.mode}>
         <div class="brand">
           <Wordmark label={agents.title} />
         </div>
         {props.corner}
       </Tide>
       <Notes notes={props.notes} retry={props.retry} />
-      <div class="body">
-        <div class="scroll">
+      <div class="body" data-under={String(scrolled)}>
+        <div class="scroll" onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}>
           {part(agentSection)}
           {part(roomSection)}
           {recentSection !== undefined && (agentSection?.rows.length ?? 0) > 0 && <RecentPart section={recentSection} props={props} />}

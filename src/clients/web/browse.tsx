@@ -1,24 +1,25 @@
 import type { ComponentChild } from "preact";
 import { useEffect } from "preact/hooks";
 import { type ClientState, draftKey, type Model, type Place } from "../state/index.ts";
-import { docLevel, filesLevel, type HomeOrder, type LevelOptions, linkName } from "../view/index.ts";
+import { CONTEXT, docLevel, filesLevel, type HomeOrder, type LevelOptions, linkName } from "../view/index.ts";
 import type { Route } from "./address.ts";
-import { DocView, FilesTab, PictureViewer } from "./home.tsx";
+import { DocView, PictureViewer } from "./doc.tsx";
+import { FilesTab } from "./home.tsx";
 
 export type FolderSort = "name" | "changed";
 
+/** Where in a file it is opened: at a heading, or at the words it was found by, which are in `line`. */
 export interface Seek {
-  found?: readonly string[];
-  line?: number;
-  heading?: string;
+  found?: readonly string[] | undefined;
+  line?: number | undefined;
+  heading?: string | undefined;
 }
 
 export interface OpenFile {
   path: string;
   source: boolean;
-  found: readonly string[];
-  line: number | undefined;
-  heading: string | undefined;
+  /** Where it was opened at. Opening it again makes a new one, so the page scrolls there again. */
+  seek: Seek;
   picture: string | undefined;
   sort: FolderSort;
 }
@@ -51,7 +52,7 @@ export function homeAt(route: Route, before: Home, seek: Seek | undefined): Home
     folders: new Set([...kept.folders, ...foldersOf(path)]),
     file: again
       ? kept.file
-      : { path, source: false, found: seek?.found ?? [], line: seek?.line, heading: seek?.heading, picture: undefined, sort: kept.file?.sort ?? "name" },
+      : { path, source: false, seek: seek ?? {}, picture: undefined, sort: kept.file?.sort ?? "name" },
   };
 }
 
@@ -82,12 +83,12 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
   const agent = list?.kind === "agent" ? list.id : undefined;
   const ours = home.agent === agent;
   const file = fileInFront && agent !== undefined ? home.file : undefined;
-  const doc = file === undefined ? undefined : docLevel(model, file.path, { ...at, sort: file.sort, found: file.found });
+  const doc = file === undefined ? undefined : docLevel(model, file.path, { ...at, sort: file.sort, found: file.seek.found ?? [] });
   const folders = ours ? home.folders : NO_HOME.folders;
   const query = ours ? home.query : "";
   const files = tabOnShow ? filesLevel(model, { ...at, query, opened: folders }) : undefined;
 
-  const open = (owner: string, path: string, seek?: Seek): void => go({ kind: "list", list: { kind: "agent", id: owner }, tab: "files", shown: { kind: "file", path } }, seek);
+  const open = (owner: string, path: string, seek: Seek = {}): void => go({ kind: "list", list: { kind: "agent", id: owner }, tab: "files", shown: { kind: "file", path } }, seek);
   const startAbout = (path: string): void => {
     if (agent === undefined) return;
     const place: Place = { kind: "agent", id: agent };
@@ -116,6 +117,7 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
   useEffect(() => {
     if (treeRead === undefined) return;
     for (const path of treeRead.split("\n")) state.readFolder(path);
+    state.readContext();
   }, [state, treeRead, agent, reached]);
 
   const wantsIndex = filesShown || doc !== undefined;
@@ -133,12 +135,17 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
   const path = file?.path;
   useEffect(() => {
     if (path === undefined) return;
-    if (path === "" || path.endsWith("/")) state.readFolder(path.replace(/\/$/, ""));
-    else {
-      state.readFile(path);
-      state.readLinksTo(path, linkName(path));
-    }
+    if (path.startsWith(CONTEXT)) state.readContext();
+    if (path !== CONTEXT && (path === "" || path.endsWith("/"))) state.readFolder(path.replace(/\/$/, ""));
   }, [state, path, agent, reached]);
+
+  const reads = JSON.stringify(doc?.reads ?? []);
+  useEffect(() => {
+    for (const each of doc?.reads ?? []) {
+      state.readFile(each);
+      state.readLinksTo(each, linkName(each));
+    }
+  }, [state, reads, agent, reached]);
 
   const needs = doc === undefined ? "" : JSON.stringify(doc.needs);
   useEffect(() => {
@@ -152,7 +159,7 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
       <FilesTab
         files={{ ...files, notes }}
         order={home.order}
-        current={file?.path}
+        current={doc === undefined || file === undefined ? [] : [doc.path, file.path]}
         retry={retry}
         type={type}
         setOrder={(order) => change((before) => ({ ...before, order }))}
@@ -174,7 +181,7 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
         back={back}
         page={page}
         start={() => startAbout(doc.path)}
-        open={(opened, heading) => open(doc.agent, opened, heading === undefined ? undefined : { heading })}
+        open={(opened, heading) => open(doc.agent, opened, { heading })}
         view={(picture) => changeFile((before) => ({ ...before, picture }))}
         setSort={(sort) => changeFile((before) => ({ ...before, sort }))}
         toggleSource={() => changeFile((before) => ({ ...before, source: !before.source }))}

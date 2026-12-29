@@ -150,9 +150,9 @@ test("a person's messages sent while a turn runs are read at its next step, and 
       ]);
 
       assert.deepEqual(
-        queued.map((input) => input.source),
-        later.map(() => ({ kind: "message" })),
-        "each waited as a message",
+        queued.map(({ text, source }) => ({ text, source })),
+        later.map(({ text }) => ({ text, source: { kind: "message" } })),
+        "each waited as a message, in its own words",
       );
       assert.equal(asked.length, 2, "one turn, of two steps");
       for (const message of later) assert.ok(asked[1]?.includes(message.text), `its second step read ${message.text}`);

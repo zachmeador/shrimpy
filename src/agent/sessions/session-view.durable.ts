@@ -11,7 +11,7 @@ import {
 } from "../../contracts/agent/index.ts";
 import { answerEnded, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, toolCallsNotRun, UpdatedEntry } from "../transcript/durable.ts";
 import type { SignInOf } from "../host/durable.ts";
-import { type Outstanding, queuedSource } from "../inputs/index.ts";
+import { type Outstanding, queuedSource, queuedText } from "../inputs/index.ts";
 import { failedAnswer, failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
@@ -220,21 +220,23 @@ function toActivity(live: LiveState): SessionActivity {
 }
 
 export function queuedOf(items: readonly InboxItem[], waiting: ReadonlyMap<number, Outstanding>): QueuedInput[] {
-  return items.filter((item) => !(item.mode === "write" && isNote(item.entry.kind))).map((item) => toQueued(item, queuedSource(waiting.get(item.id))));
+  return items.filter((item) => !(item.mode === "write" && isNote(item.entry.kind))).map((item) => toQueued(item, waiting.get(item.id)));
 }
 
 /**
  * Input that waits, and when the engine will take it: an input that steers at
  * the running turn's next step, one that follows up after it, and anything
  * else, such as an entry the engine writes, which the agent makes none of and
- * names by its kind, as the engine does. `source` says what it is.
+ * names by its kind, as the engine does. `input` is what the agent handed over
+ * for it, if it did.
  */
-function toQueued(item: InboxItem, source: QueuedInput["source"]): QueuedInput {
+function toQueued(item: InboxItem, input: Outstanding | undefined): QueuedInput {
+  const source = queuedSource(input);
   switch (item.mode) {
     case "steer":
-      return { when: "next_step", text: inputText(item.content as Message["content"]), source };
+      return { when: "next_step", text: queuedText(input, inputText(item.content as Message["content"])), source };
     case "followUp":
-      return { when: "next_turn", text: inputText(item.content as Message["content"]), source };
+      return { when: "next_turn", text: queuedText(input, inputText(item.content as Message["content"])), source };
     default: {
       const kind = item.entry.kind;
       return { when: "other", text: typeof kind === "string" ? kind : "entry", source };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { plain } from "../../lib/plain/index.ts";
 import { type HomeRead, type Model, NOTHING_READ } from "../state/index.ts";
-import { agentMember, agentView, aListing, aModel, anAgent } from "../state/testing/index.ts";
+import { agentMember, agentView, aListing, aModel, anAgent, homeEntries } from "../state/testing/index.ts";
 import { docLevel, filesLevel, type Md, searchLevel } from "./index.ts";
 
 const at = { now: Date.now(), self: "this test" };
@@ -55,8 +55,44 @@ test("a picture or a README whose read failed is still needed, so a client asks 
   const files = { "notes/a.md": { value: { kind: "text" as const, text: note } }, "notes/drawing.svg": failed };
   const thumbnails = { "notes/sea.png": failed, "notes/shore.png": { value: { mediaType: "image/png", data: "" } } };
   assert.deepEqual(docLevel(reading({ files, thumbnails }), "notes/a.md", doc)?.needs, { files: ["notes/drawing.svg"], thumbnails: ["notes/sea.png"] });
-  const folder = reading({ folders: { notes: { value: [{ name: "README.md", kind: "file", size: 1 }] } }, files: { "notes/README.md": failed } });
+  const folder = reading({ folders: { notes: { value: homeEntries("README.md") } }, files: { "notes/README.md": failed } });
   assert.deepEqual(docLevel(folder, "notes/", doc)?.needs.files, ["notes/README.md"]);
+});
+
+test("a folder with nothing in it is an empty row, and so is an open one that turns out to be empty", () => {
+  const rows = (folders: HomeRead["folders"]): string[][] =>
+    (filesLevel(reading({ folders }), { ...at, query: "", opened: new Set(["vault", "vault/drafts"]) })?.tree ?? []).map((row) => [row.kind, row.path]);
+  const top = { value: homeEntries("inbox/", "vault") };
+  const vault = { value: homeEntries("drafts", "plan.md") };
+  assert.deepEqual(rows({ "": top, vault }), [["folder", "vault"], ["folder", "vault/drafts"], ["file", "vault/plan.md"], ["empty", "inbox"]]);
+  assert.deepEqual(rows({ "": top, vault, "vault/drafts": { value: [] } }).find(([, path]) => path === "vault/drafts"), ["empty", "vault/drafts"]);
+});
+
+test("context/ is one row, and one page of the files the agent reads there, which a file of it opens at that file", () => {
+  const text = (written: string): HomeRead["files"][string] => ({ value: { kind: "text", text: written } });
+  const home: Partial<HomeRead> = {
+    folders: { "": { value: homeEntries("context", "vault") }, context: { value: homeEntries("boats.md", "map.txt", "tides.md") } },
+    context: {
+      value: {
+        files: ["context/boats.md", "context/tides.md"],
+        skipped: [{ path: "context/map.txt", kind: "file", reason: "not Markdown" }, { path: "context/old.md", kind: "other", reason: "broken symlink" }],
+      },
+    },
+    files: { "context/boats.md": text("Two boats."), "context/tides.md": text("The boats wait for the tide."), "context/map.txt": text("A map.") },
+  };
+  const rows = filesLevel(reading(home), { ...at, query: "", opened: new Set(["context"]) })?.tree.map((row) => [row.kind, row.path]);
+  assert.deepEqual(rows, [["context", "context"], ["folder", "vault"]], "with no rows under it");
+
+  const page = docLevel(reading(home), "context/tides.md", { ...doc, found: ["boats"] });
+  assert.equal(page?.path, "context/");
+  assert.equal(page.context?.at, "context/tides.md");
+  assert.deepEqual(page.reads, ["context/boats.md", "context/tides.md"]);
+  const marked = page.context.files.map(({ path, shown }) => [path, shown?.kind === "markdown" && elements(shown.doc).some((each) => each.tag === "found")]);
+  assert.deepEqual(marked, [["context/boats.md", false], ["context/tides.md", true]], "with what was found marked only in the file that was opened");
+  assert.deepEqual(page.context.skipped.map(({ path, opens }) => [path, opens]), [["context/map.txt", true], ["context/old.md", false]]);
+
+  assert.equal(docLevel(reading(home), "context/map.txt", doc)?.shown?.kind, "text", "a file the agent skips has a page of its own");
+  assert.equal(docLevel(reading({ ...home, context: undefined }), "context/tides.md", doc)?.shown, undefined, "and nothing is shown before it is known which page it is");
 });
 
 test("a file shown as text holds nothing a terminal would act on, an SVG's source too, while the SVG is drawn from the file as it was read", () => {

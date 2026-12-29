@@ -1,6 +1,13 @@
 import { constant, defineFacet, type Facet } from "@earendil-works/chord";
-import { Agent, type DefaultModel, type Effort, type Harness, type HomeFound, type HomePicture } from "../../../contracts/agent/index.ts";
+import { Agent, type DefaultModel, type Effort, type Harness, type HomeEntry, type HomeFound, type HomePicture } from "../../../contracts/agent/index.ts";
 import { done, type Principal, refused } from "../../../contracts/gateway/index.ts";
+
+/** The entries of a folder of a home, by name: a file where the name has a dot, an empty folder where it ends in "/", and otherwise a folder with something in it. */
+export const homeEntries = (...names: string[]): HomeEntry[] =>
+  names.map((name) => {
+    const file = name.includes(".");
+    return { name: name.replace(/\/$/, ""), kind: file ? "file" : "folder", size: file ? 40 : null, empty: name.endsWith("/") };
+  });
 
 export interface HomeServing {
   find?(query: string, signal: AbortSignal | undefined): Promise<HomeFound>;
@@ -37,6 +44,7 @@ export const servingHome = (home: HomeServing): Facet<Principal> =>
       cancelTrigger: async () => refused(NOT_SERVED),
       cancelWatch: async () => refused(NOT_SERVED),
       folder: async () => refused(NOT_SERVED),
+      context: async () => refused(NOT_SERVED),
       file: async () => refused(NOT_SERVED),
       files: async () => refused(NOT_SERVED),
       find: async ({ query }, ctx) => (home.find === undefined ? refused(NOT_SERVED) : done(await home.find(query, ctx.abortSignal))),

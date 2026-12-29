@@ -444,6 +444,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
       tui.renderNow();
       return conversation.layDoc();
     },
+    top: () => pageScroll.scrollTop,
     scroll: scrollPage,
   });
   const threadShown = (): boolean => !pageShown(frame.model);
@@ -481,7 +482,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
     const latest = frame.front === "item" && frame.levels.thread?.around === true;
     return keyHints({ send: current.can.send, choose: current.can.choose, back: current.can.back, typed, first, update: first && frame.levels.agents.update !== undefined, section, clear, latest });
   });
-  const levelsShown = (count: 1 | 2 | 3) => (viewport: { width: number }) => levelsAt(viewport.width, frame.folded) === count;
+  const levelsShown = (count: 1 | 2 | 3) => (viewport: { width: number }) => levelsAt(viewport.width, frame.folded, frame.front) === count;
   tui.setLayoutRoot(
     new VStack([
       { component: watchSize, basis: 0, shrink: 0 },
@@ -497,8 +498,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
       },
       {
         component: new HStack([
-          { component: rail, basis: LIST, shrink: 0, visible: () => frame.front === "agents" },
-          { component: list, basis: LIST, shrink: 0, visible: () => frame.front !== "agents" },
+          { component: list, basis: LIST, shrink: 0 },
           { component: divider(), basis: 1, shrink: 0 },
           { component: thread, basis: 0, grow: 1 },
         ]),

@@ -5,7 +5,9 @@ import {
   DefaultModelSchema,
   EffortSchema,
   HarnessSchema,
+  HomeContextSchema,
   HomeEntrySchema,
+  HomeEntryV5Schema,
   ModelIdSchema,
   HomeFileSchema,
   HomeFoundSchema,
@@ -146,7 +148,7 @@ export const AgentV5 = remote("shrimpy.agent", {
      * home itself. `state/` is never listed, and a path that
      * leads out of the home, by `..`, from `/` or through a link, is refused.
      */
-    folder: method(obj({ path: str() }), answerOf(arr(HomeEntrySchema))),
+    folder: method(obj({ path: str() }), answerOf(arr(HomeEntryV5Schema))),
     /**
      * Read one home file as UTF-8 text (up to `MAX_TEXT_BYTES`) or as a
      * PNG/JPEG/GIF/WebP/AVIF image (raw up to `MAX_IMAGE_BYTES`, or resized to
@@ -185,7 +187,8 @@ export const AgentV5 = remote("shrimpy.agent", {
 });
 
 /**
- * Extends `AgentV5` with external-harness metadata and default reasoning effort.
+ * Extends `AgentV5` with external-harness metadata, default reasoning effort,
+ * which folders of the home are empty, and what the agent reads from `context/`.
  * External-harness agents expose no home files, triggers, or background processes
  * (those lists stay empty and their methods refuse calls), and refuse `setModel`
  * because their model is configured in `agent.json`. When configured, `model` uses
@@ -196,5 +199,13 @@ export const Agent = evolve(AgentV5, (edit) =>
     /** External harness kind, permission mode, and starting directory, or null for Pi agents. */
     .addState("harness", union([HarnessSchema, nul()]))
     /** The effort of the threads that have none of their own, or null when it is the external harness's default. */
-    .addState("effort", union([EffortSchema, nul()])),
+    .addState("effort", union([EffortSchema, nul()]))
+    /** Each entry also says whether it is an empty folder. */
+    .result("folder", answerOf(arr(HomeEntrySchema)))
+    /**
+     * Which files of `context/` the agent reads, in its order, and what it
+     * skips there. It names the files and `file` reads them. A file that a link
+     * brings in from out of the home is named, and `file` refuses it.
+     */
+    .addMethod("context", nul(), answerOf(HomeContextSchema)),
 );

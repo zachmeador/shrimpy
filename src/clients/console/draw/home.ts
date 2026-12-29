@@ -1,10 +1,10 @@
 import { matchesKey } from "@earendil-works/pi-tui";
 import type { ClientState } from "../../state/index.ts";
-import { type AgentTab, linkName } from "../../view/index.ts";
-import type { DocLines, DocTarget } from "./doc.ts";
+import { type AgentTab, CONTEXT, linkName } from "../../view/index.ts";
+import { type DocLines, type DocTarget, placeIn } from "./doc.ts";
 import { type Field, keyInField } from "./field.ts";
 import { turnsOver } from "./page.ts";
-import { type FilesRow, filesRows, type Frame, type Home, type Level, type OpenFile, pageShown } from "./screen.ts";
+import { type FilesRow, filesRows, type Frame, type Home, type Level, type OpenFile, openPaths, pageShown, type Seek } from "./screen.ts";
 
 export interface HomeHost {
   go(level: Level): void;
@@ -14,10 +14,15 @@ export interface HomeHost {
   back(): void;
   laid(): DocLines | undefined;
   drawn(): DocLines | undefined;
+  /** The first line of the page on show. */
+  top(): number;
   scroll(line: number, where: "shown" | "third" | "top"): void;
 }
 
-const earlier = ({ trail: _trail, ...file }: OpenFile): Omit<OpenFile, "trail"> => ({ ...file, seek: undefined });
+const earlier = ({ trail: _trail, ...file }: OpenFile): Omit<OpenFile, "trail"> => ({ ...file, seek: undefined, held: undefined });
+
+/** Where a file is opened: at the words it was found by, or at its start. */
+const opening = ({ found }: Pick<OpenFile, "found">): Seek => (found.length > 0 ? "found" : { heading: undefined });
 
 export const homeAtStart = (): Home => ({ opened: new Set(), field: { text: "", at: 0 }, recent: false, sort: "name", file: undefined });
 
@@ -29,7 +34,9 @@ export class HomeKeys {
   #treeRead: string | undefined;
   #indexRead: string | undefined;
   #fileRead: string | undefined;
+  #readsRead: string | undefined;
   #needsRead: string | undefined;
+  #contextAt: string | undefined;
   #reach: string | undefined;
 
   constructor(frame: Frame, state: ClientState, host: HomeHost) {
@@ -62,7 +69,8 @@ export class HomeKeys {
       source: false,
       folds: new Set(),
       chosen: undefined,
-      seek: how.heading !== undefined ? { heading: how.heading } : found.length > 0 ? "found" : undefined,
+      seek: how.heading === undefined ? opening({ found }) : { heading: how.heading },
+      held: undefined,
     };
     const parts = path.split("/").slice(0, -1);
     parts.forEach((_, at) => home.opened.add(parts.slice(0, at + 1).join("/")));
@@ -146,8 +154,8 @@ export class HomeKeys {
   chooseRow(): void {
     const frame = this.#frame;
     const rows = filesRows(frame);
-    const path = frame.home.file?.path;
-    const seat = rows.find((each) => "path" in each && !each.key.startsWith("recent") && (path === each.path || path === `${each.path}/`));
+    const open = openPaths(frame);
+    const seat = rows.find((each) => "path" in each && !each.key.startsWith("recent") && (open.includes(each.path) || open.includes(`${each.path}/`)));
     if (this.#foundFirst && rows.length > 1) {
       this.#foundFirst = false;
       frame.chosen.list = rows[1]?.key;
@@ -196,7 +204,7 @@ export class HomeKeys {
       }
       case "link":
         if (target.path === file.path) {
-          home.file = { ...home.file, seek: target.heading === undefined ? undefined : { heading: target.heading } };
+          home.file = { ...home.file, seek: { heading: target.heading } };
           this.#host.update();
         } else if (this.open(target.path, { push: true, ...(target.heading === undefined ? {} : { heading: target.heading }) })) this.#host.go("item");
         return;
@@ -231,10 +239,19 @@ export class HomeKeys {
     const file = frame.home.file;
     if (!pageShown(frame.model) || frame.levels.doc === undefined || file === undefined) return false;
     if (turnsOver(frame)) {
-      frame.home.file = { ...file, source: !file.source, seek: file.found.length > 0 ? "found" : undefined };
+      const path = this.#fileOnShow() ?? file.path;
+      const on = path === file.path ? file : { ...file, path, found: [], line: undefined };
+      frame.home.file = { ...on, source: !file.source, seek: opening(on) };
       this.#host.update();
     }
     return true;
+  }
+
+  /** The file at the top of the page of `context/`, where the page stays when it is turned over. */
+  #fileOnShow(): string | undefined {
+    const top = this.#host.top();
+    const starts = this.#host.laid()?.headings;
+    return this.#frame.levels.doc?.context?.files.findLast(({ path }) => (starts?.get(placeIn(path)) ?? Infinity) <= top + 1)?.path;
   }
 
   about(): string | undefined {
@@ -254,7 +271,10 @@ export class HomeKeys {
     const tree = files?.running === true ? [listKey, reached, "", ...home.opened].join("\n") : undefined;
     if (tree !== this.#treeRead) {
       this.#treeRead = tree;
-      if (tree !== undefined) for (const path of ["", ...home.opened]) this.#state.readFolder(path);
+      if (tree !== undefined) {
+        for (const path of ["", ...home.opened]) this.#state.readFolder(path);
+        this.#state.readContext();
+      }
     }
     const { index: read } = model.home;
     const index = (files?.running === true || docOn) && (read === undefined || "problem" in read) ? [listKey, reached].join("\n") : undefined;
@@ -266,11 +286,22 @@ export class HomeKeys {
     const file = path === undefined ? undefined : [listKey, reached, path].join("\n");
     if (file !== this.#fileRead) {
       this.#fileRead = file;
-      if (path !== undefined && (path === "" || path.endsWith("/"))) this.#state.readFolder(path.replace(/\/$/, ""));
-      else if (path !== undefined) {
-        this.#state.readFile(path);
-        this.#state.readLinksTo(path, linkName(path));
+      if (path?.startsWith(CONTEXT) === true) this.#state.readContext();
+      if (path !== undefined && path !== CONTEXT && (path === "" || path.endsWith("/"))) this.#state.readFolder(path.replace(/\/$/, ""));
+    }
+    const reads = docOn && doc !== undefined ? JSON.stringify([listKey, reached, doc.reads]) : undefined;
+    if (reads !== this.#readsRead) {
+      this.#readsRead = reads;
+      for (const each of docOn ? (doc?.reads ?? []) : []) {
+        this.#state.readFile(each);
+        this.#state.readLinksTo(each, linkName(each));
       }
+    }
+    // The page of `context/` is gone while the agent isn't reached. Once it is back, it goes to the file it was opened at.
+    const contextAt = docOn && (doc?.context?.files.length ?? 0) > 0 ? path : undefined;
+    if (contextAt !== this.#contextAt) {
+      this.#contextAt = contextAt;
+      if (contextAt !== undefined && home.file !== undefined && home.file.seek === undefined) home.file = { ...home.file, seek: opening(home.file) };
     }
     const needs = docOn && doc !== undefined ? JSON.stringify([reached, doc.needs]) : undefined;
     if (needs !== this.#needsRead) {
@@ -281,26 +312,52 @@ export class HomeKeys {
   }
 
   seeking(): boolean {
-    return this.#frame.home.file?.seek !== undefined;
+    const { file } = this.#frame.home;
+    return file?.seek !== undefined || file?.held !== undefined;
   }
 
   seek(): void {
     const { home } = this.#frame;
-    const file = home.file;
-    if (file?.seek === undefined || !this.#read(file)) return;
+    const { file } = home;
+    const seek = file?.seek ?? file?.held?.seek;
+    if (file === undefined || seek === undefined || !this.#read(file)) return;
+    if (file.seek === undefined && file.held !== undefined) {
+      const { line, top } = file.held;
+      if (this.#host.top() !== top) {
+        home.file = { ...file, held: undefined };
+        return;
+      }
+      if (this.#lineOf(file, seek, this.#host.laid()) === line) return;
+    }
     const laid = this.#host.drawn();
     if (home.file !== file) return;
-    home.file = { ...file, seek: undefined };
-    const { seek } = file;
-    const line =
-      laid === undefined
-        ? undefined
-        : seek === "chosen"
-          ? laid.lines.findIndex((each) => each.key !== undefined && each.key === file.chosen)
-          : seek === "found"
-            ? ((file.line === undefined ? undefined : laid.starts[file.line - 1]) ?? laid.found)
-            : laid.headings.get(seek.heading);
-    if (line !== undefined && line !== -1) this.#host.scroll(line, seek === "chosen" ? "shown" : seek === "found" ? "third" : "top");
+    home.file = { ...file, seek: undefined, held: undefined };
+    const line = this.#lineOf(file, seek, laid);
+    if (laid === undefined || line === undefined) return;
+    this.#host.scroll(line, seek === "chosen" ? "shown" : seek === "found" && line !== this.#startOf(file, laid) ? "third" : "top");
+    if (seek === "chosen" || this.#frame.levels.doc?.context === undefined) return;
+    // The keys start in the file the page of `context/` was opened at, not in the page's first.
+    const chosen = laid.lines.slice(line).find((each) => each.key !== undefined)?.key ?? file.chosen;
+    home.file = { ...home.file, chosen, held: { seek, line, top: this.#host.top() } };
+  }
+
+  /** The line a file starts on, on the page of `context/`. */
+  #startOf(file: OpenFile, laid: DocLines | undefined): number | undefined {
+    return this.#frame.levels.doc?.context === undefined ? undefined : laid?.headings.get(placeIn(file.path));
+  }
+
+  /** The line that `seek` goes to in `file`, if it goes to one. */
+  #lineOf(file: OpenFile, seek: Seek, laid: DocLines | undefined): number | undefined {
+    if (laid === undefined) return undefined;
+    if (seek === "chosen") {
+      const line = laid.lines.findIndex((each) => each.key !== undefined && each.key === file.chosen);
+      return line === -1 ? undefined : line;
+    }
+    const start = this.#startOf(file, laid);
+    if (seek === "found") return (file.line === undefined ? undefined : laid.starts[file.line - 1]) ?? laid.found ?? start;
+    const { heading } = seek;
+    const onPage = this.#frame.levels.doc?.context !== undefined;
+    return (heading === undefined ? undefined : laid.headings.get(onPage ? placeIn(file.path, heading) : heading)) ?? start;
   }
 
   #read(file: OpenFile): boolean {
@@ -308,6 +365,7 @@ export class HomeKeys {
     const { doc } = levels;
     const { home } = model;
     if (doc === undefined || doc.needs.files.some((path) => home.files[path] === undefined) || doc.needs.thumbnails.some((path) => home.thumbnails[path] === undefined)) return false;
+    if (doc.context !== undefined) return home.context !== undefined && doc.context.files.every((each) => each.shown !== undefined);
     return doc.folder ? home.folders[file.path.replace(/\/$/, "")] !== undefined : doc.shown !== undefined;
   }
 }

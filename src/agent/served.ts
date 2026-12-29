@@ -7,6 +7,7 @@ import {
   type DefaultModel,
   type Effort,
   type Harness,
+  type HomeContext,
   type HomeEntry,
   type HomeFile,
   type HomeFound,
@@ -36,7 +37,7 @@ import { type Answer, done, type LiveRoster, type Principal, type Refused, refus
 import { follow } from "../lib/follow/index.ts";
 import { isRefusal, refuse } from "../lib/refusal/index.ts";
 import { type Caller, callerOf, check, type Permission, refusalFor } from "./access/index.ts";
-import { fileAt, filesIn, folderAt, type HomePaths, linesWith, thumbnailAt } from "./home/index.ts";
+import { contextIn, fileAt, filesIn, folderAt, type HomePaths, linesWith, thumbnailAt } from "./home/index.ts";
 import type { KeptLook } from "./look.ts";
 
 /** Client-facing session state: whether the session exists, recent items window, and status. */
@@ -91,6 +92,7 @@ export interface ServedWatches {
 /** Read-only view of an agent's home files served to clients. */
 export interface ServedHome {
   folder(path: string, context: Context): Promise<HomeEntry[]>;
+  context(context: Context): Promise<HomeContext>;
   file(path: string, context: Context): Promise<HomeFile>;
   files(context: Context): Promise<HomeIndex>;
   find(query: string, limit: number | undefined, context: Context): Promise<HomeFound>;
@@ -147,6 +149,7 @@ export function homeFiles(paths: HomePaths, pictures: HomePictures): ServedHome 
   };
   return {
     folder: async (path) => folderAt(paths, path),
+    context: async () => contextIn(paths),
     file: (path, context) => fileAt(paths, path, (bytes, mediaType) => oneAtATime(context, () => pictures.preview(bytes, mediaType))),
     files: (context) => filesIn(paths, context.abortSignal),
     find: (query, limit, context) => linesWith(paths, query, limit, context.abortSignal),
@@ -254,6 +257,11 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
               await allow(principal, "watch", ctx);
               return home.folder(path, ctx);
             }),
+          context: async (ctx) =>
+            answering(async () => {
+              await allow(principal, "watch", ctx);
+              return home.context(ctx);
+            }),
           file: async ({ path }, ctx) =>
             answering(async () => {
               await allow(principal, "watch", ctx);
@@ -276,7 +284,15 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
             }),
         };
       },
-      { accepts: { 5: {} } },
+      {
+        accepts: {
+          5: {
+            methods: {
+              folder: { result: (answer) => (answer.kind === "done" ? done(answer.value.map(({ empty: _empty, ...entry }) => entry)) : answer) },
+            },
+          },
+        },
+      },
     );
 
     host.serve(

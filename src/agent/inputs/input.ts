@@ -419,6 +419,25 @@ export function queuedSource(input: Outstanding | undefined): QueuedInput["sourc
 }
 
 /**
+ * What a queued input says, for session status reporting: the words of a chat
+ * message, without what the model is told around them, such as which thread it
+ * is in. Anything else says `prompt`, all that the model will be shown for it.
+ */
+export function queuedText(input: Outstanding | undefined, prompt: string): string {
+  if (input === undefined || !isChat(input)) return prompt;
+  const { event } = input;
+  switch (event.kind) {
+    case "posted":
+      return event.text === "" ? (event.attachments ?? []).map(({ name }) => name).join(", ") : event.text;
+    case "edited":
+    case "answered":
+      return event.text;
+    case "reacted":
+      return `${event.by} reacted with ${event.emoji}`;
+  }
+}
+
+/**
  * The ID the agent's records know an input by, such as in the request ID it is
  * handed to its session with.
  */

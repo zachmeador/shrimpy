@@ -353,7 +353,8 @@ export const moreListed = (count: number): string => `${moreCount(count)} in /st
 /** Heading for multiple background commands when expanded on web. */
 export const backgroundCommandsCount = (count: number): string => countOf(count, "background command");
 
-export function lighthouseWords(working: number, fresh: number): string {
+export function lighthouseWords(connected: boolean, working: number, fresh: number): string {
+  if (!connected) return "Not connected";
   const said = [working > 0 ? `${countOf(working, "agent")} working` : "", fresh > 0 ? `${String(fresh)} new` : ""].filter((part) => part !== "");
   return said.length === 0 ? "Nothing working or new" : said.join(" · ");
 }
@@ -376,7 +377,7 @@ export const NOT_RUNNING = "offline";
 export const TURNED_AWAY = "version mismatch";
 
 export function sessionFoot(status: SessionStatus, busy: boolean, effort: Effort | null, harness: boolean): string {
-  const waiting = status.queued.length > 0 ? `${String(status.queued.length)} queued` : undefined;
+  const waiting = status.queued.length > 0 ? queuedCount(status.queued.length) : undefined;
   const doing = busy ? activityWords(status.activity) : activityWords({ kind: "idle" });
   return [doing, waiting, shownModel(status.model, harness), effort === null ? undefined : effortTag(effort), usageWords(status.usage)]
     .filter((part) => part !== undefined)
@@ -429,15 +430,21 @@ export function agentDetail(sessions: number, elsewhere: SessionSummary[], me: s
 
 const QUEUED_CHARACTERS = 200;
 
-const QUEUED: Record<QueuedInput["when"], string> = {
-  next_step: "queued for next step",
-  next_turn: "queued for next turn",
-  other: "queued",
-};
+const TAKEN: Record<QueuedInput["when"], string | undefined> = { next_step: "next step", next_turn: "next turn", other: undefined };
 
-export function queuedLine(input: QueuedInput, agentName: (id: string) => string): string {
-  return `${QUEUED[input.when]}: ${shortLine(waitingWords(input, agentName), QUEUED_CHARACTERS)}`;
+/** An input queued for an agent: when the agent takes it, where that is known, and what it is. */
+export interface QueuedRow {
+  when: string | undefined;
+  what: string;
 }
+
+export const queuedRow = (input: QueuedInput, agentName: (id: string) => string): QueuedRow => ({
+  when: TAKEN[input.when],
+  what: shortLine(waitingWords(input, agentName), QUEUED_CHARACTERS),
+});
+/** The only queued input, on a line of its own. */
+export const queuedLine = ({ when, what }: QueuedRow): string => `queued${when === undefined ? "" : ` for ${when}`}: ${what}`;
+export const queuedCount = (count: number): string => `${String(count)} queued`;
 
 function waitingWords({ text, source }: QueuedInput, agentName: (id: string) => string): string {
   switch (source?.kind) {
@@ -617,6 +624,7 @@ export interface InFull {
 export const nextTry = (seconds: number): string => `retrying in ${String(seconds)}s`;
 export const writeTo = (who: string): string => `Message ${oneLine(who)}`;
 export const EMPTY = "(empty)";
+export const EMPTY_FOLDER = "empty";
 
 export const homeNote = (agent: string, problem: Problem): string =>
   `Couldn't read ${oneLine(agent)}'s files: ${because({ kind: "agent", name: agent }, problem)}.`;
@@ -632,8 +640,13 @@ export const nothingInHome = (agent: string, query: string): string =>
   `Nothing in ${oneLine(agent)}'s home matches "${oneLine(query.trim())}".`;
 export function folderSub(folders: number, files: number): string {
   const parts = [folders > 0 ? countOf(folders, "folder") : "", files > 0 ? countOf(files, "file") : ""].filter((part) => part !== "");
-  return parts.length === 0 ? "empty" : parts.join(" · ");
+  return parts.length === 0 ? EMPTY_FOLDER : parts.join(" · ");
 }
+export const fileCount = (count: number): string => countOf(count, "file");
+/** What the head of the page of `context/` says: how many files the agent reads, their size together if it is known, and how many it skips. */
+export const contextSub = (files: number, size: string | undefined, skipped: number): string =>
+  [fileCount(files), ...(files === 0 || size === undefined ? [] : [size]), ...(skipped === 0 ? [] : [`${String(skipped)} skipped`])].join(" · ");
+export const skippedFiles = (count: number): string => `skipped · ${String(count)}`;
 export const inFolder = (path: string): string =>
   `in ${oneLine(path.replace(/\/$/, "").split("/").at(-1) ?? path)}/`;
 export const foundFiles = (count: number): string => `files · ${String(count)}`;
