@@ -9,6 +9,9 @@ import { type WakeSettings, wakeIn } from "./wake.ts";
 /** What the file that makes a folder an agent home is called. It holds every setting of the agent. */
 export const AGENT_CONFIG = "agent.json";
 
+/** Environment variables by name. */
+export type AgentEnv = Readonly<Record<string, string>>;
+
 /** What `agent.json` holds. */
 export interface AgentConfig {
   readonly name: string;
@@ -16,6 +19,8 @@ export interface AgentConfig {
   readonly model?: ModelId;
   /** How much the model reasons before it answers, in the threads that have no effort of their own. Without one, the agent uses its default. */
   readonly effort?: Effort;
+  /** Variables added to the environment of the agent's shell commands and trigger checks, or of its external harness. */
+  readonly env?: AgentEnv;
   /** The color the agent's sigil is drawn in. Without one, a client works it out from the agent's member ID. */
   readonly pigment?: Pigment;
   /** The agent's sigil: twelve lines of twelve characters, `#` for on and `.` for off. Without one, a client works it out from the agent's member ID. */
@@ -61,8 +66,8 @@ export function checkAgentName(name: string): void {
 
 /**
  * Read `agent.json` from `text`, which is the file `file`. A name, a model, an
- * effort or a pigment that doesn't check out, or a key it doesn't know, is an
- * error that names the file and the key.
+ * effort, an environment variable or a pigment that doesn't check out, or a key
+ * it doesn't know, is an error that names the file and the key.
  */
 export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
   const root = parseConfig(text, file);
@@ -75,6 +80,7 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
     throw root.problem("model.provider", `must match the configured harness ("${harness.kind}")`);
   }
   const effort = root.optionalChoice("effort", EFFORTS);
+  const env = envIn(root);
   const pigment = root.optionalChoice("pigment", PIGMENTS);
   const drawn = root.optionalUnchecked("sigil");
   const sigil = drawn === undefined || harness !== undefined ? undefined : parseSigil(drawn);
@@ -85,6 +91,7 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
     ...(harness === undefined ? {} : { harness }),
     ...(choice === undefined ? {} : { model: choice }),
     ...(effort === undefined ? {} : { effort }),
+    ...(env === undefined ? {} : { env }),
     ...(pigment === undefined ? {} : { pigment }),
     ...(sigil === undefined ? {} : { sigil }),
     ...(wake.settings === undefined ? {} : { wake: wake.settings }),
@@ -113,6 +120,17 @@ function harnessIn(root: ConfigObject): HarnessSetting | undefined {
   const cwd = harness.optionalString("cwd");
   harness.done();
   return { kind, permissions, ...(cwd === undefined ? {} : { cwd }) };
+}
+
+const VARIABLE = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function envIn(root: ConfigObject): AgentEnv | undefined {
+  const env = root.optionalStrings("env");
+  for (const name of Object.keys(env ?? {})) {
+    if (!VARIABLE.test(name)) throw root.problem(`env.${name}`, "must be named with letters, digits and underscores, and not start with a digit");
+    if (name.toUpperCase() === "PATH") throw root.problem(`env.${name}`, "can't be set, because Shrimpy sets PATH so that the agent finds the shrimpy command");
+  }
+  return env;
 }
 
 /** A key of `agent.json` as a left-out part of it is named. */

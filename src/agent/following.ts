@@ -7,7 +7,7 @@ import { refuse } from "../lib/refusal/index.ts";
 import type { Wakes } from "./chat/index.ts";
 import type { HomeContext } from "./context/durable.ts";
 import { homePaths, removeBreadcrumb, shownIn, writeBreadcrumb } from "./home/index.ts";
-import type { ModelReload } from "./host/durable.ts";
+import type { Host, ModelReload } from "./host/durable.ts";
 import type { KeptLook } from "./look.ts";
 import { DEFAULT_EFFORT } from "./records/durable.ts";
 import type { Sessions } from "./sessions/durable.ts";
@@ -82,6 +82,8 @@ export interface HomeParts {
   triggers: Pick<Triggers, "reload">;
   wakes: Pick<Wakes, "replace">;
   sessions: Pick<Sessions, "defaults" | "fromHome" | "followHome">;
+  /** Where the environment variables the home sets for shell commands are kept. */
+  shell: Pick<Host, "setEnv">;
   /** Where the sigil and the pigment the home names are kept. */
   look: Pick<KeptLook, "take">;
   /** Read again the model servers the home's files declare, and the model it starts with, given what `agent.json` names. Without it, both stay as they are. */
@@ -92,10 +94,11 @@ export interface HomeParts {
 
 /**
  * Reading the home: its instructions, context files and skills, its triggers,
- * and from its `agent.json` its model, its effort, what wakes it, its sigil and
- * its pigment, and the files it could not use, which are said. When the home
- * names another model or effort, every session follows it from its next request.
- * A model that can't be used is named, and the sessions keep the one they follow.
+ * and from its `agent.json` its model, its effort, its environment variables,
+ * what wakes it, its sigil and its pigment, and the files it could not use, which
+ * are said. When the home names another model or effort, every session follows it
+ * from its next request. A model that can't be used is named, and the sessions
+ * keep the one they follow.
  */
 export function homeReader(parts: HomeParts): () => Promise<Reloaded> {
   const told = keepLeftOut({ home: parts.home, report: parts.report });
@@ -106,6 +109,7 @@ export function homeReader(parts: HomeParts): () => Promise<Reloaded> {
     const config = configOf(parts.home);
     const model = await followConfig(parts, config);
     if (!(config instanceof Error)) {
+      parts.shell.setEnv(config.env);
       if (config.wake !== undefined) parts.wakes.replace(config.wake);
       parts.look.take({ sigil: config.sigil ?? null, pigment: config.pigment ?? null });
     }

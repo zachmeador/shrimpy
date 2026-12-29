@@ -43,7 +43,8 @@ const BOOT_SLACK_MS = 5_000;
 
 export interface ProcessesOptions {
   home: string;
-  shellEnv: NodeJS.ProcessEnv | undefined;
+  /** What commands get in their environment besides the agent's own, read again for each command. */
+  shellEnv(): NodeJS.ProcessEnv;
   commandShell: Shell;
   turn: TurnTask;
   breadcrumbs(): Promise<readonly Breadcrumb[]>;
@@ -114,7 +115,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
 
   const envForShell = (): NodeJS.ProcessEnv => ({
     ...process.env,
-    ...(options.shellEnv ?? {}),
+    ...options.shellEnv(),
   });
 
   const storedMap = async (): Promise<Record<string, StoredProcess>> =>

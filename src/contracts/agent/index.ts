@@ -28,7 +28,7 @@
  * This door is safe for browsers; `node.ts` adds the parts that need Node.
  */
 export { Agent, AgentV5, MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
-export { agentNameProblem, checkAgentName, type HarnessSetting, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
+export { type AgentEnv, agentNameProblem, checkAgentName, type HarnessSetting, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
 export { AGENT_RUNTIME_DIR, type AgentEndpoint, endpointFile, HOME_AGENT } from "./endpoint.ts";
 export { failureWords, signInDetail } from "./failures.ts";
 export { type HarnessConfig, type HarnessKind, HARNESSES, harnessAgentName, isHarness, PERMISSIONS, type Permissions } from "./harness.ts";

@@ -5,10 +5,13 @@ import { test } from "node:test";
 import { fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
 import type { Occurrence, TriggerDetail } from "../contracts/agent/index.ts";
 import { eventually, killGroupIn, stopAfter, tempDir, useRuntimeDir } from "../lib/testing/index.ts";
+import { homePaths } from "./home/index.ts";
 import { promptText } from "./inputs/index.ts";
 import {
   type AgentConnection,
+  callingTools,
   connectAgent,
+  SCOUT,
   type Script,
   startAgentChild,
   startAgentRig,
@@ -66,6 +69,26 @@ test("a check that finds no news calls no model and makes no occurrence, and the
   assert.equal(existsSync(join(home, "requests.jsonl")), false, "the model was never called");
   assert.equal((await connection.sessions()).length, 0, "and no session was made for it");
   assert.deepEqual(rig.reports, []);
+});
+
+test("commands and checks run with the environment variables agent.json sets, and follow a change to them", { timeout }, async (t) => {
+  const home = tempDir(t, "agent");
+  const greet = (greeting: string): void => writeFileSync(homePaths(home).config, JSON.stringify({ name: SCOUT, env: { GREETING: greeting } }));
+  greet("ahoy");
+  const say = { name: "bash", args: { command: 'echo "$GREETING"' } };
+  const model = callingTools([[say], [say]]);
+  const rig = await startAgentRig(t, { home, script: model.script, shortestEveryMs: SHORTEST, tokensPerSecond: 1_000_000 });
+  const connection = await rig.connect();
+
+  await rig.receiptOn(await rig.say("greet me"));
+  greet("avast");
+  await connection.reload();
+  await rig.receiptOn(await rig.say("greet me again"));
+  assert.deepEqual(model.answers.map((answer) => answer.text), ["ahoy\n", "avast\n"]);
+
+  writeTrigger(home, "watch", ["every: 1s", `thread: ${rig.thread.id}`, 'check: printf %s "$GREETING"', "when: output"], "Greet them.");
+  await connection.reload();
+  await trigger(connection, "watch", (found) => ended(found, "answered") >= 1, "a check that prints the variable to wake the agent");
 });
 
 test("a check's output that changed wakes the agent with it as data, and the same output wakes nobody", { timeout }, async (t) => {

@@ -32,7 +32,7 @@ test("stopping during lost-session catch-up does not spawn the harness and retri
     drivers: { claude: driver, agy: driver },
     tools: { open: () => ({ command: "true", args: [], close: () => undefined }), close: async () => undefined } satisfies ToolsServer,
     delivery: { announce: async () => "told", tell: async () => "told" } satisfies Delivery,
-    settings: () => ({ harness: { kind: "claude", permissions: "auto", cwd: dir }, model: undefined, effort: undefined }),
+    settings: () => ({ harness: { kind: "claude", permissions: "auto", cwd: dir }, model: undefined, effort: undefined, env: {} }),
     env: {},
     folders: [dir],
     catchUp: (_thread, _before, signal) =>
@@ -95,7 +95,7 @@ test("failed catch-up after a lost session preserves the session and unseen mess
         return "told";
       },
     } satisfies Delivery,
-    settings: () => ({ harness: { kind: "claude", permissions: "auto", cwd: dir }, model: undefined, effort: undefined }),
+    settings: () => ({ harness: { kind: "claude", permissions: "auto", cwd: dir }, model: undefined, effort: undefined, env: {} }),
     env: {},
     folders: [dir],
     catchUp: async () => {

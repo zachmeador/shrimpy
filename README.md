@@ -86,7 +86,7 @@ An agent's home folder looks like this:
   vault/         Markdown that isn't
   skills/        a folder for each skill, with a SKILL.md
   triggers/      prompts on a schedule
-  agent.json     name, model, effort, sigil and what wakes it
+  agent.json     name, model, effort, environment variables, sigil and what wakes it
   state/         sessions, keys and the rest of what Shrimpy writes
 ```
 

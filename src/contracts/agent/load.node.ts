@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { parseAgentConfig, type ReadAgentConfig } from "./agent-config.ts";
+import { type AgentEnv, parseAgentConfig, type ReadAgentConfig } from "./agent-config.ts";
 import type { HarnessConfig } from "./harness.ts";
 import { type HomePaths, homePaths } from "./layout.node.ts";
 import type { Effort, ModelId } from "./shapes.ts";
@@ -14,6 +14,8 @@ export interface LoadedHome {
   readonly model: ModelId | undefined;
   /** How much the model reasons before it answers, when `agent.json` says. */
   readonly effort: Effort | undefined;
+  /** The environment variables `agent.json` sets, empty when it sets none. */
+  readonly env: AgentEnv;
   /** The color the agent's sigil is drawn in, when `agent.json` names one. */
   readonly pigment: Pigment | undefined;
   /** The agent's sigil, when `agent.json` has one that checks out. */
@@ -49,6 +51,7 @@ export function loadHome(home: string): LoadedHome {
     name: config.name,
     model: config.model,
     effort: config.effort,
+    env: config.env ?? {},
     pigment: config.pigment,
     sigil: harness === undefined ? config.sigil : [...HARNESS_SIGILS[harness.kind]],
     wake: leftOut.wake === undefined ? (config.wake ?? {}) : undefined,

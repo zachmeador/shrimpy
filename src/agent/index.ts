@@ -132,7 +132,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     const watches = createWatches(host.harness);
     const processes = createProcesses(host.harness, {
       home: options.home,
-      shellEnv: host.shellEnv,
+      shellEnv: () => host.shellEnv(),
       commandShell: host.commandShell,
       turn: turn.task,
       breadcrumbs,
@@ -186,6 +186,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
         triggers,
         wakes,
         sessions,
+        shell: host,
         look,
         ...(options.reloadModels === undefined ? {} : { reloadModels: options.reloadModels }),
         report,

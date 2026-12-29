@@ -1,4 +1,4 @@
-import type { Effort, HarnessConfig, HarnessKind } from "../../contracts/agent/index.ts";
+import type { AgentEnv, Effort, HarnessConfig, HarnessKind } from "../../contracts/agent/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { createListeners, untilAborted, untilHeard } from "../../lib/listeners/index.ts";
@@ -17,6 +17,8 @@ export interface Settings {
   readonly model: string | undefined;
   /** Default reasoning effort for threads without an override, or undefined to use the harness default. */
   readonly effort: Effort | undefined;
+  /** Variables added to the harness's environment. */
+  readonly env: AgentEnv;
 }
 
 export interface RunnerOptions {
@@ -129,7 +131,7 @@ export async function createRunner(options: RunnerOptions): Promise<Runner> {
           folders: options.folders,
           tools: { command: tools.command, args: tools.args },
           instructions: words.instructions(options.name, now.harness.cwd),
-          env: options.env,
+          env: { ...options.env, ...now.env },
         },
         seen,
         signal,

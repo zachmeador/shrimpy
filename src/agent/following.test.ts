@@ -89,6 +89,7 @@ test("a model and an effort that agent.json changes together reach a session's r
     triggers: { reload: async () => ({ count: 0, leftOut: [] }) },
     wakes: { replace: () => undefined },
     sessions: createSessions(harness, defaults, models),
+    shell: host,
     look: { take: () => undefined },
     reloadModels: async (named) => ({ model: { provider, modelId: named()?.id ?? "" }, fromHome: true, leftOut: [] }),
     report: (error) => assert.fail(error),

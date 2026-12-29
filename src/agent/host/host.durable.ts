@@ -5,6 +5,7 @@ import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createEditTool, createReadTool, createWriteTool, type ImageProcessor } from "@earendil-works/pi-durable/tools";
+import type { AgentEnv } from "../../contracts/agent/index.ts";
 import { homePaths } from "../home/index.ts";
 import { type Shell, shellOnPath, shellWithShrimpy } from "./launcher.ts";
 import { openPictures, type Pictures } from "./pictures.durable.ts";
@@ -33,8 +34,10 @@ export interface Host {
   readonly harness: Harness;
   /** Pictures from the home as a model is shown them. */
   readonly pictures: Pictures;
-  /** Environment additions for shell commands (such as PATH with the `shrimpy` launcher). */
-  readonly shellEnv: NodeJS.ProcessEnv | undefined;
+  /** Environment additions for shell commands: the variables `setEnv` was last given, and PATH with the `shrimpy` launcher. */
+  shellEnv(): NodeJS.ProcessEnv;
+  /** Set the variables `agent.json` adds to the environment of shell commands. They apply from the next command. */
+  setEnv(env: AgentEnv): void;
   readonly commandShell: Shell;
   /**
    * Install extensions in the engine's registry, after the ones it has, in
@@ -83,6 +86,8 @@ export async function openHost(options: HostOptions): Promise<Host> {
     prepareStorage(database, AGENT_STORAGE);
     const shell = options.shrimpy === undefined ? undefined : shellWithShrimpy(home, options.shrimpy);
     const commandShell = shellOnPath(shell?.PATH ?? process.env.PATH);
+    let env: AgentEnv = {};
+    const shellEnv = (): NodeJS.ProcessEnv => ({ ...env, ...shell });
     const registry = createRegistry();
     const pictures = openPictures(home, options.images ?? (await createNodePhotonImages()));
     registry.install(fileTools(pictures));
@@ -92,7 +97,7 @@ export async function openHost(options: HostOptions): Promise<Host> {
         models: atSupportedLevels(options.models),
         registry,
         settings: HOST_SETTINGS,
-        env: () => new NodeExecutionEnv({ cwd: home, shellEnv: shell, shellPath: commandShell.path }),
+        env: () => new NodeExecutionEnv({ cwd: home, shellEnv: shellEnv(), shellPath: commandShell.path }),
         onReport: options.onReport ?? reportToStderr,
       },
       context,
@@ -101,7 +106,10 @@ export async function openHost(options: HostOptions): Promise<Host> {
       home,
       harness,
       pictures,
-      shellEnv: shell,
+      shellEnv,
+      setEnv(now) {
+        env = now;
+      },
       commandShell,
       install(...extensions) {
         for (const extension of extensions) registry.install(extension);

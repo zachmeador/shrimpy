@@ -47,7 +47,7 @@ export interface HarnessAgentOptions {
 
 const settingsOf = (loaded: LoadedHome): Settings => {
   if (loaded.harness === undefined) throw new Error(`Agent at ${loaded.paths.root} is configured for Pi, not an external harness.`);
-  return { harness: loaded.harness, model: loaded.model?.id, effort: loaded.effort };
+  return { harness: loaded.harness, model: loaded.model?.id, effort: loaded.effort, env: loaded.env };
 };
 
 const harnessOf = ({ harness }: Settings): Harness => ({ kind: harness.kind, permissions: harness.permissions, cwd: harness.cwd });

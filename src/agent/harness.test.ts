@@ -6,6 +6,7 @@ import type { HarnessKind, SessionItem } from "../contracts/agent/index.ts";
 import { initHome } from "../contracts/agent/node.ts";
 import { talkTo } from "../contracts/chat/testing/index.ts";
 import { eventually, startChild, stopAfter, tempDir, until, useRuntimeDir, within } from "../lib/testing/index.ts";
+import { homePaths } from "./home/index.ts";
 import { startHomeAgent } from "./index.ts";
 import { attachThread, closeAfter, startChatServer } from "./testing/index.ts";
 
@@ -58,7 +59,7 @@ process.stdin.on("data", (chunk) => (input += chunk));
 process.stdin.on("end", async () => {
   const prompt = JSON.parse(input.trim()).message.content[0].text;
   const last = prompt.trim().split("\\n").at(-1);
-  appendFileSync(log, JSON.stringify({ args, prompt }) + "\\n");
+  appendFileSync(log, JSON.stringify({ args, prompt, greeting: process.env.GREETING }) + "\\n");
   if (resumed !== undefined && !known.includes(resumed)) {
     process.stderr.write("No conversation found with session ID: " + resumed + "\\n");
     console.log(JSON.stringify({ type: "result", subtype: "error_during_execution", is_error: true, result: "" }));
@@ -194,7 +195,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
 });
 `;
 
-type Logged = { args?: string[]; prompt?: string; method?: string; params?: Record<string, unknown>; permission?: string; outcome?: string };
+type Logged = { args?: string[]; prompt?: string; greeting?: string; method?: string; params?: Record<string, unknown>; permission?: string; outcome?: string };
 
 /** Create a temp home configured for `kind` and prepend a stub executable to PATH. */
 function harnessHome(t: TestContext, kind: HarnessKind = "claude") {
@@ -383,6 +384,16 @@ test("/effort is passed to the harness on the next turn", { timeout }, async (t)
   await talk.receiptOn(await talk.say("/effort off"));
   await talk.receiptOn(await talk.say("just answer"));
   assert.equal(fake.after(fake.runs()[1]?.args ?? [], "--effort"), "low", "a harness that has no off is asked for its lowest level");
+});
+
+test("the harness runs with the environment variables agent.json sets", { timeout }, async (t) => {
+  const fake = harnessHome(t);
+  const { config } = homePaths(fake.home);
+  writeFileSync(config, JSON.stringify({ ...(JSON.parse(readFileSync(config, "utf8")) as object), env: { GREETING: "ahoy" } }));
+  const { talk } = await startNetwork(t, fake.home);
+
+  await talk.receiptOn(await talk.say("hello"));
+  assert.equal(fake.runs()[0]?.greeting, "ahoy");
 });
 
 test("agy is given a thought level only while an effort is set", { timeout }, async (t) => {
