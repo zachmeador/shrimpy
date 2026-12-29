@@ -7,6 +7,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 ### Upgrading
 
 - The chat server's first start on 3.2 keeps a copy of its store, which going back to 3.1 needs.
+- Optionally, move skills duplicated or symlinked across agent homes into `skills/` in the Shrimpy folder on the gateway machine, using `include-agents` to target those agents. Delete each agent's local copy only after `shrimpy agent context --agent <agent>` lists the shared skill as overridden by the agent home.
 
 ### Added
 
@@ -14,6 +15,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 - Anyone in a room can leave it with `shrimpy rooms remove <room> <your name>`, and an admin can remove anyone from any room.
 - An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
 - `shrimpy rooms new --without-me` makes a room for others without you in it.
+- Shared skills in `skills/` in the Shrimpy folder sync to every agent on the network, with optional `include-agents` or `exclude-agents` front matter to restrict which agents receive a skill.
 - A server declared in `models.json` can speak `anthropic-messages`, and `"authHeader": true` sends its key as `Authorization: Bearer`, as gateways such as Databricks' require.
 - The shrimpy-checkup skill has an admin agent find what makes agents' requests big, such as long notes in `context/`, and tell the person and the agent.
 

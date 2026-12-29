@@ -1,13 +1,21 @@
 import { defineFacet, type Facet } from "@earendil-works/chord";
 import {
+  type Answer,
+  done,
   type Member,
   Notifications,
   type Principal,
+  refused,
   Roster,
+  type SharedSkill,
+  SharedSkills,
+  type SkillPiece,
   type WayIn,
   WorkspaceContext,
   type WorkspaceFile,
 } from "../../contracts/gateway/index.ts";
+import { why } from "../../lib/files/index.ts";
+import { type HostedSkill, type SharedSkillsHost, skillsFor } from "../skills/index.ts";
 import type { Actions } from "./actions.ts";
 import type { GatewayView, View } from "./view.ts";
 
@@ -26,15 +34,55 @@ function waysFor(view: GatewayView, caller: Principal): WayIn[] {
   return admin ? view.ways.filter((way) => way.kind === "token") : [];
 }
 
+/** Return shared skills assigned to `caller` (matching agent name for agents, empty for other callers). */
+function skillsOf(skills: readonly HostedSkill[], view: GatewayView, caller: Principal): SharedSkill[] {
+  if (caller.kind !== "agent") return [];
+  const entry = view.members.find((member) => member.id === caller.member);
+  return entry === undefined ? [] : skillsFor(skills, entry.name);
+}
+
+/** Read a requested byte range from a file in the caller's assigned shared skills. */
+async function pieceOf(given: readonly SharedSkill[], piece: SkillPiece, read: SharedSkillsHost["read"] | undefined): Promise<Answer<Uint8Array>> {
+  const { folder, path, offset, length } = piece;
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length < 1) {
+    return refused("Invalid offset or length: offset must be >= 0 and length >= 1.");
+  }
+  const skill = given.find((each) => each.folder === folder);
+  if (read === undefined || skill?.files.some((file) => file.path === path) !== true) return refused(`Shared skill file not found: ${folder}/${path}.`);
+  try {
+    return done(await read(skill, piece));
+  } catch (error) {
+    return refused(`Failed to read ${folder}/${path}: ${why(error)}.`);
+  }
+}
+
+/** Backing views and handlers for the Chord objects served by the gateway. */
+export interface Sources {
+  /** Current roster and connected program state. */
+  readonly view: View<GatewayView>;
+  /** Current workspace context files. */
+  readonly workspace: View<WorkspaceFile[]>;
+  /** Hosted shared skills with their agent targeting rules. */
+  readonly skills: View<HostedSkill[]>;
+  /** Chunk reader for hosted shared skill files, if shared skills are enabled. */
+  readonly readSkill: SharedSkillsHost["read"] | undefined;
+  readonly actions: Actions;
+}
+
 /**
- * The objects the gateway serves: `Roster`, one for each caller, following the
- * view; `Notifications`, where the chat server hands over what to tell you; and
- * `WorkspaceContext`, following the files of the workspace context, the same
- * for every caller.
+ * Build the gateway's Chord facet serving `Roster` (per-caller view),
+ * `Notifications` (push delivery from chat), `WorkspaceContext` (shared across
+ * all callers), and `SharedSkills` (per-caller filtered skills and file chunk
+ * reads scoped to the caller's assigned skills).
  */
-export function gatewayFacet(view: View<GatewayView>, workspace: View<WorkspaceFile[]>, actions: Actions): Facet<Principal> {
+export function gatewayFacet({ view, workspace, skills, readSkill, actions }: Sources): Facet<Principal> {
   return defineFacet<Principal>((host) => {
     host.serve(WorkspaceContext, (_params, _caller, self) => ({ files: self.follow(workspace.follow) }));
+    host.serve(SharedSkills, (_params, caller, self) => {
+      const followed = [self.follow(skills.follow), self.follow(view.follow)] as const;
+      const given = self.derive(followed, ([hosted, current]) => skillsOf(hosted, current, caller));
+      return { skills: given, read: async (piece) => pieceOf(given.value, piece, readSkill) };
+    });
     host.serve(Notifications, (_params, caller) => ({ notify: async (notification) => actions.notify(caller, notification) }));
     host.serve(
       Roster,

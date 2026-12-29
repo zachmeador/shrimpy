@@ -1,33 +1,30 @@
 import type { Stats } from "node:fs";
 import { realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { isMarkdown } from "./files.ts";
 import { listFolder } from "./list.node.ts";
 
-/** What walking a folder of Markdown files finds. */
-export type MarkdownEntry =
-  /** A Markdown file, or anything else that is not a folder and is named like one, with what it is. */
-  | { readonly kind: "markdown"; readonly path: string; readonly info: Stats }
-  /** An entry named like a Markdown file that can't be looked at, such as a link to nothing. */
+/** Entry yielded while walking a directory tree. */
+export type WalkEntry =
+  /** A matching non-directory entry with its stat metadata. */
+  | { readonly kind: "file"; readonly path: string; readonly info: Stats }
+  /** A matching entry that could not be stat'd, such as a broken symlink. */
   | { readonly kind: "unseen"; readonly path: string; readonly error: unknown }
-  /** A folder that can't be read, such as one that isn't there. */
+  /** A directory that could not be read, such as one that does not exist. */
   | { readonly kind: "unread"; readonly path: string; readonly error: unknown };
 
 /** An entry of a folder, looked at: what it is, or why that can't be said. */
 type Looked = { path: string; info: Stats } | { path: string; error: unknown };
 
 /**
- * The Markdown files under `folder` and the folders under it, in order of name,
- * hidden files and folders skipped and links followed. A folder that was walked
- * already by another path is not walked again, so a link back to one ends, and
- * the folders are walked one after the other, so the same path is the one that
- * is skipped every time.
+ * Recursively yield files under `folder` matching `keep` (all files by default),
+ * sorted by name. Skips hidden files and directories and follows symlinks. Tracks
+ * visited real paths sequentially to prevent symlink cycles deterministically.
  */
-export function walkMarkdown(folder: string): AsyncGenerator<MarkdownEntry> {
-  return walk(folder, new Set());
+export function walkFiles(folder: string, keep: (path: string) => boolean = () => true): AsyncGenerator<WalkEntry> {
+  return walk(folder, keep, new Set());
 }
 
-async function* walk(folder: string, seen: Set<string>): AsyncGenerator<MarkdownEntry> {
+async function* walk(folder: string, keep: (path: string) => boolean, seen: Set<string>): AsyncGenerator<WalkEntry> {
   let names: string[];
   try {
     const real = await realpath(folder);
@@ -49,9 +46,9 @@ async function* walk(folder: string, seen: Set<string>): AsyncGenerator<Markdown
     }),
   );
   for (const look of looks) {
-    if ("info" in look && look.info.isDirectory()) yield* walk(look.path, seen);
-    else if (!isMarkdown(look.path)) continue;
-    else if ("info" in look) yield { kind: "markdown", path: look.path, info: look.info };
+    if ("info" in look && look.info.isDirectory()) yield* walk(look.path, keep, seen);
+    else if (!keep(look.path)) continue;
+    else if ("info" in look) yield { kind: "file", path: look.path, info: look.info };
     else yield { kind: "unseen", path: look.path, error: look.error };
   }
 }

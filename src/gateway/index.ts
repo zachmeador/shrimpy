@@ -8,8 +8,9 @@
  * key it keeps in its data directory, whose fingerprint every invitation's
  * link carries. It keeps the addresses it listens on, so that a start with
  * none listens where the last one did, and follows your settings file for your
- * name. It hosts the workspace context, the Markdown files of `context/` in
- * the Shrimpy folder, for every agent to hold, and follows them as they change. Given the web client's page, it serves it at a door of its own for
+ * name. It hosts workspace context (`context/`) for all agents and shared skills
+ * (`skills/`, filtered per agent) from the Shrimpy folder, watching both for
+ * changes. Given the web client's page, it serves it at a door of its own for
  * browsers, where your settings say, and lets a browser in there as a device
  * of yours, which may say where it is told things. What the chat server hands
  * it to tell you, it sends to each such device by Web Push, signed with a
@@ -46,6 +47,7 @@ import { createPush, publicKeyOf } from "./push/index.ts";
 import { openRoster, type Roster } from "./roster/index.ts";
 import { createActions, createView, gatewayFacet } from "./served/index.ts";
 import { followSettings } from "./settings/index.ts";
+import { hostSharedSkills, type SharedSkillsHost } from "./skills/index.ts";
 import { hostWorkspace, type Workspace } from "./workspace/index.ts";
 
 export { GatewayRunningError } from "./lock.ts";
@@ -82,6 +84,11 @@ export interface GatewayOptions {
    * change. Without it, the workspace context has no files.
    */
   context?: string;
+  /**
+   * Path to `skills/` in the Shrimpy folder to host as shared skills, watched
+   * for changes after startup. Omit to disable shared skills.
+   */
+  skills?: string;
   /**
    * The web client's page, as a browser is served it: the file at "/" and
    * every file it asks for. Given, the gateway opens the page's door, where
@@ -170,6 +177,17 @@ export async function startGateway(options: GatewayOptions): Promise<RunningGate
       open.add(() => hosted.close());
       workspace = hosted;
     }
+    let skills: SharedSkillsHost | undefined;
+    const skillsView = createView(() => skills?.skills() ?? []);
+    if (options.skills !== undefined) {
+      const hosted = await hostSharedSkills(options.skills, {
+        agents: () => roster.members().flatMap((member) => (member.kind === "agent" ? [member.name] : [])),
+        onChange: () => skillsView.changed(),
+        onError,
+      });
+      open.add(() => hosted.close());
+      skills = hosted;
+    }
     const view = createView(() => ({
       id: roster.id,
       members: roster.members().map((member) => ({ ...member, reachable: programs.reachable(member.id), ...roster.placeOf(member.id) })),
@@ -198,10 +216,11 @@ export async function startGateway(options: GatewayOptions): Promise<RunningGate
       fingerprint,
       context,
     });
-    await host.load([{ name: "@shrimpy/gateway", facet: gatewayFacet(view, workspaceView, actions) }], context);
+    await host.load([{ name: "@shrimpy/gateway", facet: gatewayFacet({ view, workspace: workspaceView, skills: skillsView, readSkill: skills?.read, actions }) }], context);
     programs.start();
     roster.onChange(() => {
       programs.followRoster();
+      skills?.rosterChanged();
       view.changed();
     });
 

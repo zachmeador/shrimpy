@@ -1,5 +1,5 @@
 import type { LeftOut } from "../../lib/files/index.ts";
-import { homePaths, type HomeSnapshot, readHomeSnapshot } from "../home/index.ts";
+import { homePaths, type HomeSnapshot, readHomeSnapshot, shownIn } from "../home/index.ts";
 import type { AgentFacts } from "./base.ts";
 import { type RenderedSection, renderSections } from "./sections.ts";
 
@@ -20,13 +20,19 @@ export interface ContextReport {
 /** What a home would give an agent if it started now, without starting anything. */
 export interface ContextPreview extends ContextReport {
   readonly sections: readonly RenderedSection[];
+  /** Paths (relative to the agent home) of each shared skill's `SKILL.md` overridden by a home skill, and the overriding skill's `SKILL.md`. */
+  readonly replaced: readonly { file: string; by: string }[];
 }
 
 /** The sections the home gives an agent now, read from its files and rendered as they would be for a model. */
 export async function previewContext(agent: AgentFacts): Promise<ContextPreview> {
   const facts = factsOf(agent);
   const snapshot = await readHomeSnapshot(homePaths(facts.home));
-  return { sections: renderSections(facts, snapshot), ...reportOf(snapshot) };
+  return {
+    sections: renderSections(facts, snapshot),
+    ...reportOf(snapshot),
+    replaced: snapshot.replaced.map(({ shared, by }) => ({ file: shownIn(facts.home, shared), by: shownIn(facts.home, by) })),
+  };
 }
 
 export const factsOf = (agent: AgentFacts): AgentFacts => ({ name: agent.name, home: homePaths(agent.home).root });

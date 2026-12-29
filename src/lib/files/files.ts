@@ -43,6 +43,16 @@ export function stillHeld(
 /** Plain order of the characters, which does not change with the machine's language. */
 export const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Decode `bytes` as UTF-8 text, or return undefined if invalid UTF-8 or containing a NUL byte. */
+export function textIn(bytes: Uint8Array): string | undefined {
+  if (bytes.includes(0)) return undefined;
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
 /** Whether `name` is a Markdown file's: it ends in `.md`, whatever the case. */
 export const isMarkdown = (name: string): boolean => name.toLowerCase().endsWith(".md");
 

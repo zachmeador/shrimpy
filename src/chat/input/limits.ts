@@ -1,4 +1,5 @@
 import { MAX_MESSAGE_LENGTH, MAX_RECEIPT_DETAIL_LENGTH, MAX_WAKE_LINE_LENGTH } from "../../contracts/chat/index.ts";
+import { PART_BYTES } from "../../lib/link/index.ts";
 
 /** Characters in one message. */
 export const MAX_TEXT = MAX_MESSAGE_LENGTH;
@@ -23,19 +24,13 @@ export const MAX_MEMBERS = 200;
 export const MAX_ID = 200;
 
 /**
- * Bytes of messages or events in one answer or one thread's messages: half of
- * the 16 MiB that Chord takes in one part from a link it doesn't trust, so they
- * always fit. One message of the longest allowed size takes well under that,
- * even with every character escaped.
+ * Return as many `items` (messages or events) as fit within `budget` bytes
+ * (defaulting to `PART_BYTES`), counting from the `newest` or `oldest` end
+ * and always keeping at least one item. A single max-length message fits well
+ * under `PART_BYTES` even with JSON escaping; truncation only applies to pages
+ * of very large items.
  */
-export const ANSWER_BYTES = 8 * 1024 * 1024;
-
-/**
- * As many of `items`, messages or events, as fit in one answer, counted from
- * the `newest` or the `oldest` end, and always at least one. Ordinary ones all
- * fit; this matters only for a page of very long ones.
- */
-export function fitAnswer<T>(items: T[], keep: "newest" | "oldest", budget: number = ANSWER_BYTES): T[] {
+export function fitAnswer<T>(items: T[], keep: "newest" | "oldest", budget: number = PART_BYTES): T[] {
   const fromKeptEnd = keep === "newest" ? items.toReversed() : items;
   let bytes = 0;
   let count = 0;

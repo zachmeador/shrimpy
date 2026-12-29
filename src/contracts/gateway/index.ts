@@ -5,7 +5,7 @@
  * client's link once it is welcomed, the roster as `Roster`, and as a program
  * holds it live, `Notifications`, where the chat server hands the gateway
  * what to tell you on your devices, `WorkspaceContext`, the notes every agent
- * is shown, the rule for a name and how names are
+ * is shown, `SharedSkills`, shared skills synced from the gateway, the rule for a name and how names are
  * compared, the invitation's link and the page's, with what a machine of yours
  * keeps, where a program runs, the page's door as the page sees it, with where
  * a browser is told things, and the page's link to it, and what every client tells a person to
@@ -81,6 +81,7 @@ export {
   type TurnedAwayProgram,
   type WayIn,
 } from "./roster.ts";
+export { type SharedSkill, SharedSkills, type SkillFile, SKILL_PIECE_BYTES, type SkillPiece } from "./skills.ts";
 export { isToken } from "./token.ts";
 export { type Machine, type Where } from "./where.ts";
 export { GATEWAY_NOT_RUNNING, howToStartAgent, NO_AGENT_YET, NO_CHAT_SERVER, NO_GATEWAY } from "./words.ts";

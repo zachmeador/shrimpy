@@ -11,7 +11,7 @@ import {
   MAX_PREVIEW_BYTES,
   MAX_TEXT_BYTES,
 } from "../../contracts/agent/index.ts";
-import { codeOf, compare, why } from "../../lib/files/index.ts";
+import { codeOf, compare, textIn, why } from "../../lib/files/index.ts";
 import { isAvif, type Picture, pictureOf } from "../../lib/pictures/index.ts";
 import { isRefusal, refuse } from "../../lib/refusal/index.ts";
 import { matchesTerms, parseSearchTerms, snippetAround } from "../../lib/text/index.ts";
@@ -278,12 +278,7 @@ const imageTypeOf = (bytes: Buffer): Extract<HomeFile, { kind: "image" }>["media
   pictureOf(bytes)?.mediaType ?? (isAvif(bytes) ? "image/avif" : undefined);
 
 function textOf(bytes: Buffer): string | undefined {
-  if (imageTypeOf(bytes) !== undefined || bytes.length > MAX_TEXT_BYTES || !startsAsText(bytes.subarray(0, LOOK_AT))) return undefined;
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  } catch {
-    return undefined;
-  }
+  return imageTypeOf(bytes) !== undefined || bytes.length > MAX_TEXT_BYTES ? undefined : textIn(bytes);
 }
 
 /** Whether the start of a file reads as UTF-8 text, with no NUL in it. A character cut at the end of it doesn't count. */

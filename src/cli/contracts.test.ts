@@ -6,7 +6,16 @@ import type { Contract, Host, ParamsOf } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { Agent, AgentPresence, Session } from "../contracts/agent/index.ts";
 import { Channel, Chat, ChatPresence, ChatV4, Thread } from "../contracts/chat/index.ts";
-import { linksWith, Notifications, type Principal, type Revocation, Roster, type Versions, WorkspaceContext } from "../contracts/gateway/index.ts";
+import {
+  linksWith,
+  Notifications,
+  type Principal,
+  type Revocation,
+  Roster,
+  SharedSkills,
+  type Versions,
+  WorkspaceContext,
+} from "../contracts/gateway/index.ts";
 import { eventually } from "../lib/testing/index.ts";
 import { PI_PACKAGES, SHRIMPY_VERSION } from "../lib/version/index.ts";
 import { declareLocalModel, serve, shrimpy, startTalking, untilLinked, useShrimpyDir } from "./testing/index.ts";
@@ -27,6 +36,7 @@ const DECLARATIONS = [
   declared(Roster, () => ({})),
   declared(Notifications, () => ({})),
   declared(WorkspaceContext, () => ({})),
+  declared(SharedSkills, () => ({})),
   declared(ChatV4, () => ({})),
   declared(Chat, () => ({})),
   declared(Channel, () => ({ channel: "ch_none" })),

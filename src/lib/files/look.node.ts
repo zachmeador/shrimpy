@@ -1,7 +1,7 @@
 import type { Stats } from "node:fs";
 import { stat } from "node:fs/promises";
 import { codeOf } from "./files.ts";
-import { walkMarkdown } from "./walk.node.ts";
+import { walkFiles } from "./walk.node.ts";
 
 /**
  * What one file looks like: its size, when it was changed and who may read it.
@@ -23,7 +23,7 @@ export async function lookAtFile(path: string): Promise<string> {
   }
 }
 
-/** What each Markdown file under `folder` looks like, as `walkMarkdown` finds them, and the folders there that can't be read, added to `found` by path. */
-export async function lookAtMarkdown(folder: string, found: Map<string, string>): Promise<void> {
-  for await (const entry of walkMarkdown(folder)) found.set(entry.path, entry.kind === "markdown" ? describe(entry.info) : whyNotLooked(entry.error));
+/** Record file metadata (or error codes for unreadable entries) in `found` for every matching file walked under `folder`. */
+export async function lookAtFiles(folder: string, found: Map<string, string>, keep?: (path: string) => boolean): Promise<void> {
+  for await (const entry of walkFiles(folder, keep)) found.set(entry.path, entry.kind === "file" ? describe(entry.info) : whyNotLooked(entry.error));
 }

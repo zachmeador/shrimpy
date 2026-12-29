@@ -128,3 +128,19 @@ test("every home is shown the skills that ship with Shrimpy, and a skill of the 
   assert.deepEqual([mine?.description, mine?.file], ["Mine.", join(paths.skills, replaced, "SKILL.md")]);
   assert.equal(after.skills.filter((each) => each.file.startsWith(paths.root)).length, 1, "and no other is replaced");
 });
+
+test("home skills override shared skills, which override built-in skills, and overridden shared skills are reported", async (t) => {
+  const { paths, write } = newHome(t);
+  const [shipped = ""] = readdirSync(INCLUDED_SKILLS).sort();
+  write(`state/shared-skills/${shipped}/SKILL.md`, skill("Shared."));
+  write("state/shared-skills/garden/SKILL.md", skill("Shared garden."));
+  write("state/shared-skills/review/SKILL.md", skill("Shared review."));
+  write("skills/review/SKILL.md", skill("Mine."));
+
+  const read = await readHomeSnapshot(paths);
+  const named = (name: string) => read.skills.filter((each) => each.name === name).map((each) => [each.description, each.file]);
+  assert.deepEqual(named(shipped), [["Shared.", join(paths.sharedSkills, shipped, "SKILL.md")]], "shared skill overrides built-in skill");
+  assert.deepEqual(named("garden"), [["Shared garden.", join(paths.sharedSkills, "garden", "SKILL.md")]]);
+  assert.deepEqual(named("review"), [["Mine.", join(paths.skills, "review", "SKILL.md")]], "home skill overrides shared skill");
+  assert.deepEqual(read.replaced, [{ shared: join(paths.sharedSkills, "review", "SKILL.md"), by: join(paths.skills, "review", "SKILL.md") }]);
+});

@@ -1,6 +1,6 @@
 import type { WorkspaceFile } from "../../contracts/gateway/index.ts";
-import { compare, leftOutSentence, stillHeld, stillKept, takesIn } from "../../lib/files/index.ts";
-import { followFiles, lookAtMarkdown, readMarkdown } from "../../lib/files/node.ts";
+import { compare, isMarkdown, leftOutSentence, stillHeld, stillKept, takesIn } from "../../lib/files/index.ts";
+import { followFiles, lookAtFiles, readMarkdown } from "../../lib/files/node.ts";
 
 /** The workspace context, as the gateway hosts it. */
 export interface Workspace {
@@ -26,7 +26,7 @@ export async function hostWorkspace(folder: string, options: { onChange(): void;
   const following = followFiles({
     async look() {
       const found = new Map<string, string>();
-      await lookAtMarkdown(folder, found);
+      await lookAtFiles(folder, found, isMarkdown);
       return JSON.stringify([...found]);
     },
     async read() {

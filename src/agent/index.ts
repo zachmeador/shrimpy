@@ -247,7 +247,7 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
             home: options.home,
             facet,
             roster,
-            workspace: followWorkspace((files) => copier.copy(files)),
+            workspace: followWorkspace({ context: (files) => copier.context(files), skills: (skills, read) => copier.skills(skills, read) }),
             admissions,
             wakes,
             working: createWorking(host.harness),

@@ -22,6 +22,21 @@ A skill is a folder with a `SKILL.md`: instructions for one kind of job, read wh
 3. Under it, write the steps. Lead with what to do and put the common case first. Say when doing nothing is right. Keep it short enough to read in the middle of a task, about 80 lines. Check each shrimpy command in it with `--help`, as in `shrimpy agent init --help`.
 4. A running agent picks up a new or changed skill within a few seconds. `shrimpy agent context` lists it as the agent will get it.
 
+## Shared skills
+
+To share a skill across multiple agents, place its folder in `skills/` in the Shrimpy folder on the gateway machine using the same format as in an agent home. The gateway syncs shared skills to every agent on the network within a few seconds of any change. Two optional front matter keys restrict which agents receive a skill, each as a comma-separated list of agent names on one line:
+
+```text
+---
+description: Use when the user asks about the garden.
+exclude-agents: SCREAMO, nervous-bob
+---
+```
+
+`include-agents` limits the skill to the listed agents; `exclude-agents` delivers it to every agent except those listed. If a skill specifies both keys, the gateway skips it. When the gateway skips a skill or finds an agent name not on the roster, it logs a warning (see shrimpy-setup for where gateway logs appear).
+
+The entire skill folder is synced regardless of file type or size, and executable permissions are preserved. Each agent caches its shared skills in `state/shared-skills/`, and `<skills>` points there. Always edit shared skills in the gateway's Shrimpy folder rather than in `state/shared-skills/`, because the agent overwrites its cache on every sync.
+
 ## The description decides
 
 Every request carries every skill's name and description, and the agent picks from that list in the middle of something else. It reads the rest of the skill only after it has picked.
@@ -33,7 +48,7 @@ Every request carries every skill's name and description, and the agent picks fr
 
 ## Where an agent sees it
 
-Under `<skills>`, one entry for each skill: its name, its description and the path of its `SKILL.md`. Every agent is shown the skills that come with Shrimpy as well as its own. A skill in a home with the same name as one that comes with Shrimpy replaces it, so a copy edited in one home changes it for that agent alone. To give several agents the same skill, link its folder into each home's `skills/`.
+Under `<skills>`, each entry lists a skill's name, description, and `SKILL.md` path. An agent receives skills from three sources, in precedence order: agent home skills override shared skills, which override built-in skills. Editing a skill in an agent's home therefore overrides it for that agent alone, and `shrimpy agent context` lists any shared skills overridden by the agent home.
 
 Other files in a skill's folder are not shown. The `SKILL.md` can name them by path for the agent to read when it needs them. A folder with no `SKILL.md` is not a skill, and neither is a hidden one.
 

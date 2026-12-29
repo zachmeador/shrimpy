@@ -63,14 +63,35 @@ export async function readSkills(folder: string, shown: (path: string) => string
   return skills;
 }
 
+/** A shared skill overridden by an agent home skill of the same name. */
+export interface ReplacedSkill {
+  /** Absolute path to the cached shared skill's `SKILL.md`. */
+  readonly shared: string;
+  /** Absolute path to the overriding home skill's `SKILL.md`. */
+  readonly by: string;
+}
+
 /**
- * The skills an agent is shown, in order of name: the home's own, and the ones
- * that ship with Shrimpy, except those the home has a skill of the same name
- * for. The home's skill replaces the included one.
+ * Merge skills from three tiers in precedence order—home skills override shared
+ * skills, which override built-in skills—sorted by name, and return any shared
+ * skills overridden by a home skill.
  */
-export function mergeSkills(own: readonly SkillTrail[], included: readonly SkillTrail[]): SkillTrail[] {
-  const replaced = new Set(own.map((skill) => skill.name));
-  return [...own, ...included.filter((skill) => !replaced.has(skill.name))].sort(
-    (a, b) => compare(a.name, b.name) || compare(a.file, b.file),
-  );
+export function mergeSkills(
+  own: readonly SkillTrail[],
+  shared: readonly SkillTrail[],
+  included: readonly SkillTrail[],
+): { skills: SkillTrail[]; replaced: ReplacedSkill[] } {
+  const owned = new Map(own.map((skill) => [skill.name, skill.file]));
+  const replaced = shared.flatMap((skill) => {
+    const by = owned.get(skill.name);
+    return by === undefined ? [] : [{ shared: skill.file, by }];
+  });
+  const skills: SkillTrail[] = [];
+  const names = new Set<string>();
+  for (const tier of [own, shared, included]) {
+    const kept = tier.filter((skill) => !names.has(skill.name));
+    for (const skill of kept) names.add(skill.name);
+    skills.push(...kept);
+  }
+  return { skills: skills.sort((a, b) => compare(a.name, b.name) || compare(a.file, b.file)), replaced };
 }

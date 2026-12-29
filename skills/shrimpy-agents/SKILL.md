@@ -38,6 +38,7 @@ state/pi/auth.json    its API keys
 state/agent.sqlite    the engine's storage
 state/member.json     the key that proves it is this agent, its ID on the roster and the roster's ID once it has joined
 state/workspace-context/  its copy of the notes every agent is shown (see shrimpy-setup), which it keeps itself
+state/shared-skills/  cached copy of shared skills synced from the gateway (see shrimpy-skills), managed by the agent
 state/runtime/        the lock, where to find the agent by its home, and the shrimpy command: disposable
 ```
 

@@ -11,6 +11,8 @@ export interface HomePaths extends SharedPaths {
   readonly processes: string;
   /** The copy of the workspace context the gateway last gave the agent, each file at its path on the gateway's machine. Only the agent writes it. */
   readonly workspaceContext: string;
+  /** Cached copy of shared skills synced from the gateway, one directory per skill. Managed by the agent. */
+  readonly sharedSkills: string;
   /** Where the files that came with messages are kept, a folder for each day. */
   readonly attachments: string;
   /** What was saved where in `attachments`, by attachment ID. */
@@ -25,6 +27,7 @@ export function homePaths(home: string): HomePaths {
     bin: join(paths.runtime, "bin"),
     processes: join(paths.state, "processes"),
     workspaceContext: join(paths.state, "workspace-context"),
+    sharedSkills: join(paths.state, "shared-skills"),
     attachments: join(paths.root, "attachments"),
     attachmentsIndex: join(paths.state, "attachments.json"),
   };

@@ -3,8 +3,9 @@
  * members, the programs linked now and the ways in the caller may see, kept
  * live from a view of the roster and the programs; what each caller may do
  * with it, checked against the roster as it is now; `Notifications`, where
- * the chat server alone hands over what to tell you; and `WorkspaceContext`,
- * kept live from a view of the files the gateway hosts. It must not know how a
+ * the chat server alone hands over what to tell you; `WorkspaceContext`,
+ * kept live from a view of the files the gateway hosts; and `SharedSkills`,
+ * per-caller filtered shared skills derived from hosted skills and the roster. It must not know how a
  * caller linked in, or how a device is told anything.
  */
 export { createActions } from "./actions.ts";

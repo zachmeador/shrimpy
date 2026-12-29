@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes, randomUUID } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type AgentModel, parseModelChoice, parseSigil, PIGMENTS } from "../contracts/agent/index.ts";
 import { initHome, loadHome, providerPaths, readMembership, saveDefaultModel, saveMembership } from "../contracts/agent/node.ts";
 import type { Message, Receipt } from "../contracts/chat/index.ts";
-import { type Program, Roster, type RosterEntry, valueOf } from "../contracts/gateway/index.ts";
+import { type Program, Roster, type RosterEntry, SharedSkills, SKILL_PIECE_BYTES, valueOf } from "../contracts/gateway/index.ts";
 import { newToken, sayHello, thisMachine } from "../contracts/gateway/node.ts";
 import { linkTestAgent, startTestGateway, type TestGateway } from "../contracts/gateway/testing/index.ts";
 import { isRefusal } from "../lib/refusal/index.ts";
@@ -254,9 +254,9 @@ function writeShared(gateway: TestGateway, path: string, text: string): void {
   writeFileSync(file, text);
 }
 
-/** Wait until the home's copy of the workspace context has `text`, which reaches it from the gateway. */
+/** Wait until the agent's context preview includes `text` synced from the gateway. */
 const untilCopied = (home: string, text: string): Promise<string> =>
-  eventually(async () => (await previewed(home)).join("\n\n"), (now) => now.includes(text), { what: "the home's copy of the workspace context to have it" });
+  eventually(async () => (await previewed(home)).join("\n\n"), (now) => now.includes(text), { what: `synced context to include ${text}` });
 
 test("an agent apart is given the workspace context through the gateway, and a change to it reaches its sessions", { timeout: 60_000 }, async (t) => {
   const paths = newHome(t);
@@ -291,6 +291,55 @@ test("an agent apart is given the workspace context through the gateway, and a c
   writeShared(gateway, "team.md", "Sam owns the release.\n");
   const now = await eventually(toldNow, (text) => text.includes("Sam owns the release."), { what: "the change to reach the session" });
   assert.doesNotMatch(now, /Alex owns the release\./);
+});
+
+/** Write a shared skill file under `skills/` in the gateway's Shrimpy folder. */
+function writeSharedSkill(gateway: TestGateway, path: string, content: string | Uint8Array, mode = 0o644): void {
+  const file = join(gateway.folder, "skills", path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+  chmodSync(file, mode);
+}
+
+test("agent syncs assigned shared skills from the gateway and updates active sessions on change", { timeout: 60_000 }, async (t) => {
+  const paths = newHome(t);
+  const requests = stubChatCompletions(t, "Ok");
+  const { gateway } = await startNetwork(t);
+  const map = randomBytes(SKILL_PIECE_BYTES + 1000);
+  writeSharedSkill(gateway, "garden/SKILL.md", "---\ndescription: Use when the garden needs water.\n---\nRun scripts/water.sh.\n");
+  writeSharedSkill(gateway, "garden/scripts/water.sh", "#!/bin/sh\necho water\n", 0o755);
+  writeSharedSkill(gateway, "garden/map.png", map);
+  writeSharedSkill(gateway, "secret/SKILL.md", "---\ndescription: Use when asked for the secret.\nexclude-agents: scout\n---\n");
+  await startAt(t, paths.root);
+  const garden = join(paths.sharedSkills, "garden", "SKILL.md");
+  await untilCopied(paths.root, garden);
+  assert.deepEqual(readFileSync(join(paths.sharedSkills, "garden", "map.png")), map, "binary files larger than one chunk are synced intact");
+
+  // Non-agent callers receive no shared skills and cannot read skill files.
+  const you = await gateway.connect();
+  t.after(() => you.close());
+  const yours = await you.host.get(SharedSkills, {}, BACKGROUND_CONTEXT);
+  assert.deepEqual(yours.skills.value, []);
+  const asked = await yours.read({ folder: "garden", path: "SKILL.md", offset: 0, length: 10 }, BACKGROUND_CONTEXT);
+  assert.equal(asked.kind, "refused");
+  const talk = await talkToAgent(t, "scout");
+  const toldNow = async (): Promise<string> => {
+    await talk.ask("and now?");
+    return String(requests.at(-1)?.body.messages[0]?.content);
+  };
+
+  const first = await eventually(toldNow, (text) => text.includes(garden), { what: "shared skill to appear in session system prompt" });
+  assert.equal(first, asShownIn(first, await previewed(paths.root)), "session system prompt matches context preview");
+  assert.notEqual(statSync(join(paths.sharedSkills, "garden", "scripts", "water.sh")).mode & 0o100, 0, "executable permissions are preserved on synced scripts");
+  assert.equal(existsSync(join(paths.sharedSkills, "secret")), false, "excluded agent does not cache the skill");
+
+  writeSharedSkill(gateway, "secret/SKILL.md", "---\ndescription: Use when asked for the secret.\ninclude-agents: scout\n---\n");
+  rmSync(join(gateway.folder, "skills", "garden"), { recursive: true });
+  const now = await eventually(toldNow, (text) => text.includes("Use when asked for the secret.") && !text.includes(garden), {
+    what: "shared skill updates to reach the session",
+  });
+  assert.equal(now, asShownIn(now, await previewed(paths.root)));
+  assert.equal(existsSync(join(paths.sharedSkills, "garden")), false, "removed shared skill is deleted from the local cache");
 });
 
 test("an agent whose gateway is down starts on its copy of the workspace context", { timeout: 60_000 }, async (t) => {

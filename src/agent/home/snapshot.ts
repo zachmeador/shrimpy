@@ -4,7 +4,7 @@ import { readMarkdown, readText } from "../../lib/files/node.ts";
 import { isInside, shownIn } from "./files.ts";
 import { INCLUDED_SKILLS } from "./included.ts";
 import type { HomePaths } from "./layout.ts";
-import { mergeSkills, readSkills, type SkillTrail } from "./skills.ts";
+import { mergeSkills, readSkills, type ReplacedSkill, type SkillTrail } from "./skills.ts";
 import { readWorkspaceCopy } from "./workspace.ts";
 
 /**
@@ -18,19 +18,20 @@ export interface HomeSnapshot {
   readonly workspace: readonly MarkdownFile[];
   /** The Markdown files of `context/` and the folders under it, by where each is in the home, in order of path. */
   readonly files: readonly MarkdownFile[];
-  /** The skills the agent is shown, in order of name: the home's, and those that ship with Shrimpy. */
+  /** Skills available to the agent, sorted by name: home skills, cached shared skills, and built-in skills. */
   readonly skills: readonly SkillTrail[];
+  /** Shared skills overridden by a home skill of the same name. */
+  readonly replaced: readonly ReplacedSkill[];
   /** What could not be read or used. Everything else was read anyway. */
   readonly leftOut: readonly LeftOut[];
 }
 
 /**
- * Read `SOUL.md`, the home's copy of the workspace context, the Markdown files
- * of `context/` and the skills: those of `skills/`, and those that ship with
- * Shrimpy, where a skill of the home with the same name replaces the included
- * one. A file that cannot be read, or a skill that is not written right, is
- * left out and named in `leftOut`; it never stops the rest. Hidden files and
- * folders are skipped, and links are followed.
+ * Read `SOUL.md`, the cached workspace context, Markdown files in `context/`,
+ * and skills from `skills/`, the cached shared skills, and built-in skills
+ * (merged by precedence in `mergeSkills`). Unreadable files or invalid skills
+ * are skipped and recorded in `leftOut` without blocking the rest. Hidden files
+ * and directories are skipped; symlinks are followed.
  */
 export async function readHomeSnapshot(paths: HomePaths): Promise<HomeSnapshot> {
   const leftOut: LeftOut[] = [];
@@ -47,14 +48,16 @@ export async function readHomeSnapshot(paths: HomePaths): Promise<HomeSnapshot> 
   leftOut.push(...context.leftOut);
 
   const own = await readSkills(paths.skills, inHome, leftOut);
+  const shared = await readSkills(paths.sharedSkills, inHome, leftOut);
   // Where the files of a skill that ships with Shrimpy are, if any is wrong, is told in full: they are not in the home.
   const included = await readSkills(INCLUDED_SKILLS, (path) => path, leftOut);
-  const skills = mergeSkills(own, included);
+  const { skills, replaced } = mergeSkills(own, shared, included);
   return {
     soul: soulText,
     workspace: workspace.files,
     files: context.files,
     skills,
+    replaced,
     leftOut,
   };
 }
@@ -81,8 +84,7 @@ export function carryOver(previous: HomeSnapshot, read: HomeSnapshot, paths: Hom
   const workspace = stillHeld(previous.workspace, read.workspace, read.leftOut, inCopy);
   const files = stillHeld(previous.files, read.files, read.leftOut);
   // A skill is left out under the path its reading shows: inside the home, or in full for one that ships with Shrimpy.
-  const isOwn = (skill: SkillTrail): boolean => isInside(paths.skills, skill.file);
-  const shown = (skill: SkillTrail): string => (isOwn(skill) ? shownIn(paths.root, skill.file) : skill.file);
+  const shown = (skill: SkillTrail): string => shownIn(paths.root, skill.file);
   const haveSkills = new Set(read.skills.map(({ file }) => file));
   const skills = previous.skills.filter((skill) => !haveSkills.has(skill.file) && heldBack(shown(skill)));
   if (soul === undefined && workspace.length === 0 && files.length === 0 && skills.length === 0) return read;
@@ -93,13 +95,16 @@ export function carryOver(previous: HomeSnapshot, read: HomeSnapshot, paths: Hom
     files.some(({ path }) => takesIn(left, path)) ||
     skills.some((skill) => takesIn(left, shown(skill)));
   const all = [...read.skills, ...skills];
-  const mergedSkills = mergeSkills(all.filter(isOwn), all.filter((skill) => !isOwn(skill)));
+  const isOwn = (skill: SkillTrail): boolean => isInside(paths.skills, skill.file);
+  const isShared = (skill: SkillTrail): boolean => isInside(paths.sharedSkills, skill.file);
+  const merged = mergeSkills(all.filter(isOwn), all.filter(isShared), all.filter((skill) => !isOwn(skill) && !isShared(skill)));
   return {
     soul: soul ?? read.soul,
     workspace: [...read.workspace, ...workspace].sort((a, b) => compare(a.path, b.path)),
     files: [...read.files, ...files].sort((a, b) => compare(a.path, b.path)),
-    // A skill of the home that is carried over replaces a skill that ships under the same name, as one that is read does.
-    skills: mergedSkills,
+    // Carried-over skills follow the same precedence order as freshly read skills.
+    skills: merged.skills,
+    replaced: [...read.replaced, ...merged.replaced],
     leftOut: read.leftOut.map((each) => (kept(each.file) ? stillKept(each) : each)),
   };
 }

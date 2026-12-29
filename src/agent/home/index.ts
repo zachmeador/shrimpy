@@ -3,11 +3,11 @@
  * with the `shrimpy` command, such as `agent.json` and the trigger files, are
  * in `contracts/agent`; this adds where the agent keeps its own,
  * what its instructions, context and skills files tell the agent, read into a
- * snapshot together with the skills that ship with Shrimpy and its copy of the
- * workspace context, which goes on with what an earlier reading had of a file
- * the next one leaves out, and what its breadcrumbs folder holds. It writes and
- * deletes the breadcrumbs the agent and a trigger leave, and keeps the copy of
- * the workspace context as the gateway gives it, and the files that came with
+ * snapshot together with built-in skills and cached copies of the workspace
+ * context and shared skills (retaining previously read entries when a reload
+ * skips them), plus its breadcrumbs directory. It manages breadcrumbs, syncs
+ * the local caches of workspace context and shared skills from the gateway,
+ * and saves files that came with
  * messages, a folder for each day, saving each once. It also looks at the files an
  * agent reads, by their names, sizes, modes and times and never their contents,
  * so the agent can tell when to read them again, and says what to do with

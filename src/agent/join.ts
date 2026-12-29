@@ -58,7 +58,7 @@ export interface Participant {
   facet: Facet<Principal>;
   /** The roster, which the agent holds at the gateway from now on. */
   roster: LiveRoster;
-  /** The workspace context, which the agent holds at the gateway from now on. */
+  /** Live subscriptions to the gateway's workspace context and shared skills. */
   workspace: LiveWorkspace;
   /** Where the agent stands in chat's feed, and how it takes an event up. */
   admissions: Admissions;
@@ -84,7 +84,7 @@ export interface Participant {
 /**
  * Take part in the network: keep the agent linked to the gateway, which is how
  * it is a member and how requests for it arrive at `agent({ id })`, hold the
- * roster, the workspace context and chat over that link, and take up the events
+ * roster, the workspace context, the shared skills and chat over that link, and take up the events
  * chat brings that wake the agent. Who the agent is comes from the gateway and
  * from nothing the agent says. None of it delays the agent's start or stops its sessions working: the
  * gateway and chat may not be there yet, or go away, and the agent finds them

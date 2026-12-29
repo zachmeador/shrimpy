@@ -23,6 +23,9 @@ const GATEWAY = "gateway";
 /** The folder of the Shrimpy folder that holds the workspace context, the notes the gateway started there gives every agent on the network. */
 const CONTEXT = "context";
 
+/** Directory inside the Shrimpy folder holding shared skills hosted by the gateway. */
+const SKILLS = "skills";
+
 /** The file of the Shrimpy folder that holds the person's own settings, such as their name, which the gateway started there reads. */
 const SETTINGS = "settings.json";
 
@@ -85,6 +88,14 @@ export function settingsPath(): string {
  */
 export function workspaceContextPath(): string {
   return join(folderPath(), CONTEXT);
+}
+
+/**
+ * Return the path to `skills/` in the Shrimpy folder, where the gateway hosts
+ * shared skills for agents on the network. Does not read or create the directory.
+ */
+export function sharedSkillsPath(): string {
+  return join(folderPath(), SKILLS);
 }
 
 /**

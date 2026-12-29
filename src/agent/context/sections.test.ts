@@ -6,7 +6,7 @@ import { renderSections } from "./sections.ts";
 
 const agent = { name: "scout", home: "/agents/scout" };
 
-const empty: HomeSnapshot = { soul: undefined, workspace: [], files: [], skills: [], leftOut: [] };
+const empty: HomeSnapshot = { soul: undefined, workspace: [], files: [], skills: [], replaced: [], leftOut: [] };
 
 const full: HomeSnapshot = {
   soul: "\n# SOUL\n\nBe brief.\n\n",
@@ -19,6 +19,7 @@ const full: HomeSnapshot = {
     { name: "review", description: "Review a diff for bugs.", file: "/agents/scout/skills/review/SKILL.md" },
     { name: "ship-it", description: "Ship a build.", file: "/agents/scout/skills/deploy/SKILL.md" },
   ],
+  replaced: [],
   leftOut: [{ file: "skills/broken/SKILL.md", reason: "its front matter has no description" }],
 };
 

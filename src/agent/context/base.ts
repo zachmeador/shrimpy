@@ -51,7 +51,7 @@ export function baseInstructions({ name, home }: AgentFacts): string {
     "- attachments/ stores files received with messages, organized by date. Message prompts list each file's path and include attached images inline.",
     "- agent.json holds your settings, including your 12x12 sigil.",
     "Changes to SOUL.md or files in context/, skills/, or triggers/ are picked up automatically within seconds.",
-    "<workspace> holds shared network notes from context/ on the gateway machine. Edit them there, never your copy in state/workspace-context/.",
+    "<workspace> holds shared network notes from context/ on the gateway machine, and state/shared-skills/ caches shared skills from skills/ on the gateway machine. Edit the source files on the gateway machine, not your cached copies in state/.",
     "",
     "Keep it shrimple.",
   ].join("\n");

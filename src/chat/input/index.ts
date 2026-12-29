@@ -22,4 +22,4 @@ export {
   wakeLine,
   whole,
 } from "./check.ts";
-export { ANSWER_BYTES, DEFAULT_SEARCH_LIMIT, fitAnswer, MAX_MEMBERS, MAX_PAGE, MAX_SEARCH_LIMIT } from "./limits.ts";
+export { DEFAULT_SEARCH_LIMIT, fitAnswer, MAX_MEMBERS, MAX_PAGE, MAX_SEARCH_LIMIT } from "./limits.ts";

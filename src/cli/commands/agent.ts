@@ -254,7 +254,8 @@ const context: Command = {
   usage: AGENT_USAGE,
   summary: "Preview what an agent would be told, from its home's files as they are now.",
   details:
-    "Prints the sections the agent's instructions are made of, in order, as a model would get them. It " +
+    "Prints the sections the agent's instructions are made of, in order, as a model would get them, followed by " +
+    "any skipped files with reasons and any shared skills overridden by the agent home. It " +
     "reads the files and starts nothing, so it also works while an agent runs there. A running agent looks " +
     "at its files every couple of seconds and reads them again when they change, so it has the same within a " +
     `few seconds of a change. ${WHICH_AGENT} ${ITS_FILES} ${ABOUT_ANOTHER_AGENT}`,
@@ -266,13 +267,14 @@ const context: Command = {
     const { home } = target;
 
     const { previewHomeContext } = await import("../../agent/index.ts");
-    const { sections, leftOut, ...read } = await previewHomeContext(home);
+    const { sections, leftOut, replaced, ...read } = await previewHomeContext(home);
     io.out(
       `Preview of what the agent would be told if it started now, from the files of ${home}. ` +
         `It would read ${whatItReads(read)}. A running agent reads the same within a few seconds of a change.\n`,
     );
     io.out(sections.map((section) => section.text).join("\n\n"));
     if (leftOut.length > 0) io.out(`\nLeft out:\n${leftOutLines(leftOut).join("\n")}`);
+    if (replaced.length > 0) io.out(`\nShared skills overridden by agent home:\n${replaced.map(({ file, by }) => `  ${file}: overridden by ${by}`).join("\n")}`);
     return 0;
   },
 };
