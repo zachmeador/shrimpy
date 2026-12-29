@@ -30,6 +30,7 @@ import {
   DEFAULT_WORD,
   MAX_ATTACHED_BYTES,
   MAX_ATTACHMENTS,
+  MAX_SEARCH_LIMIT,
   memberNames,
   PINNED,
   roomLabel,
@@ -662,7 +663,9 @@ export const AROUND_HIT = "Showing messages around the result.";
 export const LATEST_MESSAGES = "Show latest";
 export const SEARCH_PLACEHOLDER = "Search every thread";
 export const notSearched = (problem: Problem): string => `Couldn't search: ${because({ kind: "chat" }, problem)}.`;
+/** The line above search results. A search with as many hits as chat returns can have more matches, so its count isn't given as the total. */
 export function searchTally(count: number, terms: readonly string[]): string {
+  if (count >= MAX_SEARCH_LIMIT) return `Newest ${countOf(count, "message")}`;
   if (count > 0) return `${countOf(count, "message")} · newest first`;
   return `No messages match ${listed(terms.map((term) => `"${oneLine(term)}"`))}.`;
 }

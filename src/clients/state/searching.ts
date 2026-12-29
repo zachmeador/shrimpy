@@ -1,4 +1,4 @@
-import type { SearchHit, ThreadItem } from "../../contracts/chat/index.ts";
+import { MAX_SEARCH_LIMIT, type SearchHit, type ThreadItem } from "../../contracts/chat/index.ts";
 import { valueOf } from "../../contracts/gateway/index.ts";
 import { pause } from "../../lib/retry/index.ts";
 import { parseSearchTerms } from "../../lib/text/index.ts";
@@ -9,7 +9,6 @@ import type { Moves } from "./moves.ts";
 import type { Store } from "./store.ts";
 
 const PAUSE_MS = 250;
-const HITS = 100;
 const AROUND = 60;
 
 export interface Searching {
@@ -32,7 +31,7 @@ export function createSearching(store: Store, held: Holdings, moves: Moves, send
     try {
       const { chat } = store.model();
       if (chat.state === "down") throw new Down(chat.why);
-      const hits = valueOf(await held.chat.calls.search(query, HITS, AbortSignal.any([stopped, AbortSignal.timeout(sendMs)])));
+      const hits = valueOf(await held.chat.calls.search(query, MAX_SEARCH_LIMIT, AbortSignal.any([stopped, AbortSignal.timeout(sendMs)])));
       if (!stopped.aborted) store.set({ search: { query, hits, problem: undefined } });
     } catch (error) {
       if (!stopped.aborted) store.set({ search: { query, hits: undefined, problem: problemOf(error) } });

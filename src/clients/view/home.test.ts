@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { MAX_SEARCH_LIMIT } from "../../contracts/chat/index.ts";
 import { plain } from "../../lib/plain/index.ts";
 import { type HomeRead, type Model, NOTHING_READ } from "../state/index.ts";
-import { agentMember, agentView, aListing, aModel, anAgent, homeEntries } from "../state/testing/index.ts";
+import { agentMember, agentView, aListing, aMessage, aModel, anAgent, homeEntries } from "../state/testing/index.ts";
 import { docLevel, filesLevel, type Md, searchLevel } from "./index.ts";
 
 const at = { now: Date.now(), self: "this test" };
@@ -112,4 +113,14 @@ test("what is typed in a field that finds comes back on one line, with nothing a
   const typed = "the \u001b[31mtide\u001b[0m\nturns ";
   assert.equal(filesLevel(reading({}), { ...at, query: typed, opened: new Set() })?.query, "the tide turns ");
   assert.equal(searchLevel(aModel({ search: { query: typed, hits: undefined, problem: undefined } }), at)?.query, "the tide turns ");
+});
+
+test("a search with as many hits as chat returns doesn't give their number as every match", () => {
+  const hit = { message: aMessage("msg_1", scout, "the tide turns"), threadName: null };
+  const tally = (count: number) => {
+    const hits = Array.from({ length: count }, () => hit);
+    return searchLevel(aModel({ search: { query: "tide", hits, problem: undefined } }), at)?.said?.replace(String(count), "N");
+  };
+  assert.equal(tally(MAX_SEARCH_LIMIT - 1), tally(MAX_SEARCH_LIMIT - 2));
+  assert.notEqual(tally(MAX_SEARCH_LIMIT), tally(MAX_SEARCH_LIMIT - 1));
 });
