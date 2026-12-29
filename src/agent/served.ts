@@ -284,15 +284,6 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
             }),
         };
       },
-      {
-        accepts: {
-          5: {
-            methods: {
-              folder: { result: (answer) => (answer.kind === "done" ? done(answer.value.map(({ empty: _empty, ...entry }) => entry)) : answer) },
-            },
-          },
-        },
-      },
     );
 
     host.serve(
@@ -353,7 +344,6 @@ export function agentFacet(parts: ServedParts): Facet<Principal> {
             }),
         };
       },
-      { accepts: { 4: {} } },
     );
   });
 }

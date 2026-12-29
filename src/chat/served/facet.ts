@@ -214,7 +214,6 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
         };
       },
-      { accepts: { 4: { methods: { createRoom: { args: (asked) => asked }, search: { args: (asked) => asked } } } } },
     );
 
     host.serve(

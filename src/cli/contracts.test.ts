@@ -4,15 +4,14 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { Contract, Host, ParamsOf } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { Agent, AgentPresence, AgentV5, Session, SessionV4 } from "../contracts/agent/index.ts";
-import { Channel, Chat, ChatPresence, ChatV4, Thread } from "../contracts/chat/index.ts";
+import { Agent, AgentPresence, Session } from "../contracts/agent/index.ts";
+import { Channel, Chat, ChatPresence, Thread } from "../contracts/chat/index.ts";
 import {
   linksWith,
   Notifications,
   type Principal,
   type Revocation,
   Roster,
-  RosterV4,
   SharedSkills,
   type Versions,
   WorkspaceContext,
@@ -28,25 +27,22 @@ import { declareLocalModel, serve, shrimpy, startTalking, untilLinked, useShrimp
  * test fails at a release until it has, and says what to write.
  *
  * A contract that changes after a release gets its next version with Chord's evolve, from the declaration the release
- * shipped. That declaration stays, and goes in DECLARATIONS below, so the second test can hold it from the real
- * programs, as a program of that release would.
+ * shipped. That declaration stays while programs of that release still link, and goes in DECLARATIONS below, so the
+ * second test can hold it from the real programs, as a program of that release would. Once Shrimpy moves to other Pi
+ * packages or another major, those programs are turned away at the hello and the declaration is deleted.
  */
 
 /** Every declaration of every contract that a release this one links with may have shipped, and the params to hold one by. */
 const DECLARATIONS = [
   declared(Roster, () => ({})),
-  declared(RosterV4, () => ({})),
   declared(Notifications, () => ({})),
   declared(WorkspaceContext, () => ({})),
   declared(SharedSkills, () => ({})),
-  declared(ChatV4, () => ({})),
   declared(Chat, () => ({})),
   declared(Channel, () => ({ channel: "ch_none" })),
   declared(Thread, () => ({ thread: "th_none" })),
   declared(ChatPresence, () => ({})),
-  declared(AgentV5, (agent) => ({ agent })),
   declared(Agent, (agent) => ({ agent })),
-  declared(SessionV4, (agent) => ({ agent, session: "th_none" })),
   declared(Session, (agent) => ({ agent, session: "th_none" })),
   declared(AgentPresence, (agent) => ({ agent })),
 ];

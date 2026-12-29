@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { Channel, Chat, ChatV4, Thread } from "../contracts/chat/index.ts";
+import { Channel, Chat, Thread } from "../contracts/chat/index.ts";
 import { Roster } from "../contracts/gateway/index.ts";
 import { backoff } from "../lib/retry/index.ts";
 import { stopAfter, until } from "../lib/testing/index.ts";
@@ -185,7 +185,4 @@ test("an admin makes a room it isn't in, and deletes any room: it leaves every l
 
   const remade = valueOf(await scouts.createRoom({ name: "lab", members: [maya.you.id] }, context));
   assert.deepEqual(remade.members.map((member) => member.id).sort(), [scout.you.id, maya.you.id].sort(), "the maker is in a room by default");
-  const old = await you.host.get(ChatV4, {}, context);
-  const made = valueOf(await old.createRoom({ name: "Old", members: [maya.you.id] }, context));
-  assert.ok(made.members.some((member) => member.id === yourId), "a holder of Chat as 3.1.0 shipped it is put in the room it makes");
 });

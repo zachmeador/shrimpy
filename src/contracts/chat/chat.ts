@@ -1,4 +1,4 @@
-import { arr, bool, bytes, evolve, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
+import { arr, bool, bytes, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
 import { answerOf, chat } from "../gateway/index.ts";
 import { ChannelSchema } from "./channel.ts";
 import {
@@ -14,9 +14,30 @@ import {
 } from "./shapes.ts";
 import { ThreadSchema } from "./thread.ts";
 
-/** `Chat` as 3.1.0 shipped it, before a room could be made without its maker, left or deleted. */
-export const ChatV4 = remote("shrimpy.chat", {
-  version: 4,
+/**
+ * The caller as a member of chat, at `chat()`: whom chat takes it for, its
+ * channels and the ones it only reads, and where its feed ends, all kept live,
+ * with everything a member does in chat, each naming the channel, thread or
+ * message it acts on. The relay says who is asking, so nobody comes in first. A
+ * program that is no member gets nothing here, and its calls are refused.
+ *
+ * A member writes only in the channels it is in. You and any admin read every
+ * channel, and a write in one you aren't in is refused, but for adding and
+ * removing members, pinning and deleting a room, which an admin does in any
+ * channel. A non-admin agent has only its own channels, and to it a channel,
+ * thread or message that doesn't exist and one it can't reach look the same.
+ *
+ * Each change to a message carries a request ID, as a post does, and its first
+ * use wins: a retry from the same member answers with the message as it now
+ * stands and changes nothing, so a replayed old change can't undo a newer one,
+ * and the same ID asking for anything else is refused. A rename, an archive or
+ * a pin names the thread's revision it was decided on, and is refused once the
+ * thread has moved on from it, so that a stale retry can't undo a later
+ * decision. A thread that already is what it asks is answered as it stands,
+ * whatever revision it names, so a retry whose answer was lost goes through.
+ */
+export const Chat = remote("shrimpy.chat", {
+  version: 5,
   params: {},
   hostAddress: () => chat(),
   state: {
@@ -77,11 +98,12 @@ export const ChatV4 = remote("shrimpy.chat", {
      */
     openDm: method(obj({ member: str() }), answerOf(ChannelSchema)),
     /**
-     * Makes a room with the caller and up to 200 members of the roster in
-     * it, and one thread, pinned. Only an admin. A name is one line of 1 to
-     * 200 characters, and no other room has it, whatever the case.
+     * Makes a room with up to 200 members of the roster in it, the caller too
+     * unless `join` is false, and one thread, pinned. Only an admin. A name is
+     * one line of 1 to 200 characters, and no other room has it, whatever the
+     * case. A room made without the caller needs another member.
      */
-    createRoom: method(obj({ name: str(), members: arr(str()) }), answerOf(ChannelSchema)),
+    createRoom: method(obj({ name: str(), members: arr(str()), join: opt(bool()) }), answerOf(ChannelSchema)),
     /** A new thread in a channel, named or not. */
     createThread: method(obj({ channel: str(), name: union([str(), nul()]) }), answerOf(ThreadSchema)),
     /**
@@ -92,6 +114,18 @@ export const ChatV4 = remote("shrimpy.chat", {
      * before. A DM takes no one.
      */
     addMembers: method(obj({ channel: str(), members: arr(str()) }), answerOf(ChannelSchema)),
+    /**
+     * Takes 1 to 200 members out of a room, answering with the room as it now
+     * stands. A member takes itself out of a room it is in, and an admin takes
+     * anyone out of any room. Whoever is taken out is offered none of the
+     * room's events from then on, and a DM keeps its two members.
+     */
+    removeMembers: method(obj({ channel: str(), members: arr(str()) }), answerOf(ChannelSchema)),
+    /**
+     * Deletes a room and everything said in it: its threads, messages, files
+     * and events. Only an admin, in any room. A DM is never deleted.
+     */
+    deleteRoom: method(obj({ channel: str() }), answerOf(nul())),
     /**
      * Up to `limit` items (messages and wake lines) of a thread older than the
      * position `before`, or the newest when it is null, oldest first. A page of
@@ -112,10 +146,12 @@ export const ChatV4 = remote("shrimpy.chat", {
      * read, or scoped to one `channel` or `thread`. Returns newest hits
      * first, each with its thread's title: up to `limit`, or
      * `DEFAULT_SEARCH_LIMIT` without one, and fewer when they are very long. A
-     * `limit` above `MAX_SEARCH_LIMIT` gets at most that many.
+     * `limit` above `MAX_SEARCH_LIMIT` gets at most that many. With `before`,
+     * only the messages older than that position are searched, which is how to
+     * go on from the oldest hit of a page.
      */
     search: method(
-      obj({ query: str(), channel: opt(str()), thread: opt(str()), limit: opt(int()) }),
+      obj({ query: str(), channel: opt(str()), thread: opt(str()), before: opt(int()), limit: opt(int()) }),
       answerOf(arr(SearchHitSchema)),
     ),
     /**
@@ -212,50 +248,3 @@ export const ChatV4 = remote("shrimpy.chat", {
     ),
   },
 });
-
-/**
- * The caller as a member of chat, at `chat()`: whom chat takes it for, its
- * channels and the ones it only reads, and where its feed ends, all kept live,
- * with everything a member does in chat, each naming the channel, thread or
- * message it acts on. The relay says who is asking, so nobody comes in first. A
- * program that is no member gets nothing here, and its calls are refused.
- *
- * A member writes only in the channels it is in. You and any admin read every
- * channel, and a write in one you aren't in is refused, but for adding and
- * removing members, pinning and deleting a room, which an admin does in any
- * channel. A non-admin agent has only its own channels, and to it a channel,
- * thread or message that doesn't exist and one it can't reach look the same.
- *
- * Each change to a message carries a request ID, as a post does, and its first
- * use wins: a retry from the same member answers with the message as it now
- * stands and changes nothing, so a replayed old change can't undo a newer one,
- * and the same ID asking for anything else is refused. A rename, an archive or
- * a pin names the thread's revision it was decided on, and is refused once the
- * thread has moved on from it, so that a stale retry can't undo a later
- * decision. A thread that already is what it asks is answered as it stands,
- * whatever revision it names, so a retry whose answer was lost goes through.
- */
-export const Chat = evolve(ChatV4, (edit) =>
-  edit
-    /**
-     * Makes a room with up to 200 members of the roster in it, the caller too
-     * unless `join` is false, and one thread, pinned. Only an admin. A name is
-     * one line of 1 to 200 characters, and no other room has it, whatever the
-     * case. A room made without the caller needs another member.
-     */
-    .args("createRoom", obj({ name: str(), members: arr(str()), join: opt(bool()) }))
-    /**
-     * Takes 1 to 200 members out of a room, answering with the room as it now
-     * stands. A member takes itself out of a room it is in, and an admin takes
-     * anyone out of any room. Whoever is taken out is offered none of the
-     * room's events from then on, and a DM keeps its two members.
-     */
-    .addMethod("removeMembers", obj({ channel: str(), members: arr(str()) }), answerOf(ChannelSchema))
-    /**
-     * Deletes a room and everything said in it: its threads, messages, files
-     * and events. Only an admin, in any room. A DM is never deleted.
-     */
-    .addMethod("deleteRoom", obj({ channel: str() }), answerOf(nul()))
-    /** With `before`, only the messages older than that position are searched, which is how to go on from the oldest hit of a page. */
-    .args("search", obj({ query: str(), channel: opt(str()), thread: opt(str()), before: opt(int()), limit: opt(int()) })),
-);

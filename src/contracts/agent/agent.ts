@@ -1,4 +1,4 @@
-import { arr, bool, evolve, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
+import { arr, bool, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
 import { agent, answerOf, RefusedSchema } from "../gateway/index.ts";
 import {
   AgentModelSchema,
@@ -7,7 +7,6 @@ import {
   HarnessSchema,
   HomeContextSchema,
   HomeEntrySchema,
-  HomeEntryV5Schema,
   ModelIdSchema,
   HomeFileSchema,
   HomeFoundSchema,
@@ -37,22 +36,28 @@ export const MAX_PREVIEW_BYTES = 100_000_000;
 /**
  * One agent as the caller sees it, at `agent({ id: agent })`: its sessions,
  * its standing and one-shot triggers, its running background processes, its
- * open watches on other agents, its default model and how it looks, kept live,
- * what a client does with the agent as a whole, and its home's files, to look
- * at. Through this contract the agent changes its own files only as `setModel`
- * and `switchTrigger` ask: the model its `agent.json` names, and whether a
- * trigger is on. Everything else in the home, such as making or removing a
- * trigger or what wakes it in a room, it changes with its own tools and shell.
+ * open watches on other agents, its default model and reasoning effort, its
+ * external harness and how it looks, kept live, what a client does with the
+ * agent as a whole, and its home's files, to look at. Through this contract
+ * the agent changes its own files only as `setModel` and `switchTrigger` ask:
+ * the model its `agent.json` names, and whether a trigger is on. Everything
+ * else in the home, such as making or removing a trigger or what wakes it in a
+ * room, it changes with its own tools and shell.
  *
  * `refusal` is null, or why the caller may not watch this agent, and then its
- * sessions, triggers, processes and watches are empty, its model is null and
- * every method answers with that refusal.
+ * sessions, triggers, processes and watches are empty, its model, harness and
+ * effort are null and every method answers with that refusal.
  * Its sigil and pigment show to every caller. You, the agent itself, an admin
  * and a client on the agent's home socket may watch it. It follows the live
  * roster, so a promotion shows at once.
+ *
+ * External-harness agents expose no home files, triggers, or background processes
+ * (those lists stay empty and their methods refuse calls), and refuse `setModel`
+ * because their model is configured in `agent.json`. When configured, `model` uses
+ * the harness kind as `provider`, or is null when using the harness default.
  */
-export const AgentV5 = remote("shrimpy.agent", {
-  version: 5,
+export const Agent = remote("shrimpy.agent", {
+  version: 6,
   params: { agent: str() },
   hostAddress: ({ agent: id }) => agent({ id }),
   state: {
@@ -86,6 +91,10 @@ export const AgentV5 = remote("shrimpy.agent", {
      * until it is given another, as the agent last read it from its home.
      */
     model: union([DefaultModelSchema, nul()]),
+    /** External harness kind, permission mode, and starting directory, or null for Pi agents. */
+    harness: union([HarnessSchema, nul()]),
+    /** The effort of the threads that have none of their own, or null when it is the external harness's default. */
+    effort: union([EffortSchema, nul()]),
   },
   methods: {
     /**
@@ -143,12 +152,19 @@ export const AgentV5 = remote("shrimpy.agent", {
     /** Dismiss an open watch on another agent silently (leaves no wake line and does not wake the session). */
     cancelWatch: method(obj({ id: str() }), answerOf(nul())),
     /**
-     * The entries of a folder of the home, in order of name. `path` is where
-     * the folder is in the home, with `/` between folders, and `""` is the
-     * home itself. `state/` is never listed, and a path that
-     * leads out of the home, by `..`, from `/` or through a link, is refused.
+     * The entries of a folder of the home, in order of name, each with whether
+     * it is an empty folder. `path` is where the folder is in the home, with
+     * `/` between folders, and `""` is the home itself. `state/` is never
+     * listed, and a path that leads out of the home, by `..`, from `/` or
+     * through a link, is refused.
      */
-    folder: method(obj({ path: str() }), answerOf(arr(HomeEntryV5Schema))),
+    folder: method(obj({ path: str() }), answerOf(arr(HomeEntrySchema))),
+    /**
+     * Which files of `context/` the agent reads, in its order, and what it
+     * skips there. It names the files and `file` reads them. A file that a link
+     * brings in from out of the home is named, and `file` refuses it.
+     */
+    context: method(undefined, answerOf(HomeContextSchema)),
     /**
      * Read one home file as UTF-8 text (up to `MAX_TEXT_BYTES`) or as a
      * PNG/JPEG/GIF/WebP/AVIF image (raw up to `MAX_IMAGE_BYTES`, or resized to
@@ -185,27 +201,3 @@ export const AgentV5 = remote("shrimpy.agent", {
     thumbnail: method(obj({ path: str() }), answerOf(HomePictureSchema)),
   },
 });
-
-/**
- * Extends `AgentV5` with external-harness metadata, default reasoning effort,
- * which folders of the home are empty, and what the agent reads from `context/`.
- * External-harness agents expose no home files, triggers, or background processes
- * (those lists stay empty and their methods refuse calls), and refuse `setModel`
- * because their model is configured in `agent.json`. When configured, `model` uses
- * the harness kind as `provider`, or is null when using the harness default.
- */
-export const Agent = evolve(AgentV5, (edit) =>
-  edit
-    /** External harness kind, permission mode, and starting directory, or null for Pi agents. */
-    .addState("harness", union([HarnessSchema, nul()]))
-    /** The effort of the threads that have none of their own, or null when it is the external harness's default. */
-    .addState("effort", union([EffortSchema, nul()]))
-    /** Each entry also says whether it is an empty folder. */
-    .result("folder", answerOf(arr(HomeEntrySchema)))
-    /**
-     * Which files of `context/` the agent reads, in its order, and what it
-     * skips there. It names the files and `file` reads them. A file that a link
-     * brings in from out of the home is named, and `file` refuses it.
-     */
-    .addMethod("context", nul(), answerOf(HomeContextSchema)),
-);

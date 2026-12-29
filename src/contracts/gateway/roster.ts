@@ -1,4 +1,4 @@
-import { arr, bool, evolve, map, method, nul, num, obj, oneOf, remote, type Static, str, union } from "@earendil-works/chord";
+import { arr, bool, map, method, nul, num, obj, oneOf, remote, type Static, str, union } from "@earendil-works/chord";
 import { AddressSchema } from "./address.ts";
 import { answerOf } from "./answers.ts";
 import { gateway } from "./hosts.ts";
@@ -90,9 +90,12 @@ export type DeviceInvitation = Static<typeof DeviceInvitationSchema>;
 /** That the roster has no member with the ID `id`, as the gateway and chat refuse it. */
 export const noMember = (id: string): string => `There is no member ${id} on the roster.`;
 
-/** `Roster` v4 as shipped in 3.1.0, before the `rename` method was added. */
-export const RosterV4 = remote("shrimpy.gateway.roster", {
-  version: 4,
+/**
+ * Live view of the gateway roster at `gateway()`. State updates immediately
+ * when members join, change roles, or are renamed.
+ */
+export const Roster = remote("shrimpy.gateway.roster", {
+  version: 5,
   params: {},
   hostAddress: () => gateway(),
   state: {
@@ -123,23 +126,15 @@ export const RosterV4 = remote("shrimpy.gateway.roster", {
     promote: method(obj({ member: str() }), answerOf(MemberSchema)),
     /** Makes an admin agent an ordinary agent again. Only you or an admin. */
     demote: method(obj({ member: str() }), answerOf(MemberSchema)),
+    /**
+     * Rename agent `member` to `name` while preserving its member ID, rooms,
+     * DMs, and message history. Requires an admin caller. Rejects user accounts
+     * (configured in gateway settings), invalid agent names, and duplicate names.
+     */
+    rename: method(obj({ member: str(), name: str() }), answerOf(MemberSchema)),
     /** Removes an agent from the roster, ending its ways in and freeing its name; its ID is never used again. Only you or an admin. */
     remove: method(obj({ member: str() }), answerOf(nul())),
     /** Ends a way in at once, and everything it holds. You take back any, and an admin an agent's. */
     takeBack: method(obj({ way: str() }), answerOf(nul())),
   },
 });
-
-/**
- * Live view of the gateway roster at `gateway()`. State updates immediately
- * when members join, change roles, or are renamed.
- */
-export const Roster = evolve(RosterV4, (edit) =>
-  edit
-    /**
-     * Rename agent `member` to `name` while preserving its member ID, rooms,
-     * DMs, and message history. Requires an admin caller. Rejects user accounts
-     * (configured in gateway settings), invalid agent names, and duplicate names.
-     */
-    .addMethod("rename", obj({ member: str(), name: str() }), answerOf(MemberSchema)),
-);

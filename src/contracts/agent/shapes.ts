@@ -16,21 +16,14 @@ export const isEffort = (value: string): value is Effort => (EFFORTS as readonly
 export const HarnessSchema = obj({ kind: oneOf(...HARNESSES), permissions: oneOf(...PERMISSIONS), cwd: str() });
 export type Harness = Static<typeof HarnessSchema>;
 
-const HOME_ENTRY = {
+/** An entry of a folder of an agent's home. */
+export const HomeEntrySchema = obj({
   /** Its name in the folder. */
   name: str(),
   /** A folder, a file, or anything else, such as a link that leads out of the home, which is listed and never opened. */
   kind: oneOf("folder", "file", "other"),
   /** A file's size in bytes, or null for anything else. */
   size: union([int(), nul()]),
-};
-
-/** An entry of a folder of an agent's home, as version 5 of the agent's contract has it. */
-export const HomeEntryV5Schema = obj(HOME_ENTRY);
-
-/** An entry of a folder of an agent's home. */
-export const HomeEntrySchema = obj({
-  ...HOME_ENTRY,
   /** Whether it is a folder with no entries. A folder that can't be read isn't called empty. */
   empty: bool(),
 });

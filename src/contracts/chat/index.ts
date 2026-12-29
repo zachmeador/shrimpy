@@ -32,7 +32,7 @@
  * does the same way. This door is safe for browsers.
  */
 export { Channel } from "./channel.ts";
-export { Chat, ChatV4 } from "./chat.ts";
+export { Chat } from "./chat.ts";
 export { AGENT_COMMANDS, type AgentCommand, agentCommandIn, DEFAULT_WORD } from "./commands.ts";
 export { fetchFile, type FileSender, type FileToSend, sendFile } from "./files.ts";
 export { isThreadId, THREAD_ID_PREFIX } from "./ids.ts";

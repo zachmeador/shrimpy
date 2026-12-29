@@ -27,7 +27,7 @@
  * a member's ID for an agent whose home says nothing of them.
  * This door is safe for browsers; `node.ts` adds the parts that need Node.
  */
-export { Agent, AgentV5, MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
+export { Agent, MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
 export { type AgentEnv, agentNameProblem, checkAgentName, type HarnessSetting, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
 export { AGENT_RUNTIME_DIR, type AgentEndpoint, endpointFile, HOME_AGENT } from "./endpoint.ts";
 export { failureWords, signInDetail } from "./failures.ts";
@@ -48,7 +48,7 @@ export {
 } from "./membership.ts";
 export { AgentPresence } from "./presence.ts";
 export { delayMs, delayText, describeSchedule, normalizeDelay, sameSchedule } from "./schedule.ts";
-export { MAX_READ, MAX_REQUESTS, Session, SessionV4 } from "./session.ts";
+export { MAX_READ, MAX_REQUESTS, Session } from "./session.ts";
 export {
   inputTokens,
   type RequestContentBlock,

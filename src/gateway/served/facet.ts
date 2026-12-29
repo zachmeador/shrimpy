@@ -104,8 +104,6 @@ export function gatewayFacet({ view, workspace, skills, readSkill, actions }: So
           takeBack: async ({ way }) => actions.takeBack(caller, way),
         };
       },
-      // 3.1.0 shipped Roster v4 without `rename`; older callers never invoke it, so no adapter mapping is needed.
-      { accepts: { 4: {} } },
     );
   });
 }
