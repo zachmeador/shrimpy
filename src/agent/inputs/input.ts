@@ -238,8 +238,8 @@ export type VersionChange = { was: string; now: string };
 
 export type Restart = { kind: "crash" } | { kind: "update"; version: string };
 
-/** How many breadcrumbs an input carries at most; remaining changed breadcrumbs wait for later inputs. */
-export const MAX_BREADCRUMBS_PER_INPUT = 10;
+/** The most characters of breadcrumbs an input carries; remaining changed breadcrumbs wait for later inputs. */
+export const BREADCRUMB_BUDGET = 16_000;
 
 /** A breadcrumb as the model is shown it: the name of its file, and its text, which is already cut to what is shown. */
 export type Breadcrumb = {

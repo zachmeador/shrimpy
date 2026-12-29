@@ -1,3 +1,3 @@
 ### Added
 
-- Added the `shrimpy-checkup` skill for auditing oversized agent context, invalid home files, and noisy triggers.
+- Added the `shrimpy-checkup` skill for auditing oversized agent context, misplaced or stale notes, invalid home files, and noisy triggers.

@@ -42,11 +42,11 @@ The Shrimpy folder is `~/shrimpy`, or the folder `SHRIMPY_DIR` names, and has a 
 
 ```text
 SOUL.md               who it is: the first thing in its instructions
-context/              Markdown notes shown in every conversation
+context/              Markdown notes included in every request (see shrimpy-memory)
 skills/               its own skills, a folder each with a SKILL.md
 triggers/             its triggers, a small file each (see shrimpy-triggers)
-vault/                longer notes it reads when it needs them
-breadcrumbs/          small Markdown files holding changing state (see shrimpy-triggers)
+vault/                longer notes and reference files (see shrimpy-memory)
+breadcrumbs/          small Markdown files holding changing state (see shrimpy-memory)
 agent.json            its settings: its name, the model it starts with if it names one, its reasoning effort (see shrimpy-setup), its environment variables, its pigment and sigil, and what wakes it in each room (see shrimpy-chat)
 state/pi/models.json  model servers it can use
 state/pi/auth.json    its API keys
@@ -61,7 +61,7 @@ Everything but `state/` is what you and the person write, so a home put in Git i
 
 ## Change who an agent is
 
-Edit `SOUL.md` for its voice and role, and `context/` for what it should always have in mind. Both are shown on every request, so keep them short and put the long material in `vault/`. What every agent should have in mind goes in the workspace context instead, as shrimpy-setup says. Don't repeat in `SOUL.md` what its instructions already say about replying and the message tools.
+Edit `SOUL.md` for its voice and role, and keep it short, since every request includes it. shrimpy-memory says where everything else it should know goes. Don't repeat in `SOUL.md` what its instructions already say about replying and the message tools.
 
 A running agent looks at its files every couple of seconds and reads again what changed, so a change is picked up within a few seconds, with nothing to run. Each session uses it with its next request.
 

@@ -29,7 +29,7 @@ A person at a terminal sets a new machine up by running `shrimpy`. It signs the 
 
 ## Notes every agent is shown
 
-The Markdown files in `context/` in the Shrimpy folder on the gateway's machine are the workspace context: every agent on the network is shown them in every conversation, wherever it runs, except Claude Code and `agy`, which follow their own instructions. Put there what every agent should know, such as who the person is and what they're working on, and keep it short, since every request carries it. What only one agent needs goes in that agent's own `context/`. A change reaches every running agent within a few seconds, with nothing to run.
+The Markdown files in `context/` in the Shrimpy folder on the gateway's machine are the workspace context: every agent on the network is shown them in every conversation, wherever it runs, except Claude Code and `agy`, which follow their own instructions. Put there what every agent should know, such as who the person is and what they're working on, and keep it short, since every request carries it. Among agents, only an admin changes these files, and only when asked, since that changes every agent's instructions. What only one agent needs goes in that agent's own `context/`. A change reaches every running agent within a few seconds, with nothing to run.
 
 Each agent keeps a copy in its home's `state/workspace-context/`, so it has the notes while the gateway is down. Don't edit the copy: the agent replaces it at each change. On a machine joined with `shrimpy join`, its local `context/` and `skills/` directories are ignored.
 

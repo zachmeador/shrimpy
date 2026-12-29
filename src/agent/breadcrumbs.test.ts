@@ -68,6 +68,22 @@ test("a breadcrumb that changed is shown once to each session, the latest one to
   assert.deepEqual(rig.reports, []);
 });
 
+test("a message carries 16,000 characters of breadcrumbs, each truncated at 4,000, and the rest come with the next message", { timeout }, async (t) => {
+  const rig = await startAgentRig(t, { tokensPerSecond: 1_000_000 });
+  for (const name of ["a", "b", "c", "d", "e"]) leaveBreadcrumb(rig.home, name, `${name} starts ${"x".repeat(3_500)} ${name} ends`);
+  leaveBreadcrumb(rig.home, "f", `f starts ${"x".repeat(4_000)} f ends`);
+
+  const first = await shown(rig, "one");
+  for (const name of ["a", "b", "c", "d"]) assert.equal(times(first, `${name} ends`), 1, `${name} is shown whole`);
+  assert.equal(times(first, "e starts") + times(first, "f starts"), 0, "what does not fit waits");
+
+  const second = await shown(rig, "two");
+  assert.equal(times(second, "a starts"), 0, "what was shown does not come again");
+  assert.equal(times(second, "e ends"), 1);
+  assert.equal(times(second, "f starts"), 1);
+  assert.equal(times(second, "f ends"), 0, "a longer file is truncated");
+});
+
 test("a trigger that notes writes its file and wakes nobody, and the next input of a session carries what it wrote", { timeout }, async (t) => {
   const home = tempDir(t, "agent");
   writeFileSync(join(home, "status.txt"), "build 41 failed\n");

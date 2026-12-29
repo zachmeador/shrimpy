@@ -13,7 +13,7 @@ export interface BreadcrumbFile {
 }
 
 /** The most characters of a breadcrumb that are kept. */
-export const BREADCRUMB_LIMIT = 1_000;
+export const BREADCRUMB_LIMIT = 4_000;
 
 /** Enough bytes of a file for more than `BREADCRUMB_LIMIT` characters, however they are written. */
 const READ = 4 * BREADCRUMB_LIMIT + 4;
@@ -21,7 +21,7 @@ const READ = 4 * BREADCRUMB_LIMIT + 4;
 /**
  * Read the `breadcrumbs/` folder: each Markdown file in it, hidden files and
  * folders aside, is a breadcrumb, in order of name, with its text trimmed and cut
- * at 1,000 characters. A file with nothing in it, or that is not text, is as if it
+ * at 4,000 characters. A file with nothing in it, or that is not text, is as if it
  * were not there. So is a folder that is missing or cannot be read. This is asked
  * before every input is taken up, so it never fails and never reads far into a
  * file: a breadcrumb that cannot be read, or that is huge, must not be the reason

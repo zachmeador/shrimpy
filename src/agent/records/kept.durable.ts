@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
   type Breadcrumb,
+  BREADCRUMB_BUDGET,
   type Breadcrumbs,
-  MAX_BREADCRUMBS_PER_INPUT,
   type Missed,
   type Outstanding,
   type Place,
@@ -32,12 +32,18 @@ export function takeMissed(session: SessionRecord): Missed[] {
 /**
  * The breadcrumbs the session is shown with its next input: the files, in the
  * order they come in, whose text differs from what it was last shown, as many as
- * an input carries, and how many more there are.
+ * fit in `BREADCRUMB_BUDGET`, and how many more there are.
  */
 export function takeBreadcrumbs(session: SessionRecord, files: readonly Breadcrumb[]): Breadcrumbs | undefined {
   const shown = session.shown;
   const differ = files.filter(({ name, text }) => shown[name] !== digestOf(text));
-  const carried = differ.slice(0, MAX_BREADCRUMBS_PER_INPUT);
+  const carried: Breadcrumb[] = [];
+  let left = BREADCRUMB_BUDGET;
+  for (const file of differ) {
+    left -= file.text.length;
+    if (left < 0) break;
+    carried.push(file);
+  }
   const now: Record<string, string> = {};
   for (const { name, text } of files) {
     const digest = carried.some((each) => each.name === name) ? digestOf(text) : shown[name];
