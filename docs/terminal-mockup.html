@@ -118,7 +118,7 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet">
     <h2><span>01</span>One level at a time</h2>
-    <p class="cap">At 80 columns the client has the levels it has today: agents and rooms, then what one agent takes part in, then a thread. The arrows move through them: → goes in, and ← comes back out. It takes the whole screen, and the last line is the keys. On the first screen a lighthouse stands on the tide: its lamp flickers while any agent works, and its beam turns while something is new to you.</p>
+    <p class="cap">At 80 columns the client has the levels it has today: agents and rooms, then what one agent takes part in, then a thread. The arrows move through them: → goes in, and ← comes back out. It takes the whole screen, and the last line is the keys. On the first screen a lighthouse stands on the tide. Its lamp is always lit: it flickers in ochre while any agent works, and its beam turns while something is new to you.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route=""></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse"></div></div>
@@ -147,6 +147,10 @@ html[data-view="live"] body { overflow: hidden; }
     </div>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="day" data-route="room:ops/thread:ops-deploy" data-level="2"></div></div>
+    </div>
+    <p class="cap">Issue 114, not built. From 96 to 127 columns, the first screen takes the whole window while nothing is open, as it does under 96 columns. Before, it was a column 34 wide beside a pane that said only "Select an agent or room." → on an agent or a room shows its list beside a thread, as above.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="dusk" data-route=""></div></div>
     </div>
   </section>
 
@@ -201,6 +205,11 @@ html[data-view="live"] body { overflow: hidden; }
     <p class="cap">An answer that comes while the agent that asked is mid-turn waits for its next turn. The line that says so names who answered, as the line it will leave in the thread does.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:shrimpy/thread:sh-update" data-mid="game"></div></div>
+    </div>
+    <p class="cap">Issue 131, decided on 2026-12-29 and not built. More than one queued input is a count, the first line of what is still going. Each had a line of its own, so a long queue pushed the thread off the screen. Ctrl+O lists the first four, with when each comes, and counts the rest.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup" data-queued="16"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-backup" data-queued="16" data-full="1"></div></div>
     </div>
     <p class="cap">An agent is working while anything of its runs, a turn or a command it left in the background, and one mark says both. An agent that only waits on another says so in words, and is idle only when it waits on no one. The commands that end, cancel, pause or start something are listed only while the thread has something for them.</p>
     <div class="fit">
@@ -269,7 +278,7 @@ html[data-view="live"] body { overflow: hidden; }
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/low-tide.md" data-pics="1" data-item="1"></div></div>
     </div>
-    <p class="cap">← from a file moves the keys to the tab. There ↑ ↓ choose, → opens a file, or a folder beside the tree, and ← shuts a folder or goes back. Typing there finds in the whole home: files by name, then the lines that hold the words, and a line opens its file at the words. The row at the top of the tree opens the files that changed last.</p>
+    <p class="cap">← from a file moves the keys to the tab. There ↑ ↓ choose, → opens a file, or a folder beside the tree, and ← shuts a folder or goes back. An empty folder has no arrow, and the keys pass over it (issue 100, not built). Typing there finds in the whole home: files by name, then the lines that hold the words, and a line opens its file at the words. The row at the top of the tree opens the files that changed last.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="34" data-mode="dusk" data-route="agent:scout" data-file="vault/one-bit/how/ordered-dither.md" data-find="bands" data-mark="bands" data-level="2"></div></div>
       <div class="unit"><div class="win term" data-cols="112" data-rows="34" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/makers/" data-lately="1" data-level="2"></div></div>
@@ -278,6 +287,11 @@ html[data-view="live"] body { overflow: hidden; }
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="dusk" data-route="agent:scout" data-dir="vault/one-bit/" data-pics="1" data-item="1"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="36" data-mode="day" data-route="agent:scout" data-dir="vault/one-bit/"></div></div>
+    </div>
+    <p class="cap">Issue 168, not built. <code>context/</code> is one row of the tree, with no arrow, and → opens it as one page: every Markdown file the agent reads from it, in the order the agent reads them, each under a rule with its path. Tab turns the whole page over to its source. What the agent skips under <code>context/</code> is listed last, with the reason. A file of <code>context/</code> opens this page at that file: the second window opened a line the field found.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="36" data-mode="dusk" data-route="agent:lighthouse" data-dir="context/" data-level="2"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="30" data-mode="day" data-route="agent:lighthouse" data-dir="context/" data-find="7447" data-mark="7447" data-at="context/machines.md"></div></div>
     </div>
     <p class="cap">HTML in a file is drawn as far as cells go: a part that folds opens with →, a key is a key, and what GitHub shows as it is written is shown that way. An SVG is not drawn in a terminal. Tab turns a file over to its source, as it turns a thread over.</p>
     <div class="fit">
@@ -479,10 +493,22 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>No switch narrows it to some agents,</b> as the web's does. An agent's own list is its threads, one → away.</li>
           <li><b>The rest of that note is the web client's on a phone:</b> lower rows, two columns, and the band a folding phone keeps.</li>
         </ul>
+        <h3 style="margin-top:18px">The first screen with nothing open, from 96 to 127 columns, drawn on 2026-12-29 from your note of 2026-12-15 (issue 114), and not built</h3>
+        <ul>
+          <li><b>From 96 to 127 columns the first screen takes the whole window while nothing is open,</b> as it does under 96. Your note was about the web client turned sideways, where the agents' pane was one column beside an empty pane, and the terminal did the same at these widths. A row is then one line, the rooms are in view, and recent has the rows that are left.</li>
+          <li><b>→ on an agent or a room shows its list beside a thread or its page,</b> as before, and ← from the list returns to the whole window.</li>
+          <li><b>From 128 columns nothing changes.</b> The three levels stand side by side, and the first screen is a column of them.</li>
+        </ul>
         <h3 style="margin-top:18px">A thread while an agent works, drawn on 2026-12-13 from your note of 2026-12-12, and built on 2026-12-14</h3>
         <ul>
           <li><b>An agent's answer that waits for the next turn reads as the line it will leave,</b> "game answered", as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say what that takes. Today the line starts with the thread's IDs.</li>
           <li><b>Nothing else of that note changes here.</b> A tool's brief output is already a line to each of its lines, the last six, and what waits is already one line. The strip of sigils is the web client's on a folding phone: the terminal has its lists side by side from 96 columns.</li>
+        </ul>
+        <h3 style="margin-top:18px">Several queued inputs as one line, drawn on 2026-12-29 from your note of 2026-12-16 (issue 131), decided that day, and not built</h3>
+        <ul>
+          <li><b>More than one queued input is one line, a count:</b> "17 queued". Each had a line of its own, with no limit, so a long queue took the window and pushed the thread off it. The <a href="web-client-mockup.html">web mockup</a>'s notes say when a queue gets that long.</li>
+          <li><b>Ctrl+O lists the first four under the count,</b> with when each comes and what it is, and counts the rest, so the dock grows by five lines at most. The same key already shows the last four lines of a command in the background.</li>
+          <li><b>One queued input stays the line it was.</b></li>
         </ul>
         <h3 style="margin-top:18px">Pinning and muting a thread, drawn on 2026-12-13 from your notes of 2026-12-12, and built on 2026-12-14</h3>
         <ul>
@@ -511,7 +537,7 @@ html[data-view="live"] body { overflow: hidden; }
         <ul>
           <li><b>A lighthouse on a rock stands at the end of the tide,</b> where each agent had a lantern, as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say why. The row of each agent keeps its lantern.</li>
           <li><b>Its lamp is the lantern's mark, <code>▪</code>,</b> in the column of the rows' lanterns, and flickers in ochre while any agent works.</li>
-          <li><b>Its beam is coral dots that turn while something is new to you:</b> out to the left, toward you, out to the right, and then dark for as long again. A turn is a little over three seconds, eighteen of the terminal's 180 ms.</li>
+          <li><b>Its beam is coral dots that turn while something is new to you:</b> out to the left, toward you, out to the right, and then away for as long again. A turn is a little over three seconds, eighteen of the terminal's 180 ms.</li>
           <li><b>It has no words of its own.</b> The tab's title has them, as before: how many agents work, and how much is new.</li>
           <li><b>With no connection, and with no gateway, it stands dark.</b></li>
           <li><b>The tower, the rock and the beam are braille,</b> so they depend on the font as the sigils do. Without them the lamp still flickers, and turns coral once a turn.</li>
@@ -537,6 +563,13 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>What matched is bold and underlined everywhere:</b> in a hit and the message it opens, and in a row of an agent's files and the file it opens. A message that was found stands on raised ground, and a file has its words marked and no more.</li>
           <li><b>Recent says a room with no name by its agents' names, each in its color,</b> as that room's own row does.</li>
         </ul>
+        <h3 style="margin-top:18px"><code>context/</code> as one page, drawn on 2026-12-29 from your note of 2026-12-28 (issue 168), and not built</h3>
+        <ul>
+          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s page, in cells,</b> whose notes say what it holds and why. <code>context/</code> is one row of the tree with no arrow, and → opens the page.</li>
+          <li><b>Each file is under a rule with its path,</b> its size and when it changed. The rule scrolls with its file, where the web keeps it at the top of the pane.</li>
+          <li><b>Tab turns the whole page over to its source,</b> as it turns one file over. ↑ ↓ choose among the links of every file and the rows of what is skipped, and → opens one.</li>
+          <li><b>A file the agent reads from <code>context/</code> opens this page at that file,</b> from the files that changed last, from the field and from a link.</li>
+        </ul>
         <h3 style="margin-top:18px">Sections of the first screen that shut, drawn on 2026-12-13 from what you said that day, and built on 2026-12-14</h3>
         <ul>
           <li><b>Tab shuts the section the keys are in,</b> the agents, the rooms or recent, and the keys go to its label. Tab or → on that label opens it, and a click on a label does both. The <a href="web-client-mockup.html">web mockup</a> shuts one at a tap on its label, and its notes say why.</li>
@@ -557,6 +590,13 @@ html[data-view="live"] body { overflow: hidden; }
           <li><b>Beside a long name the key for a new thread loses its word:</b> a list 34 columns wide has room for 13 characters before "ctrl+n new", and <code>homebox-agy-neon</code> has 16. That holds for any agent.</li>
           <li><b>The last line names no arrows on a page with nothing to choose,</b> which is every page of such an agent, and that of an agent on Pi with no triggers.</li>
           <li><b><code>/effort</code> is the <code>/thinking</code> that was on the list of what isn't drawn.</b></li>
+        </ul>
+        <h3 style="margin-top:18px">The lighthouse's lamp always lit, drawn on 2026-12-29 from your note of 2026-12-15 (issue 101), decided that day, and not built</h3>
+        <ul>
+          <li><b>The lamp is lit whenever the terminal is connected,</b> as in the <a href="web-client-mockup.html">web mockup</a>. With no agent working and nothing new, it holds a steady pale light. Until now it was drawn in the dim color of a rule.</li>
+          <li><b>Working and new look as before:</b> the lamp flickers in ochre while any agent works, and the coral beam turns while something is new to you. Between turns of the beam the lamp shows the steady light.</li>
+          <li><b>The lamp is dark only without a connection:</b> while reconnecting, with no gateway, and when the gateway refuses this version.</li>
+          <li><b>On a terminal's own sixteen colors the steady lamp is the default text color,</b> since that set has no pale ochre.</li>
         </ul>
       </div>
       <div class="card">
@@ -599,14 +639,14 @@ const LOOK = {
     base: '#1c2130', well: '#171c29', ground: '#1c2130', list: '#1f2433', pane: '#222736', raise: '#2b3142',
     line: '#33394a', line2: '#474e60', press: '#1a1e2a', ink: '#e9dfca', ink2: '#b9b0a0', ink3: '#8b90a2',
     coral: '#ed8b72', peach: '#eab48f', ochre: '#dbb066', sand: '#dbcda9', moss: '#87c0a1', sky: '#92b5d9', plum: '#cc99ba', red: '#ee6c75',
-    Coral: '#ed8b72', Peach: '#eab48f', Ochre: '#dbb066', Moss: '#87c0a1', Sky: '#92b5d9', Plum: '#cc99ba', Ochre2: '#85704e',
+    Coral: '#ed8b72', Peach: '#eab48f', Ochre: '#dbb066', Moss: '#87c0a1', Sky: '#92b5d9', Plum: '#cc99ba', Ochre2: '#85704e', Lamp: '#dbcda9',
     tide: '#29354d', tide2: '#374863',
   },
   day: {
     base: '#eee4d1', well: '#e9dfcb', ground: '#eee4d1', list: '#f3ead8', pane: '#f8f0e1', raise: '#e4dac5',
     line: '#dcd2bd', line2: '#c4b9a4', press: '#e9dfcc', ink: '#1d253d', ink2: '#4d5569', ink3: '#666d7e',
     coral: '#ae4024', peach: '#90502a', ochre: '#845a0f', sand: '#6d5b35', moss: '#22664d', sky: '#335989', plum: '#794368', red: '#af2938',
-    Coral: '#d76549', Peach: '#d59466', Ochre: '#d19936', Moss: '#4b9779', Sky: '#5e8dbe', Plum: '#ab7097', Ochre2: '#debb7c',
+    Coral: '#d76549', Peach: '#d59466', Ochre: '#d19936', Moss: '#4b9779', Sky: '#5e8dbe', Plum: '#ab7097', Ochre2: '#debb7c', Lamp: '#ddb977',
     tide: '#b3cbe0', tide2: '#86a9cb',
   },
   /* A terminal's own colors, here a common dark set. The client names the sixteen and the terminal decides what they are. */
@@ -614,7 +654,7 @@ const LOOK = {
     base: '#16181d', well: '#16181d', ground: '#16181d', list: '#16181d', pane: '#16181d', raise: '#343944',
     line: '#343944', line2: '#5c6370', press: '#262a32', ink: '#c9ccd3', ink2: '#abb2bf', ink3: '#7f848e',
     coral: '#e06c75', peach: '#56b6c2', ochre: '#e5c07b', sand: '#e5c07b', moss: '#98c379', sky: '#61afef', plum: '#c678dd', red: '#e06c75',
-    Coral: '#e06c75', Peach: '#56b6c2', Ochre: '#e5c07b', Moss: '#98c379', Sky: '#61afef', Plum: '#c678dd', Ochre2: '#8f7b52',
+    Coral: '#e06c75', Peach: '#56b6c2', Ochre: '#e5c07b', Moss: '#98c379', Sky: '#61afef', Plum: '#c678dd', Ochre2: '#8f7b52', Lamp: '#c9ccd3',
     tide: '#343944', tide2: '#5c6370',
   },
 };
@@ -1870,8 +1910,12 @@ const HOMES = {
   lighthouse: {
     'SOUL.md': `Be calm and brief. Say what you checked and what you found, then stop.\n\nSpeak up when something is off. When nothing is, one line is enough.\n\nCheck with zach before anything you can't undo, such as pruning outside the retention rule.\n`,
     'context/': {
-      'backups.md': `# Backups\n\n- Photos: ~/Pictures to the NAS with restic, nightly at 03:00. The repository is /mnt/nas/photos.\n- Retention: 14 daily and 12 monthly snapshots. Prune only under this rule.\n- Offsite: rclone sync nas:photos offsite:photos, each night after the snapshot.\n- After any change to the repository, restore one file and compare it.\n`,
-      'machines.md': `# Machines\n\n- The NAS sleeps when idle and wakes for the nightly run. Its pool is /mnt/nas.\n- The gateway listens on 7447.\n`,
+      'backups.md': `# Backups\n\n- Photos: ~/Pictures to the NAS with restic, nightly at 03:00. The repository is /mnt/nas/photos.\n- Retention: 14 daily and 12 monthly snapshots. Prune only under this rule.\n- Offsite: rclone sync nas:photos offsite:photos, each night after the snapshot.\n- After any change to the repository, restore one file and compare it.\n\n## When a run fails\n\n- Say so in the DM at once, with the last lines of the log.\n- A full drive is the usual cause. Prune under the retention rule, then run again.\n- Never delete a snapshot by hand.\n`,
+      'machines.md': `# Machines\n\n- The NAS sleeps when idle and wakes for the nightly run. Its pool is /mnt/nas.\n- The gateway listens on 7447.\n- homebox runs the gateway and the chat server, and is always on.\n- The Steam Deck is on only while someone plays, so schedule nothing there.\n`,
+      'people/': { 'zach.md': `# Zach\n\n- Reads on a phone. Lead with what changed.\n- Asleep by midnight. After that, only a failed run of the [[backups]] is worth a notification.\n` },
+      '.machines.md.swp': { binary: 'a swap file', size: '12 kB' },
+      'nas-layout.txt': `/mnt/nas/photos   the restic repository\n/mnt/nas/media    films and music\n`,
+      'scratch.md': '',
     },
     'skills/': { 'restic/': { 'SKILL.md': `---\nname: restic\ndescription: Use when checking, restoring or pruning the photo backups.\n---\n\n# Restic\n\nList snapshots with restic -r /mnt/nas/photos snapshots, and check the repository with restic check.\n\nTo prove a restore, restore one file into a temp folder and compare checksums. Delete the copy after.\n` } },
     'vault/': { 'backups/': { '2026-11.md': `# November 2026\n\n- Nov 19: the nightly run was skipped, the drive was 96% full. Pruned under the retention rule, back to 81%.\n- Nov 21: 212 photos added. Restoring 2019/08/IMG_4417.heic matched the original.\n- Nov 21: the offsite copy is two days behind.\n` } },
@@ -1915,6 +1959,7 @@ const homeParts = (a) => ({ 'SOUL.md': '', 'context/': {}, 'skills/': {}, 'vault
 const fileAt = (a, path) => (path.match(/[^/]+\/?/g) || []).reduce((dir, part) => (dir ? dir[part] : undefined), homeParts(a));
 const CHANGED = {
   scout: { 'vault/screens.md': '13:20', 'vault/notes/setup.md': 'Nov 20', 'vault/door-screen/door-frame-2.stl': '14:55', 'vault/door-screen/driver-board-datasheet.pdf': '15:02', 'vault/door-screen/life.md': '15:44', 'vault/door-screen/life.png': '15:43', 'vault/door-screen/life.py': '15:43', 'projects/door-status/SPEC.md': '16:10' },
+  lighthouse: { 'context/backups.md': 'Nov 19', 'context/people/zach.md': 'Nov 20', 'context/nas-layout.txt': 'Nov 20' },
 };
 const changedOf = (a, path) => (CHANGED[a] || {})[path] || (path.startsWith('attachments/') ? '15:41' : 'Nov 18');
 
@@ -2103,6 +2148,22 @@ function proseLines(html, width, terms = []) {
 
 const instances = new Set();
 let tick = 0;
+
+/* What an agent that checks on a long job runs in the background, one short command after another. The end of each is queued for its next turn. */
+const POLLED = [
+  'P=state/processes/proc_7.log; tail -n 10 "$P"',
+  'ps -o etime=,pcpu= -p 48213',
+  'P=state/processes/proc_7.log; grep -c "ok" "$P"; grep -Ei "error|warn|fail" "$P" | tail -n 3',
+  'df -h /mnt/nas | tail -1',
+  'P=state/processes/proc_7.log; tail -n 5 "$P"',
+  'ls -la --time-style=long-iso /mnt/nas/photos/2026/11 | tail -n 4',
+  'P=state/processes/proc_7.log; grep -c "ok" "$P"',
+  'sleep 5; ps -o etime=,pcpu= -p 48213',
+  'P=state/processes/proc_7.log; tail -n 8 "$P"',
+  'date; uptime',
+  'P=state/processes/proc_7.log; tail -n 4 "$P"',
+  'sleep 5; P=state/processes/proc_7.log; wc -l "$P"',
+];
 const LOADER = ['🦐  ', ' 🦐 ', '  🦐', ' 🦐 '];
 const lamp = (beat = tick) => (Math.floor(beat / 3) % 3 === 2 ? 'Ochre2' : 'Ochre');
 
@@ -2118,14 +2179,15 @@ function drawWater(g, x, y, n, beat = tick) {
   }
 }
 
-function drawBeacon(g, cx, y, working, fresh, reach = BEAM.left.length, beat = tick) {
+/* The lamp is lit unless `dark`: steady with nothing to report, flickering in ochre while an agent works, and coral while the beam is out. */
+function drawBeacon(g, cx, y, working, fresh, reach = BEAM.left.length, beat = tick, dark = false) {
   BEACON.forEach((line, j) => [...line].forEach((ch, i) => { if (ch !== '\u2800') g.text(cx - 2 + i, y + j, ch, { f: j < 4 ? 'ink3' : 'line2' }); }));
   const turn = fresh ? SWEEP[Math.floor(beat / 3) % SWEEP.length] : 'away';
   const hail = { f: 'Coral' };
   if (turn === 'left') g.text(cx - reach, y + 1, BEAM.left.slice(-reach), hail);
   if (turn === 'right') g.text(cx + 1, y + 1, BEAM.right, hail);
   if (turn === 'front') { g.text(cx - 1, y + 1, '⠰', hail); g.text(cx + 1, y + 1, '⠆', hail); }
-  g.text(cx, y + 1, '▪', { f: turn === 'front' || (!working && turn !== 'away') ? 'Coral' : working ? lamp(beat) : 'line2' });
+  g.text(cx, y + 1, '▪', { f: turn === 'front' || (!working && turn !== 'away') ? 'Coral' : working ? lamp(beat) : dark ? 'line2' : 'Lamp' });
 }
 
 const KEYS = [
@@ -2170,6 +2232,11 @@ function term(win, o) {
     mid.queued = [{ when: 'next_turn', from: o.mid }];
     mid.watches = mid.watches.filter((w) => w.on !== o.mid);
   }
+  /* A frame can show many inputs queued at once: the ends of commands an agent ran in the background while it worked, around whatever the thread had queued already. */
+  if (o.queued) for (const th of Object.values(db)) if (th.work) {
+    const ends = Array.from({ length: Number(o.queued) }, (_, i) => ({ when: 'next_turn', run: POLLED[i % POLLED.length] }));
+    th.queued = [...ends.slice(0, 2), ...(th.queued || []), ...ends.slice(2)];
+  }
   for (const id of (o.pin || '').split(',').filter(Boolean)) db[id].pinned = true;
   for (const id of (o.mute || '').split(',').filter(Boolean)) db[id].muted = true;
   const s = {
@@ -2182,7 +2249,7 @@ function term(win, o) {
     picked: (o.with || '').split(',').filter(Boolean),
     search: { text: '', at: 0 }, find: { text: '', at: 0 }, hit: null,
     source: Boolean(o.source), lcur: Number(o.item) || 0, seek: o.mark ? 'found' : o.item ? 'chosen' : null, trail: [],
-    dir: null, lately: Boolean(o.lately), tcur: 0, mark: o.mark || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
+    dir: null, lately: Boolean(o.lately), tcur: 0, mark: o.mark || null, sought: o.at || null, folds: new Set((o.unfold || '').split(',').filter(Boolean)),
   };
   for (const part of (o.route || '').split('/').filter(Boolean)) {
     const [k, v] = part.split(':');
@@ -2388,7 +2455,7 @@ function term(win, o) {
 
   function panes() {
     const left = s.level === 1 ? 'rail' : 'list';
-    if (s.fold || s.cols < TWO) return [{ name: s.level === 3 ? 'thread' : left, x: 0, w: s.cols }];
+    if (s.fold || s.cols < TWO || (s.cols < THREE && s.level === 1)) return [{ name: s.level === 3 ? 'thread' : left, x: 0, w: s.cols }];
     if (s.cols < THREE) return [{ name: left, x: 0, w: LIST_W }, { name: 'thread', x: LIST_W + 1, w: s.cols - LIST_W - 1 }];
     return [{ name: 'rail', x: 0, w: RAIL_W }, { name: 'list', x: RAIL_W + 1, w: LIST_W }, { name: 'thread', x: RAIL_W + LIST_W + 2, w: s.cols - RAIL_W - LIST_W - 2 }];
   }
@@ -2434,7 +2501,7 @@ function term(win, o) {
     const cx = x + w - 3;
     g.segs(x + 1, 4, [[`${VERSION} · `, DIM], [RELEASE, { f: 'ink2', i: 1 }]], cx - 1);
     drawWater(g, x + 1, 5, cx - x - 3);
-    drawBeacon(g, cx, 1, workingNow(), s.stale ? 0 : newToYou(), Math.min(BEAM.left.length, cx - x - 2 - wd(WORDMARK[0])));
+    drawBeacon(g, cx, 1, workingNow(), s.stale ? 0 : newToYou(), Math.min(BEAM.left.length, cx - x - 2 - wd(WORDMARK[0])), tick, Boolean(s.stale || s.down || s.refused));
     let y = 7;
     if (s.refused) {
       y = note(x, y, w, [[`The gateway runs Shrimpy ${s.refused} on Pi 1.6.0, this runs Shrimpy ${VERSION} on Pi 1.5.2 (Pi versions must match). Update Shrimpy here to ${s.refused}.`, SAND]]);
@@ -2899,7 +2966,18 @@ function term(win, o) {
       /* Where no command can be written, the shell's command stops a turn. */
       if (!can) L([['Stop with: ', DIM], [`shrimpy sessions stop ${idOf(s.thread)} --agent ${busy[0]}`, CODE]], { one: true });
     }
-    if (!s.stale) for (const q of th.queued || []) L([[`queued for next ${q.when === 'next_step' ? 'step' : 'turn'}: ${q.from ? `${nameOf(q.from)} replied` : q.text}`, DIM]], { one: true });
+    const waits = s.stale ? [] : th.queued || [];
+    const comesAt = (q) => `next ${q.when === 'next_step' ? 'step' : 'turn'}`;
+    const queuedWords = (q) => (q.from ? `${nameOf(q.from)} replied` : q.run ? `$ ${q.run}` : q.text);
+    if (waits.length === 1) L([[`queued for ${comesAt(waits[0])}: ${queuedWords(waits[0])}`, DIM]], { one: true });
+    /* More than one is a count, the first line of what is still going. Ctrl+O lists the first four, with when each comes, and counts the rest. */
+    if (waits.length > 1) {
+      L([['≡ ', DIM], [`${waits.length} queued`, INK2]], { one: true, right: [['ctrl+o', INK2]] });
+      if (s.full.tools) {
+        for (const q of waits.slice(0, 4)) L([['  ▏ ', { f: 'line2' }], [`${comesAt(q)}  `, DIM], [queuedWords(q), DIM]], { one: true });
+        if (waits.length > 4) L([['  ▏ ', { f: 'line2' }], [`${waits.length - 4} more`, DIM]], { one: true });
+      }
+    }
     if (!s.stale) out.push(...stillLines(th));
     if (th.place.kind === 'between') L([['Read-only.', DIM]]);
     else if (!can) L([['Read-only. Join with ', DIM], [`shrimpy rooms add "${roomName(th.place.room)}" ${ME}`, CODE], ['.', DIM]], { one: true });
@@ -3187,19 +3265,67 @@ function term(win, o) {
     return { lines: out, items: [...new Set(out.flatMap((ln) => ln.s.map(([, st]) => st)).filter((st) => st && st.go))] };
   }
 
+  const CONTEXT = 'context/';
+  /**
+   * The files under context/: the ones the agent reads, in its order, and the ones it skips, with the reason. The agent
+   * reads every Markdown file that has text, in the folder and in the folders under it, in the order of their paths by
+   * character code. It skips hidden names.
+   */
+  function contextOf(a) {
+    const read = [], skipped = [];
+    const walk = (dir, base) => {
+      for (const [name, v] of Object.entries(dir)) {
+        const path = base + name;
+        if (name.startsWith('.')) skipped.push({ path, file: v, why: 'hidden' });
+        else if (name.endsWith('/')) walk(v, path);
+        else if (!/\.md$/i.test(name)) skipped.push({ path, file: v, why: 'not Markdown' });
+        else if (typeof v !== 'string') skipped.push({ path, file: v, why: 'not text' });
+        else if (!v.trim()) skipped.push({ path, file: v, why: 'empty' });
+        else read.push({ path, file: v });
+      }
+    };
+    walk(homeParts(a)[CONTEXT] || {}, CONTEXT);
+    const byPath = (x, y) => (x.path < y.path ? -1 : x.path > y.path ? 1 : 0);
+    return { read: read.sort(byPath), skipped: skipped.sort(byPath) };
+  }
+  /** Whether a path is a file the agent reads from context/. Such a file opens as part of the folder's one page. */
+  const readFromContext = (a, path) => path.startsWith(CONTEXT) && contextOf(a).read.some((f) => f.path === path);
+  /** context/ as one page: each file the agent reads under a rule with its path, as it reads or as it is written, then the files the agent skips. */
+  function contextLines(a, mx) {
+    const { read, skipped } = contextOf(a);
+    const lines = [], items = [];
+    for (const f of read) {
+      const end = `${sizeAt(f.file)} · ${changedOf(a, f.path)}`;
+      const rule = Math.max(0, mx - wd(f.path) - wd(end) - 2);
+      if (lines.length) lines.push({ s: [] });
+      lines.push({ s: [[f.path, BOLD], [` ${'┈'.repeat(rule)} `, { f: 'line2' }], [end, DIM]], one: true, h: f.path }, { s: [] });
+      if (s.source) lines.push(...para(f.file, INK2, mx).map((ln) => ({ s: ln })));
+      else { const note = noteLines(f.path, f.file, mx, { words: s.mark && s.sought === f.path ? termsOf(s.mark) : [] }); lines.push(...note.lines); items.push(...note.items); }
+    }
+    if (skipped.length) {
+      const rows = skipped.map((f) => ({ s: [[f.path, { f: 'ink2', go: `link:${f.path}` }]], right: [[f.why, DIM]], one: true }));
+      lines.push(...(lines.length ? [{ s: [] }] : []), ruleLine(`skipped · ${skipped.length}`, mx), ...rows);
+      items.push(...rows.map((r) => r.s[0][1]));
+    }
+    return { lines: lines.length ? lines : [{ s: [['(empty)', DIM]] }], items };
+  }
+
   /** What is open in the home as lines, and what the keys can choose in it. `chosen` is the one they are on. */
   function homeLines(mx, chosen) {
     const a = s.place.id;
     let lines, items = [];
-    if (s.dir) {
+    if (s.dir === CONTEXT) ({ lines, items } = contextLines(a, mx));
+    else if (s.dir) {
       /* A folder as a page: its README or index as it reads, then what it holds. */
       const dir = fileAt(a, s.dir), names = Object.keys(dir), readme = names.find((n) => /^(readme|index)\.md$/i.test(n));
       const read = readme ? noteLines(s.dir + readme, dir[readme], mx, { foot: false }) : { lines: [], items: [] };
-      const rows = names.map((n) => (n.endsWith('/')
+      const rows = names.map((n) => (n.endsWith('/') && !Object.keys(dir[n]).length
+        ? { s: [['  ', {}], [n, DIM]], right: [['empty', DIM]], one: true }
+        : n.endsWith('/')
         ? { s: [['▸ ', DIM], [n, { f: 'ink', b: 1, go: `link:${s.dir}${n}` }]], one: true }
         : { s: [['  ', {}], [n, { f: 'ink2', go: `link:${s.dir}${n}` }]], right: [[`${sizeAt(dir[n])}  ${changedOf(a, s.dir + n).padStart(6)}`, DIM]], one: true }));
       lines = [...read.lines, ...(read.lines.length ? [{ s: [] }] : []), ruleLine(`in ${leafOf(s.dir)}/`, mx), ...(rows.length ? rows : [{ s: [['  (empty)', DIM]] }])];
-      items = [...read.items, ...rows.map((r) => r.s[1][1])];
+      items = [...read.items, ...rows.map((r) => r.s[1][1]).filter((each) => each.go)];
     } else {
       const f = fileAt(a, s.file), name = leafOf(s.file), pic = f.pic ? { name, size: f.size, pic: f.pic } : null;
       if (isNote(s.file) && !s.source) ({ lines, items } = noteLines(s.file, f, mx, { words: s.mark ? termsOf(s.mark) : [] }));
@@ -3224,12 +3350,14 @@ function term(win, o) {
     const a = s.place.id, path = here(), f = fileAt(a, path);
     g.fill(x, 0, w, h, 'pane');
     const mx = Math.min(w - 2, MEASURE);
-    const turn = s.file && (isNote(s.file) || isDrawing(s.file)) ? [['tab', INK2], [s.source ? ' as it reads' : ' source', DIM]] : null;
+    const whole = s.dir === CONTEXT ? contextOf(a) : null;
+    const turn = (whole ? whole.read.length : s.file && (isNote(s.file) || isDrawing(s.file))) ? [['tab', INK2], [s.source ? ' as it reads' : ' source', DIM]] : null;
     g.segs(x + 1, 0, cutSegs([[a, { f: pig(a), b: 1 }], [' · ', DIM], [path, INK]], w - 2 - (turn ? segW(turn) + 2 : 0)), x + w - 1);
     if (turn) { right(x, 0, w, turn); hit(x + w - 1 - segW(turn), 0, segW(turn), 1, 'source'); }
     const inside = s.dir ? Object.keys(f) : [];
     const holds = [[inside.filter((n) => n.endsWith('/')).length, 'folder'], [inside.filter((n) => !n.endsWith('/')).length, 'file']].filter(([n]) => n).map(([n, one]) => count(n, one)).join(' · ') || 'empty';
-    g.text(x + 1, 1, s.dir ? holds : `${sizeAt(f)} · changed ${changedOf(a, path)}`, DIM);
+    const reads = whole && [whole.read.length ? `${count(whole.read.length, 'file')} · ${sizeAt(whole.read.map((each) => each.file).join(''))}` : 'empty', whole.skipped.length ? `${whole.skipped.length} skipped` : ''].filter(Boolean).join(' · ');
+    g.text(x + 1, 1, whole ? reads : s.dir ? holds : `${sizeAt(f)} · changed ${changedOf(a, path)}`, DIM);
     g.text(x, 2, '─'.repeat(w), { f: 'line' });
     const { lines } = homeLines(mx, focus ? s.lcur : -1);
     const fits = h - 3;
@@ -3272,9 +3400,12 @@ function term(win, o) {
       .map((f) => ({ go: `file:${f.path}`, path: f.path, top: leafOf(f.path), sub: folderOf(f.path), end: f.when, lately: true })), { gap: true });
     const walk = (dir, base, depth) => {
       const names = Object.keys(dir);
-      if (!names.length && depth) out.push({ none: '(empty)', depth });
       for (const name of names) {
+        /* An empty folder has nothing to open: it has no arrow, and the keys pass over it. */
+        if (name.endsWith('/') && !Object.keys(dir[name]).length) { out.push({ path: base + name, name, depth, dir: true, whole: 'empty' }); continue; }
         const path = base + name, isDir = name.endsWith('/');
+        /* context/ is one row with no arrow: it opens as one page of its files. */
+        if (path === CONTEXT) { const n = contextOf(a).read.length; out.push({ go: `folder:${path}`, path, name, depth, dir: true, whole: n ? count(n, 'file') : 'empty' }); continue; }
         out.push({ go: `${isDir ? 'folder' : 'file'}:${path}`, path, name, depth, dir: isDir });
         if (isDir && s.dirs.has(path)) walk(dir[name], path, depth + 1);
       }
@@ -3322,7 +3453,7 @@ function term(win, o) {
         y += s.lately ? 1 : 2;
         continue;
       }
-      if (r.none) { if (r.depth) { g.text(x + 4 + r.depth * 2, y, r.none, DIM); y += 1; } else y = note(x, y, w, [[r.none, DIM]]); continue; }
+      if (r.none) { y = note(x, y, w, [[r.none, DIM]]); continue; }
       const open = r.path !== undefined && r.path === here();
       if (r.top !== undefined) {
         mark(x, y, w, 2, focus, sel[s.tcur] === r, open);
@@ -3334,13 +3465,13 @@ function term(win, o) {
         y += 2;
       } else {
         mark(x, y, w, 1, focus, sel[s.tcur] === r, open);
-        const lead = `${'  '.repeat(r.depth)}${r.dir ? (s.dirs.has(r.path) ? '▾ ' : '▸ ') : '  '}`, when = r.dir ? '' : changedOf(a, r.path);
+        const lead = `${'  '.repeat(r.depth)}${r.dir && !r.whole ? (s.dirs.has(r.path) ? '▾ ' : '▸ ') : '  '}`, when = r.whole || (r.dir ? '' : changedOf(a, r.path));
         g.text(x + 2, y, lead, DIM);
-        g.text(x + 2 + wd(lead), y, cut(r.name, w - 4 - wd(lead) - (when ? wd(when) + 1 : 0)), r.dir ? BOLD : INK2);
+        g.text(x + 2 + wd(lead), y, cut(r.name, w - 4 - wd(lead) - (when ? wd(when) + 1 : 0)), !r.go ? DIM : r.dir ? BOLD : INK2);
         if (when) right(x, y, w - 1, [[when, DIM]]);
-        hit(x, y, w, 1, r.go);
+        if (r.go) hit(x, y, w, 1, r.go);
         /* A click on a folder's arrow opens and shuts it in place. */
-        if (r.dir) hit(x + 2 + r.depth * 2, y, 2, 1, `dir:${r.path}`);
+        if (r.dir && !r.whole) hit(x + 2 + r.depth * 2, y, 2, 1, `dir:${r.path}`);
         y += 1;
       }
     }
@@ -3360,6 +3491,9 @@ function term(win, o) {
     s.thread = null; s.onPage = true; s.scroll = 0; s.lcur = 0; s.source = false; s.input = ''; s.caret = 0; s.slash = null;
     s.mark = mark;
     s.seek = at || (mark ? 'found' : null);
+    /* A file the agent reads from context/ opens as part of that folder's one page, at the file. */
+    s.sought = null;
+    if (readFromContext(s.place.id, path)) { s.file = null; s.dir = CONTEXT; s.sought = path; s.seek = at || (mark ? 'found' : path); }
     s.tab = 'files';
     if (!stay) { s.level = 3; if (!s.find.text) seatHome(); }
   }
@@ -3885,7 +4019,7 @@ function term(win, o) {
       if (k === 'ArrowLeft') { out(); return true; }
       if (inHome()) {
         const items = homeItems();
-        if (k === 'Tab') { if (s.file && (isNote(s.file) || isDrawing(s.file))) go('source'); }
+        if (k === 'Tab') { if (s.dir === CONTEXT ? contextOf(s.place.id).read.length : s.file && (isNote(s.file) || isDrawing(s.file))) go('source'); }
         else if ((k === 'ArrowDown' || k === 'ArrowUp') && items.length) { s.lcur = Math.max(0, Math.min(items.length - 1, s.lcur + (k === 'ArrowDown' ? 1 : -1))); s.seek = 'chosen'; }
         else if ((k === 'ArrowRight' || k === 'Enter') && items[s.lcur]) go(items[s.lcur]);
         else return false;
