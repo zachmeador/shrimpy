@@ -195,8 +195,8 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           deleteRoom: async ({ channel }) => answer(() => deleteRoom(deps, caller(), channel)),
           read: async ({ thread, before, limit }) => answer(() => readMessages(deps, caller(), thread, before, limit)),
           around: async ({ thread, seq, limit }) => answer(() => readAround(deps, caller(), thread, seq, limit)),
-          search: async ({ query, channel, thread, limit }) =>
-            answer(() => searchMessages(deps, caller(), query, channel, thread, limit)),
+          search: async ({ query, channel, thread, before, limit }) =>
+            answer(() => searchMessages(deps, caller(), query, channel, thread, before, limit)),
           post: async ({ thread, text, request, quiet, attachments }) =>
             answer(() => post(deps, caller(), thread, text, request, quiet === true, attachments)),
           upload: async ({ name, mediaType, size, request }) => answer(() => upload(deps, caller(), name, mediaType, size, request)),
@@ -214,7 +214,7 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           wakeLine: async ({ thread, wake, request }) => answer(() => wakeLine(deps, caller(), thread, wake, request)),
         };
       },
-      { accepts: { 4: { methods: { createRoom: { args: (asked) => asked } } } } },
+      { accepts: { 4: { methods: { createRoom: { args: (asked) => asked }, search: { args: (asked) => asked } } } } },
     );
 
     host.serve(

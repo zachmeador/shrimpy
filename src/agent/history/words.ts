@@ -11,7 +11,11 @@ export const HISTORY_IN = 'Optional place: "th_...", "@name", "@name/<thread>", 
 export const HISTORY_ALL = "For action: search — true to search all readable channels and your own sessions (cannot combine with `in`).";
 export const HISTORY_REF =
   'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read surrounding context, or a thread ID ("th_...") to read that thread.';
-export const HISTORY_BEFORE = 'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418"). With `ref` too, a bare "e71" is in that ref\'s thread.';
+export const HISTORY_BEFORE =
+  'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418"). With `ref` too, a bare "e71" is in that ref\'s thread. ' +
+  "For action: search — show only matches older than this entry (from your sessions) or message (from chat).";
+export const HISTORY_SEARCH_BEFORE =
+  'Show only matches older than this entry ("e71" in this thread or "th_...#e71", from your sessions) or message ("th_...#m418", from chat).';
 export const historyLimit = (search: number, read: number): string =>
   `Max hits per source for search (default ${search}) or entries/messages for read (default ${read}).`;
 
@@ -25,15 +29,24 @@ export const searchRefused = (why: string): string => `Chat refused the search: 
 export const searchRefusedLocalOnly = (why: string): string => `Chat search was refused (${why}); showing local session history only.`;
 export const LOST_DURING_SEARCH = "Chat was lost during search; showing local session history only.";
 
-export function noMatches(query: string, label: string, chatNote: string | undefined): string {
+const beforeRef = (ref: string | undefined): string => (ref === undefined ? "" : ` before ${ref}`);
+
+export function noMatches(query: string, label: string, before: string | undefined, chatNote: string | undefined): string {
   const note = chatNote === undefined ? "" : ` (${chatNote})`;
-  return `No matches for "${query}" in ${label}.${note}`;
+  return `No matches for "${query}" in ${label}${beforeRef(before)}.${note}`;
 }
 
-export const matchesIn = (query: string, label: string): string => `Matches for "${query}" in ${label}:`;
+export const matchesIn = (query: string, label: string, before: string | undefined): string => `Matches for "${query}" in ${label}${beforeRef(before)}:`;
 export const note = (text: string): string => `Note: ${text}`;
 export const SESSION_HITS = "Session history (includes tool calls and pre-compaction entries):";
 export const CHAT_HITS = "Chat messages:";
+export function searchCall(query: string, all: boolean, place: string, before: string, limit: number | undefined): string {
+  const where = all ? "all: true, " : place === "" ? "" : `in: ${JSON.stringify(place)}, `;
+  const most = limit === undefined ? "" : `, limit: ${String(limit)}`;
+  return `history({ query: ${JSON.stringify(query)}, ${where}before: "${before}"${most} })`;
+}
+export const olderMatches = (call: string): string => `More older matches: ${call}`;
+export const unsearched = (source: "Session history" | "Chat", ref: string, call: string): string => `${source} before ${ref} not searched yet: ${call}`;
 export const READ_A_REF = 'Call history({ action: "read", ref: "<ref>" }) to inspect surrounding context.';
 
 export const TWO_THREADS = "`ref` and `before` name different threads. Pass only `before`, or both from one thread.";
@@ -41,6 +54,8 @@ export const invalidRef = (raw: string): string =>
   `Invalid reference "${raw}". Expected e<id>, th_...#e<id>, m<seq>, th_...#m<seq>, or a thread ID (th_...).`;
 export const invalidBefore = (raw: string): string =>
   `Invalid \`before\` "${raw}". Expected e<id>, th_...#e<id>, m<seq>, or th_...#m<seq>. To read a whole thread, pass its ID as \`ref\`.`;
+export const invalidSearchBefore = (raw: string): string =>
+  `Invalid \`before\` "${raw}". Expected e<id>, th_...#e<id>, m<seq>, or th_...#m<seq>.`;
 export const noLocalSession = (label: string, threadId: string): string =>
   `You have no local session for ${label}. Use thread({ action: "read", thread: "${threadId}" }) to read its chat messages.`;
 export const noEarlierEntries = (ref: string, label: string): string => `No earlier session entries before ${ref} in ${label}.`;

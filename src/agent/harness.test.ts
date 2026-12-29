@@ -10,7 +10,7 @@ import { talkTo } from "../contracts/chat/testing/index.ts";
 import { eventually, startChild, stopAfter, tempDir, until, useRuntimeDir, within } from "../lib/testing/index.ts";
 import { homePaths } from "./home/index.ts";
 import { startHomeAgent } from "./index.ts";
-import { attachThread, closeAfter, startChatServer } from "./testing/index.ts";
+import { attachThread, closeAfter, searchesToGoOn, startChatServer } from "./testing/index.ts";
 
 /*
  * Integration tests for Claude Code and agy external-harness agents against
@@ -27,6 +27,7 @@ const timeout = 30_000;
  * - "sleep": emits a tool call and spawns a child until killed ("slow" delays SIGTERM exit; "stubborn" ignores SIGTERM)
  * - "hold": blocks before emitting a session init event
  * - "post twice": invokes `shrimpy-post` twice via separate MCP pipe processes
+ * - "history {...}": invokes `shrimpy-history` with those arguments and replies with its answer
  * - "linger": replies and exits while leaving a child process holding stderr open
  * - "detach": replies after spawning a detached child outside its process group holding stdio
  */
@@ -41,15 +42,16 @@ const after = (flag) => { const at = args.indexOf(flag); return at === -1 ? unde
 const known = existsSync(sessions) ? readFileSync(sessions, "utf8").split("\\n") : [];
 const resumed = after("--resume");
 const say = (event) => console.log(JSON.stringify({ parent_tool_use_id: null, ...event }));
-async function post(text) {
+async function call(name, input) {
   const { command, args: pipeArgs } = JSON.parse(after("--mcp-config")).mcpServers.shrimpy;
   const pipe = spawn(command, pipeArgs, { stdio: ["pipe", "pipe", "inherit"] });
   const answers = [];
   const answered = new Promise((resolve) => createInterface({ input: pipe.stdout }).on("line", (line) => answers.push(JSON.parse(line)) === 2 && resolve()));
   pipe.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }) + "\\n");
-  pipe.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "shrimpy-post", arguments: { text } } }) + "\\n");
+  pipe.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: input } }) + "\\n");
   await answered;
   pipe.stdin.end();
+  return answers[1].result.content[0].text;
 }
 function detach(file) {
   const detached = spawn("sleep", ["60"], { detached: true, stdio: "inherit" });
@@ -71,8 +73,7 @@ process.stdin.on("end", async () => {
   const session = resumed ?? after("--session-id");
   if (resumed === undefined) appendFileSync(sessions, session + "\\n");
   say({ type: "system", subtype: "init", session_id: session });
-  const finish = () => {
-    const said = "Echo: " + last;
+  const finish = (said = "Echo: " + last) => {
     say({ type: "assistant", message: { id: "msg_" + Date.now(), content: [{ type: "text", text: said }] } });
     say({ type: "result", subtype: "success", is_error: false, result: said, total_cost_usd: 0.01, usage: { input_tokens: 10, output_tokens: 2 } });
   };
@@ -88,10 +89,11 @@ process.stdin.on("end", async () => {
     return finish();
   }
   if (last === "post twice") {
-    await post("first");
-    await post("second");
+    await call("shrimpy-post", { text: "first" });
+    await call("shrimpy-post", { text: "second" });
     return finish();
   }
+  if (last.startsWith("history ")) return finish(await call("shrimpy-history", JSON.parse(last.slice("history ".length))));
   if (!last.includes("sleep")) return finish();
   say({ type: "assistant", message: { id: "msg_tool", content: [{ type: "tool_use", id: "toolu_sleep", name: "Bash", input: { command: "sleep 30" } }] } });
   const sleeper = last.includes("stubborn") ? spawn("sh", ["-c", "trap '' TERM; exec sleep 30"], { stdio: "ignore" }) : spawn("sleep", ["30"], { stdio: "ignore" });
@@ -281,6 +283,30 @@ test("Claude Code agent replies with the final harness output and resumes its th
   assert.deepEqual(window.map((item) => item.type), ["user", "assistant", "user", "assistant"]);
   const page = await shown.read(2, 1);
   assert.deepEqual([page.items.map((item) => item.entry), page.before], [[2], 1], "pagination reads backward from entry and returns prior cursor");
+});
+
+test("following the calls a history search gives shows a harness agent every older match once, newest first", { timeout }, async (t) => {
+  const fake = harnessHome(t);
+  const { talk } = await startNetwork(t, fake.home);
+  const threads = [await talk.newThread("One"), await talk.newThread("Two")];
+  for (const [index, thread] of [0, 1, 1, 0].entries()) {
+    await talk.receiptOn(await talk.say(`${index + 1}: kelp`, threads[thread]!.id));
+  }
+
+  const found: Record<string, string[]> = { Session: [], Chat: [] };
+  // One match at a time, so that a search goes on from every entry, the first of each thread too.
+  const searches: Record<string, unknown>[] = [{ query: "kelp", all: true, limit: 1 }];
+  for (const search of searches) {
+    await talk.receiptOn(await talk.say(`history ${JSON.stringify(search)}`));
+    const page = (await talk.replies()).at(-1)?.text ?? "";
+    searches.push(...searchesToGoOn(page));
+    for (const section of page.split("\n\n")) {
+      found[section.split(" ")[0]!]?.push(...[...section.matchAll(/(\d): kelp/g)].map(([, which]) => which!));
+    }
+  }
+  // Each message is found twice: as it was said, and in the stub's echo of it.
+  const everyMatch = ["4", "4", "3", "3", "2", "2", "1", "1"];
+  assert.deepEqual(found, { Session: everyMatch, Chat: everyMatch });
 });
 
 test("/stop terminates the harness and its children and records a stopped receipt", { timeout }, async (t) => {

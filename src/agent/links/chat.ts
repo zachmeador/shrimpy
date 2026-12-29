@@ -71,9 +71,9 @@ export interface ChatCalls {
   read(thread: string, before: number | null, limit: number, signal: AbortSignal): Promise<ThreadItem[]>;
   /** Up to `limit` items (messages and wake lines) centered around `seq`, oldest first. */
   around(thread: string, seq: number, limit: number, signal: AbortSignal): Promise<ThreadItem[]>;
-  /** Search non-deleted messages across readable channels (or scoped to one channel/thread), newest first. */
+  /** Search non-deleted messages across readable channels (or scoped to one channel/thread), older than the position `before` if given, newest first. */
   search(
-    options: { query: string; channel?: string; thread?: string; limit?: number },
+    options: { query: string; channel?: string; thread?: string; before?: number; limit?: number },
     signal: AbortSignal,
   ): Promise<SearchHit[]>;
   /** Name a thread at `revision`. */

@@ -51,6 +51,12 @@ export function callingTools(turns: ToolCall[][], final = "Done."): ToolScript {
   return { script, answers };
 }
 
+/** The arguments of each call that a `history` search's answer gives to go on with, exactly as it writes them. */
+export const searchesToGoOn = (answer: string): ToolCall["args"][] =>
+  [...answer.matchAll(/^[^:]+: history\((\{ query: .* \})\)$/gm)].map(
+    ([, args = ""]) => JSON.parse(args.replace(/([{,] )(\w+): /g, '$1"$2": ')) as ToolCall["args"],
+  );
+
 function resultsAfterLastUser(messages: readonly Message[]) {
   const results = [];
   for (const message of messages.toReversed()) {

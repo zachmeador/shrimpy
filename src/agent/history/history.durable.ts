@@ -9,16 +9,16 @@ import { standing } from "../inputs/index.ts";
 import { callSignal, chatFailure, type LiveChat } from "../links/index.ts";
 import { sessionOfThread, type SessionRecord, threadOfSession } from "../records/durable.ts";
 import { formatEntryRef, formatMessageRef, parseHistoryRef } from "./refs.ts";
-import { resolveReadTarget, type SearchScope } from "./scope.ts";
-import { DEFAULT_SEARCH_LIMIT, type SearchArgs, searchHistory } from "./search.ts";
+import { resolveReadTarget } from "./scope.ts";
+import { DEFAULT_SEARCH_LIMIT, type SearchArgs, searchHistory, type SessionQuery } from "./search.ts";
 import {
   allSessions,
   formatRenderedEntries,
+  type FoundSessionHits,
   openConversation,
   readSessionWindow,
   type SearchedSession,
   searchSessions,
-  type SessionHit,
   sessionLabel,
 } from "./session.durable.ts";
 import * as words from "./words.ts";
@@ -62,8 +62,8 @@ async function runSearch(
 ) {
   const current = await threadOfSession(api, api.conversationId, context);
   const sessions = await allSessions(harness, context);
-  const found = await searchHistory(options, current, args, context.abortSignal, (scope, currentThreadId, terms, limit) =>
-    searchSessionsForScope(harness, sessions, scope, currentThreadId, terms, limit, context),
+  const found = await searchHistory(options, current, args, context.abortSignal, (query) =>
+    searchSessionsForScope(harness, sessions, query, context),
   );
   if ("problem" in found) return failure(found.problem);
   return answer(found.found ? `${found.text}\n\n${words.READ_A_REF}` : found.text);
@@ -186,12 +186,9 @@ async function readChatSlice(
 async function searchSessionsForScope(
   harness: Harness,
   sessions: Record<string, SessionRecord>,
-  scope: Exclude<SearchScope, { problem: string }>,
-  currentThreadId: string | undefined,
-  terms: readonly string[],
-  limit: number,
+  { scope, currentThreadId, terms, before, limit }: SessionQuery,
   context: Context,
-): Promise<SessionHit[]> {
+): Promise<FoundSessionHits> {
   const inScope = Object.entries(sessions).filter(
     ([threadId, record]) =>
       scope.kind === "all" || (scope.kind === "thread" ? threadId === scope.threadId : record.channelId === scope.channelId),
@@ -201,5 +198,5 @@ async function searchSessionsForScope(
     const conversation = await openConversation(harness, record, context);
     if (conversation !== undefined) searched.push({ threadId, label: sessionLabel(threadId, record, currentThreadId), conversation });
   }
-  return searchSessions(searched, terms, limit, context);
+  return searchSessions(searched, terms, before?.entryId, limit, context);
 }

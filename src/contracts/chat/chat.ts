@@ -249,5 +249,7 @@ export const Chat = evolve(ChatV4, (edit) =>
      * Deletes a room and everything said in it: its threads, messages, files
      * and events. Only an admin, in any room. A DM is never deleted.
      */
-    .addMethod("deleteRoom", obj({ channel: str() }), answerOf(nul())),
+    .addMethod("deleteRoom", obj({ channel: str() }), answerOf(nul()))
+    /** With `before`, only the messages older than that position are searched, which is how to go on from the oldest hit of a page. */
+    .args("search", obj({ query: str(), channel: opt(str()), thread: opt(str()), before: opt(int()), limit: opt(int()) })),
 );

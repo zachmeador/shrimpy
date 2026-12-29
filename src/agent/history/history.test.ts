@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { fauxAssistantMessage, fauxToolCall, type Message, type ToolResultMessage } from "@earendil-works/pi-ai";
-import { callingTools, roomWith, startAgentRig } from "../testing/index.ts";
+import { UserEntry } from "@earendil-works/pi-durable";
+import type { ChatToolsOptions } from "../chat-tools/index.ts";
+import { callingTools, roomWith, searchesToGoOn, startAgentRig } from "../testing/index.ts";
 import { COMPACTION_REMINDER } from "./durable.ts";
+import { type OlderEntries, searchHistory } from "./index.ts";
+import { type SearchedSession, searchSessions } from "./session.durable.ts";
 
 const timeout = 60_000;
 
@@ -266,6 +271,121 @@ test("history search across sessions returns the newest matches first, whichever
   assert.deepEqual([...session.matchAll(/(first|second|third) kelp-8810/g)].map(([, which]) => which), ["third", "second"], text);
 });
 
+test("following the calls a history search gives shows every older match once, newest first, from sessions and from chat", { timeout }, async (t) => {
+  const pages: string[] = [];
+  const rig = await startAgentRig(t, {
+    script: (messages) => {
+      const last = messages.findLast((m) => m.role === "user");
+      if (last === undefined || !textOf(last.content).includes("SEARCH_NOW")) return fauxAssistantMessage("Noted.");
+      const results = resultsAfterLastUser(messages).map((result) => textOf(result.content));
+      const next = [{ query: "kelp-8810", all: true, limit: 2 }, ...results.flatMap(searchesToGoOn)][results.length];
+      if (next !== undefined) {
+        return fauxAssistantMessage([fauxToolCall("history", next, { id: `call-${results.length}` })], { stopReason: "toolUse" });
+      }
+      pages.push(...results);
+      return fauxAssistantMessage("Done.");
+    },
+    tokensPerSecond: 1_000_000,
+  });
+  const threads = [await rig.newThread("One"), await rig.newThread("Two")];
+  for (const [index, thread] of [0, 1, 1, 0, 1].entries()) {
+    await rig.receiptOn(await rig.say(`${index + 1}: kelp-8810`, threads[thread]!.id));
+  }
+  await rig.receiptOn(await rig.say("SEARCH_NOW", (await rig.newThread("Asking")).id));
+
+  const found = (heading: string): string[] =>
+    pages.flatMap((page) => page.split("\n\n").filter((section) => section.startsWith(heading)))
+      .flatMap((section) => [...section.matchAll(/(\d): kelp-8810/g)].map(([, which]) => which!));
+  assert.deepEqual(found("Session history"), ["5", "4", "3", "2", "1"], pages.join("\n---\n"));
+  assert.deepEqual(found("Chat messages"), ["5", "4", "3", "2", "1"], pages.join("\n---\n"));
+});
+
+test("a page of matches too long for the model to be shown whole ends early, with the calls that go on from what it shows", { timeout }, async (t) => {
+  const wide = "界".repeat(240);
+  const pages: string[] = [];
+  const rig = await startAgentRig(t, {
+    script: (messages) => {
+      const last = messages.findLast((m) => m.role === "user");
+      if (last === undefined || !textOf(last.content).includes("SEARCH_NOW")) return fauxAssistantMessage("Noted.");
+      const results = resultsAfterLastUser(messages).map((result) => textOf(result.content));
+      const next = [{ query: "kelp", all: true, limit: 50 }, ...results.flatMap(searchesToGoOn)][results.length];
+      if (next !== undefined) {
+        return fauxAssistantMessage([fauxToolCall("history", next, { id: `call-${results.length}` })], { stopReason: "toolUse" });
+      }
+      pages.push(...results);
+      return fauxAssistantMessage("Done.");
+    },
+    tokensPerSecond: 1_000_000,
+    contextWindow: 200_000,
+  });
+  const newestFirst: string[] = [];
+  for (let each = 1; each <= 35; each += 1) {
+    await rig.receiptOn(await rig.say(`${each}: kelp ${wide}`));
+    newestFirst.unshift(String(each));
+  }
+  await rig.receiptOn(await rig.say("SEARCH_NOW", (await rig.newThread("Asking")).id));
+
+  const found = (heading: string): string[] =>
+    pages.flatMap((page) => page.split("\n\n").filter((section) => section.startsWith(heading)))
+      .flatMap((section) => [...section.matchAll(/(\d+): kelp/g)].map(([, which]) => which!));
+  const [first = ""] = pages;
+  assert.equal(searchesToGoOn(first).length, 2, first);
+  assert.deepEqual(found("Session history"), newestFirst);
+  assert.deepEqual(found("Chat messages"), newestFirst);
+});
+
+test("a search that stops at the most entries it reads of a session goes on from there, repeating and missing no match", async () => {
+  // Session "b" is read to the most entries, just when the next match is one of session "a" at the entry before.
+  const older = { id: 5, text: "kelp in b" };
+  const boundary = { id: 6, text: "kelp in a" };
+  const filler = Array.from({ length: 4_001 }, (_, index) => ({ id: 7 + index, text: "nothing" }));
+  const sessions = [sessionOf("a", [boundary]), sessionOf("b", [older, ...filler])];
+
+  const first = await searchSessions(sessions, ["kelp"], undefined, 5, BACKGROUND_CONTEXT);
+  assert.equal(first.older?.kind, "unsearched");
+  const second = await searchSessions(sessions, ["kelp"], first.older.entryId, 5, BACKGROUND_CONTEXT);
+  assert.equal(second.older, undefined);
+  assert.deepEqual([...first.hits, ...second.hits].map((hit) => hit.entryId), [boundary.id, older.id]);
+});
+
+test("a search that loses chat keeps what it found, and says where to go on from", async () => {
+  const lost = new AbortController();
+  const message = { seq: 10, threadId: "th_000000000000", channelId: "ch_none", sentAt: 1, text: "kelp in chat", author: { name: "maya" } };
+  let answers: unknown[][] = [];
+  const live = {
+    self: { id: "mb_none" },
+    lost: lost.signal,
+    chat: {
+      channels: () => [],
+      readOnlyChannels: () => [],
+      async search() {
+        const next = answers.shift();
+        if (next !== undefined) return next;
+        lost.abort();
+        throw new Error("lost");
+      },
+    },
+  };
+  const search = async (older: OlderEntries | undefined): Promise<string> => {
+    const found = await searchHistory(
+      { chat: () => live } as unknown as ChatToolsOptions,
+      { threadId: message.threadId, channelId: message.channelId },
+      { query: "kelp" },
+      undefined,
+      async () => ({ hits: [], older }),
+    );
+    return "text" in found ? found.text : found.problem;
+  };
+
+  answers = [[{ message, threadName: null }]];
+  const afterAPage = await search(undefined);
+  assert.ok(afterAPage.includes("kelp in chat"), afterAPage);
+  assert.deepEqual(searchesToGoOn(afterAPage), [{ query: "kelp", before: "th_000000000000#m10" }]);
+
+  const beforeAnything = await search({ kind: "unsearched", threadId: message.threadId, entryId: 7 });
+  assert.deepEqual(searchesToGoOn(beforeAnything), [{ query: "kelp", before: "e7" }], beforeAnything);
+});
+
 test("history marks tool calls on an interrupted assistant turn as not run", { timeout }, async (t) => {
   let readOut = "";
   const script = (messages: readonly Message[]) => {
@@ -296,6 +416,19 @@ test("history marks tool calls on an interrupted assistant turn as not run", { t
   assert.match(readOut, /not run/i);
   assert.ok(readOut.includes("bash"), readOut);
 });
+
+/** A session to search that holds a message from a person for each of `messages`, oldest first. */
+function sessionOf(threadId: string, messages: readonly { id: number; text: string }[]): SearchedSession {
+  const entries = messages.map(({ id, text }) => ({ id, kind: UserEntry.kind, model: [{ role: "user", content: text, timestamp: id }] })).reverse();
+  const conversation = {
+    async entries(query: { maxEntryId?: number }, limit: number, cursor: number | undefined) {
+      const left = entries.filter(({ id }) => id <= Math.min(query.maxEntryId ?? Infinity, cursor ?? Infinity));
+      const items = left.slice(0, limit);
+      return { items, next: left.length > limit ? items.at(-1)!.id - 1 : undefined };
+    },
+  };
+  return { threadId, label: threadId, conversation: conversation as unknown as SearchedSession["conversation"] };
+}
 
 /** The entry ID of the assistant's reply in a read of a session, which follows the message it replied to. */
 function entryAfterSeed(read: string): string {

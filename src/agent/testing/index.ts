@@ -52,7 +52,7 @@ export { aNoisyPng, aPng, pngs } from "./pictures.ts";
 export { type AgentRig, type AgentRigOptions, startAgentRig } from "./rig.ts";
 export { roomWith } from "./rooms.ts";
 export { shownSinceLastAnswer, type Talking, talking, type Turn } from "./talking.ts";
-export { callingTools } from "./tools.ts";
+export { callingTools, searchesToGoOn } from "./tools.ts";
 export { writeStorageOf } from "./storage.ts";
 export { removeTrigger, writeTrigger } from "./triggers.ts";
 export { answered, assistantItems, toolItems } from "./views.ts";

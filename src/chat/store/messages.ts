@@ -134,13 +134,14 @@ export interface MessageOperations {
   messagesIn(threadId: string, before: number | null, limit: number): ThreadItem[];
   /** Up to `limit` items (messages and wake lines) of a thread centered around `seq`, oldest first. */
   messagesAround(threadId: string, seq: number, limit: number): ThreadItem[];
-  /** Search non-deleted messages matching every lowercase term, newest first. */
+  /** Search non-deleted messages matching every lowercase term, older than `before` if given, newest first. */
   searchMessages(options: {
     memberId: string;
     readsAll: boolean;
     terms: readonly string[];
     channelId?: string;
     threadId?: string;
+    before?: number;
     limit: number;
   }): SearchHit[];
   /** Change what a message says. The message stays as it is if it already says that. It must not be deleted. */
@@ -238,7 +239,7 @@ export function messageOperations(sql: Sql, report: ReportChange): MessageOperat
       }
       return hydrateItems(sql, combined);
     },
-    searchMessages({ memberId, readsAll, terms, channelId, threadId, limit }) {
+    searchMessages({ memberId, readsAll, terms, channelId, threadId, before, limit }) {
       const clauses = ["m.deleted = 0", "m.text <> ''"];
       const params: (string | number | null)[] = [];
       if (!readsAll) {
@@ -252,6 +253,10 @@ export function messageOperations(sql: Sql, report: ReportChange): MessageOperat
       if (threadId !== undefined) {
         clauses.push("m.thread_id = ?");
         params.push(threadId);
+      }
+      if (before !== undefined) {
+        clauses.push("m.seq < ?");
+        params.push(before);
       }
       const asciiTerms = terms.filter((term) => /^[\x00-\x7f]+$/.test(term));
       const hasUnicode = asciiTerms.length < terms.length;

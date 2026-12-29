@@ -5,6 +5,7 @@ import type { Effort, HarnessKind, SessionItem, TurnFailure } from "../../contra
 import { newId } from "../../lib/ids/index.ts";
 import { createListeners } from "../../lib/listeners/index.ts";
 import { beforeOpening, copySqlite, sqliteBeside } from "../../lib/migration/node.ts";
+import type { EntryPlace } from "../history/index.ts";
 import { type ChatInput, type Missed, type Outstanding, type Place, type Snapshot, type TurnOutcome, takenWith, type Unshown, unshownAfter, type Watch } from "../inputs/index.ts";
 
 const FORMAT = { current: 1, oldest: { version: 1, release: "3.2.0" }, steps: [] };
@@ -115,8 +116,12 @@ export interface HarnessStore {
   putItem(threadId: string, key: string, item: Drafted): void;
   /** Read up to `limit` session items at or before `before` (or newest if omitted), plus the preceding entry cursor. */
   items(threadId: string, before: number | undefined, limit: number): { items: SessionItem[]; before: number | null };
-  /** Search session items matching all `terms`, optionally scoped to a thread or channel, newest first. */
-  findItems(terms: readonly string[], where: { threadId?: string; channelId?: string }, limit: number): { threadId: string; item: SessionItem }[];
+  /** Search session items matching all `terms`, optionally scoped to a thread or channel and older than the item `before`, newest first. */
+  findItems(
+    terms: readonly string[],
+    where: { threadId?: string; channelId?: string; before?: EntryPlace },
+    limit: number,
+  ): { threadId: string; item: SessionItem }[];
   watches(): Watch[];
   openWatch(watch: Watch): void;
   dropWatch(id: string): boolean;
@@ -379,12 +384,15 @@ export function openHarnessStore(file: string, home: string, onError: (error: Er
       const lowered = terms.map((term) => term.toLowerCase());
       const like = lowered.map(() => " AND item LIKE ? ESCAPE '\\'").join("");
       const patterns = lowered.map((term) => `%${JSON.stringify(term).slice(1, -1).replace(/[\\%_]/g, (found) => `\\${found}`)}%`);
+      // Entries are numbered in each thread apart, so what is older than one, in every thread, goes by the row.
+      const older = where.before === undefined ? "" : " AND rowid < (SELECT rowid FROM items WHERE thread = ? AND entry = ?)";
+      const rest = [...patterns, ...(where.before === undefined ? [] : [where.before.threadId ?? null, where.before.entryId])];
       const all =
         where.threadId !== undefined
-          ? rows(`SELECT thread, item FROM items WHERE thread = ?${like} ORDER BY rowid DESC`, where.threadId, ...patterns)
+          ? rows(`SELECT thread, item FROM items WHERE thread = ?${like}${older} ORDER BY rowid DESC`, where.threadId, ...rest)
           : where.channelId !== undefined
-            ? rows(`SELECT thread, item FROM items WHERE thread IN (SELECT thread FROM threads WHERE channel = ?)${like} ORDER BY rowid DESC`, where.channelId, ...patterns)
-            : rows(`SELECT thread, item FROM items WHERE 1 = 1${like} ORDER BY rowid DESC`, ...patterns);
+            ? rows(`SELECT thread, item FROM items WHERE thread IN (SELECT thread FROM threads WHERE channel = ?)${like}${older} ORDER BY rowid DESC`, where.channelId, ...rest)
+            : rows(`SELECT thread, item FROM items WHERE 1 = 1${like}${older} ORDER BY rowid DESC`, ...rest);
       for (const row of all) {
         const item = JSON.parse(String(row.item)) as SessionItem;
         const said = item.type === "user" || item.type === "assistant" ? item.text : item.type === "tool" ? `${item.name} ${item.args} ${item.output}` : "";

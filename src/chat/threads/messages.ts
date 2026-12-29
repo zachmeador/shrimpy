@@ -155,18 +155,20 @@ export function readAround(
   });
 }
 
-/** Search non-deleted messages matching `query` across channels the caller may read, newest first. */
+/** Search non-deleted messages matching `query`, older than `beforeSeq` if given, across channels the caller may read, newest first. */
 export function searchMessages(
   deps: ChatDeps,
   caller: Member,
   query: string,
   channelId: string | undefined,
   threadId: string | undefined,
+  beforeSeq: number | undefined,
   limit: number | undefined,
 ): SearchHit[] {
   const terms = searchQuery(query);
   const channel = channelId === undefined ? undefined : identifier(channelId, "channel");
   const thread = threadId === undefined ? undefined : identifier(threadId, "thread");
+  const before = beforeSeq === undefined ? undefined : whole(beforeSeq, "before", 0);
   const count = limit === undefined ? DEFAULT_SEARCH_LIMIT : Math.min(whole(limit, "limit", 1), MAX_SEARCH_LIMIT);
   return deps.store.transaction((tx) => {
     if (channel !== undefined) readableChannel(tx, deps, caller, channel);
@@ -180,6 +182,7 @@ export function searchMessages(
       terms,
       ...(channel === undefined ? {} : { channelId: channel }),
       ...(thread === undefined ? {} : { threadId: thread }),
+      ...(before === undefined ? {} : { before }),
       limit: count,
     });
     // Hits are newest first, so keeping from the front keeps the newest matches.

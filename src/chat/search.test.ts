@@ -55,6 +55,14 @@ test("Chat.search matches terms, quoted phrases, literal wildcards, pre-join roo
     ],
   );
 
+  // `before` goes on from the oldest hit of a page.
+  const older = valueOf(await mayas.search({ query: "tailscale cert", before: sideHit.seq, limit: 1 }, context));
+  assert.deepEqual(
+    older.map((h) => h.message.id),
+    [preJoin.id],
+  );
+  assert.deepEqual(valueOf(await mayas.search({ query: "tailscale cert", before: preJoin.seq }, context)), []);
+
   // Quoted phrase matches only contiguous phrase.
   const phrase = valueOf(await mayas.search({ query: '"cert expires"' }, context));
   assert.deepEqual(

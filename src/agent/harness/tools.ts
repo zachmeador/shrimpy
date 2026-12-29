@@ -10,7 +10,7 @@ import { snippetAround } from "../../lib/text/index.ts";
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import * as chatTools from "../chat-tools/index.ts";
 import { type ChatToolsOptions, THIS_THREAD, type ToolCall, type ToolOutcome } from "../chat-tools/index.ts";
-import { HISTORY_ALL, HISTORY_IN, HISTORY_QUERY, searchHistory, type SessionHitSummary } from "../history/index.ts";
+import { HISTORY_ALL, HISTORY_IN, HISTORY_QUERY, HISTORY_SEARCH_BEFORE, type OlderEntries, searchHistory, type SessionHitSummary, type SessionQuery } from "../history/index.ts";
 import type { HarnessStore } from "./store.ts";
 import * as words from "./words.ts";
 
@@ -78,7 +78,7 @@ const TOOLS = [
     description: words.HISTORY_DESCRIPTION,
     inputSchema: {
       type: "object",
-      properties: { query: string(HISTORY_QUERY), in: string(HISTORY_IN), all: { type: "boolean", description: HISTORY_ALL }, limit: { type: "integer", minimum: 1, maximum: 50 } },
+      properties: { query: string(HISTORY_QUERY), in: string(HISTORY_IN), all: { type: "boolean", description: HISTORY_ALL }, before: string(HISTORY_SEARCH_BEFORE), limit: { type: "integer", minimum: 1, maximum: 50 } },
       required: ["query"],
     },
   },
@@ -141,8 +141,8 @@ export async function serveTools(options: {
         });
       }
       case "shrimpy-history": {
-        const searched = await searchHistory(chat, call.current, { query: str(args, "query"), in: str(args, "in"), all: bool(args, "all"), limit: int(args, "limit") }, turn.signal, async (scope, current, terms, limit) =>
-          sessionHits(store, scope.kind === "thread" ? { threadId: scope.threadId } : scope.kind === "channel" ? { channelId: scope.channelId } : {}, current, terms, limit),
+        const searched = await searchHistory(chat, call.current, { query: str(args, "query"), in: str(args, "in"), all: bool(args, "all"), before: str(args, "before"), limit: int(args, "limit") }, turn.signal, async (query) =>
+          sessionHits(store, query),
         );
         return "problem" in searched ? { kind: "failure", text: searched.problem } : { kind: "answer", text: searched.text };
       }
@@ -236,15 +236,14 @@ export async function serveTools(options: {
   };
 }
 
-/** Search local session items matching all `terms` and format them as `SessionHitSummary` results. */
+/** Search local session items and format them as `SessionHitSummary` results, with where to go on from when there are older ones. */
 function sessionHits(
   store: HarnessStore,
-  where: { threadId?: string; channelId?: string },
-  current: string | undefined,
-  terms: readonly string[],
-  limit: number,
-): SessionHitSummary[] {
-  return store.findItems(terms, where, limit).map(({ threadId: thread, item }) => {
+  { scope, currentThreadId: current, terms, before, limit }: SessionQuery,
+): { hits: SessionHitSummary[]; older: OlderEntries | undefined } {
+  const place = scope.kind === "thread" ? { threadId: scope.threadId } : scope.kind === "channel" ? { channelId: scope.channelId } : {};
+  const found = store.findItems(terms, { ...place, ...(before === undefined ? {} : { before }) }, limit + 1);
+  const hits = found.slice(0, limit).map(({ threadId: thread, item }): SessionHitSummary => {
     const said = item.type === "user" || item.type === "assistant" ? item.text : item.type === "tool" ? `${item.args} ${item.output}` : "";
     return {
       threadId: thread,
@@ -256,4 +255,6 @@ function sessionHits(
       snippet: snippetAround(said, terms),
     };
   });
+  const last = found.length > limit ? hits.at(-1) : undefined;
+  return { hits, older: last === undefined ? undefined : { kind: "matches", threadId: last.threadId, entryId: last.entryId } };
 }
