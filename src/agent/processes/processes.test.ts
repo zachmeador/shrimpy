@@ -29,6 +29,22 @@ test("bash runs commands in bash, so process substitution and brace expansion wo
   assert.deepEqual(model.answers, [{ name: "bash", isError: false, text: "bash-ran\n" }]);
 });
 
+test("a command killed for memory reports signal 9, and on Linux the kernel kills commands before the agent", { timeout }, async (t) => {
+  const model = callingTools([
+    [
+      { name: "bash", args: { command: "kill -9 $$" } },
+      { name: "bash", args: { command: "sh -c 'cat /proc/self/oom_score_adj'" } },
+    ],
+  ]);
+  const rig = await startAgentRig(t, { tokensPerSecond: 1_000_000, script: model.script });
+
+  await rig.receiptOn(await rig.say("run them"));
+  const [killed, scored] = model.answers;
+  assert.equal(killed?.isError, true);
+  assert.match(killed.text, /exited with code 137/);
+  if (process.platform === "linux") assert.equal(scored?.text, "800\n");
+});
+
 test("background bash wakes its thread on exit with a process wake line and output tail", { timeout }, async (t) => {
   const told: string[] = [];
   const model = callingTools(

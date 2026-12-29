@@ -119,6 +119,7 @@ test("on Linux, install writes and starts a user unit that runs up, and uninstal
   assert.ok(!text.includes("SHRIMPY_DIR"), "the default folder is not named");
   assert.ok(text.includes("Restart=on-failure"));
   assert.match(text, /^TimeoutStopSec=\d+$/m);
+  assert.match(text, /^OOMPolicy=continue$/m, "a command killed for memory doesn't stop the service");
   assert.ok(
     ranInOrder(ran, "systemctl --user daemon-reload", "systemctl --user enable shrimpy.service", "systemctl --user restart shrimpy.service"),
     ran.join("\n"),

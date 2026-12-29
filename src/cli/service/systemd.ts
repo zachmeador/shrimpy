@@ -28,6 +28,9 @@ function unquoted(text: string): string {
  * not brought up yet. `KillMode=mixed` sends the stop signal to `up` alone, so that `up` stops its agents, then the
  * chat server, then the gateway, one after another: by default every one of them would be told at once. Whatever
  * is left when the time to stop runs out is ended by force.
+ *
+ * `OOMPolicy=continue` keeps the service running when the kernel kills one process in it for memory, such as an
+ * agent's shell command. The default stops the whole unit.
  */
 export function unit(service: SystemdService, program: Program): string {
   return [
@@ -40,6 +43,7 @@ export function unit(service: SystemdService, program: Program): string {
     ...variablesOf(service, program).map(([name, value]) => `Environment=${quoted(`${name}=${value}`)}`),
     "Restart=on-failure",
     "RestartSec=5",
+    "OOMPolicy=continue",
     "KillMode=mixed",
     `TimeoutStopSec=${String(STOP_SECONDS)}`,
     "",

@@ -92,7 +92,8 @@ const TriggerWakeSchema = obj({
 /**
  * That a background command an agent started exited, was killed, hit its
  * check-in, or was interrupted by a restart. `code` is the exit code when it
- * exited normally, or null otherwise.
+ * exited, or 128 plus the signal number when a signal ended it, and null
+ * otherwise.
  */
 const ProcessWakeSchema = obj({
   kind: lit("process"),

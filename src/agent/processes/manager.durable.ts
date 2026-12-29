@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { closeSync, existsSync } from "node:fs";
-import { uptime } from "node:os";
+import { constants, platform, uptime } from "node:os";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { CommitPublication, Extension, Harness, ToolExecutionApi } from "@earendil-works/pi-durable";
@@ -40,6 +40,8 @@ const RECOVERY_POLL_MS = 500;
 /** Grace period after SIGTERM before escalating to SIGKILL on a process group. */
 const KILL_ESCALATE_MS = 2_000;
 const BOOT_SLACK_MS = 5_000;
+/** Linux `oom_score_adj` for shell commands, from -1000 to 1000. A systemd user service has 200. */
+const COMMAND_OOM_SCORE = 800;
 
 export interface ProcessesOptions {
   home: string;
@@ -102,6 +104,20 @@ interface LiveHandle {
   pgid: number;
   checkinTimer?: ReturnType<typeof setTimeout>;
   recoveryPoll?: ReturnType<typeof setInterval>;
+}
+
+/**
+ * Shell arguments that run `command`. On Linux the shell first raises its own `oom_score_adj`, which its children
+ * inherit, so that when memory runs out the kernel kills a command before the agent.
+ */
+function shellArgs(shell: string, command: string): string[] {
+  if (platform() !== "linux") return ["-c", command];
+  return ["-c", `{ echo ${String(COMMAND_OOM_SCORE)} > /proc/self/oom_score_adj; } 2>/dev/null; exec "$0" -c "$1"`, shell, command];
+}
+
+/** A process's exit code, or 128 plus the signal number when a signal ended it, as shells report it. */
+function exitCodeOf(code: number | null, signal: NodeJS.Signals | null): number | null {
+  return signal === null ? code : 128 + constants.signals[signal];
 }
 
 export function createProcesses(harness: Harness, options: ProcessesOptions): Processes {
@@ -212,7 +228,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
         if (!closed) options.onError(new Error(`Process exit handling for ${proc.id} failed: ${asError(error).message}`));
       });
     };
-    child.once("close", (code) => onEnd(code));
+    child.once("close", (code, signal) => onEnd(exitCodeOf(code, signal)));
     child.once("error", () => onEnd(null));
   };
 
@@ -278,7 +294,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
       const { logPath, fd } = openProcessLog(logDir, id);
       let child: ChildProcess;
       try {
-        child = spawn(options.commandShell.path, ["-c", command], {
+        child = spawn(options.commandShell.path, shellArgs(options.commandShell.path, command), {
           cwd: options.home,
           env: envForShell(),
           detached: true,
@@ -390,7 +406,7 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
         }
         at.abortSignal?.addEventListener("abort", onAbort, { once: true });
 
-        child.once("close", (code) => finishSync(code ?? 1));
+        child.once("close", (code, signal) => finishSync(exitCodeOf(code, signal) ?? 1));
         child.once("error", (error) => {
           if (settled) return;
           settled = true;
