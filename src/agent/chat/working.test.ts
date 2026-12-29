@@ -14,6 +14,7 @@ function sessionsWorkingIn() {
   const listeners = new Set<() => void>();
   const working: Working = {
     threads: () => Promise.resolve(new Map(threads.map((thread) => [thread.id, thread.channelId]))),
+    running: () => Promise.resolve(new Map()),
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

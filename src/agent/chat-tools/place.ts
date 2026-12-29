@@ -1,9 +1,6 @@
-import type { Context } from "@earendil-works/chord/context";
-import type { DocumentReader } from "@earendil-works/pi-durable";
 import { type Channel, findDm, findRoom, isThreadId, type Member, namer, notInRoom, roomLabel, type Thread, type ThreadItem } from "../../contracts/chat/index.ts";
 import { nameKey, type RosterEntry } from "../../contracts/gateway/index.ts";
 import { type ChatCalls, type Named, nameOnRoster, readableChannels } from "../links/index.ts";
-import { threadOfSession } from "../records/durable.ts";
 import * as words from "./words.ts";
 
 /** A resolved thread target, with metadata needed for posting, watches, renaming, and archiving. */
@@ -24,19 +21,20 @@ export interface Unusable {
   problem: string;
 }
 
+/** Thread context of the calling session. */
+export type Here = { threadId: string; channelId: string } | undefined;
+
 export interface ResolveThreadOptions {
   argument: string;
   value: string | undefined;
   allowNewDm: boolean;
   /** Also look in `chat.readOnlyChannels()` (for read operations by an admin agent). */
   includeReadOnly?: boolean;
-  conversationId: number;
-  read: DocumentReader;
+  current: Here;
   chat: ChatCalls;
   self: Member;
   roster: readonly RosterEntry[] | undefined;
   newThread?: (make: () => Promise<Thread>) => Promise<Thread>;
-  context: Context;
   signal: AbortSignal;
 }
 
@@ -64,8 +62,7 @@ export function reactorNames(chat: ChatCalls, items: readonly ThreadItem[]): (me
  * - `#room/<thread>` -> thread by ID or name in room
  */
 export async function resolveThread(opts: ResolveThreadOptions): Promise<ResolvedThread | Unusable> {
-  const { argument, value, chat, self } = opts;
-  const current = await threadOfSession(opts.read, opts.conversationId, opts.context);
+  const { argument, value, chat, self, current } = opts;
   if (value === undefined || value.trim() === "") {
     if (current === undefined) return { problem: words.noThreadHere(argument) };
     const found = await findThreadById(chat, current.threadId, self.id, opts.signal, current.channelId, opts.includeReadOnly);
@@ -99,18 +96,15 @@ export async function resolveChannel(opts: {
   openDmIfMissing: boolean;
   /** Also look in `chat.readOnlyChannels()` (for read operations by an admin agent). */
   includeReadOnly?: boolean;
-  conversationId: number;
-  read: DocumentReader;
+  current: Here;
   chat: ChatCalls;
   self: Member;
   roster: readonly RosterEntry[] | undefined;
-  context: Context;
   signal: AbortSignal;
 }): Promise<{ channel: Channel; label: string } | Unusable> {
-  const { value, chat, self } = opts;
+  const { value, chat, self, current } = opts;
   const visible = channelsOf(chat, opts.includeReadOnly);
   if (value === undefined || value.trim() === "") {
-    const current = await threadOfSession(opts.read, opts.conversationId, opts.context);
     if (current === undefined) return { problem: words.GIVE_TO };
     const channel = visible.find((ch) => ch.id === current.channelId);
     if (channel === undefined) return { problem: words.CHANNEL_NOT_LISTED };

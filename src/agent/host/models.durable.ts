@@ -129,7 +129,8 @@ function startOf(configFile: string, named: ModelRef | undefined, folder: Provid
 }
 
 export function agentStart(home: string, providers: string): { readonly name: string; readonly model: ModelRef | undefined } {
-  const { name, paths, model } = loadHome(home);
+  const { name, paths, model, harness } = loadHome(home);
+  if (harness !== undefined) return { name, model: undefined };
   return { name, model: startOf(paths.config, model === undefined ? undefined : { provider: model.provider, modelId: model.id }, providerPaths(providers))?.model };
 }
 

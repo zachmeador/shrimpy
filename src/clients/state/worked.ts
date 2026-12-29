@@ -89,6 +89,8 @@ function agentViewOf(shown: AgentShown | undefined, link: LinkStatus, live: bool
     pigment: shown?.pigment ?? null,
     refusal: shown?.refusal?.words,
     defaultModel: shown?.model ?? undefined,
+    harness: shown?.harness ?? null,
+    effort: shown?.effort ?? null,
     sessions: said?.sessions,
     triggers: said?.triggers,
     onceTriggers: said?.onceTriggers ?? [],
@@ -149,10 +151,10 @@ function threadViewOf(open: OpenThread | undefined, at: string | undefined): Thr
 function sessionViewOf(session: HeldSession, whole: boolean, reached: boolean): SessionView | undefined {
   const shown = session.held.shown();
   if (shown === undefined || shown.refusal !== null || shown.status === null) return undefined;
-  const { window } = shown;
+  const { window, status, effort } = shown;
   const { older } = session;
   if (window.before === null || older === undefined || older.from !== window.before || !whole) {
-    return { items: window.items, before: window.before, status: shown.status, reached };
+    return { items: window.items, before: window.before, status, effort, reached };
   }
-  return { items: [...older.items, ...window.items], before: older.before, status: shown.status, reached };
+  return { items: [...older.items, ...window.items], before: older.before, status, effort, reached };
 }

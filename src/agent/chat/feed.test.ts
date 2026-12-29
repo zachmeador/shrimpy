@@ -28,6 +28,9 @@ function admitting(at: number) {
     stopWork: () => Promise.resolve(),
     modelOf: () => Promise.reject(new Error("No model here.")),
     useModel: () => Promise.reject(new Error("No model here.")),
+    fixedModel: () => undefined,
+    effortOf: () => Promise.reject(new Error("No effort here.")),
+    useEffort: () => Promise.reject(new Error("No effort here.")),
   };
   return { admissions, admitted };
 }

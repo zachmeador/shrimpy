@@ -28,6 +28,7 @@ import {
   idOf,
   isOccurrence,
   isUrgent,
+  type Elsewhere,
   type ModelChange,
   type Outstanding,
   promptFor,
@@ -97,9 +98,9 @@ const inputOf = (outstanding: Outstanding, content: UserInput) => ({
  * `change` is the fact that the session's model is not the one that wrote its
  * last answer, which is shown with the first input it is handed after that.
  */
-async function toHandOver(outstanding: Outstanding, pictures: Pictures, change?: ModelChange) {
+async function toHandOver(outstanding: Outstanding, pictures: Pictures, change?: ModelChange, elsewhere?: readonly Elsewhere[]) {
   const content: (TextContent | ImageContent)[] = [];
-  for (const part of promptFor(outstanding, change)) {
+  for (const part of promptFor(outstanding, change, elsewhere)) {
     content.push("text" in part ? { type: "text", text: part.text } : await pictures.show(part.picture));
   }
   const [only] = content;
@@ -129,6 +130,8 @@ export interface TurnTaskOptions {
   onError(error: Error): void;
   version: string;
   signInOf?: SignInOf;
+  /** Callback returning other threads where the agent currently has an active turn. */
+  elsewhere?: (threadId: string) => Promise<readonly Elsewhere[]>;
 }
 
 /**
@@ -238,9 +241,11 @@ export function turnTask(options: TurnTaskOptions) {
           const session = await sessionOf(turn.input, runtime, context);
           // The session is told of a change of its model once, with the first input it is handed.
           const change = await modelChange(runtime, context);
+          const thread = threadOf(turn.input);
+          const elsewhere = thread === undefined || options.elsewhere === undefined ? [] : await options.elsewhere(thread.threadId);
           const inputs = [...(await unhanded(turn, runtime, context)), turn.input];
           for (const [index, input] of inputs.entries()) {
-            await session.submit(await toHandOver(input, pictures, index === 0 ? change : undefined), context);
+            await session.submit(await toHandOver(input, pictures, index === 0 ? change : undefined, index === 0 ? elsewhere : undefined), context);
           }
           await runtime.commit(async (tx) => {
             const waiting = await tx.createTask(wait, turn.input, { ownership: { kind: "task", taskId: runtime.taskId } });

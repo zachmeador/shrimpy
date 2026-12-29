@@ -7,7 +7,7 @@ import { asError } from "../lib/errors/index.ts";
 import type { Backoff } from "../lib/retry/index.ts";
 import { type Admissions, type ChatDelivery, markWorking, readFeed, type Wakes } from "./chat/index.ts";
 import { homePaths, type KeptFiles } from "./home/index.ts";
-import { type ChatCalls, followGateway, type LiveChat, linkToGateway, type LiveWorkspace, openChatLink } from "./links/index.ts";
+import { type ChatCalls, type LiveChat, linkToGateway, type LiveWorkspace, openChatLink } from "./links/index.ts";
 import { createAgentHost } from "./server.ts";
 import type { Working } from "./turns/index.ts";
 
@@ -58,8 +58,8 @@ export interface Participant {
   facet: Facet<Principal>;
   /** The roster, which the agent holds at the gateway from now on. */
   roster: LiveRoster;
-  /** Live subscriptions to the gateway's workspace context and shared skills. */
-  workspace: LiveWorkspace;
+  /** Live subscriptions to the gateway's workspace context and shared skills. An agent on another harness has none, since it uses neither. */
+  workspace?: LiveWorkspace;
   /** Where the agent stands in chat's feed, and how it takes an event up. */
   admissions: Admissions;
   /** What wakes the agent in each room. */
@@ -70,12 +70,8 @@ export interface Participant {
   delivery: ChatDelivery;
   /** The files that came with messages, which the agent saves in its home when it is shown them. */
   files: KeptFiles;
-  /**
-   * The program and arguments that run this Shrimpy, with which the agent runs
-   * `shrimpy update` to follow its gateway to a newer release. Without it the
-   * agent doesn't follow.
-   */
-  shrimpy?: readonly string[];
+  /** Callback to trigger `shrimpy update` when the gateway runs a newer release (see `followGateway`). */
+  follow?: (version: string) => void;
   /** Told that the gateway turned the agent away as removed, once its home notes it. */
   onRemoved: () => void;
   onError: (error: Error) => void;
@@ -104,7 +100,7 @@ export function join(participant: Participant, options: JoinOptions): Joined {
     const previous = network?.host;
     network = { id: memberId, host };
     roster.follow(host, BACKGROUND_CONTEXT);
-    workspace.follow(host, BACKGROUND_CONTEXT);
+    workspace?.follow(host, BACKGROUND_CONTEXT);
     link.follow(host);
     await previous?.close(BACKGROUND_CONTEXT);
     return host;
@@ -124,7 +120,7 @@ export function join(participant: Participant, options: JoinOptions): Joined {
     },
     files: { name: paths.config, membership: paths.member },
     onError,
-    ...(participant.shrimpy === undefined ? {} : { follow: followGateway(participant.shrimpy, (line) => onError(new Error(line))) }),
+    ...(participant.follow === undefined ? {} : { follow: participant.follow }),
     removed(words) {
       // A home moved away while the agent runs, as `shrimpy members remove` moves one, keeps nothing more.
       try {
@@ -172,7 +168,7 @@ export function join(participant: Participant, options: JoinOptions): Joined {
         } finally {
           await link.close();
           roster.close();
-          workspace.close();
+          workspace?.close();
           await network?.host.close(BACKGROUND_CONTEXT);
         }
       }

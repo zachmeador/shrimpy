@@ -6,7 +6,7 @@
  * know about clients, the gateway, or the CLI.
  */
 import { defineExtension, type Extension, type Harness } from "@earendil-works/pi-durable";
-import type { ChatToolsOptions } from "../chat-tools/durable.ts";
+import type { ChatToolsOptions } from "../chat-tools/index.ts";
 import { compactionNoteHook } from "./compaction-note.durable.ts";
 import { historyTool } from "./history.durable.ts";
 

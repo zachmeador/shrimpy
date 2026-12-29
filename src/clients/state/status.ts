@@ -1,5 +1,5 @@
 import type { SessionActivity } from "../../contracts/agent/index.ts";
-import { onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
+import { harnessOf, onceTriggersIn, processesIn, standingTriggersIn, watchesIn } from "./agents.ts";
 import { agentEntries, agentNameOf, agentRuns, type DevicesStatus, type Model, openThreadOf, sessionBusy, type Status, workingIn } from "./model.ts";
 
 /**
@@ -67,6 +67,7 @@ export function statusOf(model: Model, at: number): Status | undefined {
       running: entry?.running ?? false,
       version: entry?.version,
       reached,
+      harness: harnessOf(model, id) !== null,
       doing: thread === undefined ? undefined : busy ? view.status.activity : marked ? { kind: "working" } : idle,
       session:
         view === undefined
@@ -76,6 +77,7 @@ export function statusOf(model: Model, at: number): Status | undefined {
               model: view.status.model,
               own: view.status.ownModel,
               defaultModel: agent?.defaultModel,
+              effort: view.effort,
               usage: view.status.usage,
               failure: view.status.failure,
               onceTriggers,

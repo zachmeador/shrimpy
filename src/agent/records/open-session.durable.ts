@@ -12,7 +12,7 @@ export async function openSession(tx: Tx, defaults: SessionDefaults, thread: Ses
   const found = sessionIn(sessions, thread.threadId);
   if (found !== undefined) return found;
   const conversationId = (await tx.createConversation({ ownership: { kind: "ownerless" } })).id;
-  await configure(tx, conversationId, sessionAgent(defaults));
+  await configure(tx, conversationId, sessionAgent(defaults, undefined));
   sessions[thread.threadId] = {
     conversationId,
     channelId: thread.channelId,

@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { describeSchedule, type Occurrence, type TriggerDetail, type TriggerSchedule } from "../../contracts/agent/index.ts";
+import { describeSchedule, NO_TRIGGERS_ON_HARNESS, type Occurrence, type TriggerDetail, type TriggerSchedule } from "../../contracts/agent/index.ts";
 import {
   draftTrigger,
   loadHome,
@@ -74,20 +74,28 @@ interface Triggering {
 const triggerList = (agent: HeldAgent) => agent.triggers.value;
 const onceList = (agent: HeldAgent) => agent.onceTriggers.value;
 
+/** Resolve the agent home for a trigger command, refusing external-harness agents. */
+async function triggersHome(target: Target): Promise<AtHome> {
+  const here = await atHome(target);
+  if (loadHome(here.home).harness !== undefined) throw new Error(NO_TRIGGERS_ON_HARNESS);
+  return here;
+}
+
 /** Run `use` with the agent's triggers, if an agent is running, and let the agent go. */
 async function whileRunning<T>(target: Target, use: (agent: Triggering | undefined) => Promise<T>): Promise<T> {
   const reached: AgentReached | undefined = await connectIfRunning(target);
   if (reached === undefined) return use(undefined);
   try {
-    return await onAgent(reached, (agent) =>
-      use({
+    return await onAgent(reached, (agent) => {
+      if (agent.harness.value !== null) throw new Error(NO_TRIGGERS_ON_HARNESS);
+      return use({
         triggers: () => triggerList(agent),
         onceTriggers: () => onceList(agent),
         names: () => triggerList(agent).map((trigger) => trigger.name),
         trigger: async (name) => valueOf(await agent.trigger({ name }, contextOf())),
         fire: async (name) => valueOf(await agent.fire({ name }, contextOf())),
-      }),
-    );
+      });
+    });
   } finally {
     await reached.close().catch(() => undefined);
   }
@@ -181,7 +189,7 @@ const list: Command = {
         for (const line of triggers.length === 0 && once.length === 0 ? [none] : renderTriggers(triggers, once)) io.out(line);
         return 0;
       }
-      const here = await atHome(target);
+      const here = await triggersHome(target);
       saysFilesOnly(io, here);
       const { triggers, problems } = await readTriggers(loadHome(here.home).paths);
       for (const line of triggers.length === 0 ? [none] : renderTriggerFiles(triggers)) io.out(line);
@@ -277,7 +285,7 @@ const add: Command = {
       throw error;
     }
 
-    const target = await atHome(agentToActOn(values.agent));
+    const target = await triggersHome(agentToActOn(values.agent));
     await mayActOn(target, CHANGE);
 
     if (draft.definition.thread !== null) await checkThread(io, target, draft.definition.thread);
@@ -325,7 +333,7 @@ const show: Command = {
         for (const line of renderTrigger(await running.trigger(name), Date.now())) io.out(line);
         return 0;
       }
-      const here = await atHome(target);
+      const here = await triggersHome(target);
       saysFilesOnly(io, here);
       const { triggers, problems } = await readTriggers(loadHome(here.home).paths);
       const found = triggers.find((trigger) => trigger.name === name);
@@ -417,7 +425,7 @@ function switching(enabled: boolean): Command {
         );
         return 0;
       }
-      const target = await atHome(chosen);
+      const target = await triggersHome(chosen);
       await mayActOn(target, CHANGE);
 
       const { changed } = await changing(target, name, () => switchTrigger(target.home, name, enabled));
@@ -438,7 +446,7 @@ const remove: Command = {
   async run(args, io) {
     const { values, positionals } = parsing(() => parseArgs({ args, options: AGENT_OPTION, allowPositionals: true }));
     const [name] = expectArguments(positionals, ["<name>"]);
-    const target = await atHome(agentToActOn(values.agent));
+    const target = await triggersHome(agentToActOn(values.agent));
     await mayActOn(target, CHANGE);
 
     const { file } = await changing(target, name, () => removeTrigger(target.home, name));

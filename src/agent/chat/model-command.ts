@@ -1,4 +1,5 @@
 import { modelChoiceIn, type ModelId, modelWords, sameModel } from "../../contracts/agent/index.ts";
+import { DEFAULT_WORD } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import type { Admissions } from "./admissions.ts";
 
@@ -13,13 +14,10 @@ export type ModelAsk =
   /** Anything else, which names no model. */
   | { kind: "unclear" };
 
-/** What `/model` is written with to have a thread follow the agent's default model again. */
-const DEFAULT = "default";
-
 /** What the words after `/model` ask for. A model is one word. */
 function modelAskOf(words: string): ModelAsk {
   if (words === "") return { kind: "show" };
-  if (words.toLowerCase() === DEFAULT) return { kind: "default" };
+  if (words.toLowerCase() === DEFAULT_WORD) return { kind: "default" };
   const model = /\s/.test(words) ? undefined : modelChoiceIn(words);
   return model === undefined ? { kind: "unclear" } : { kind: "use", model };
 }
@@ -38,6 +36,8 @@ const UNCLEAR = "Usage: /model, /model <provider/id>, or /model default";
  * default, and changes nothing.
  */
 export async function actOnModel(admissions: Admissions, thread: { threadId: string; channelId: string }, words: string): Promise<string> {
+  const fixed = admissions.fixedModel();
+  if (fixed !== undefined) return words === "" ? `Model: ${fixed}.` : `Model is fixed for this agent: ${fixed}.`;
   const ask = modelAskOf(words);
   if (ask.kind === "unclear") return UNCLEAR;
   if (ask.kind === "show") {

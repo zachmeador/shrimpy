@@ -11,7 +11,7 @@ import {
 } from "../../contracts/agent/index.ts";
 import { answerEnded, HeardEntry, imagesIn, readEntry, type ReadToolResult, RestartedEntry, textOf, toolCallsNotRun, UpdatedEntry } from "../transcript/durable.ts";
 import type { SignInOf } from "../host/durable.ts";
-import { isOccurrence, isProcess, isWatch, type Outstanding } from "../inputs/index.ts";
+import { type Outstanding, queuedSource } from "../inputs/index.ts";
 import { failedAnswer, failureOf } from "../turns/durable.ts";
 import { isOwnModel } from "./models.durable.ts";
 
@@ -220,7 +220,7 @@ function toActivity(live: LiveState): SessionActivity {
 }
 
 export function queuedOf(items: readonly InboxItem[], waiting: ReadonlyMap<number, Outstanding>): QueuedInput[] {
-  return items.filter((item) => !(item.mode === "write" && isNote(item.entry.kind))).map((item) => toQueued(item, sourceOf(waiting.get(item.id))));
+  return items.filter((item) => !(item.mode === "write" && isNote(item.entry.kind))).map((item) => toQueued(item, queuedSource(waiting.get(item.id))));
 }
 
 /**
@@ -242,13 +242,6 @@ function toQueued(item: InboxItem, source: QueuedInput["source"]): QueuedInput {
   }
 }
 
-function sourceOf(input: Outstanding | undefined): QueuedInput["source"] {
-  if (input === undefined) return null;
-  if (isOccurrence(input)) return { kind: "trigger", name: input.occurrence.trigger };
-  if (isProcess(input)) return { kind: "process", command: input.process.command, state: input.process.state };
-  if (isWatch(input)) return { kind: "answer", from: input.settled.watch.onAgent.id, status: input.settled.result.kind };
-  return { kind: "message" };
-}
 
 /** The words of an input, with a mark for each image. */
 const inputText = (content: Message["content"]): string => textOf(content, { image: "[image]" });

@@ -1,4 +1,4 @@
-import type { SessionActivity, SessionItem, SessionStatus, SessionSummary } from "../../../contracts/agent/index.ts";
+import type { Effort, SessionActivity, SessionItem, SessionStatus, SessionSummary } from "../../../contracts/agent/index.ts";
 import { sessionStatus } from "../../../contracts/agent/testing/index.ts";
 import type { Channel, Member, Message, Receipt, Thread, ThreadItem, WakeEntry, WakeLine } from "../../../contracts/chat/index.ts";
 import type { Program, RosterEntry } from "../../../contracts/gateway/index.ts";
@@ -62,6 +62,8 @@ export function agentView(parts: Partial<AgentView> = {}): AgentView {
     pigment: null,
     refusal: undefined,
     defaultModel: undefined,
+    harness: null,
+    effort: null,
     sessions: undefined,
     triggers: undefined,
     onceTriggers: [],
@@ -163,11 +165,11 @@ export function aThreadView(thread: Thread, messages: ThreadItem[], earlier = 0,
   return { thread, messages, earlier, readOnly, unread: 0, firstNew: undefined, around: false };
 }
 
-/** A session with these items, from its start, a status that is idle unless `parts` says more, and its agent reached unless it says not. */
+/** Build a `SessionView` fixture (defaults to idle, no effort override, and reachable). */
 export function sessionView(
-  parts: { items?: SessionItem[]; before?: number | null; status?: Partial<SessionStatus>; reached?: boolean } = {},
+  parts: { items?: SessionItem[]; before?: number | null; status?: Partial<SessionStatus>; effort?: Effort | null; reached?: boolean } = {},
 ): SessionView {
-  return { items: parts.items ?? [], before: parts.before ?? null, status: sessionStatus(parts.status), reached: parts.reached ?? true };
+  return { items: parts.items ?? [], before: parts.before ?? null, status: sessionStatus(parts.status), effort: parts.effort ?? null, reached: parts.reached ?? true };
 }
 
 /** A session that is at work on these items, doing `activity`. */

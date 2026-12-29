@@ -71,6 +71,19 @@ test("join makes the home for the agent the link names, joins with it, and says 
   assert.equal((await person.members()).filter((member) => member.name === "crab").length, 1);
 });
 
+test("rejoining without --harness preserves an existing external-harness agent", { timeout }, async (t) => {
+  const { linkFor } = await gatewayThatLetsIn(t);
+  const folder = useShrimpyDir(t);
+  const first = await shrimpy(["join", await linkFor("crab"), "--harness", "agy"]);
+  assert.equal(first.code, 0, first.stderr);
+
+  const again = await shrimpy(["join", await linkFor("crab")]);
+  assert.equal(again.code, 0, again.stderr);
+  assert.equal(loadHome(join(folder, "agents", "crab")).harness?.kind, "agy");
+  assert.ok(again.stdout.includes("crab runs agy"), again.stdout);
+  assert.deepEqual(commandLines(again.stdout), ["shrimpy up"], "should not prompt for Pi login");
+});
+
 test("join makes nothing of text that is not a link or a name no agent can have", { timeout }, async (t) => {
   const folder = useShrimpyDir(t);
   const address = { host: "127.0.0.1", port: 7447 };

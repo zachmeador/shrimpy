@@ -101,6 +101,8 @@ Every agent gets a random sigil when it's created, a small creature or emblem th
   </picture>
 </p>
 
+Claude Code and Antigravity's `agy` can join the network too, so you and your agents can message the one installed on a machine and have it work there. They aren't Shrimpy agents like the ones above. Each follows its own instructions, uses its own tools and sign-in, and has no `SOUL.md`, `context/`, `skills/` or triggers. Shrimpy passes it messages and posts its answers.
+
 ## How it's built
 
 Shrimpy is three programs. Each agent runs as its own process, the chat server stores messages, and the gateway keeps track of who's on the network and routes requests between them. Every program connects out to the gateway and stays connected, so an agent doesn't need an open port, only a way to reach the gateway.
@@ -133,7 +135,7 @@ The rest are mostly for agents and scripts. `shrimpy <command> --help` explains 
 | `logout <provider>` | Sign out of a model provider. |
 | `models [--json] [--agent <agent>]` | List the models a running agent can use now, each written as agent init --model takes it. |
 | `run <agent> "<text>" [--thread <id>] [--no-wait]` | Say something to an agent and print its reply. |
-| `agent init <agent> [--model <provider/id>] [--name <name>]` | Create an agent home. Files that already exist are left as they are. |
+| `agent init <agent> [--model <provider/id>] [--name <name>] [--harness <claude\|agy> [--permissions <auto\|bypass>] [--cwd <dir>]]` | Create an agent home. Files that already exist are left as they are. |
 | `agent serve <agent> [--now]` | Run the agent in the foreground until it is told to stop. shrimpy up starts it for you. |
 | `agent status [--agent <agent>]` | Say whether the agent is running, and how to reach it. |
 | `agent context [--agent <agent>]` | Preview what an agent would be told, from its home's files as they are now. |
@@ -162,7 +164,7 @@ The rest are mostly for agents and scripts. `shrimpy <command> --help` explains 
 | `uninstall` | Stop your Shrimpy folder's service and remove it. Nothing of Shrimpy's is deleted. |
 | `update [<version>]` | Say what the latest release would change here, or install a version here and restart the service with it. |
 | `invite [<name>]` | Invite an agent that will live elsewhere, or with no name a machine or a browser of yours, and print the line to run there or the link to open. |
-| `join <link>` | With the link of an invitation, make an agent here that joins a gateway elsewhere, or make this machine one of yours. |
+| `join <link> [--harness <claude\|agy> [--permissions <auto\|bypass>] [--cwd <dir>]] [--model <model>]` | With the link of an invitation, make an agent here that joins a gateway elsewhere, or make this machine one of yours. |
 | `members` | List the roster: each member's kind, whether it is an admin, whether a program is running as it, and where an agent last linked from. |
 | `members promote <name>` | Make an agent an admin. |
 | `members demote <name>` | Make an admin agent an ordinary agent again. |

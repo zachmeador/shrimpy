@@ -24,7 +24,7 @@ A skill is a folder with a `SKILL.md`: instructions for one kind of job, read wh
 
 ## Shared skills
 
-To share a skill across multiple agents, place its folder in `skills/` in the Shrimpy folder on the gateway machine using the same format as in an agent home. The gateway syncs shared skills to every agent on the network within a few seconds of any change. Two optional front matter keys restrict which agents receive a skill, each as a comma-separated list of agent names on one line:
+To share a skill across multiple agents, place its folder in `skills/` in the Shrimpy folder on the gateway machine using the same format as in an agent home. The gateway syncs shared skills to every agent on the network within a few seconds of any change, except Claude Code and `agy`, which don't use Shrimpy's skills. Two optional front matter keys restrict which agents receive a skill, each as a comma-separated list of agent names on one line:
 
 ```text
 ---

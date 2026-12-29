@@ -1,4 +1,5 @@
-import { AGENT_COMMANDS, type AgentCommand, agentCommandIn, mentions } from "../../contracts/chat/index.ts";
+import { isEffort } from "../../contracts/agent/index.ts";
+import { AGENT_COMMANDS, type AgentCommand, agentCommandIn, DEFAULT_WORD, mentions } from "../../contracts/chat/index.ts";
 import { MAX_NAME } from "../../contracts/gateway/index.ts";
 import { cutEnd, singleSpaced } from "../../lib/text/index.ts";
 import { type StillFlags, stillFlagsIn } from "./agents.ts";
@@ -34,10 +35,10 @@ const UPDATING: readonly ClientCommand[] = ["update"];
 const takes = (name: ClientCommand, updates: boolean): boolean => updates || !UPDATING.includes(name);
 
 /**
- * A name is a command for agents or one for the client, never both, since the
- * client would take it before any agent could. This stops compiling when a
- * name is in both. The one thing a client does with a command for agents is
- * answer `/model` alone, which `writtenIn` says.
+ * Agent commands and client commands must have disjoint names so the client
+ * never shadows an agent command. The only client-side handling for agent
+ * commands is answering bare `/model` and `/effort` locally and rejecting
+ * invalid `/effort` arguments (see `writtenIn`).
  */
 const _inOneKind: [Extract<AgentCommand, ClientCommand>] extends [never] ? true : never = true;
 
@@ -133,6 +134,8 @@ export type Written =
   | { do: "take-back"; device: string }
   /** `/model` alone: the client says which model the thread runs on. */
   | { do: "model" }
+  /** Bare `/effort`: show the thread's current reasoning effort locally. */
+  | { do: "effort" }
   /** `/rename` and a name: the client renames the thread, as it was typed. */
   | { do: "rename"; name: string }
   /** `/rename` alone: the client says what the thread is called, or offers to name it where it can. */
@@ -176,17 +179,27 @@ export function writtenIn(
   const found = SLASH_FIRST.exec(text);
   if (found === null) {
     const nobody = where === "room" && members !== undefined ? nobodyNamed(text, members) : undefined;
-    return nobody === undefined ? { do: "post" } : { do: "refuse", notice: { kind: "no-member", written: nobody } };
+    if (nobody !== undefined) return { do: "refuse", notice: { kind: "no-member", written: nobody } };
+    const command = agentCommandIn(text);
+    return command === undefined ? { do: "post" } : agentCommand(command.command, command.words);
   }
   const name = (found[1] ?? "").toLowerCase();
   const rest = (found[2] ?? "").trim();
   if (isClientCommand(name) && takes(name, updates) && recognizedIn(name, standing)) return clientCommand(name, rest, standing, still);
   if (isAgentCommand(name)) {
     if (where === "room" && AGENT_COMMANDS[name].withoutMention === "nobody") return { do: "refuse", notice: { kind: "name-an-agent", command: name } };
-    return name === "model" && where === "dm" && rest === "" ? { do: "model" } : { do: "post" };
+    if (where === "dm" && rest === "" && (name === "model" || name === "effort")) return { do: name };
+    return agentCommand(name, rest);
   }
   const written = /^\s*(\S+)/.exec(text)?.[1] ?? "/";
   return { do: "refuse", notice: { kind: "no-command", written, commands: commandNames(where, standing, updates, still) } };
+}
+
+/** Validate an agent command with arguments: reject invalid `/effort` values locally and post everything else. */
+function agentCommand(command: AgentCommand, words: string): Written {
+  const effort = words.toLowerCase();
+  const takenAsEffort = effort === "" || effort === DEFAULT_WORD || isEffort(effort);
+  return command === "effort" && !takenAsEffort ? { do: "refuse", notice: { kind: "invalid-effort" } } : { do: "post" };
 }
 
 /** The first `@word` written before a command for agents in `text` that names none of `members`, as it was written, if there is one. `@all` names everyone. */

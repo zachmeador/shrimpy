@@ -8,11 +8,12 @@ import {
   type Harness,
   type TaskId,
 } from "@earendil-works/pi-durable";
-import type {
-  RequestOutcome,
-  RequestPage,
-  RequestSummary,
-  SessionRequest,
+import {
+  noSessionYet,
+  type RequestOutcome,
+  type RequestPage,
+  type RequestSummary,
+  type SessionRequest,
 } from "../../contracts/agent/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import {
@@ -22,7 +23,6 @@ import {
   type StoredRequestDetail,
   type StoredRequestSummary,
 } from "../records/durable.ts";
-import { noSessionYet } from "../sessions/durable.ts";
 import { answerEnding, entryById, kindOf, readEntry } from "../transcript/durable.ts";
 import { attemptInFlight } from "./capture.durable.ts";
 import {

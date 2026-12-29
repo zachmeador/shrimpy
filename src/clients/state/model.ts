@@ -1,4 +1,5 @@
 import type {
+  Effort,
   HomeEntry,
   HomeFile,
   HomeFound,
@@ -50,17 +51,16 @@ export interface ThreadView {
 }
 
 /**
- * A session as the agent sees it: its newest items, oldest first, and the entry
- * just before the oldest of them, or null when they start at the session's
- * start; what it is doing; and whether the agent is reached now, since what a
- * session showed before its agent went away says nothing of now. The session on
- * show in place of a conversation is read back from where its window starts to
- * as many items as are shown.
+ * Client view of an agent session: recent items (oldest first), the cursor
+ * entry before them (or null at the start), current status, per-thread effort
+ * override (or null when inheriting the agent default), and whether the agent
+ * is currently reachable.
  */
 export interface SessionView {
   items: SessionItem[];
   before: number | null;
   status: SessionStatus;
+  effort: Effort | null;
   reached: boolean;
 }
 
@@ -306,7 +306,14 @@ export type Notice =
   | { kind: "model-is"; model: ModelId | null; own: boolean; defaultModel: ModelId | undefined }
   /** `/model` with nothing after it in a thread the agent has no session in yet: it starts on the agent's default model, which is `defaultModel` when that is known. */
   | { kind: "model-unstarted"; defaultModel: ModelId | undefined }
-  | { kind: "model-not-shown"; problem: Problem }
+  /** Bare `/model` on an external-harness agent whose model is fixed in `agent.json` (or null for the harness default). */
+  | { kind: "model-fixed"; model: ModelId | null }
+  /** Bare `/effort`: thread override (`own`), agent default (`agent`), and whether the agent uses an external harness. */
+  | { kind: "effort-is"; own: Effort | null; agent: Effort | null; harness: boolean }
+  /** `/effort` with an invalid argument (neither an effort level nor `default`). */
+  | { kind: "invalid-effort" }
+  /** Bare `/model` or `/effort` when the agent is unreachable. */
+  | { kind: "not-shown"; what: "model" | "effort"; problem: Problem }
   /** A command that is for nobody in a room unless an agent is named before it was written first there: nothing was posted. */
   | { kind: "name-an-agent"; command: AgentCommand }
   /** A command for agents in a room was written after `written`, which names no member there: nothing was posted. */
@@ -373,6 +380,8 @@ export interface AgentStatus {
   version: string | undefined;
   /** Whether the agent was in touch with the client, which what follows from its session needs. */
   reached: boolean;
+  /** True when the agent runs on an external harness instead of Pi. */
+  harness: boolean;
   /** What it was doing in the thread. Undefined for a thread that is not started. */
   doing: SessionActivity | undefined;
   /**
@@ -385,6 +394,8 @@ export interface AgentStatus {
         model: SessionStatus["model"];
         own: boolean;
         defaultModel: ModelId | undefined;
+        /** Per-thread reasoning effort override set via `/effort`, or null when inheriting the agent default. */
+        effort: Effort | null;
         usage: SessionStatus["usage"];
         failure: TurnFailure | null;
         onceTriggers: OnceTrigger[];

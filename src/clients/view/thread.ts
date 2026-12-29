@@ -1,4 +1,4 @@
-import { activityWords, describeSchedule, modelWords, onceTriggerPrompt, YOUR_DM } from "../../contracts/agent/index.ts";
+import { activityWords, describeSchedule, onceTriggerPrompt, YOUR_DM } from "../../contracts/agent/index.ts";
 import {
   agentCommandIn,
   answerWakeWords,
@@ -18,6 +18,7 @@ import {
   agentNameOf,
   agentOfList,
   agentRuns,
+  harnessOf,
   type Model,
   mutedIn,
   onceTriggersIn,
@@ -50,6 +51,7 @@ import {
   devicesRows,
   earlierMessages,
   editedAt,
+  effortTag,
   type InFull,
   membersLine,
   MUTED,
@@ -60,6 +62,7 @@ import {
   READ_ONLY_TAG,
   readOnlyLine,
   roomStatusRows,
+  shownModel,
   statusHeader,
   stopReadOnlyCommand,
   THREAD_EMPTY,
@@ -290,7 +293,7 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
   const workerNames = workers.map((each) => each.name);
   const working = workers.length === 0 ? undefined : workingLine(workerNames, activity, !reading);
   const workingCounted = workers.length < 2 ? undefined : workingLine(workerNames, activity, !reading, true);
-  const dmSession = dm ? model.behind[place.id]?.status : undefined;
+  const dmSession = dm ? model.behind[place.id] : undefined;
 
   let lead: string | undefined;
   if (threadId === undefined) lead = reading ? undefined : dm ? newThreadHint(who) : newRoomThreadHint(here.name);
@@ -298,9 +301,13 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
   else if (live !== undefined && live.earlier > 0) lead = earlierMessages(live.earlier, threadId);
   else if (live !== undefined && messages.length === 0) lead = THREAD_EMPTY;
 
+  const onHarness = dm && harnessOf(model, place.id) !== null;
   let sub: string[] = [];
-  if (dm) sub = [YOUR_DM, ...(dmSession?.ownModel === true && dmSession.model !== null ? [modelWords(dmSession.model)] : [])];
-  else if (here.channel?.kind === "dm") sub = [READ_ONLY_TAG];
+  if (dm) {
+    const own = dmSession?.status.ownModel === true ? shownModel(dmSession.status.model, onHarness) : undefined;
+    const effort = dmSession?.effort ?? null;
+    sub = [YOUR_DM, ...(own === undefined ? [] : [own]), ...(effort === null ? [] : [effortTag(effort)])];
+  } else if (here.channel?.kind === "dm") sub = [READ_ONLY_TAG];
   else if (here.channel !== undefined) sub = [membersLine(here.channel.members)];
 
   const still = stillOf(model, threadId, members, dm, now);
@@ -330,7 +337,7 @@ export function threadLevel(model: Model, options: ThreadOptions): ThreadLevel |
     works: worksOf(model, from, { inFull: options.inFull ?? BRIEF, outputLines: options.outputLines ?? OUTPUT_LINES, now: options.now }),
     still,
     queued: queuedOf(model),
-    commands: reading ? [] : commandLines(dm ? "dm" : "room", standingOf(model), options.updates, threadFlagsIn(model, threadId)),
+    commands: reading ? [] : commandLines(dm ? "dm" : "room", standingOf(model), options.updates, threadFlagsIn(model, threadId), onHarness),
     mentionable: place.kind === "room" ? mentionLines(model, members) : [],
     readOnly: reading && here.channel !== undefined ? readOnlyLine(here.channel, model.me?.name) : undefined,
     joinable: reading && here.channel?.kind === "room",

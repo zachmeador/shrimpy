@@ -1,10 +1,13 @@
 import { constant, defineFacet, type Facet } from "@earendil-works/chord";
-import { Agent, type HomeFound, type HomePicture } from "../../../contracts/agent/index.ts";
+import { Agent, type DefaultModel, type Effort, type Harness, type HomeFound, type HomePicture } from "../../../contracts/agent/index.ts";
 import { done, type Principal, refused } from "../../../contracts/gateway/index.ts";
 
 export interface HomeServing {
   find?(query: string, signal: AbortSignal | undefined): Promise<HomeFound>;
   thumbnail?(path: string, signal: AbortSignal | undefined): Promise<HomePicture>;
+  model?: DefaultModel;
+  harness?: Harness;
+  effort?: Effort;
 }
 
 const NOT_SERVED = "This agent serves no such thing.";
@@ -20,7 +23,9 @@ export const servingHome = (home: HomeServing): Facet<Principal> =>
       watches: constant([]),
       sigil: constant(null),
       pigment: constant(null),
-      model: constant(null),
+      model: constant(home.model ?? null),
+      harness: constant(home.harness ?? null),
+      effort: constant(home.effort ?? null),
       models: async () => refused(NOT_SERVED),
       trigger: async () => refused(NOT_SERVED),
       fire: async () => refused(NOT_SERVED),

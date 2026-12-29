@@ -1,10 +1,11 @@
-import { frontmatterBlock, modelWords, onceTriggerPrompt, placeLabel, type TriggerSummary, YOUR_DM } from "../../contracts/agent/index.ts";
+import { frontmatterBlock, onceTriggerPrompt, placeLabel, type TriggerSummary, YOUR_DM } from "../../contracts/agent/index.ts";
 import { howToStartAgent, whyTurnedAway } from "../../contracts/gateway/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import {
   type AgentEntry,
   agentEntries,
   agentNameOf,
+  harnessOf,
   type Model,
   onceTriggersOf,
   partsOf,
@@ -25,6 +26,7 @@ import {
   NO_TRIGGERS,
   NOT_RUNNING,
   notLinkedNote,
+  shownModel,
   triggerWhen,
   TURNED_AWAY_FOR_RELEASE,
   waitingOnLine,
@@ -39,6 +41,8 @@ export interface Fact {
   sub: string | undefined;
   /** It says that the agent is working, and is drawn as work is. */
   working: boolean;
+  /** True if the value is an identifier or path that should render in monospace. */
+  code: boolean;
 }
 
 /** A running background command shown on its agent's page above the triggers. */
@@ -101,6 +105,8 @@ export interface PageLevel {
   /** Pending one-shot triggers, soonest first. */
   once: OnceCard[];
   noTriggers: string;
+  /** Whether to show the triggers section (false for external-harness agents). */
+  triggerable: boolean;
   notes: string[];
 }
 
@@ -119,16 +125,20 @@ export function pageLevel(model: Model, options: LevelOptions): PageLevel | unde
   const machine = where?.machine ?? model.listing?.programs.find((program) => program.kind === "agent" && program.member === id)?.machine;
   const lastLinked = !running && away === undefined && member?.lastLinked !== null && member?.lastLinked !== undefined ? whenOf(member.lastLinked, options.now) : undefined;
 
-  const facts: Fact[] = [standing(model, entry, stale), { label: FACTS.admin, value: yesNo(member?.admin === true), sub: undefined, working: false }];
+  const fact = (label: string, value: string, code = true, sub?: string): Fact => ({ label, value, sub, working: false, code });
+  const facts: Fact[] = [standing(model, entry, stale), fact(FACTS.admin, yesNo(member?.admin === true), false)];
   if (machine !== undefined) {
     const gateways = gateway !== undefined && gateway.host === machine.host;
-    facts.push({ label: FACTS.machine, value: oneLine(machine.host), sub: machineLine(machine, gateways, lastLinked), working: false });
+    facts.push(fact(FACTS.machine, oneLine(machine.host), true, machineLine(machine, gateways, lastLinked)));
   }
-  const defaultModel = model.agents[id]?.defaultModel;
-  if (running && defaultModel !== undefined) facts.push({ label: FACTS.model, value: modelWords(defaultModel), sub: undefined, working: false });
+  const harness = harnessOf(model, id);
+  const defaultModel = model.agents[id]?.defaultModel ?? null;
+  const modelSaid = shownModel(defaultModel, harness !== null);
+  if (running && modelSaid !== undefined) facts.push(fact(FACTS.model, modelSaid, defaultModel !== null));
   const version = running ? entry.version : away?.shrimpy;
-  if (version !== undefined) facts.push({ label: FACTS.version, value: oneLine(version), sub: undefined, working: false });
-  if (where !== null) facts.push({ label: FACTS.home, value: oneLine(where.home), sub: undefined, working: false });
+  if (version !== undefined) facts.push(fact(FACTS.version, oneLine(version)));
+  if (harness !== null) facts.push(fact(FACTS.harness, harness.kind), fact(FACTS.permissions, harness.permissions), fact(FACTS.cwd, oneLine(harness.cwd)));
+  else if (where !== null) facts.push(fact(FACTS.home, oneLine(where.home)));
 
   const why = away === undefined || model.listing?.versions === undefined ? undefined : whyTurnedAway(away, model.listing.versions);
   const note = running ? undefined : (why ?? notLinkedNote(name, machine?.host, howToStartAgent(name, model.homes?.(name))));
@@ -170,12 +180,13 @@ export function pageLevel(model: Model, options: LevelOptions): PageLevel | unde
     triggers: running ? model.agents[id]?.triggers?.map((trigger) => card(model, id, trigger, options.now, name)) : undefined,
     once,
     noTriggers: NO_TRIGGERS,
+    triggerable: harness === null,
     notes: notesOf(model, { agent: id, watching: true, looking: running ? "sessions" : undefined, refused: undefined, notice: true }, options.self),
   };
 }
 
 function standing(model: Model, entry: AgentEntry | undefined, stale: boolean): Fact {
-  const fact = { label: FACTS.state, sub: undefined };
+  const fact = { label: FACTS.state, sub: undefined, code: false };
   if (entry?.running !== true) return { ...fact, value: entry?.away === undefined ? NOT_RUNNING : TURNED_AWAY_FOR_RELEASE, working: false };
   if (stale) return { ...fact, value: "idle", working: false };
   const waiting = entry.waiting.length > 0 ? waitingOnLine(entry.waiting, true) : undefined;

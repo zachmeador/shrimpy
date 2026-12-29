@@ -25,7 +25,7 @@ export interface StorageVersion extends Step {
  * version of one of Shrimpy's documents or tasks, is a change to the format.
  */
 export const AGENT_STORAGE: StoreFormat<StorageVersion> = {
-  current: 6,
+  current: 7,
   oldest: { version: 2, release: "3.0.0" },
   steps: [
     {
@@ -104,6 +104,27 @@ export const AGENT_STORAGE: StoreFormat<StorageVersion> = {
       documents: {
         "shrimpy.records": 3,
         "shrimpy.sessions": 4,
+        "shrimpy.watches": 1,
+        "shrimpy.processes": 1,
+        "shrimpy.triggers": 1,
+        "shrimpy.feed": 3,
+        "shrimpy.requests": 2,
+        "shrimpy.request": 2,
+      },
+      tasks: {
+        "shrimpy.turn": 3,
+        "shrimpy.turn-wait": 2,
+        "shrimpy.turn-note": 1,
+        "shrimpy.trigger": 1,
+        "shrimpy.trigger-run": 1,
+        "shrimpy.trigger-once": 1,
+      },
+    },    {
+      version: 7,
+      pi: "1.10.0",
+      documents: {
+        "shrimpy.records": 3,
+        "shrimpy.sessions": 5,
         "shrimpy.watches": 1,
         "shrimpy.processes": 1,
         "shrimpy.triggers": 1,

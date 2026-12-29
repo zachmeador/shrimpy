@@ -1,8 +1,8 @@
 import { type AgentModel, type ModelId, modelWords } from "../../contracts/agent/index.ts";
-import { AGENT_COMMANDS, type AgentCommand } from "../../contracts/chat/index.ts";
+import { AGENT_COMMANDS, type AgentCommand, DEFAULT_WORD } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { commandNames, type Standing, type ThreadFlags } from "../state/index.ts";
-import { CLIENT_COMMAND_LINES, defaultModelLine, MODEL_DEFAULT } from "./words.ts";
+import { CLIENT_COMMAND_LINES, defaultModelLine, SHOW_MODEL } from "./words.ts";
 
 /** A command the person can write in a thread, with its slash, and what it does where they are. */
 export interface CommandLine {
@@ -13,6 +13,9 @@ export interface CommandLine {
 /** What every command does, by name: in a DM, and in a room if it is a command there. */
 const LINES: Record<string, { dm: string; room?: string }> = { ...AGENT_COMMANDS, ...CLIENT_COMMAND_LINES };
 
+/** Slash command used to show or switch models. */
+const MODEL_COMMAND = "/model" satisfies `/${AgentCommand}`;
+
 /**
  * Every command that can be written in a thread of a DM with an agent, or of a
  * room, that stands as `standing`, in order of name, each with what it does
@@ -20,14 +23,15 @@ const LINES: Record<string, { dm: string; room?: string }> = { ...AGENT_COMMANDS
  * to act on, and the commands for the client, which the client acts on itself
  * and posts nowhere. `updates` says whether the client updates its own
  * machine, and so offers `/update`. `still` says which thread-control commands
- * have something to act on in this thread.
+ * have something to act on in this thread. `fixedModel` indicates a DM agent
+ * whose model cannot be switched per thread, so `/model` only displays it.
  */
-export function commandLines(where: "dm" | "room", standing: Standing, updates = false, still?: ThreadFlags): CommandLine[] {
-  return commandNames(where, standing, updates, still).map((name) => ({ name, line: LINES[name.slice(1)]?.[where] ?? "" }));
+export function commandLines(where: "dm" | "room", standing: Standing, updates = false, still?: ThreadFlags, fixedModel = false): CommandLine[] {
+  return commandNames(where, standing, updates, still).map((name) => ({
+    name,
+    line: name === MODEL_COMMAND && where === "dm" && fixedModel ? SHOW_MODEL : (LINES[name.slice(1)]?.[where] ?? ""),
+  }));
 }
-
-/** The command after which a model is written, with its slash. */
-const MODEL_COMMAND = "/model" satisfies `/${AgentCommand}`;
 
 /** What is before the cursor, when that is a slash and nothing after it but the word the cursor is at the end of. */
 const COMMAND_WORD = /^\s*(\/\S*)$/;
@@ -62,7 +66,7 @@ export const modelWord = (before: string): string | undefined => MODEL_WORD.exec
 export function modelFits(value: string, typed: string): boolean {
   const written = value.toLowerCase();
   const start = typed.toLowerCase();
-  return value === MODEL_DEFAULT ? written.startsWith(start) : written.includes(start);
+  return value === DEFAULT_WORD ? written.startsWith(start) : written.includes(start);
 }
 
 /**
@@ -90,7 +94,7 @@ export interface ModelLine {
  */
 export function modelLines(models: readonly AgentModel[], defaultModel: ModelId, agent: string): ModelLine[] {
   return [
-    { value: MODEL_DEFAULT, line: defaultModelLine(agent, defaultModel) },
+    { value: DEFAULT_WORD, line: defaultModelLine(agent, defaultModel) },
     ...models.map((model) => ({ value: modelWords(model), line: oneLine(model.name) })),
   ];
 }

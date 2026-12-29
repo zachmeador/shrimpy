@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { DEFAULT_WAKE_POLICY, isWakePolicy, WAKE_POLICIES, type WakePolicy } from "../../contracts/agent/index.ts";
+import { DEFAULT_WAKE_POLICY, defaultWake, HARNESS_WAKE_POLICY, isWakePolicy, WAKE_POLICIES, type WakePolicy } from "../../contracts/agent/index.ts";
 import { roomLabel } from "../../contracts/chat/index.ts";
 import { loadHome, saveWake } from "../../contracts/agent/node.ts";
 import { asError } from "../../lib/errors/index.ts";
@@ -32,6 +32,11 @@ const MEANING: Record<WakePolicy, string> = {
   all: "every message in the room wakes the agent, whoever wrote it, except its own.",
 };
 
+const DEFAULTS: Partial<Record<WakePolicy, string>> = {
+  [DEFAULT_WAKE_POLICY]: " Default for Pi agents.",
+  [HARNESS_WAKE_POLICY]: " Default for external-harness agents.",
+};
+
 /**
  * Check, before the room is written down, that the agent is in it, the way the
  * agent can say: it is the only one that can ask chat what its rooms are. Run
@@ -60,7 +65,7 @@ const wake: Command = {
     "An agent is woken in a DM by every message from the other member. In a room, what wakes it is the room's " +
       "policy, which this sets:",
     "",
-    ...WAKE_POLICIES.map((policy) => `  ${policy.padEnd(10)}${MEANING[policy]}${policy === DEFAULT_WAKE_POLICY ? " This is the default." : ""}`),
+    ...WAKE_POLICIES.map((policy) => `  ${policy.padEnd(10)}${MEANING[policy]}${DEFAULTS[policy] ?? ""}`),
     "",
     "Whatever the policy, except none, a reaction to a message the agent wrote wakes it too. Name the room as " +
       '#name, in quotes, or as its name alone: a shell treats an unquoted # as the start of a comment, so ' +
@@ -94,19 +99,20 @@ const wake: Command = {
 
 /** What the home's agent.json sets under wake, one room to a line, and what every other room has. */
 function list(io: Io, target: AtHome): number {
-  const { wake, leftOut } = loadHome(target.home);
+  const { wake, leftOut, harness } = loadHome(target.home);
+  const unset = defaultWake(harness !== undefined);
   if (leftOut.wake !== undefined) {
     io.err(`${leftOut.wake.file} can't be used: ${leftOut.wake.reason}. Until it is fixed the agent keeps what it last read.`);
     return 1;
   }
   const rooms = Object.entries(wake ?? {});
   if (rooms.length === 0) {
-    io.out(`No room is set, so every room has the default, ${DEFAULT_WAKE_POLICY}. Set one with: ${command(target, 'wake "#ops" all')}`);
+    io.out(`No rooms configured (default: ${unset}). Set one with: ${command(target, 'wake "#ops" all')}`);
     return 0;
   }
   const width = Math.max(...rooms.map(([room]) => roomLabel(room).length));
   for (const [room, policy] of rooms) io.out(`${roomLabel(room).padEnd(width)}  ${policy}`);
-  io.out(`Every other room has the default, ${DEFAULT_WAKE_POLICY}.`);
+  io.out(`Default for all other rooms: ${unset}.`);
   return 0;
 }
 

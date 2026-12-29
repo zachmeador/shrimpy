@@ -12,10 +12,11 @@ export interface Wakes {
   replace(settings: WakeSettings): void;
 }
 
-export function createWakes(settings: WakeSettings = {}): Wakes {
+/** Room wake policy lookup, falling back to `unset` for rooms without an explicit policy. */
+export function createWakes(settings: WakeSettings = {}, unset: WakePolicy = DEFAULT_WAKE_POLICY): Wakes {
   let held = lowered(settings);
   return {
-    of: (room) => held.get(nameKey(room)) ?? DEFAULT_WAKE_POLICY,
+    of: (room) => held.get(nameKey(room)) ?? unset,
     replace(next) {
       held = lowered(next);
     },

@@ -1,4 +1,3 @@
-import type { Host } from "./host/durable.ts";
 import type { Joined } from "./join.ts";
 import type { AgentServer } from "./server.ts";
 
@@ -11,9 +10,16 @@ export interface CloseOptions {
 
 const DEFAULT_GRACE_MS = 5_000;
 
+/** Runtime engine interface for graceful shutdown. */
+export interface Engine {
+  /** Resolve once active work finishes, or when `signal` aborts. */
+  settle(signal: AbortSignal): Promise<void>;
+  close(): Promise<void>;
+}
+
 /** What an agent is made of, in the order it is taken down. */
 export interface Parts {
-  host: Host;
+  host: Engine;
   server: AgentServer;
   /** The agent keeping up with its files, which stops looking before anything it reads from closes. */
   following: { close(): Promise<void> };

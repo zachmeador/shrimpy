@@ -5,7 +5,7 @@
  */
 import type { ComponentChildren } from "preact";
 import type { AgentTab, ListLevel, Recent, Row } from "../view/index.ts";
-import { AGENT_TABS, LABELS, thenStart } from "../view/index.ts";
+import { LABELS, thenStart } from "../view/index.ts";
 import { Fleck, Glyph, Lamp, Sigil } from "./marks.tsx";
 import { Notes } from "./thread.tsx";
 import { CONTROLS, NEW_THREAD, NEW_THREAD_KEY, pageOf } from "./words.ts";
@@ -115,7 +115,7 @@ export function ListView(props: ListProps) {
         </header>
         {list.ofAgent && (
           <nav class={`tabs${pigment}`} role="tablist">
-            {AGENT_TABS.map((each) => (
+            {list.tabs.map((each) => (
               <button key={each} type="button" role="tab" aria-selected={props.tab === each} onClick={() => props.setTab(each)}>
                 {each}
               </button>

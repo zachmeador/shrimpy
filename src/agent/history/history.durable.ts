@@ -1,19 +1,16 @@
 import type { Context } from "@earendil-works/chord/context";
 import { defineTool, type Harness, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { bool, int, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
-import { MAX_SEARCH_QUERY_LENGTH, MAX_SEARCH_TERMS, type SearchHit } from "../../contracts/chat/index.ts";
-import { parseSearchTerms } from "../../lib/text/index.ts";
-import { type ChatToolsOptions, reactorNames } from "../chat-tools/durable.ts";
-import { noEarlierMessagesIn, requestRefused, UNREACHABLE } from "../chat-tools/index.ts";
+import { type ChatToolsOptions, noEarlierMessagesIn, reactorNames, requestRefused, UNREACHABLE } from "../chat-tools/index.ts";
 import { filesOfMessages } from "../chat/index.ts";
 import type { KeptFiles } from "../home/index.ts";
 import { answer, failure } from "../host/durable.ts";
 import { standing } from "../inputs/index.ts";
-import { callSignal, chatFailure, type LiveChat, readableChannels } from "../links/index.ts";
+import { callSignal, chatFailure, type LiveChat } from "../links/index.ts";
 import { sessionIn, sessionOfThread, type SessionRecord, threadOfSession } from "../records/durable.ts";
-import { formatChatHit, formatSessionHit } from "./format.ts";
 import { formatEntryRef, formatMessageRef, parseHistoryRef } from "./refs.ts";
-import { resolveReadTarget, resolveSearchScope, type SearchScope } from "./scope.durable.ts";
+import { resolveReadTarget, type SearchScope } from "./scope.ts";
+import { DEFAULT_SEARCH_LIMIT, type SearchArgs, searchHistory } from "./search.ts";
 import {
   allSessions,
   formatRenderedEntries,
@@ -25,7 +22,6 @@ import {
 } from "./session.durable.ts";
 import * as words from "./words.ts";
 
-const DEFAULT_SEARCH_LIMIT = 15;
 const DEFAULT_READ_LIMIT = 12;
 const MAX_LIMIT = 50;
 
@@ -54,7 +50,6 @@ export function historyTool(harness: Harness, options: ChatToolsOptions) {
 
 const filled = (text: string | undefined): string | undefined => (text?.trim() === "" ? undefined : text);
 
-type SearchArgs = { query?: string; in?: string; all?: boolean; limit?: number };
 type ReadArgs = { in?: string; ref?: string; before?: string; limit?: number };
 
 async function runSearch(
@@ -64,68 +59,13 @@ async function runSearch(
   api: ToolExecutionApi,
   context: Context,
 ) {
-  const rawQuery = args.query?.trim() ?? "";
-  if (rawQuery === "") return failure(words.NO_QUERY);
-  if (rawQuery.length > MAX_SEARCH_QUERY_LENGTH) return failure(words.queryTooLong(MAX_SEARCH_QUERY_LENGTH));
-  const terms = parseSearchTerms(rawQuery);
-  if (terms.length === 0) return failure(words.NO_QUERY);
-  if (terms.length > MAX_SEARCH_TERMS) return failure(words.tooManyTerms(MAX_SEARCH_TERMS));
-  if (args.all === true && args.in !== undefined && args.in.trim() !== "") {
-    return failure(words.ALL_OR_IN);
-  }
-
-  const limit = args.limit ?? DEFAULT_SEARCH_LIMIT;
   const current = await threadOfSession(api, api.conversationId, context);
-  const live = options.chat();
-  const scope = await resolveSearchScope(args.in, args.all === true, current, live, options, api, context);
-  if ("problem" in scope) return failure(scope.problem);
-
   const sessions = await allSessions(harness, context);
-  const sessionHits = await searchSessionsForScope(harness, sessions, scope, current?.threadId, terms, limit, context);
-
-  let chatHits: SearchHit[] = [];
-  let chatNote: string | undefined;
-  if (live === undefined) {
-    if (scope.kind === "channel") return failure(UNREACHABLE);
-    chatNote = words.LOCAL_ONLY;
-  } else {
-    const signal = callSignal(live, context);
-    try {
-      const request =
-        scope.kind === "all"
-          ? { query: rawQuery, limit }
-          : scope.kind === "channel"
-            ? { query: rawQuery, channel: scope.channelId, limit }
-            : { query: rawQuery, thread: scope.threadId, limit };
-      chatHits = await live.chat.search(request, signal);
-    } catch (error) {
-      const why = chatFailure(error, live, context);
-      if ("refused" in why) {
-        if (sessionHits.length === 0) return failure(words.searchRefused(why.refused));
-        chatNote = words.searchRefusedLocalOnly(why.refused);
-      } else if (sessionHits.length === 0) {
-        return failure(UNREACHABLE);
-      } else {
-        chatNote = words.LOST_DURING_SEARCH;
-      }
-    }
-  }
-
-  if (sessionHits.length === 0 && chatHits.length === 0) {
-    return answer(words.noMatches(rawQuery, scope.label, chatNote));
-  }
-
-  const sections: string[] = [words.matchesIn(rawQuery, scope.label)];
-  if (chatNote !== undefined) sections.push(words.note(chatNote));
-  if (sessionHits.length > 0) {
-    sections.push("", words.SESSION_HITS, ...sessionHits.map((hit) => formatSessionHit(hit, current?.threadId)));
-  }
-  if (chatHits.length > 0 && live !== undefined) {
-    const channels = readableChannels(live.chat);
-    sections.push("", words.CHAT_HITS, ...chatHits.map((hit) => formatChatHit(hit, channels, live.self.id, current?.threadId, terms)));
-  }
-  sections.push("", words.READ_A_REF);
-  return answer(sections.join("\n"));
+  const found = await searchHistory(options, current, args, context.abortSignal, (scope, currentThreadId, terms, limit) =>
+    searchSessionsForScope(harness, sessions, scope, currentThreadId, terms, limit, context),
+  );
+  if ("problem" in found) return failure(found.problem);
+  return answer(found.found ? `${found.text}\n\n${words.READ_A_REF}` : found.text);
 }
 
 async function runRead(
@@ -153,7 +93,7 @@ async function runRead(
   }
 
   const live = options.chat();
-  const target = await resolveReadTarget(parsed?.threadId, args.in, current, live, options, api, context);
+  const target = await resolveReadTarget(parsed?.threadId, args.in, current, live, options, context.abortSignal);
   if ("problem" in target) return failure(target.problem);
 
   if (parsed?.kind === "message") {
@@ -206,7 +146,7 @@ async function readChatSlice(
   limit: number,
   context: Context,
 ) {
-  const signal = callSignal(live, context);
+  const signal = callSignal(live, context.abortSignal);
   try {
     const found = isBefore
       ? await live.chat.read(threadId, seq, limit + 1, signal)
@@ -234,7 +174,7 @@ async function readChatSlice(
     }
     return answer(lines.join("\n"));
   } catch (error) {
-    const why = chatFailure(error, live, context);
+    const why = chatFailure(error, live, context.abortSignal);
     return failure("refused" in why ? requestRefused(why.refused) : UNREACHABLE);
   }
 }

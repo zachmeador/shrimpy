@@ -2,6 +2,7 @@ import {
   activityWords,
   endingWords,
   failureWords,
+  harnessModelWords,
   imageWords,
   markerWords,
   modelWords,
@@ -25,6 +26,8 @@ export interface WholeSession {
   processes: ProcessSummary[];
   watches: WatchSummary[];
   onceTriggers: OnceTrigger[];
+  /** True when the agent runs on an external harness instead of Pi. */
+  onHarness: boolean;
 }
 
 /**
@@ -36,7 +39,7 @@ export interface WholeSession {
 export function renderSession(view: WholeSession): string {
   const lines: string[] = [];
   for (const item of view.items) lines.push(...renderItem(item), "");
-  lines.push(renderStatus(view.status));
+  lines.push(renderStatus(view.status, view.onHarness));
   const { failure } = view.status;
   if (failure !== null) lines.push(`Last turn: ${failureWords(failure.reason, failure.detail)}`);
   for (const proc of view.processes) lines.push(`Running ${proc.id}: $ ${oneLine(proc.command)} (since ${localTime(proc.startedAt)})`);
@@ -70,8 +73,8 @@ function answerNote(item: Extract<SessionItem, { type: "assistant" }>): string {
   return ended === undefined ? "" : ` (${ended})`;
 }
 
-function renderStatus(status: SessionStatus): string {
-  const model = status.model === null ? "no model" : modelWords(status.model);
+function renderStatus(status: SessionStatus, onHarness: boolean): string {
+  const model = onHarness ? harnessModelWords(status.model) : status.model === null ? "no model" : modelWords(status.model);
   const parts = [activityWords(status.activity), model, usageWords(status.usage)];
   if (status.queued.length > 0) parts.push(`${status.queued.length} queued`);
   return parts.join(" · ");

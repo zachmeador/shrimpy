@@ -5,7 +5,7 @@
  * stands in chat's feed, the last valid definition of each standing trigger,
  * running background `bash` processes, and live watches on other agents.
  */
-export { effortChange, sessionAgent, type SessionDefaults } from "./defaults.durable.ts";
+export { DEFAULT_EFFORT, type SessionDefaults, sessionAgent } from "./defaults.durable.ts";
 export {
   copyOf,
   DOCUMENTS,

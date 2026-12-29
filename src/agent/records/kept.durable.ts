@@ -3,15 +3,12 @@ import { isDeepStrictEqual } from "node:util";
 import {
   type Breadcrumb,
   type Breadcrumbs,
-  isChat,
-  isOccurrence,
-  isProcess,
-  isWatch,
   MAX_BREADCRUMBS_PER_INPUT,
   type Missed,
   type Outstanding,
   type Place,
   type Snapshot,
+  unshownAfter,
 } from "../inputs/index.ts";
 import { copyOf, type SessionRecord } from "./documents.durable.ts";
 
@@ -75,48 +72,14 @@ export function learnPlace(session: SessionRecord, place: Place): void {
   session.place = copyOf(place);
 }
 
-/** Keep what was missed, each once, oldest first. */
-function keepMissed(session: SessionRecord, missed: readonly Missed[]): void {
-  if (missed.length === 0) return;
-  const byId = new Map([...copyOf(session.missed), ...missed].map((each) => [missedId(each), each]));
-  session.missed = [...byId.values()].sort((a, b) => missedAt(a) - missedAt(b));
-}
-
-function missedId(missed: Missed): string {
-  if (missed.kind === "watch") return missed.settled.watch.id;
-  return missed.kind === "process" ? missed.event.eventId : missed.occurrence.id;
-}
-
-function missedAt(missed: Missed): number {
-  if (missed.kind === "watch") return missed.settled.at;
-  return missed.kind === "process" ? missed.event.at : missed.occurrence.firedAt;
-}
-
-/**
- * Keep what an input that was skipped was to show the model, for the session's
- * next input. A chat event is kept with the events that came with it. A settled
- * watch, a background command event and a one-time trigger don't come again, so
- * they are kept as missed; a standing trigger's next occurrence says the same, so
- * it isn't.
- */
+/** Preserve unshown events from a skipped input for the next turn and forget its breadcrumbs so they are shown again. */
 export function keepSkipped(session: SessionRecord, input: Outstanding): void {
-  if (isWatch(input)) keepMissed(session, [{ kind: "watch", settled: input.settled }]);
-  else if (isProcess(input)) keepMissed(session, [{ kind: "process", event: input.process }]);
-  else if (isOccurrence(input) && input.occurrence.trigger === null) keepMissed(session, [{ kind: "once", occurrence: input.occurrence }]);
-  else if (isChat(input)) {
-    const said = (input.backlog?.messages ?? []).filter((message) => message.kind === "posted");
-    session.unacted = inOrder([...copyOf(session.unacted), ...input.earlier, ...said, input.event]);
-  }
-  keepMissed(session, input.missed);
+  const kept = unshownAfter({ unacted: copyOf(session.unacted), missed: copyOf(session.missed) }, input);
+  if (!isDeepStrictEqual(kept.unacted, copyOf(session.unacted))) session.unacted = kept.unacted;
+  if (!isDeepStrictEqual(kept.missed, copyOf(session.missed))) session.missed = kept.missed;
   if (input.breadcrumbs !== undefined) {
     const shown = copyOf(session.shown);
     const carried = new Map(input.breadcrumbs.files.map(({ name, text }) => [name, digestOf(text)]));
     session.shown = Object.fromEntries(Object.entries(shown).filter(([name, digest]) => carried.get(name) !== digest));
   }
-}
-
-/** Events by position in chat's order, each once. */
-function inOrder(events: Snapshot[]): Snapshot[] {
-  const byId = new Map(events.map((event) => [event.id, event]));
-  return [...byId.values()].sort((a, b) => a.seq - b.seq);
 }

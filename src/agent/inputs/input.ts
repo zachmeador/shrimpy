@@ -1,4 +1,4 @@
-import type { ModelId } from "../../contracts/agent/index.ts";
+import type { ModelId, QueuedInput, SessionPlace, WatchSummary } from "../../contracts/agent/index.ts";
 import { type Attachment, isPicture, type WakeLine } from "../../contracts/chat/index.ts";
 
 /**
@@ -199,6 +199,9 @@ export type Place =
   | { kind: "dm"; with: Named; thread: Which }
   | { kind: "room"; room: string; others: Named[]; more?: number; thread: Which };
 
+/** Another thread where the agent is currently running a turn. */
+export type Elsewhere = { threadId: string; name: string | null };
+
 /** A message of a thread, as the model reads one that arrives. */
 export type Said = Extract<Snapshot, { kind: "posted" }>;
 
@@ -372,6 +375,47 @@ export function isProcess(outstanding: Outstanding): outstanding is ProcessInput
 /** Whether an input is a settled watch on another agent. */
 export function isWatch(outstanding: Outstanding): outstanding is WatchInput {
   return "settled" in outstanding;
+}
+
+/** Convert an open `Watch` into a client-facing `WatchSummary`. */
+export const watchSummary = (watch: Watch): WatchSummary => ({
+  id: watch.id,
+  fromThread: watch.fromThread,
+  onAgent: watch.onAgent.id,
+  onAgentName: watch.onAgent.name,
+  toThread: watch.toThread,
+  startedAt: watch.startedAt,
+});
+
+/** Build the wake input for a settled watch, including remaining open watches for the same thread (oldest first). */
+export function settledInput(watch: Watch, result: WatchResult, at: number, open: readonly Watch[]): Omit<WatchInput, "missed" | "breadcrumbs"> {
+  const pending: PendingWatch[] = open
+    .filter((other) => other.id !== watch.id && other.fromThread === watch.fromThread)
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((other) => ({ agent: other.onAgent.name, thread: other.toThread }));
+  return {
+    settled: { watch: { id: watch.id, onAgent: watch.onAgent, toThread: watch.toThread, startedAt: watch.startedAt, start: watch.start }, result, at },
+    pending,
+    threadId: watch.fromThread,
+    channelId: watch.fromChannel,
+  };
+}
+
+/** Convert an internal `Place` snapshot into a client-facing `SessionPlace`. */
+export function placeShown(place: Place | undefined): SessionPlace | null {
+  if (place === undefined) return null;
+  const thread = { name: place.thread.name };
+  if (place.kind === "dm") return { kind: "dm", with: { name: place.with.name, kind: place.with.kind }, thread };
+  return { kind: "room", room: place.room, thread };
+}
+
+/** Summarize the origin of a queued `Outstanding` input for session status reporting. */
+export function queuedSource(input: Outstanding | undefined): QueuedInput["source"] {
+  if (input === undefined) return null;
+  if (isOccurrence(input)) return { kind: "trigger", name: input.occurrence.trigger };
+  if (isProcess(input)) return { kind: "process", command: input.process.command, state: input.process.state };
+  if (isWatch(input)) return { kind: "answer", from: input.settled.watch.onAgent.id, status: input.settled.result.kind };
+  return { kind: "message" };
 }
 
 /**

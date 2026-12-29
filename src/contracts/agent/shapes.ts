@@ -1,4 +1,5 @@
 import { arr, bool, bytes, int, lit, nul, num, obj, oneOf, type Static, str, union } from "@earendil-works/chord";
+import { HARNESSES, PERMISSIONS } from "./harness.ts";
 import { PIGMENTS } from "./sigil.ts";
 
 /** A color an agent's sigil is drawn in. */
@@ -6,7 +7,14 @@ export const PigmentSchema = oneOf(...PIGMENTS);
 
 /** Reasoning effort levels, from none to the highest. */
 export const EFFORTS = ["off", "low", "medium", "high", "xhigh", "max"] as const;
-export type Effort = (typeof EFFORTS)[number];
+export const EffortSchema = oneOf(...EFFORTS);
+export type Effort = Static<typeof EffortSchema>;
+
+export const isEffort = (value: string): value is Effort => (EFFORTS as readonly string[]).includes(value);
+
+/** External harness configuration: harness kind, permission mode, and working directory. */
+export const HarnessSchema = obj({ kind: oneOf(...HARNESSES), permissions: oneOf(...PERMISSIONS), cwd: str() });
+export type Harness = Static<typeof HarnessSchema>;
 
 /** An entry of a folder of an agent's home. */
 export const HomeEntrySchema = obj({

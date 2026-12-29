@@ -11,19 +11,16 @@ export interface SessionDefaults {
   readonly model: ModelRef;
   /** The directory a session's tools work in. */
   readonly cwd: string;
-  /** The effort `agent.json` names, or undefined for `DEFAULT_EFFORT`. */
-  readonly effort?: Effort | undefined;
+  /** The effort of the threads that have none of their own. */
+  readonly effort: Effort;
 }
 
 /** The effort of an agent whose `agent.json` names none, the same as Pi's coding agent. Pi's engine defaults to `off`. */
 export const DEFAULT_EFFORT: Effort = "medium";
 
-/** What Pi is told to run a session at `effort`. */
-export const effortChange = (effort: Effort | undefined): AgentChange => ({ thinkingLevel: effort ?? DEFAULT_EFFORT });
-
-/** What Pi is told to run a session on `defaults`. */
-export const sessionAgent = (defaults: SessionDefaults): AgentChange => ({
+/** What Pi is told to run a session on `defaults`, with the thread's own effort if it has one. */
+export const sessionAgent = (defaults: SessionDefaults, own: Effort | undefined): AgentChange => ({
   model: defaults.model,
   cwd: defaults.cwd,
-  ...effortChange(defaults.effort),
+  thinkingLevel: own ?? defaults.effort,
 });

@@ -1,7 +1,7 @@
 import { placeLabel, threadName } from "../../contracts/agent/index.ts";
 import { ARCHIVED, notTalkedTo, PINNED, titleOf } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
-import { agentEntries, agentNameOf, type Model, type Part, partsOf, type Place, processesIn, unreadOf, watchesIn } from "../state/index.ts";
+import { agentEntries, agentNameOf, harnessOf, type Model, type Part, partsOf, type Place, processesIn, unreadOf, watchesIn } from "../state/index.ts";
 import { agentAbout } from "./agents.ts";
 import { type LevelOptions, lookingAt, type Row, rowTags } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
@@ -9,6 +9,7 @@ import { notesOf } from "./notes.ts";
 import { whenOf } from "./time.ts";
 import {
   ADMIN_TAG,
+  AGENT_TABS,
   type AgentTab,
   archivedRow,
   membersLine,
@@ -39,6 +40,8 @@ export interface ListLevel {
   working: boolean;
   look: Look | undefined;
   ofAgent: boolean;
+  /** Ordered tabs for an agent list (omits `files` for external-harness agents); empty for rooms. */
+  tabs: AgentTab[];
   off: boolean;
   settled: boolean;
   startable: boolean;
@@ -96,6 +99,7 @@ function channelList(model: Model, place: Exclude<Place, { kind: "agent" }>, opt
     working: false,
     look: undefined,
     ofAgent: false,
+    tabs: [],
     off: false,
     settled: true,
     startable: !reading,
@@ -129,6 +133,7 @@ function agentList(model: Model, agentId: string, tab: AgentTab, options: ListOp
     working: entry?.working === true && !stale,
     look: lookOf(model, agentId),
     ofAgent: true,
+    tabs: harnessOf(model, agentId) === null ? [...AGENT_TABS] : AGENT_TABS.filter((each) => each !== "files"),
     off: !running,
     settled: said,
     startable: running,

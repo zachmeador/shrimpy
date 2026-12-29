@@ -15,6 +15,12 @@ export type WakePolicy = (typeof WAKE_POLICIES)[number];
 /** The policy of a room the agent has set nothing for. */
 export const DEFAULT_WAKE_POLICY: WakePolicy = "people";
 
+/** Default room wake policy for external-harness agents (mentions-only because each turn invokes the harness). */
+export const HARNESS_WAKE_POLICY: WakePolicy = "mentions";
+
+/** Default room wake policy when a room has no explicit policy configured. */
+export const defaultWake = (onHarness: boolean): WakePolicy => (onHarness ? HARNESS_WAKE_POLICY : DEFAULT_WAKE_POLICY);
+
 export const isWakePolicy = (value: string): value is WakePolicy => (WAKE_POLICIES as readonly string[]).includes(value);
 
 /** The policy the agent chose for each room it chose one for, by the room's name as it was written. */

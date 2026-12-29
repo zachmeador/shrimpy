@@ -1,4 +1,4 @@
-import type { DefaultModel, OnceTrigger, Pigment, ProcessSummary, SessionSummary, TriggerSummary, WatchSummary } from "../../contracts/agent/index.ts";
+import type { DefaultModel, Effort, Harness, OnceTrigger, Pigment, ProcessSummary, SessionSummary, TriggerSummary, WatchSummary } from "../../contracts/agent/index.ts";
 import type { LinkStatus } from "../network/index.ts";
 import type { Model } from "./model.ts";
 
@@ -9,6 +9,10 @@ export interface AgentView {
   pigment: Pigment | null;
   refusal: string | undefined;
   defaultModel: DefaultModel | undefined;
+  /** External harness configuration, or null for Pi agents. */
+  harness: Harness | null;
+  /** Default reasoning effort for threads without an override, or null if unset. */
+  effort: Effort | null;
   sessions: SessionSummary[] | undefined;
   triggers: TriggerSummary[] | undefined;
   onceTriggers: OnceTrigger[];
@@ -30,6 +34,9 @@ function liveAgent(model: Agents, agentId: string): AgentView | undefined {
   const agent = model.agents[agentId];
   return agent?.live === true ? agent : undefined;
 }
+
+/** Last reported external harness configuration for `agentId`, or null for Pi agents. */
+export const harnessOf = (model: Agents, agentId: string): Harness | null => model.agents[agentId]?.harness ?? null;
 
 /** Running background processes of `agentId`. */
 export function processesOf(model: Agents, agentId: string): ProcessSummary[] {

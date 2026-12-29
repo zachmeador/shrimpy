@@ -174,3 +174,28 @@ test("/stop that the agent reads in the same page of the feed as the messages be
   assert.deepEqual((await second.replies()).map((reply) => reply.text), ["Hello."], "nothing was answered after it");
   assert.deepEqual(second.reports, []);
 });
+
+test("an /effort whose reply wasn't confirmed runs again and posts the same reply once, for the level the thread already used", { timeout }, async (t) => {
+  let failNext = false;
+  const rig = await startAgentRig(t, {
+    join: {
+      chatCalls: (calls) => ({
+        ...calls,
+        async post(...args) {
+          const posted = await calls.post(...args);
+          if (failNext) {
+            failNext = false;
+            throw new Error("The connection closed before chat answered.");
+          }
+          return posted;
+        },
+      }),
+    },
+  });
+  for (const [count, word] of ["medium", "default"].entries()) {
+    failNext = true;
+    assert.equal((await rig.receiptOn(await rig.say(`/effort ${word}`))).status, "answered");
+    assert.equal(failNext, false);
+    assert.equal((await rig.replies()).length, count + 1);
+  }
+});

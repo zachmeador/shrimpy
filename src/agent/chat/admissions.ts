@@ -1,4 +1,4 @@
-import type { ModelId } from "../../contracts/agent/index.ts";
+import type { Effort, ModelId } from "../../contracts/agent/index.ts";
 import type { ChatInput, HeardEvent, Watch, WatchResult } from "../inputs/index.ts";
 
 /** A non-waking message heard in a thread while the session is mid-turn. */
@@ -27,4 +27,10 @@ export interface Admissions {
   stopWork(threadId: string): Promise<void>;
   modelOf(threadId: string): Promise<{ used: ModelId; home: ModelId }>;
   useModel(thread: { threadId: string; channelId: string }, model: ModelId | null): Promise<{ before: ModelId; now: ModelId }>;
+  /** Formatted fixed model string for external-harness agents, or undefined for Pi agents. */
+  fixedModel(): string | undefined;
+  /** Effective reasoning effort for `threadId`, formatted for display. */
+  effortOf(threadId: string): Promise<string>;
+  /** Set or clear (`null`) a thread's reasoning effort override and return the formatted before/after values. */
+  useEffort(thread: { threadId: string; channelId: string }, effort: Effort | null): Promise<{ before: string; now: string }>;
 }

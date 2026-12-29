@@ -20,6 +20,11 @@ export interface AgentCommandLines {
 }
 
 export const AGENT_COMMANDS = {
+  effort: {
+    dm: "Show or switch effort",
+    room: "Switch effort (@agent /effort)",
+    withoutMention: "nobody",
+  },
   model: {
     dm: "Show or switch model",
     room: "Switch model (@agent /model)",
@@ -31,6 +36,9 @@ export const AGENT_COMMANDS = {
     withoutMention: "everyone",
   },
 } as const satisfies Record<string, AgentCommandLines>;
+
+/** Argument to `/model` and `/effort` that clears the thread override and restores the agent default. */
+export const DEFAULT_WORD = "default";
 
 /** The name of a command for agents, without its slash. */
 export type AgentCommand = keyof typeof AGENT_COMMANDS;

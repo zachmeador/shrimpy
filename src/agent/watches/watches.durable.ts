@@ -1,10 +1,10 @@
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import type { CommitPublication, Harness, ToolExecutionApi, Tx } from "@earendil-works/pi-durable";
-import type { WatchSummary } from "../../contracts/agent/index.ts";
+import { noOpenWatch, type WatchSummary } from "../../contracts/agent/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { onCommits } from "../host/durable.ts";
-import type { Breadcrumb, PendingWatch, Watch, WatchResult } from "../inputs/index.ts";
+import { type Breadcrumb, settledInput, type Watch, type WatchResult, watchSummary } from "../inputs/index.ts";
 import { copyOf, sessionIn, SessionsDoc, WatchesDoc } from "../records/durable.ts";
 import { takeUp, type TurnTask } from "../turns/durable.ts";
 
@@ -35,14 +35,7 @@ export function createWatches(harness: Harness): Watches {
     const open = (await harness.snapshot(WatchesDoc, context))?.open ?? {};
     return Object.values(open)
       .sort((a, b) => a.startedAt - b.startedAt)
-      .map((watch) => ({
-        id: watch.id,
-        fromThread: watch.fromThread,
-        onAgent: watch.onAgent.id,
-        onAgentName: watch.onAgent.name,
-        toThread: watch.toThread,
-        startedAt: watch.startedAt,
-      }));
+      .map(watchSummary);
   };
 
   return {
@@ -69,7 +62,7 @@ export function createWatches(harness: Harness): Watches {
     async cancel(id) {
       await harness.commit(async (tx) => {
         const doc = await tx.doc(WatchesDoc);
-        if (!Object.hasOwn(doc.open, id)) refuse(`No open watch "${id}".`);
+        if (!Object.hasOwn(doc.open, id)) refuse(noOpenWatch(id));
         doc.open = without(doc.open, id);
       }, context);
     },
@@ -108,31 +101,11 @@ export async function settleWatch(
   const session = sessionIn((await tx.doc(SessionsDoc)).sessions, watch.fromThread);
   if (session === undefined) return true;
 
-  const pending: PendingWatch[] = Object.values(remaining)
-    .filter((other) => other.fromThread === watch.fromThread)
-    .sort((a, b) => a.startedAt - b.startedAt)
-    .map((other) => ({ agent: other.onAgent.name, thread: other.toThread }));
-
   await takeUp(
     tx,
     turn,
     session.conversationId,
-    {
-      settled: {
-        watch: {
-          id: watch.id,
-          onAgent: watch.onAgent,
-          toThread: watch.toThread,
-          startedAt: watch.startedAt,
-          start: watch.start,
-        },
-        result,
-        at,
-      },
-      pending,
-      threadId: watch.fromThread,
-      channelId: watch.fromChannel,
-    },
+    settledInput(watch, result, at, Object.values(remaining)),
     breadcrumbs,
   );
   return true;

@@ -399,6 +399,9 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
         case "model":
           asking.showModel();
           return true;
+        case "effort":
+          asking.showEffort();
+          return true;
         case "devices":
           asking.readDevices();
           return true;

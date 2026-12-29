@@ -27,10 +27,11 @@
  * a member's ID for an agent whose home says nothing of them.
  * This door is safe for browsers; `node.ts` adds the parts that need Node.
  */
-export { Agent, MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
-export { agentNameProblem, checkAgentName, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
+export { Agent, AgentV5, MAX_IMAGE_BYTES, MAX_PREVIEW_BYTES, MAX_TEXT_BYTES } from "./agent.ts";
+export { agentNameProblem, checkAgentName, type HarnessSetting, modelChoiceIn, parseModelChoice, sameModel } from "./agent-config.ts";
 export { AGENT_RUNTIME_DIR, type AgentEndpoint, endpointFile, HOME_AGENT } from "./endpoint.ts";
 export { failureWords, signInDetail } from "./failures.ts";
+export { type HarnessConfig, type HarnessKind, HARNESSES, harnessAgentName, isHarness, PERMISSIONS, type Permissions } from "./harness.ts";
 export { partsWithoutLeakedReasoning, type Reading, readFinalText, withoutLeakedReasoning } from "./final-text.ts";
 export { frontmatter, frontmatterBlock, NO_FRONTMATTER } from "./frontmatter.ts";
 export {
@@ -46,7 +47,7 @@ export {
 } from "./membership.ts";
 export { AgentPresence } from "./presence.ts";
 export { delayMs, delayText, describeSchedule, normalizeDelay, sameSchedule } from "./schedule.ts";
-export { MAX_READ, MAX_REQUESTS, Session } from "./session.ts";
+export { MAX_READ, MAX_REQUESTS, Session, SessionV4 } from "./session.ts";
 export {
   inputTokens,
   type RequestContentBlock,
@@ -62,9 +63,11 @@ export {
   type RequestUsage,
   type SessionRequest,
 } from "./request-shapes.ts";
-export { lookFromId, makeSigil, parseSigil, pickPigment, type Pigment, PIGMENTS } from "./sigil.ts";
+export { HARNESS_SIGILS, lookFromId, makeSigil, parseSigil, pickPigment, type Pigment, PIGMENTS } from "./sigil.ts";
 export {
   DEFAULT_WAKE_POLICY,
+  defaultWake,
+  HARNESS_WAKE_POLICY,
   isWakePolicy,
   WAKE_POLICIES,
   type WakePolicy,
@@ -72,11 +75,18 @@ export {
 } from "./wake.ts";
 export {
   activityWords,
+  effortWords,
   endingWords,
+  HARNESS_DEFAULT,
+  harnessModelWords,
   imageWords,
   lastWords,
   markerWords,
   modelWords,
+  NO_TRIGGERS_ON_HARNESS,
+  READS_ITS_CONFIG,
+  noOpenWatch,
+  noSessionYet,
   notRunWords,
   onceTriggerPrompt,
   placeLabel,
@@ -97,6 +107,9 @@ export {
   type Check,
   type DefaultModel,
   type Effort,
+  EFFORTS,
+  type Harness,
+  isEffort,
   type HomeEntry,
   type HomeFile,
   type HomeFound,

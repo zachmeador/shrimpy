@@ -16,6 +16,7 @@ export {
   type Breadcrumb,
   type Breadcrumbs,
   type ChatInput,
+  type Elsewhere,
   type Ending,
   type Fired,
   type HeardEvent,
@@ -34,8 +35,10 @@ export {
   type Outstanding,
   type PendingWatch,
   type Place,
+  placeShown,
   type ProcessEvent,
   type ProcessInput,
+  queuedSource,
   requestIdOf,
   type Restart,
   type Missed,
@@ -48,5 +51,8 @@ export {
   type WatchInput,
   type WatchResult,
   type WatchSettled,
+  settledInput,
+  watchSummary,
 } from "./input.ts";
+export { takenWith, type Unshown, unshownAfter } from "./unshown.ts";
 export { CAN_END_TURN, fitHeard, HEARD_BUDGET, HEARD_PICTURES, heardPrompt, type Picture, promptFor, type PromptPart, promptText, restartedPrompt, standing, unshownPicture, updatedPrompt, written } from "./prompt.ts";

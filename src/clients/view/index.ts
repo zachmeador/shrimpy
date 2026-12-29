@@ -71,7 +71,6 @@ export {
 } from "./thread.ts";
 export type { ImageShown, Step, Work } from "./work.ts";
 export {
-  AGENT_TABS,
   type AgentTab,
   backgroundCommandsCount,
   browserLabel,
@@ -82,7 +81,6 @@ export {
   type InFull,
   LABELS,
   lighthouseWords,
-  MODEL_DEFAULT,
   moreCount,
   moreListed,
   NEW_SINCE,

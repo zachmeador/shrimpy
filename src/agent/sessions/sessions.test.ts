@@ -15,7 +15,7 @@ test("a reason the engine gives that the agent has no word for reaches a client 
   const { models, model } = fauxModels({ home, scenario: "chat", tokensPerSecond: 4000 });
   const host = await openHost({ home, models });
   stopAfter(t, () => host.close());
-  const defaults = { model, cwd: home };
+  const defaults = { model, cwd: home, effort: "medium" as const };
   const sessions = createSessions(host.harness, defaults, models);
   host.resume();
   // The engine ends a run at a session's limit of rounds of tools, which the agent sets for no session and has no word for.

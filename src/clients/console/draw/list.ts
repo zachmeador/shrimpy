@@ -1,6 +1,5 @@
 import { dots } from "../../look/index.ts";
 import {
-  AGENT_TABS,
   type AgentTab,
   EMPTY,
   type FilesLevel,
@@ -51,17 +50,18 @@ export function drawList(frame: Frame, width: number, height: number, notes: rea
     const { on, start: [bar = [" ", "ink"]] } = marking({ focus: frame.front === "list", chosen: isChosen(frame.chosen.list, row), open });
     for (let at = 0; at < 3; at += 1) {
       const art: Run = [sigil[at] ?? "      ", pigment === undefined ? "line2" : `${pigment} mark`];
-      const text = spread(paint, [bar, art, ["  ", "ink"], ...(said[at] ?? [])], at === 0 ? start : [], width);
-      lines.push({ text, on, go: () => actions.open(row), key: rowKey(row) });
+      const left: Run[] = [bar, art, ["  ", "ink"], ...(said[at] ?? [])];
+      const beside = at > 0 ? [] : runsWidth(left) + 2 + runsWidth(start) > width ? start.slice(0, 1) : start;
+      lines.push({ text: spread(paint, left, beside, width), on, go: () => actions.open(row), key: rowKey(row) });
     }
     lines.push({ text: "" });
-    const offered = AGENT_TABS.map((tab): Run => [` ${tab} `, frame.tab === tab ? { tone: "ink", on: "raise" } : "ink3"]);
+    const offered = list.tabs.map((tab): Run => [` ${tab} `, frame.tab === tab ? { tone: "ink", on: "raise" } : "ink3"]);
     lines.push({
       text: paint.runs([[" ", "ink"], ...offered, ["  ", "ink"], [TABS_KEY, "ink2"]]),
       go: (column) => {
         let end = 1;
         const at = offered.findIndex(([text]) => column < (end += text.length));
-        const tab = AGENT_TABS[at];
+        const tab = list.tabs[at];
         if (tab !== undefined) actions.tab(tab);
       },
     });

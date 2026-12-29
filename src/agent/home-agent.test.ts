@@ -481,7 +481,7 @@ test("a model agent.json names while the agent runs is followed from the next re
   assert.ok(shown(last).includes("local/llama") && shown(last).includes("fresh/newest"));
 });
 
-test("sessions reason at medium effort until agent.json names another, which they follow without losing a thread's own model", { timeout }, async (t) => {
+test("sessions reason at medium effort until agent.json names another, which they follow without losing a thread's own model or effort", { timeout }, async (t) => {
   const paths = newHome(t, {
     local: {
       ...several,
@@ -514,15 +514,20 @@ test("sessions reason at medium effort until agent.json names another, which the
   await askUntil("high");
   await person.askIn(side.id, "two");
   assert.deepEqual(sent(), ["llama", "high"]);
+  await person.askIn(side.id, "/effort low");
 
   setInConfig(paths, "effort", "off");
   await askUntil(undefined);
+  await person.askIn(side.id, "three");
+  assert.deepEqual(sent(), ["llama", "low"]);
 
   await agent.close();
-  setInConfig(paths, "effort", "low");
+  setInConfig(paths, "effort", "high");
   await startAt(t, paths.root);
-  await person.ask("three");
-  assert.deepEqual(sent(), ["qwen", "low"], "a start sets the effort of sessions made before it");
+  await person.ask("four");
+  assert.deepEqual(sent(), ["qwen", "high"], "a start sets the effort of sessions made before it");
+  await person.askIn(side.id, "five");
+  assert.deepEqual(sent(), ["qwen", "low"], "and a thread's own effort outlasts it");
 });
 
 test("a thread's own model lasts until the home names another model or the agent starts again", { timeout }, async (t) => {
@@ -677,6 +682,35 @@ test("/model in a thread sets its model from the next request, and /model defaul
   assert.deepEqual(named(), ["llama", "qwen", "qwen", "qwen"]);
   assert.ok(shown(2).includes("local/llama") && shown(2).includes("local/qwen"), "the model that answered next is shown which model wrote the answer before and which it is");
   assert.doesNotMatch(shown(3), /local\//, "and it is shown once, since that answer was written by the model it runs on");
+});
+
+test("/effort sets per-thread reasoning effort and /effort default restores the agent default", { timeout }, async (t) => {
+  const paths = newHome(t, { local: { ...local, compat: { ...local.compat, supportsReasoningEffort: true } } });
+  const requests = stubChatCompletions(t, "Ok");
+  await startNetwork(t);
+  await startAt(t, paths.root);
+  const person = await talkToAgent(t, "scout");
+  const side = await person.newThread();
+  const lineAfter = async (command: string): Promise<string> => {
+    const { receipt } = await person.askIn(side.id, command);
+    assert.equal(receipt.status, "answered");
+    return (await person.replies(side.id)).find((reply) => reply.id === receipt.reply)?.text ?? "";
+  };
+
+  assert.match(await lineAfter("/effort high"), /high.*medium/, "reply reports both new and previous effort");
+  assert.match(await lineAfter("/effort"), /high/, "bare /effort reports the active effort");
+  assert.match(await lineAfter("/effort hardest"), /off\|low\|medium\|high\|xhigh\|max/, "invalid effort returns valid levels");
+  assert.equal(requests.length, 0, "commands do not send model requests");
+
+  await person.askIn(side.id, "hello");
+  await person.ask("in the first thread");
+  assert.match(await lineAfter("/effort default"), /medium.*high/);
+  await person.askIn(side.id, "hello again");
+  assert.deepEqual(
+    requests.map((request) => request.body.reasoning_effort),
+    ["high", "medium", "medium"],
+    "override applies only to the target thread and clears on /effort default",
+  );
 });
 
 test("a /model for a model the agent can't use is answered with those it can, and changes nothing", { timeout }, async (t) => {

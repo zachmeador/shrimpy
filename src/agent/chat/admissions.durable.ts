@@ -180,6 +180,25 @@ export function createAdmissions(
       }, context);
     },
 
+    fixedModel: () => undefined,
+
+    async effortOf(threadId) {
+      const known = await sessionOfThread(harness, threadId, context);
+      return known?.effort ?? defaults.effort;
+    },
+
+    async useEffort({ threadId, channelId }, effort) {
+      return harness.commit(async (tx) => {
+        const session = await openSession(tx, defaults, { threadId, channelId });
+        const before = session.effort ?? defaults.effort;
+        if (effort === null) delete session.effort;
+        else session.effort = effort;
+        const now = effort ?? defaults.effort;
+        await configure(tx, session.conversationId, { thinkingLevel: now });
+        return { before, now };
+      }, context);
+    },
+
     async admit(draft, position = draft.event.seq) {
       const crumbs = await breadcrumbs();
       await harness.commit(async (tx) => {

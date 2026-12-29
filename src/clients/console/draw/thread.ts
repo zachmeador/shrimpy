@@ -182,15 +182,17 @@ export class Conversation implements Component {
     const session = levels.session;
     const thread = levels.thread;
     const lead = session?.lead ?? thread?.lead;
-    const homeOf = (agent: string): AgentHome => {
+    const homeOf = (agent: string): AgentHome | undefined => {
+      const links = messageLinks(model, agent);
       const index = model.home.index;
-      if (model.open.list?.kind !== "agent" || model.open.list.id !== agent || index === undefined) return { links: messageLinks(model, agent), key: "top" };
+      if (links === undefined) return undefined;
+      if (model.open.list?.kind !== "agent" || model.open.list.id !== agent || index === undefined) return { links, key: "top" };
       let stamp = this.#indexes.get(index);
       if (stamp === undefined) {
         stamp = (this.#indexed += 1);
         this.#indexes.set(index, stamp);
       }
-      return { links: messageLinks(model, agent), key: `${agent} ${String(stamp)}` };
+      return { links, key: `${agent} ${String(stamp)}` };
     };
     if (lead !== undefined) lines.push({ text: "" }, ...wrap(paint, saidRuns(lead, "ink3", role("code")), mx).map((text) => ({ text })));
     if (session !== undefined) {

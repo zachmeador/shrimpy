@@ -2972,7 +2972,7 @@ Object.assign(MACHINES, { 'workshop-claude': { host: 'workshop', system: 'Linux 
 /** The model an agent runs where a thread names none. An agent on a harness can leave it to the harness. */
 const modelOf = (a) => AGENTS[a].model ?? 'harness default';
 /** The efforts a model can be asked for. */
-const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const EFFORTS = ['off', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 const SPEC = '/home/shrimpy/shrimpy/agents/scout/projects/door-status/SPEC.md';
 const HARNESS_ROOMS = { bench: { name: 'bench', members: ['you', 'lighthouse', 'workshop-claude'], threads: ['bench-main'] } };
@@ -4697,7 +4697,7 @@ function mount(host, kind, mode, route, flags = {}) {
     }
     /* Effort is a thread's, on Pi and on any other harness, and is asked of the agent as a model is. */
     if (name === 'effort') {
-      const usual = AGENTS[a].harness ? 'harness default' : 'default', before = th.effort || usual;
+      const usual = AGENTS[a].harness ? 'harness default' : 'medium', before = th.effort || usual;
       if (!words) { s.notice = `Effort: ${before}.`; return true; }
       if (words !== 'default' && !EFFORTS.includes(words)) { s.notice = `Invalid effort. Use ${EFFORTS.join(', ')}, or default.`; return true; }
       post(th, text);

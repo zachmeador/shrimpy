@@ -1,7 +1,7 @@
-import { int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
+import { evolve, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
 import { agent, answerOf, RefusedSchema } from "../gateway/index.ts";
 import { RequestPageSchema, SessionRequestSchema } from "./request-shapes.ts";
-import { SessionPageSchema, SessionPictureSchema, SessionStatusSchema, SettlementSchema, SubmittedSchema } from "./shapes.ts";
+import { EffortSchema, SessionPageSchema, SessionPictureSchema, SessionStatusSchema, SettlementSchema, SubmittedSchema } from "./shapes.ts";
 
 /** The most entries one `read` covers. */
 export const MAX_READ = 200;
@@ -21,7 +21,7 @@ export const MAX_REQUESTS = 100;
  * agent's sessions and the live roster, so a session the agent makes, or a
  * promotion, shows at once.
  */
-export const Session = remote("shrimpy.agent.session", {
+export const SessionV4 = remote("shrimpy.agent.session", {
   version: 4,
   params: { agent: str(), session: str() },
   hostAddress: ({ agent: id }) => agent({ id }),
@@ -83,3 +83,9 @@ export const Session = remote("shrimpy.agent.session", {
     image: method(obj({ entry: int({ min: 0 }), index: int({ min: 0 }) }), answerOf(SessionPictureSchema)),
   },
 });
+
+/** Extends `SessionV4` with the thread's per-thread reasoning effort override. */
+export const Session = evolve(SessionV4, (edit) =>
+  /** Per-thread reasoning effort set via `/effort`, or null when inheriting the agent default. */
+  edit.addState("effort", union([EffortSchema, nul()])),
+);

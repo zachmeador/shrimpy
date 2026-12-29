@@ -1737,7 +1737,7 @@ Object.assign(MACHINES, { 'workshop-claude': { host: 'workshop', system: 'Linux 
 /** The model an agent runs where a thread names none. An agent on a harness can leave it to the harness. */
 const modelOf = (a) => AGENTS[a].model ?? 'harness default';
 /** The efforts a model can be asked for. */
-const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+const EFFORTS = ['off', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 const SPEC = '/home/shrimpy/shrimpy/agents/scout/projects/door-status/SPEC.md';
 const HARNESS_ROOMS = { bench: { name: 'bench', members: ['you', 'lighthouse', 'workshop-claude'], threads: ['bench-main'] } };
@@ -3566,7 +3566,7 @@ function term(win, o) {
       else triggers[t.agent].find((x) => x.name === t.name).on = name === 'resume';
     } else if (name === 'effort' && a) {
       /* Effort is a thread's, on Pi and on any other harness. Switching it is posted and answered, as switching a model is. */
-      const usual = AGENTS[a].harness ? 'harness default' : 'default', before = th.effort || usual, [to] = rest;
+      const usual = AGENTS[a].harness ? 'harness default' : 'medium', before = th.effort || usual, [to] = rest;
       if (!to) s.notice = `Effort: ${before}.`;
       else if (to !== 'default' && !EFFORTS.includes(to)) s.notice = `Invalid effort. Use ${EFFORTS.join(', ')}, or default.`;
       else {

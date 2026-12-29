@@ -1,3 +1,5 @@
+import type { HarnessKind } from "./harness.ts";
+
 /** The pigments an agent can have. The web client's other pigments mean things: ochre is work, sand is caution and red is failure. */
 export const PIGMENTS = ["coral", "peach", "moss", "sky", "plum"] as const;
 export type Pigment = (typeof PIGMENTS)[number];
@@ -73,6 +75,38 @@ const FALLBACK = [
   "............",
   "............",
 ];
+
+/** Built-in 12x12 sigils for external-harness agents: a creature for `claude` and an arch for `agy`. */
+export const HARNESS_SIGILS: Readonly<Record<HarnessKind, readonly string[]>> = {
+  claude: [
+    "............",
+    "............",
+    "..########..",
+    "..########..",
+    "..#.####.#..",
+    "############",
+    "############",
+    "..########..",
+    "..########..",
+    "..#.#..#.#..",
+    "..#.#..#.#..",
+    "............",
+  ],
+  agy: [
+    "............",
+    "....####....",
+    "...######...",
+    "...######...",
+    "..###..###..",
+    "..##....##..",
+    ".###....###.",
+    ".##......##.",
+    ".##......##.",
+    "##........##",
+    "#..........#",
+    "............",
+  ],
+};
 
 /** The cells of a sigil being drawn, by row and then column. */
 type Grid = boolean[][];

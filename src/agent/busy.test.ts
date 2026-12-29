@@ -168,6 +168,19 @@ test("a person's messages sent while a turn runs are read at its next step, and 
   }
 });
 
+test("turn starting while the agent is active in another thread includes a note naming it", { timeout }, async (t) => {
+  const { script, asked } = twoSteps();
+  const rig = await startAgentRig(t, { script });
+  await rig.say("start on the long one");
+  await until(() => asked.length === 1, "first thread turn to start");
+  const side = await rig.newThread("side");
+  await rig.say("and this", side.id);
+  await until(() => asked.length === 2, "side thread turn to start");
+  assert.match(asked[1] ?? "", new RegExp(`working in ${rig.thread.id}\\b`), "side thread input names the active thread");
+  assert.doesNotMatch(asked[0] ?? "", /also working/, "first thread has no active-elsewhere note");
+  releaseGate(rig.home);
+});
+
 test("an agent's message that mentions the agent, sent while a turn runs, waits for the next turn", { timeout }, async (t) => {
   const { script, asked } = twoSteps();
   const rig = await startAgentRig(t, { script });
@@ -217,7 +230,7 @@ function twoStepsWithSync(
   const roomAsked: string[] = [];
   const roomShown: Parameters<Script>[0][] = [];
   const inRoom = (messages: Parameters<Script>[0]): boolean =>
-    messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(roomThreadId));
+    messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(`Thread ${roomThreadId} in channel`));
   const script: Script = async (messages, home) => {
     if (!inRoom(messages)) return fauxAssistantMessage("synced");
     roomAsked.push(shownSinceLastAnswer(messages));
@@ -285,7 +298,7 @@ test("a non-waking message arriving while the agent is answering does not start 
   let roomThreadId = "";
   const rig = await startAgentRig(t, {
     script: async (messages) => {
-      const inRoom = roomThreadId !== "" && messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(roomThreadId));
+      const inRoom = roomThreadId !== "" && messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(`Thread ${roomThreadId} in channel`));
       if (!inRoom) return fauxAssistantMessage("synced");
       roomCalls += 1;
       if (!released) await new Promise<void>((resolve) => held.push(resolve));

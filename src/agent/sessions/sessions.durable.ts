@@ -2,7 +2,6 @@ import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context"
 import type { JsonValue } from "@earendil-works/chord/json";
 import type { Models } from "@earendil-works/pi-ai";
 import {
-  type AgentChange,
   type CommitPublication,
   type Conversation,
   type ConversationId,
@@ -18,22 +17,24 @@ import {
   type WatchCall,
   type WatchEnd,
 } from "@earendil-works/pi-durable";
-import type {
-  AgentModel,
-  Effort,
-  QueuedInput,
-  SessionPage,
-  SessionPicture,
-  SessionPlace,
-  SessionStatus,
-  SessionSummary,
-  Settlement,
-  Submitted,
+import {
+  type AgentModel,
+  type DefaultModel,
+  type Effort,
+  noSessionYet,
+  type QueuedInput,
+  type SessionPage,
+  type SessionPicture,
+  type SessionStatus,
+  type SessionSummary,
+  type Settlement,
+  type Submitted,
 } from "../../contracts/agent/index.ts";
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { onCommits, type SignInOf } from "../host/durable.ts";
-import { effortChange, sessionAgent, type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { type SessionDefaults, sessionAgent, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { placeShown } from "../inputs/index.ts";
 import { entryById, imagesIn } from "../transcript/durable.ts";
 import { waitingIn } from "../turns/durable.ts";
 import { listModels } from "./models.durable.ts";
@@ -50,8 +51,6 @@ export type SessionShown = { made: boolean; window: SessionPage; status: Session
 const NOT_MADE: SessionShown = { made: false, window: { items: [], before: null }, status: null };
 
 export type HomeModel = { readonly model: ModelRef; readonly fromHome: boolean };
-
-export const noSessionYet = (address: string): string => `This agent has no session for ${address} yet.`;
 
 const noSuchImage = (address: string, entry: number, index: number): string =>
   `The session behind ${address} has no image ${String(index)} in entry ${String(entry)}.`;
@@ -73,6 +72,11 @@ export interface Sessions {
   view(address: string): FollowAttach<ConversationView | null>;
   queued(address: string): FollowAttach<QueuedInput[]>;
   readonly homeModel: FollowAttach<HomeModel>;
+  /** Derived session view combining conversation view, queued inputs, and home model. */
+  shown(address: string): { from: readonly [FollowAttach<ConversationView | null>, FollowAttach<QueuedInput[]>, FollowAttach<HomeModel>]; to(values: readonly [ConversationView | null, QueuedInput[], HomeModel]): SessionShown };
+  effortOf(address: string): FollowAttach<Effort | null>;
+  readonly defaultModel: FollowAttach<DefaultModel>;
+  readonly defaultEffort: FollowAttach<Effort | null>;
   read(address: string, before: number, limit: number, context: Context): Promise<SessionPage>;
   /** The image at `index` among those of an entry of a session, as the model was shown it. */
   image(address: string, entry: number, index: number, context: Context): Promise<SessionPicture>;
@@ -89,9 +93,10 @@ export interface Sessions {
   /**
    * Have every session follow the model and the effort the home names now, in
    * one commit, so that no request has one without the other. When only the
-   * effort is another, the sessions keep their models.
+   * effort is another, the sessions keep their models. A session with an effort
+   * of its own keeps that.
    */
-  followHome(home: HomeModel, effort: Effort | undefined): Promise<void>;
+  followHome(home: HomeModel, effort: Effort): Promise<void>;
 }
 
 function changesList(publication: CommitPublication): boolean {
@@ -126,6 +131,10 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
     },
   };
   const homeChanged = new Set<() => void>();
+  const watchHome = (changed: () => void): (() => void) => {
+    homeChanged.add(changed);
+    return () => homeChanged.delete(changed);
+  };
   const records = async (): Promise<Record<string, SessionRecord>> =>
     (await harness.snapshot(SessionsDoc, context))?.sessions ?? {};
   const conversationOf = async (address: string, at: Context): Promise<Conversation> => {
@@ -135,15 +144,14 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
     return conversation;
   };
 
-  const configureAll = async (change: AgentChange): Promise<void> => {
+  const applyDefaults = async (): Promise<void> => {
     await harness.commit(async (tx) => {
       const sessions = (await tx.doc(SessionsDoc)).sessions;
       for (const session of Object.values(sessions)) {
-        await configure(tx, session.conversationId, change);
+        await configure(tx, session.conversationId, sessionAgent(defaults, session.effort));
       }
     }, context);
   };
-  const applyDefaults = (): Promise<void> => configureAll(sessionAgent(defaults));
 
   const list = async (): Promise<SessionSummary[]> => {
     const sessions = await records();
@@ -153,12 +161,12 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
       .map(([address, session]) => ({
         threadId: address,
         channelId: session.channelId,
-        place: placeSeen(session),
+        place: placeShown(session.place),
         working: working.has(session.conversationId),
       }));
   };
 
-  return {
+  const sessions: Sessions = {
     list,
 
     listed: follow({ read: list, watch: (changed) => onCommits(harness, changesList, changed) }),
@@ -232,13 +240,27 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
       });
     },
 
-    homeModel: follow({
-      read: () => homeModel,
-      watch(changed) {
-        homeChanged.add(changed);
-        return () => homeChanged.delete(changed);
-      },
+    homeModel: follow({ read: () => homeModel, watch: watchHome }),
+
+    shown(address) {
+      return {
+        from: [sessions.view(address), sessions.queued(address), sessions.homeModel] as const,
+        to: ([view, queued, home]) => shownOf(view, queued, home.model, takesPictures, signInOf),
+      };
+    },
+
+    effortOf: (address) =>
+      follow({
+        read: async () => (await sessionOfThread(harness, address, context))?.effort ?? null,
+        watch: (changed) => onCommits(harness, changesSessions, changed),
+      }),
+
+    defaultModel: follow({
+      read: () => ({ provider: homeModel.model.provider, id: homeModel.model.modelId, fromHome: homeModel.fromHome }),
+      watch: watchHome,
     }),
+
+    defaultEffort: follow({ read: () => homeEffort, watch: watchHome }),
 
     async read(address, before, limit, at) {
       const conversation = await conversationOf(address, at);
@@ -302,23 +324,22 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
       homeEffort = effort;
       try {
         if (another) await applyDefaults();
-        else if (effort !== effortBefore) await configureAll(effortChange(effort));
+        else if (effort !== effortBefore) {
+          await harness.commit(async (tx) => {
+            for (const session of Object.values((await tx.doc(SessionsDoc)).sessions)) {
+              if (session.effort === undefined) await configure(tx, session.conversationId, { thinkingLevel: effort });
+            }
+          }, context);
+        }
       } catch (error) {
         homeModel = modelBefore;
         homeEffort = effortBefore;
         throw error;
       }
-      if (another || home.fromHome !== modelBefore.fromHome) for (const changed of homeChanged) changed();
+      if (another || home.fromHome !== modelBefore.fromHome || effort !== effortBefore) for (const changed of homeChanged) changed();
     },
   };
-}
-
-function placeSeen(session: SessionRecord): SessionPlace | null {
-  const { place } = session;
-  if (place === undefined) return null;
-  const thread = { name: place.thread.name };
-  if (place.kind === "dm") return { kind: "dm", with: { name: place.with.name, kind: place.with.kind }, thread };
-  return { kind: "room", room: place.room, thread };
+  return sessions;
 }
 
 async function sessionsAtWork(harness: Harness): Promise<Set<number>> {

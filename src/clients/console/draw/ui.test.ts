@@ -252,6 +252,13 @@ test("Tab is the other view of where you are: chat, observe or files on an agent
   terminal.type(TAB);
   assert.ok(!drawn().includes("the bench") && drawn().includes("Rotate the logs"), "and the person's again");
 
+  state.show(scoutsList({ rooms, ...scoutSays({ sessions: [elsewhere], harness: { kind: "agy", permissions: "auto", cwd: "/home/zach/agy" } }) }));
+  terminal.type(TAB);
+  assert.ok(drawn().includes("the bench") && !drawn().includes("Rotate the logs"), "external-harness agent switches to observe tab");
+  terminal.type(TAB);
+  assert.ok(!drawn().includes("the bench") && drawn().includes("Rotate the logs"), "returns to chat tab without a files tab");
+  assert.equal(screen()?.kind, "threads");
+
   // In a thread of the room, Tab puts each agent's view of the session behind it on show in turn, and the conversation back.
   const room = { kind: "room" as const, id: "ch_2" };
   const behind = { [scout.id]: sessionView({ items: [userItem("scout was shown this")] }), [mechanic.id]: sessionView({ items: [userItem("mechanic was shown this")] }) };
@@ -788,12 +795,14 @@ test("text from other members and from tools can't reach the terminal, wherever 
         running: true,
         version: `1.0${hostile}`,
         reached: true,
+        harness: false,
         doing: { kind: "retrying", error: `error${hostile}` },
         session: {
           queued: 1,
           model: used,
           own: true,
           defaultModel: { provider: `home${hostile}`, id: `default${hostile}` },
+          effort: null,
           usage: { input: 1, output: 2, cost: 0.5 },
           failure: { reason: "other", detail: `why${hostile}` },
           onceTriggers: [{ id: "once_1", threadId: "th_1", askedAt: now, due: now, prompt: `wake${hostile}` }],
@@ -821,7 +830,7 @@ test("text from other members and from tools can't reach the terminal, wherever 
     { kind: "no-member", written: `@scuot${hostile}` },
     { kind: "model-is", model: used, own: true, defaultModel: used },
     { kind: "model-unstarted", defaultModel: used },
-    { kind: "model-not-shown", problem: { down: { kind: "unreachable", message: `agent${hostile}` } } },
+    { kind: "not-shown", what: "model", problem: { down: { kind: "unreachable", message: `agent${hostile}` } } },
   ];
   const dm = { kind: "agent" as const, id: scout.id };
   const room = { kind: "room" as const, id: "ch_2" };

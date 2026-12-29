@@ -93,3 +93,38 @@ test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what w
     "the model is given the session's history before the new question",
   );
 });
+
+test("migrates 3.1.0 storage with a backup while preserving session history and taking new turns", { timeout }, async (t) => {
+  useRuntimeDir(t);
+  const home = tempDir(t, "home");
+  const database = writeStorageOf(home, "3.1.0");
+  const shown: Message[][] = [];
+  const script: Script = (messages) => {
+    shown.push([...messages]);
+    return fauxAssistantMessage("It listed two lines.");
+  };
+  closeAfter(t, await startAgent({ home, name: SCOUT, ...fauxModels({ home, script }) }));
+
+  const copy = new DatabaseSync(migrationCopy(database), { readOnly: true });
+  const kept = copy.prepare("SELECT version FROM shrimpy_storage").get() as { version: number };
+  assert.equal(kept.version, 6, "backup preserves the 3.1.0 schema version");
+  copy.close();
+
+  const connection = await connectAgent(t, home);
+  const [summary, ...others] = await connection.sessions();
+  assert.ok(summary !== undefined && others.length === 0, "existing session is preserved");
+  const session = await connection.attach(summary.threadId);
+  assert.deepEqual(
+    session.view.items.map((item) => item.type),
+    ["user", "assistant", "tool", "assistant", "user", "assistant"],
+  );
+
+  const { submission } = await session.steer("What did the listing say?");
+  assert.deepEqual(await session.wait(submission), { status: "answered", text: "It listed two lines." });
+  assert.deepEqual(
+    shown[0]?.filter((message) => message.role !== "system").map((message) => message.role),
+    ["user", "assistant", "toolResult", "assistant", "user", "assistant", "user"],
+    "model receives prior session history before the new question",
+  );
+});
+

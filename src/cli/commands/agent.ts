@@ -1,7 +1,7 @@
 import { basename, dirname } from "node:path";
 import { parseArgs } from "node:util";
 import type { HomeAgent } from "../../agent/index.ts";
-import { checkAgentName, modelWords, parseModelChoice } from "../../contracts/agent/index.ts";
+import { checkAgentName, harnessAgentName, modelWords, parseModelChoice } from "../../contracts/agent/index.ts";
 import { initHome, isHome, providerPaths, readEndpoint, readMembership } from "../../contracts/agent/node.ts";
 import { findMember } from "../../contracts/chat/index.ts";
 import { thisMachine } from "../../contracts/gateway/node.ts";
@@ -14,6 +14,7 @@ import { AGENT_OPTION, AGENT_USAGE, checking, expectArguments, parsing, UsageErr
 import type { Command } from "./command.ts";
 import { connectIfRunning } from "./connected.ts";
 import { folderDefault } from "./folder-default.ts";
+import { HARNESS_DETAILS, HARNESS_OPTIONS, HARNESS_USAGE, harnessFrom, harnessModel, harnessNext } from "./harness-flags.ts";
 import { printNext, type Step } from "./next.ts";
 import { leftOutLines, whatItReads } from "./reloaded.ts";
 import {
@@ -29,32 +30,35 @@ import {
 
 const init: Command = {
   name: "agent init",
-  usage: "<agent> [--model <provider/id>] [--name <name>]",
+  usage: `<agent> [--model <provider/id>] [--name <name>] ${HARNESS_USAGE}`,
   summary: "Create an agent home. Files that already exist are left as they are.",
   details:
     "The agent is named for the folder of its home unless --name gives it another name. Without --model it " +
     "names no model, and starts with the one in providers/default-model.json in your Shrimpy folder, which " +
     "is ~/shrimpy or the folder SHRIMPY_DIR names. A new agent's name is checked against the roster of this " +
     "machine's gateway, which the agent joins when it first runs, and a name the roster holds is refused. With no " +
-    `gateway running here, the agent is created unchecked. Run in the shell of an agent, it takes an admin. ${AN_AGENT}`,
+    `gateway running here, the agent is created unchecked. Run in the shell of an agent, it takes an admin. ${AN_AGENT}\n\n` +
+    `${HARNESS_DETAILS} With --harness, <agent> may be omitted and defaults to <hostname>-<harness> (for example, datamaxx-claude).`,
   async run(args, io) {
     const { values, positionals } = parsing(() =>
       parseArgs({
         args,
-        options: { name: { type: "string" }, model: { type: "string" } },
+        options: { name: { type: "string" }, model: { type: "string" }, ...HARNESS_OPTIONS },
         allowPositionals: true,
       }),
     );
-    const [given] = expectArguments(positionals, ["<agent>"]);
+    const harness = checking(() => harnessFrom(values));
+    const [given] =
+      harness !== undefined && positionals.length === 0 ? [harnessAgentName(thisMachine().host, harness.kind)] : expectArguments(positionals, ["<agent>"]);
     const flag = values.model;
-    const model = flag === undefined ? undefined : checking(() => parseModelChoice(flag));
+    const model = flag === undefined ? undefined : checking(() => (harness === undefined ? parseModelChoice(flag) : harnessModel(harness.kind, flag)));
     await requireShellAdmin("Creating an agent");
 
     const home = newHome(given);
     const name = values.name ?? folderName(home);
     // A home that already describes an agent may be on the roster as itself.
     const unchecked = isHome(home) ? undefined : await checkRoster(name);
-    const { paths, created } = initHome(home, { name, ...(model === undefined ? {} : { model }) });
+    const { paths, created } = initHome(home, { name, ...(model === undefined ? {} : { model }), ...(harness === undefined ? {} : { harness }) });
     if (created.length === 0) {
       io.out(`The agent ${name} is already set up in ${paths.root}. Nothing was changed.`);
       return 0;
@@ -62,6 +66,20 @@ const init: Command = {
     if (unchecked !== undefined) io.err(unchecked);
     // A home in the Shrimpy folder is found by its name, and one anywhere else by its path.
     const named = !isPath(given);
+    const start: Step = named
+      ? [`If Shrimpy is running, ${name} will start automatically within a few seconds. Otherwise, start Shrimpy:`, { run: "shrimpy up" }]
+      : [
+          "Start the agent:",
+          { run: `shrimpy up ${paths.root}` },
+          "Or, if Shrimpy is already running, run it in the foreground:",
+          { run: `shrimpy agent serve ${paths.root}` },
+        ];
+    if (harness !== undefined) {
+      const runs = model === undefined ? `${harness.kind}'s default model` : model.id;
+      io.out(`Created agent ${name} in ${paths.root} (harness: ${harness.kind}, model: ${runs}, cwd: ${harness.cwd ?? paths.workspace}).`);
+      harnessNext(io, name, harness.kind, start);
+      return 0;
+    }
     // Where an agent's model and its access come from: its own files first, then the Shrimpy folder's providers/.
     const folder = providerPaths(providersPath());
     const shared = model === undefined ? folderDefault(folder.defaultModel) : undefined;
@@ -91,17 +109,7 @@ const init: Command = {
           `models.json or add a key to auth.json in ${own}.`,
       ]);
     }
-    steps.push(
-      [`Say who ${name} is in ${paths.soul}. It starts with a few plain defaults that work as they are.`],
-      named
-        ? [`If Shrimpy is running, ${name} starts by itself in a few seconds. If it isn't, start Shrimpy:`, { run: "shrimpy up" }]
-        : [
-            "Start it:",
-            { run: `shrimpy up ${paths.root}` },
-            "Or, if Shrimpy is already running, add the agent to it:",
-            { run: `shrimpy agent serve ${paths.root}` },
-          ],
-    );
+    steps.push([`Customize ${name}'s persona in ${paths.soul} (optional).`], start);
     printNext(io, steps);
     return 0;
   },

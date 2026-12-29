@@ -15,8 +15,7 @@ export interface PageLine extends Line {
 /** How wide the page has to be for the agent's sigil to stand beside its facts. */
 const SIGIL_AT = 62;
 
-/** How wide the labels of the facts are, as a column, and the sigil beside them with the gap after it. */
-const LABEL = 9;
+/** Column width reserved for the sigil and trailing gap. */
 const ART = 15;
 
 /**
@@ -50,18 +49,18 @@ const rule = (frame: Frame, text: string, width: number): Line => ({
 });
 
 /**
- * An agent's page as lines, `width` cells wide at most, from its top: its
- * sigil pressed into the pane beside how it stands, where the page is wide
- * enough; then why its triggers can't be read, or its running processes and
- * its standing and one-shot triggers, whose chosen row is marked as a list's
- * is. A click on a selectable row does what → does on it.
+ * Render an agent's page as lines up to `width` cells wide: the sigil
+ * alongside status facts when wide enough, then running processes and (for
+ * agents that support them) standing and one-shot triggers. Clicking a
+ * selectable row performs the same action as pressing →.
  */
 export function pageLines(frame: Frame, width: number, open: (target: PageTarget) => void): PageLine[] {
   const { paint, levels } = frame;
   const page = levels.page;
   if (page === undefined) return [];
   const art = width >= SIGIL_AT ? halves(page.look.sigil) : [];
-  const facts = page.facts.flatMap((fact) => factRuns(frame, fact, width - LABEL - (art.length === 0 ? 0 : ART)));
+  const label = Math.max(...page.facts.map((fact) => visibleWidth(fact.label))) + 2;
+  const facts = page.facts.flatMap((fact) => factRuns(frame, fact, label, width - label - (art.length === 0 ? 0 : ART)));
   const lines: PageLine[] = [{ text: "" }];
   for (let at = 0; at < Math.max(art.length, facts.length); at += 1) {
     const sigil: Run[] = art.length === 0 ? [] : [[(art[at] ?? "").padEnd(ART - 3), "press"], ["   ", "ink"]];
@@ -107,6 +106,7 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
     }
     lines.push({ text: "" });
   }
+  if (!page.triggerable) return lines;
 
   lines.push(rule(frame, LABELS.triggers, width));
   if (page.triggers?.length === 0 && page.once.length === 0) {
@@ -151,17 +151,14 @@ export function pageLines(frame: Frame, width: number, open: (target: PageTarget
   return lines;
 }
 
-/**
- * A fact as lines of runs: its label in a column, then what it is, and the
- * line under it, if it has one, under what it is, each wrapped to `room`.
- */
-function factRuns(frame: Frame, fact: Fact, room: number): Run[][] {
+/** Format a fact row with a `label`-wide label column, wrapped value, and optional subtitle up to `room` cells wide. */
+function factRuns(frame: Frame, fact: Fact, label: number, room: number): Run[][] {
   const lines = (text: string): string[] => wrapTextWithAnsi(text, Math.max(1, room));
   const [first = "", ...more] = lines(fact.value);
   const value: Run[] = fact.working ? [[first, role("busy")], ["  ", "ink"], ["▪", lamp(frame.tick)]] : [[first, "ink"]];
-  const pad: Run = [" ".repeat(LABEL), "ink"];
+  const pad: Run = [" ".repeat(label), "ink"];
   return [
-    [[fact.label.padEnd(LABEL), "ink3"], ...value],
+    [[fact.label.padEnd(label), "ink3"], ...value],
     ...more.map((line): Run[] => [pad, [line, fact.working ? role("busy") : "ink"]]),
     ...(fact.sub === undefined ? [] : lines(fact.sub).map((line): Run[] => [pad, [line, "ink3"]])),
   ];

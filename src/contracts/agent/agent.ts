@@ -1,8 +1,10 @@
-import { arr, bool, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
+import { arr, bool, evolve, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
 import { agent, answerOf, RefusedSchema } from "../gateway/index.ts";
 import {
   AgentModelSchema,
   DefaultModelSchema,
+  EffortSchema,
+  HarnessSchema,
   HomeEntrySchema,
   ModelIdSchema,
   HomeFileSchema,
@@ -47,7 +49,7 @@ export const MAX_PREVIEW_BYTES = 100_000_000;
  * and a client on the agent's home socket may watch it. It follows the live
  * roster, so a promotion shows at once.
  */
-export const Agent = remote("shrimpy.agent", {
+export const AgentV5 = remote("shrimpy.agent", {
   version: 5,
   params: { agent: str() },
   hostAddress: ({ agent: id }) => agent({ id }),
@@ -181,3 +183,18 @@ export const Agent = remote("shrimpy.agent", {
     thumbnail: method(obj({ path: str() }), answerOf(HomePictureSchema)),
   },
 });
+
+/**
+ * Extends `AgentV5` with external-harness metadata and default reasoning effort.
+ * External-harness agents expose no home files, triggers, or background processes
+ * (those lists stay empty and their methods refuse calls), and refuse `setModel`
+ * because their model is configured in `agent.json`. When configured, `model` uses
+ * the harness kind as `provider`, or is null when using the harness default.
+ */
+export const Agent = evolve(AgentV5, (edit) =>
+  edit
+    /** External harness kind, permission mode, and starting directory, or null for Pi agents. */
+    .addState("harness", union([HarnessSchema, nul()]))
+    /** The effort of the threads that have none of their own, or null when it is the external harness's default. */
+    .addState("effort", union([EffortSchema, nul()])),
+);

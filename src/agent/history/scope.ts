@@ -1,8 +1,5 @@
-import type { Context } from "@earendil-works/chord/context";
-import type { ToolExecutionApi } from "@earendil-works/pi-durable";
 import { isThreadId } from "../../contracts/chat/index.ts";
-import { type ChatToolsOptions, resolveChannel, resolveThread } from "../chat-tools/durable.ts";
-import { THIS_THREAD } from "../chat-tools/index.ts";
+import { type ChatToolsOptions, type Here, resolveChannel, resolveThread, THIS_THREAD } from "../chat-tools/index.ts";
 import { callSignal, type LiveChat } from "../links/index.ts";
 import * as words from "./words.ts";
 
@@ -18,19 +15,15 @@ export type ReadTarget =
   | { threadId: string; label?: string }
   | { problem: string };
 
-type CurrentThread = { threadId: string; channelId: string } | undefined;
-
 /** Bind shared tool context once so channel/thread lookups stay concise. */
-function makeResolver(live: LiveChat, options: ChatToolsOptions, api: ToolExecutionApi, context: Context) {
+function makeResolver(live: LiveChat, options: ChatToolsOptions, current: Here, aborted: AbortSignal | undefined) {
   const shared = {
     includeReadOnly: true,
-    conversationId: api.conversationId,
-    read: api,
+    current,
     chat: live.chat,
     self: live.self,
     roster: options.roster(),
-    context,
-    signal: callSignal(live, context),
+    signal: callSignal(live, aborted),
   };
   return {
     thread: (value: string) => resolveThread({ ...shared, argument: "in", value, allowNewDm: false }),
@@ -42,11 +35,10 @@ function makeResolver(live: LiveChat, options: ChatToolsOptions, api: ToolExecut
 export async function resolveSearchScope(
   rawIn: string | undefined,
   all: boolean,
-  current: CurrentThread,
+  current: Here,
   live: LiveChat | undefined,
   options: ChatToolsOptions,
-  api: ToolExecutionApi,
-  context: Context,
+  aborted: AbortSignal | undefined,
 ): Promise<SearchScope> {
   if (all) return { kind: "all", label: words.ALL_PLACES };
   const written = rawIn?.trim() ?? "";
@@ -58,7 +50,7 @@ export async function resolveSearchScope(
   }
   if (isThreadId(written)) {
     if (live === undefined) return { kind: "thread", threadId: written, label: written };
-    const resolved = await makeResolver(live, options, api, context).thread(written);
+    const resolved = await makeResolver(live, options, current, aborted).thread(written);
     return "problem" in resolved
       ? resolved
       : { kind: "thread", threadId: resolved.threadId, channelId: resolved.channelId, label: resolved.label };
@@ -66,7 +58,7 @@ export async function resolveSearchScope(
   if (live === undefined) {
     return { problem: words.NAMES_NEED_CHAT };
   }
-  const resolve = makeResolver(live, options, api, context);
+  const resolve = makeResolver(live, options, current, aborted);
   // `#room` (matching a room name directly) and `@name` (no `/`) search the whole channel; `#room/<thread>` and `@name/<thread>` search one thread.
   if (written.startsWith("#")) {
     const asChannel = await resolve.channel(written);
@@ -96,11 +88,10 @@ export async function resolveSearchScope(
 export async function resolveReadTarget(
   explicitThread: string | undefined,
   rawIn: string | undefined,
-  current: CurrentThread,
+  current: Here,
   live: LiveChat | undefined,
   options: ChatToolsOptions,
-  api: ToolExecutionApi,
-  context: Context,
+  aborted: AbortSignal | undefined,
 ): Promise<ReadTarget> {
   if (explicitThread !== undefined) return { threadId: explicitThread };
   const written = rawIn?.trim() ?? "";
@@ -109,7 +100,7 @@ export async function resolveReadTarget(
     if (live === undefined) {
       return { problem: words.BARE_ID_WITHOUT_CHAT };
     }
-    const resolved = await makeResolver(live, options, api, context).thread(written);
+    const resolved = await makeResolver(live, options, current, aborted).thread(written);
     return "problem" in resolved ? resolved : { threadId: resolved.threadId, label: resolved.label };
   }
   if (current !== undefined) return { threadId: current.threadId, label: THIS_THREAD };

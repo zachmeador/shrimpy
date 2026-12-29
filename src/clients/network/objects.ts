@@ -4,6 +4,8 @@ import {
   Agent,
   type AgentModel,
   type DefaultModel,
+  type Effort,
+  type Harness,
   type HomeEntry,
   type HomeFile,
   type HomeFound,
@@ -230,11 +232,7 @@ export function holdThread(link: GatewayLink, id: string, changed: () => void): 
   );
 }
 
-/**
- * An agent as a client sees it: whether it lets the person watch it, its
- * sessions, its triggers and its default model, and how it looks, which every
- * caller sees.
- */
+/** Agent state exposed to clients: access refusal, sessions, triggers, processes, watches, default model and effort, external harness config, and visual appearance. */
 export type AgentShown = {
   refusal: Refused | null;
   sessions: SessionSummary[];
@@ -245,6 +243,8 @@ export type AgentShown = {
   sigil: string[] | null;
   pigment: Pigment | null;
   model: DefaultModel | null;
+  harness: Harness | null;
+  effort: Effort | null;
 };
 
 export interface AgentCalls {
@@ -275,7 +275,19 @@ export function holdAgent(link: GatewayLink, id: string, changed: () => void): H
   const held = link.host.hold(Agent, { agent: id }, BACKGROUND_CONTEXT);
   return followHeld(
     held,
-    (agent) => [agent.refusal, agent.sessions, agent.triggers, agent.onceTriggers, agent.processes, agent.watches, agent.sigil, agent.pigment, agent.model],
+    (agent) => [
+      agent.refusal,
+      agent.sessions,
+      agent.triggers,
+      agent.onceTriggers,
+      agent.processes,
+      agent.watches,
+      agent.sigil,
+      agent.pigment,
+      agent.model,
+      agent.harness,
+      agent.effort,
+    ],
     (agent) => ({
       refusal: agent.refusal.value,
       sessions: agent.sessions.value,
@@ -286,6 +298,8 @@ export function holdAgent(link: GatewayLink, id: string, changed: () => void): H
       sigil: agent.sigil.value,
       pigment: agent.pigment.value,
       model: agent.model.value,
+      harness: agent.harness.value,
+      effort: agent.effort.value,
     }),
     {
       models: (signal) => held.models(contextOf(signal)),
@@ -305,8 +319,8 @@ export function holdAgent(link: GatewayLink, id: string, changed: () => void): H
   );
 }
 
-/** A session as a client sees it: its window over the newest of its history, and what it is doing. */
-export type SessionShown = { refusal: Refused | null; window: SessionPage; status: SessionStatus | null };
+/** Session state exposed to clients: recent history window, current status, and per-thread reasoning effort override. */
+export type SessionShown = { refusal: Refused | null; window: SessionPage; status: SessionStatus | null; effort: Effort | null };
 
 export interface SessionCalls {
   /** The items of up to `limit` entries from the entry `before` back, that entry included, and the entry before them. */
@@ -321,8 +335,8 @@ export function holdSession(link: GatewayLink, agentId: string, session: string,
   const held = link.host.hold(Session, { agent: agentId, session }, BACKGROUND_CONTEXT);
   return followHeld(
     held,
-    (watched) => [watched.refusal, watched.window, watched.status],
-    (watched) => ({ refusal: watched.refusal.value, window: watched.window.value, status: watched.status.value }),
+    (watched) => [watched.refusal, watched.window, watched.status, watched.effort],
+    (watched) => ({ refusal: watched.refusal.value, window: watched.window.value, status: watched.status.value, effort: watched.effort.value }),
     {
       read: (before, limit, signal) => held.read({ before, limit }, contextOf(signal)),
       stop: (signal) => held.stop(contextOf(signal)),

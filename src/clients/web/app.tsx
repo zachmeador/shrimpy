@@ -10,7 +10,20 @@ import { compareShrimpy, linksWith } from "../../contracts/gateway/index.ts";
 import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import { type Mode, WOOLS } from "../look/index.ts";
 import type { LinkStatus } from "../network/index.ts";
-import { agentEntries, agentNameOf, type ClientState, draftKey, type Item, type Model, type Place, placeKey, placeOfThread, sidesOf, writtenInOpen } from "../state/index.ts";
+import {
+  agentEntries,
+  agentNameOf,
+  type ClientState,
+  draftKey,
+  harnessOf,
+  type Item,
+  type Model,
+  type Place,
+  placeKey,
+  placeOfThread,
+  sidesOf,
+  writtenInOpen,
+} from "../state/index.ts";
 import {
   type AgentTab,
   agentsLevel,
@@ -487,16 +500,18 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const shownDoc = home.doc;
   const openHome = useRef(home.open);
   openHome.current = home.open;
+  const harnessed = Object.keys(model.agents).filter((id) => harnessOf(model, id) !== null).join("\n");
   const homes = useMemo(() => {
-    const made = new Map<string, MessageHome>();
-    return (agent: string): MessageHome => {
-      const known = made.get(agent);
-      if (known !== undefined) return known;
-      const fresh: MessageHome = { links: messageLinks(model, agent), open: (path, heading) => openHome.current(agent, path, heading === undefined ? undefined : { heading }) };
+    const made = new Map<string, MessageHome | undefined>();
+    return (agent: string): MessageHome | undefined => {
+      if (made.has(agent)) return made.get(agent);
+      const links = messageLinks(model, agent);
+      const fresh: MessageHome | undefined =
+        links === undefined ? undefined : { links, open: (path, heading) => openHome.current(agent, path, heading === undefined ? undefined : { heading }) };
       made.set(agent, fresh);
       return fresh;
     };
-  }, [model.home.index, listAgent]);
+  }, [model.home.index, listAgent, harnessed]);
   const homeOf = (row: MessageRow): MessageHome | undefined => (row.kind === "message" && row.agent ? homes(row.member) : undefined);
   // An agent's page stands where a thread would while none is in front.
   const onPage = !searching && page.level >= 2 && list?.kind === "agent" && shownDoc === undefined && (page.level === 2 || page.onPage || item === undefined);

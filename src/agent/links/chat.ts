@@ -1,5 +1,5 @@
 import type { Host, Reference } from "@earendil-works/chord";
-import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import {
   Channel,
   Chat,
@@ -123,8 +123,8 @@ export interface ChatLink {
  * answered and said no, for a reason. A failure that is not about chat, such as
  * the turn being stopped or a mistake in the code, is thrown again.
  */
-export function chatFailure(error: unknown, live: LiveChat, context: Context): { lost: true } | { refused: string } {
-  if (context.abortSignal?.aborted === true) throw error;
+export function chatFailure(error: unknown, live: LiveChat, aborted: AbortSignal | undefined): { lost: true } | { refused: string } {
+  if (aborted?.aborted === true) throw error;
   if (live.lost.aborted || isLost(error)) return { lost: true };
   if (isRefusal(error)) return { refused: error.message };
   throw error;
@@ -141,8 +141,8 @@ export const readableChannels = (chat: Pick<ChatCalls, "channels" | "readOnlyCha
 ];
 
 /** The signal that ends a call to chat: chat being lost, or the turn being stopped. */
-export function callSignal(live: LiveChat, context: Context): AbortSignal {
-  return context.abortSignal === undefined ? live.lost : AbortSignal.any([live.lost, context.abortSignal]);
+export function callSignal(live: LiveChat, aborted: AbortSignal | undefined): AbortSignal {
+  return aborted === undefined ? live.lost : AbortSignal.any([live.lost, aborted]);
 }
 
 /**

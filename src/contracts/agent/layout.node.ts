@@ -17,6 +17,8 @@ export interface HomePaths {
   readonly triggers: string;
   /** One small Markdown file for each fact that moves, which a session is shown once, when the fact is new to it. */
   readonly breadcrumbs: string;
+  /** Default working directory for an external-harness agent when `agent.json` omits `cwd`. */
+  readonly workspace: string;
   /** The folder of what only Shrimpy writes, which holds each file below. */
   readonly state: string;
   /** Pi's credential file for this home. */
@@ -73,6 +75,7 @@ export function homePaths(home: string): HomePaths {
     skills: join(root, "skills"),
     triggers: join(root, "triggers"),
     breadcrumbs: join(root, "breadcrumbs"),
+    workspace: join(root, "workspace"),
     state,
     auth: join(pi, "auth.json"),
     models: join(pi, "models.json"),

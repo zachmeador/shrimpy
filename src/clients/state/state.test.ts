@@ -4,7 +4,7 @@ import { MAX_MESSAGE_LENGTH } from "../../contracts/chat/index.ts";
 import { linkTestAgent, startTestGateway } from "../../contracts/gateway/testing/index.ts";
 import { stopAfter, within } from "../../lib/testing/index.ts";
 import { agentEntries, draftKey, type Model, mutedIn } from "./index.ts";
-import { startRig } from "./testing/index.ts";
+import { servingHome, startRig } from "./testing/index.ts";
 
 /*
  * A client's state against the real gateway and chat server, in processes of their own, with small agents' programs
@@ -324,7 +324,7 @@ test("a text that starts with a slash is never posted as a message, and a comman
   await rig.until((model) => model.status?.about.kind === "agent", "what /status read");
   // The rig's agent serves only its presence, so the answer is that the model can't be read: it is answered, and not posted.
   assert.equal(await rig.state.write("/model"), true, "/model alone is answered by the client");
-  await rig.until((model) => model.notice?.kind === "model-not-shown", "what the client says of the thread's model");
+  await rig.until((model) => model.notice?.kind === "not-shown", "what the client says of the thread's model");
 
   // In backticks, or after a mention, it is a message.
   assert.equal(await rig.state.write("`/etc/hosts` is wrong"), true);
@@ -351,6 +351,31 @@ test("in a room a command for nobody is posted only with an agent named before i
   assert.deepEqual(rig.state.model().notice, { kind: "no-member", written: "@scuot" });
   assert.equal(await rig.state.write("@scout /model local/big-model"), true);
   assert.deepEqual((await you.read(main.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null)), ["@scout /model local/big-model"]);
+});
+
+test("bare /model and /effort are handled locally on external-harness agents, invalid efforts are rejected, and valid commands are posted", { timeout }, async (t) => {
+  const fixed = { provider: "claude", id: "claude-opus-5-5", fromHome: true };
+  const harness = { kind: "claude" as const, permissions: "auto" as const, cwd: "/home/zach/workshop" };
+  const rig = await startRig(t, { serving: { scout: servingHome({ model: fixed, harness }) } });
+  const thread = await rig.thread("scout", "first");
+  const scout = await rig.member("scout");
+  await rig.until((model) => listOpen(model) && model.agents[scout.id]?.harness?.kind === "claude", "scout's list with harness metadata");
+  rig.state.openThread(thread.id);
+  await rig.until((model) => textsOf(model).length === 1, "the thread's view");
+
+  assert.equal(await rig.state.write("/model"), true);
+  assert.deepEqual(rig.state.model().notice, { kind: "model-fixed", model: fixed });
+  assert.equal(await rig.state.write("/effort"), true);
+  assert.deepEqual(rig.state.model().notice, { kind: "effort-is", own: null, agent: null, harness: true });
+  assert.equal(await rig.state.write("/effort hard"), false, "invalid effort level is rejected");
+  assert.equal(rig.state.model().notice?.kind, "invalid-effort");
+  assert.equal(await rig.state.write("@scout /effort hard"), false, "invalid effort after mention is rejected");
+
+  assert.equal(await rig.state.write("/effort XHIGH"), true);
+  assert.equal(await rig.state.write("/effort default"), true);
+  assert.equal(await rig.state.write("/model claude-sonnet-5-5"), true, "/model with an argument is posted for the agent to handle");
+  const posted = (await (await rig.person()).read(thread.id, null, 10)).map((item) => (item.kind === "message" ? item.text : null));
+  assert.deepEqual(posted, ["first", "/effort XHIGH", "/effort default", "/model claude-sonnet-5-5"]);
 });
 
 test("a room you are taken out of while it is open becomes one you read, and a room deleted while it is open closes", { timeout }, async (t) => {

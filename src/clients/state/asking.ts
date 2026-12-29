@@ -20,6 +20,7 @@ export interface Asking {
   takeBack(written: string): Promise<void>;
   models(): Promise<AgentModel[] | undefined>;
   showModel(): void;
+  showEffort(): void;
 }
 
 type AskAgent = <T>(agentId: string, ask: (calls: AgentCalls, signal: AbortSignal) => Promise<Answer<T>>, ms?: number) => Promise<Fetched<T>>;
@@ -88,7 +89,8 @@ export function createAsking(store: Store, held: Holdings, clock: () => number, 
     async models() {
       const model = store.model();
       const { item } = model.open;
-      if (item === undefined || item.place.kind !== "agent" || model.agents[item.place.id]?.link.state !== "up") return undefined;
+      const agent = item?.place.kind === "agent" ? model.agents[item.place.id] : undefined;
+      if (item === undefined || agent?.link.state !== "up" || agent.harness !== null) return undefined;
       return modelsOf(item.place.id);
     },
 
@@ -98,12 +100,23 @@ export function createAsking(store: Store, held: Holdings, clock: () => number, 
       // A room's thread has no one agent whose model this could be, even when it was opened from an agent's list.
       const agent = item?.place.kind === "agent" ? model.agents[item.place.id] : undefined;
       if (item === undefined || agent === undefined) return;
-      if (agent.link.state === "down") return store.say({ kind: "model-not-shown", problem: { down: agent.link.why } });
+      if (agent.link.state === "down") return store.say({ kind: "not-shown", what: "model", problem: { down: agent.link.why } });
+      if (agent.harness !== null) return store.say({ kind: "model-fixed", model: agent.defaultModel ?? null });
       const view = item.thread === undefined ? undefined : model.behind[item.place.id];
       if (view === undefined) return store.say({ kind: "model-unstarted", defaultModel: agent.defaultModel });
       const { model: used, ownModel } = view.status;
       // The default is worth saying when the thread's model is not it.
       store.say({ kind: "model-is", model: used, own: ownModel, defaultModel: ownModel ? agent.defaultModel : undefined });
+    },
+
+    showEffort() {
+      const model = store.model();
+      const { item } = model.open;
+      const agent = item?.place.kind === "agent" ? model.agents[item.place.id] : undefined;
+      if (item === undefined || agent === undefined) return;
+      if (agent.link.state === "down") return store.say({ kind: "not-shown", what: "effort", problem: { down: agent.link.why } });
+      const own = item.thread === undefined ? null : (model.behind[item.place.id]?.effort ?? null);
+      store.say({ kind: "effort-is", own, agent: agent.effort, harness: agent.harness !== null });
     },
   };
 }

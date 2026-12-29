@@ -1,16 +1,17 @@
 import { parseArgs } from "node:util";
-import { checkAgentName, hasJoined } from "../../contracts/agent/index.ts";
-import { initHome, providerPaths, readMembership } from "../../contracts/agent/node.ts";
+import { checkAgentName, type HarnessSetting, hasJoined, type ModelId } from "../../contracts/agent/index.ts";
+import { initHome, loadHome, providerPaths, readMembership } from "../../contracts/agent/node.ts";
 import { type Link, readLink } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { formatAddress } from "../../lib/link/index.ts";
 import { gatewayOfItsOwn, homeInFolder, machineFolder, providersPath } from "../folder/index.ts";
 import type { Io } from "../io/index.ts";
 import { JoinFailedError, joinAsMachine, joinHome } from "../talk/index.ts";
-import { checking, expectArguments, parsing } from "../usage/index.ts";
+import { checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import { warnIfNewerThanGateway } from "../versions/index.ts";
 import type { Command } from "./command.ts";
 import { folderDefault } from "./folder-default.ts";
+import { HARNESS_DETAILS, HARNESS_OPTIONS, HARNESS_USAGE, harnessFrom, harnessModel, harnessNext } from "./harness-flags.ts";
 import { printNext, type Step } from "./next.ts";
 
 /** How long to wait for a gateway that does not answer, in milliseconds. */
@@ -18,7 +19,7 @@ const GIVE_UP_MS = 15_000;
 
 const join: Command = {
   name: "join",
-  usage: "<link>",
+  usage: `<link> ${HARNESS_USAGE} [--model <model>]`,
   summary:
     "With the link of an invitation, make an agent here that joins a gateway elsewhere, or make this machine one of yours.",
   details: [
@@ -49,32 +50,41 @@ const join: Command = {
       "the gateway already, and so is one that has joined already: the error names the file to delete to join " +
       "anew. Deleting that file is also how this machine leaves, and /devices revoke in the terminal ends its " +
       "token at the gateway.",
+    `${HARNESS_DETAILS} Applies only to agent invitation links.`,
   ].join("\n\n"),
   run(args, io) {
-    const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
+    const { values, positionals } = parsing(() => parseArgs({ args, options: { ...HARNESS_OPTIONS, model: { type: "string" } }, allowPositionals: true }));
     const [text] = expectArguments(positionals, ["<link>"]);
-    return joinByLink(io, text);
+    const harness = checking(() => harnessFrom(values));
+    const flag = values.model;
+    if (flag !== undefined && harness === undefined) throw new UsageError("--model requires --harness. Configure Pi models with shrimpy login.");
+    const model = harness === undefined || flag === undefined ? undefined : checking(() => harnessModel(harness.kind, flag));
+    return joinByLink(io, text, GIVE_UP_MS, harness === undefined ? undefined : { harness, ...(model === undefined ? {} : { model }) });
   },
 };
+
+/** External-harness configuration and optional fixed model for a joining agent. */
+type OnHarness = { harness: HarnessSetting; model?: ModelId };
 
 /**
  * Join the gateway the link names: as the agent it names, with a home made here, or, when it names nobody, as the
  * person whose machine this is. It waits `giveUpMs` for a gateway that does not answer, which a test shortens.
  */
-export async function joinByLink(io: Io, text: string, giveUpMs = GIVE_UP_MS): Promise<number> {
+export async function joinByLink(io: Io, text: string, giveUpMs = GIVE_UP_MS, onHarness?: OnHarness): Promise<number> {
   const link = checking(() => readLink(text));
+  if (link.name === null && onHarness !== undefined) throw new UsageError("--harness requires an agent invitation link, not a device invitation link.");
   return link.name === null
     ? joinThisMachine(io, link, giveUpMs)
-    : joinAsAgent(io, text, { ...link, name: link.name }, giveUpMs);
+    : joinAsAgent(io, text, { ...link, name: link.name }, giveUpMs, onHarness);
 }
 
 /** Make the agent the link names, with a home in the Shrimpy folder unless it has one, and join the gateway as it. */
-async function joinAsAgent(io: Io, text: string, { name, address }: Link & { name: string }, giveUpMs: number): Promise<number> {
+async function joinAsAgent(io: Io, text: string, { name, address }: Link & { name: string }, giveUpMs: number, onHarness?: OnHarness): Promise<number> {
   checking(() => checkAgentName(name));
   const { home, exists } = homeInFolder(name);
   const previous = exists ? readMembership(home) : undefined;
   const replacing = previous !== undefined && hasJoined(previous);
-  if (!exists) initHome(home, { name });
+  if (!exists || onHarness !== undefined) initHome(home, { name, ...onHarness });
   const where = formatAddress(address);
   const joined = await joining({
     where,
@@ -84,21 +94,27 @@ async function joinAsAgent(io: Io, text: string, { name, address }: Link & { nam
   });
 
   warnIfNewerThanGateway(io, joined.gatewayVersion);
+  const created = onHarness === undefined ? `Created home at ${home}.` : `Created ${onHarness.harness.kind} agent home at ${home}.`;
   io.out(
     replacing
-      ? `${name} joined the gateway at ${where}, with a new token and the gateway's current key. Its home is ${home}.`
-      : `${name} joined the gateway at ${where}. ` +
-          (exists ? `Its home is ${home}.` : `Its home is ${home}, made just now with no model.`),
+      ? `${name} rejoined the gateway at ${where} with a new token and updated gateway key. Home: ${home}.`
+      : `${name} joined the gateway at ${where}. ${exists ? `Home: ${home}.` : created}`,
   );
+  const start: Step = [
+    `If Shrimpy is running here, ${name} will start automatically within a few seconds. Otherwise, start Shrimpy:`,
+    { run: "shrimpy up" },
+    "It will connect to the gateway automatically.",
+  ];
+  const kind = onHarness?.harness.kind ?? loadHome(home).harness?.kind;
+  if (kind !== undefined) {
+    harnessNext(io, name, kind, start);
+    return 0;
+  }
   const steps: Step[] = [];
   if (folderDefault(providerPaths(providersPath()).defaultModel) === undefined) {
     steps.push(["Choose a model and sign in, which every agent started in this folder uses:", { run: "shrimpy login" }]);
   }
-  steps.push([
-    `If Shrimpy is running here, ${name} starts by itself in a few seconds. If it isn't, start Shrimpy:`,
-    { run: "shrimpy up" },
-    "It connects to the gateway by itself from then on, and you talk to it from the gateway's machine.",
-  ]);
+  steps.push(start);
   printNext(io, steps);
   return 0;
 }

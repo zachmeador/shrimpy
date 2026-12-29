@@ -1,8 +1,10 @@
 import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseAgentConfig, type ReadAgentConfig } from "./agent-config.ts";
+import type { HarnessConfig } from "./harness.ts";
 import { type HomePaths, homePaths } from "./layout.node.ts";
 import type { Effort, ModelId } from "./shapes.ts";
-import type { Pigment } from "./sigil.ts";
+import { HARNESS_SIGILS, type Pigment } from "./sigil.ts";
 import type { WakeSettings } from "./wake.ts";
 
 /** An agent home, read from disk and checked. */
@@ -18,6 +20,8 @@ export interface LoadedHome {
   readonly sigil: string[] | undefined;
   /** What wakes the agent in each room it has chosen for, or undefined when what `agent.json` says of it doesn't check out. */
   readonly wake: WakeSettings | undefined;
+  /** Resolved external-harness config with an absolute `cwd`, or undefined for Pi agents. */
+  readonly harness: HarnessConfig | undefined;
   /** The parts of `agent.json` that don't check out, each with why. They never stop the rest from being read. */
   readonly leftOut: ReadAgentConfig["leftOut"];
   readonly paths: HomePaths;
@@ -40,13 +44,18 @@ export function loadHome(home: string): LoadedHome {
     );
   }
   const { config, leftOut } = parseAgentConfig(readFileSync(paths.config, "utf8"), paths.config);
+  const harness = config.harness;
   return {
     name: config.name,
     model: config.model,
     effort: config.effort,
     pigment: config.pigment,
-    sigil: config.sigil,
+    sigil: harness === undefined ? config.sigil : [...HARNESS_SIGILS[harness.kind]],
     wake: leftOut.wake === undefined ? (config.wake ?? {}) : undefined,
+    harness:
+      harness === undefined
+        ? undefined
+        : { kind: harness.kind, permissions: harness.permissions, cwd: harness.cwd === undefined ? paths.workspace : resolve(paths.root, harness.cwd) },
     leftOut,
     paths,
   };

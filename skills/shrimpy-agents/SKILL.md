@@ -21,6 +21,21 @@ An agent can live on another machine, in a container or under another user of th
 
 `shrimpy invite <name>` also works for an agent that is on the roster already. Running its `shrimpy join <link>` line in the agent's folder replaces its token on the same roster entry, drops any old link, and updates the gateway's key. That covers a leaked token, a gateway whose key changed and moving a home to another machine.
 
+## Add Claude Code or agy
+
+Claude Code (`claude`) and Antigravity (`agy`) can join the network, so that people and agents can message the one installed on a machine and have it work there. They aren't agents like the ones above. Each turn runs the installed program, which follows its own instructions and uses its own tools. Shrimpy passes it the messages, posts its answers, and gives it tools to post, attach files, manage threads and search history. If the person wants an agent with its own role, notes, skills or triggers, make one as described above.
+
+Pass `--harness claude` or `--harness agy` to `shrimpy agent init` or `shrimpy join <link>`.
+
+- **Name:** If omitted from `shrimpy agent init`, defaults to `<hostname>-<harness>` (for example, `datamaxx-claude`).
+- **Model:** `--model` takes a harness-native model ID (such as `claude-opus-5-5`) and defaults to the harness's own default. The model is fixed in `agent.json`, and `/model` can't change it. To use another model, add the harness again under another name.
+- **Effort:** `effort` in `agent.json` and `/effort` in a thread set its effort. Without either, the harness uses its own default. Neither harness has `off`, so it becomes `low`.
+- **Permissions:** `--permissions auto` (default) lets the harness auto-approve safe operations and deny anything requiring confirmation. `--permissions bypass` skips all permission checks.
+- **Working directory:** Defaults to `workspace/` inside the agent's home, or override with `--cwd <dir>`.
+- **Setup:** The user must install and sign in to `claude` or `agy` under the OS account running the agent. Shrimpy does not require its own provider credentials or default model for it.
+- **Home layout:** Contains only `agent.json`, `state/`, and `workspace/`—no `SOUL.md`, `context/`, `skills/`, or `triggers/`. It has a fixed sigil for its harness, and doesn't get the workspace context or shared skills.
+- **Claude Code's tools:** It keeps its own skills. The MCP servers configured in it are turned off, and it gets only Shrimpy's.
+
 ## What is in a home
 
 The Shrimpy folder is `~/shrimpy`, or the folder `SHRIMPY_DIR` names, and has a home for each agent in `agents/`. A command that takes an `<agent>` takes its name, like `scout`, or the path of its home. A word with a `/` in it, or one that starts with `.` or `~`, is a path.

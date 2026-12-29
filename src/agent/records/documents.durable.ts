@@ -1,4 +1,5 @@
 import { type ConversationId, defineDoc } from "@earendil-works/pi-durable";
+import type { Effort } from "../../contracts/agent/index.ts";
 import type { TriggerDefinition } from "../../contracts/agent/node.ts";
 import { newId } from "../../lib/ids/index.ts";
 import { type Missed, type Outstanding, type Place, type Snapshot, threadOf, type Watch } from "../inputs/index.ts";
@@ -41,15 +42,18 @@ export type SessionRecord = {
   shown: Record<string, string>;
   /** Where the thread is, as chat last said. */
   place?: Place;
+  /** Per-thread reasoning effort override set via `/effort`. */
+  effort?: Effort;
 };
 
 /** Every session the agent has, by its thread ID. */
 export const SessionsDoc = defineDoc<{ sessions: Record<string, SessionRecord> }>({
   kind: "shrimpy.sessions",
-  version: 4,
+  version: 5,
   scope: "session",
   initial: () => ({ sessions: {} }),
   migrate(value, fromVersion) {
+    if (fromVersion === 4) return value as { sessions: Record<string, SessionRecord> };
     if (fromVersion === 3) {
       const raw = (value as { sessions?: Record<string, Record<string, unknown>> }).sessions ?? {};
       const sessions: Record<string, SessionRecord> = {};

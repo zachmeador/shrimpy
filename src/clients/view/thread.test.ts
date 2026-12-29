@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { activityWords, modelWords, type SessionActivity } from "../../contracts/agent/index.ts";
+import { activityWords, type Effort, modelWords, type SessionActivity } from "../../contracts/agent/index.ts";
 import type { Model } from "../state/index.ts";
 import { aChatServer, aDm, agentMember, agentView, aListing, aModel, anAgent, aRoom, aSession, aThread, aThreadView, onThread, sessionView, workingView } from "../state/testing/index.ts";
 import { agentsLevel, commandParts, listLevel, pageLevel, threadLevel } from "./index.ts";
@@ -40,6 +40,14 @@ test("a DM's thread names its model under the title only while the session has o
     threadLevel(onThread("scout", open, aThreadView(open, []), { behind: { [scout.id]: sessionView({ status: { model, ownModel } }) } }), at)?.sub ?? [];
   assert.ok(subOf(true).includes(modelWords(model)), subOf(true).join(" · "));
   assert.ok(!subOf(false).includes(modelWords(model)), subOf(false).join(" · "));
+});
+
+test("DM thread subtitle shows effort only when a per-thread override is set", () => {
+  const subOf = (effort: Effort | null): string[] =>
+    threadLevel(onThread("scout", open, aThreadView(open, []), { behind: { [scout.id]: sessionView({ effort }) } }), at)?.sub ?? [];
+  const added = subOf("xhigh").filter((part) => !subOf(null).includes(part));
+  assert.equal(added.length, 1, subOf("xhigh").join(" · "));
+  assert.ok(added[0]?.includes("xhigh"), added.join(" · "));
 });
 
 test("background commands light the working lantern while waiting alone does not, and thread commands follow what is still going", () => {

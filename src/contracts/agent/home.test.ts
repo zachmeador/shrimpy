@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { ConfigError } from "../../lib/json-config/index.ts";
 import { tempDir } from "../../lib/testing/index.ts";
-import { parseModelChoice, parseSigil, PIGMENTS } from "./index.ts";
+import { HARNESS_SIGILS, parseModelChoice, parseSigil, PIGMENTS } from "./index.ts";
 import { homePaths, initHome, loadHome } from "./node.ts";
 
 const model = { provider: "local", id: "qwen3.8-27b" };
@@ -40,6 +40,29 @@ test("init creates every file and folder, with a sigil and a pigment made at ran
   assert.equal(loaded.pigment, pigment);
   assert.deepEqual(loaded.sigil, sigil);
   assert.deepEqual(loaded.paths, paths);
+});
+
+test("initHome creates a minimal home with the harness sigil for external-harness agents", (t) => {
+  const home = tempHome(t);
+  const { paths } = initHome(home, { name: "scout", harness: { kind: "claude", permissions: "auto" }, model: { provider: "claude", id: "opus" } });
+
+  const { config, sigil } = configOf(paths.config);
+  assert.deepEqual(config, { name: "scout", harness: { kind: "claude", permissions: "auto" }, model: { provider: "claude", id: "opus" } });
+  assert.equal(sigil, undefined, "no custom sigil written");
+  assert.ok(statSync(paths.workspace).isDirectory() && statSync(paths.runtime).isDirectory());
+  for (const missing of [paths.soul, paths.context, paths.vault, paths.skills, paths.breadcrumbs, paths.models, paths.auth]) {
+    assert.ok(!existsSync(missing), `${missing} should not be created`);
+  }
+
+  const loaded = loadHome(home);
+  assert.deepEqual(loaded.harness, { kind: "claude", permissions: "auto", cwd: paths.workspace });
+  assert.deepEqual(loaded.sigil, [...HARNESS_SIGILS.claude]);
+  writeFileSync(paths.config, JSON.stringify({ name: "scout", harness: { kind: "agy" }, sigil: loaded.sigil, model: { provider: "claude", id: "opus" } }));
+  assert.throws(() => loadHome(home), ConfigError, "rejects model provider mismatch");
+  writeFileSync(paths.config, JSON.stringify({ name: "scout", harness: { kind: "agy", cwd: "elsewhere" }, sigil: loaded.sigil }));
+  const moved = loadHome(home);
+  assert.deepEqual([moved.harness?.cwd, moved.sigil], [join(paths.root, "elsewhere"), [...HARNESS_SIGILS.agy]], "ignores custom sigil on external harness");
+  assert.ok(moved.leftOut.sigil !== undefined);
 });
 
 test("the credential file is private to its owner", { skip: process.platform === "win32" }, (t) => {

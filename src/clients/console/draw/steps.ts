@@ -335,7 +335,7 @@ export function workLines(
   named: boolean,
   width: number,
   inFull: InFull,
-  homeOf: (agent: string) => AgentHome,
+  homeOf: (agent: string) => AgentHome | undefined,
 ): string[] {
   if (works.length === 0) return [];
   const bar = paint.text("▎ ", role("busy", true));

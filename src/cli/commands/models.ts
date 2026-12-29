@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { modelWords } from "../../contracts/agent/index.ts";
+import { harnessModelWords, modelWords } from "../../contracts/agent/index.ts";
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import { onAgent } from "../talk/index.ts";
 import { AGENT_OPTION, AGENT_USAGE, expectArguments, parsing } from "../usage/index.ts";
@@ -24,6 +24,11 @@ const models: Command = {
     expectArguments(positionals, []);
     return withConnection(agentToActOn(values.agent), (reached) =>
       onAgent(reached, async (agent) => {
+        const harness = agent.harness.value;
+        if (harness !== null && values.json !== true) {
+          io.out(`Harness: ${harness.kind}. Model: ${harnessModelWords(agent.model.value)} (set under "model" in agent.json).`);
+          return 0;
+        }
         const usable = valueOf(await agent.models(contextOf()));
         if (values.json === true) io.json(usable);
         else if (usable.length === 0) io.out("The agent can use no model now. shrimpy login signs the Shrimpy folder in to a provider.");

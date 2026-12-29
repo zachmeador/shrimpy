@@ -12,5 +12,3 @@ export function chatTools(options: ChatToolsOptions, watches: Watches): Extensio
   return defineExtension({ name: "chat-tools", tools: [postTool(options, watches), attachTool(options), threadTool(options, watches)] });
 }
 
-export type { ChatToolsOptions } from "./options.ts";
-export { reactorNames, resolveChannel, resolveThread, type ResolvedThread, type Unusable } from "./place.durable.ts";

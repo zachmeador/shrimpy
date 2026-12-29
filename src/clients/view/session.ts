@@ -1,7 +1,7 @@
 import { placeLabel, YOUR_DM } from "../../contracts/agent/index.ts";
 import { type Message, titleOf } from "../../contracts/chat/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
-import { agentNameOf, agentRuns, type Model, type Place, sessionBusy, type SessionView, sidesOf } from "../state/index.ts";
+import { agentNameOf, agentRuns, harnessOf, type Model, type Place, sessionBusy, type SessionView, sidesOf } from "../state/index.ts";
 import { BRIEF, type LevelOptions, type Looking, lookingAt, OUTPUT_LINES } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
 import { notesOf } from "./notes.ts";
@@ -31,7 +31,7 @@ export interface SessionLevel {
   lead: string | undefined;
   /** The newest items of the session, oldest first: what it was shown, what it thought and wrote, and each tool call. */
   steps: Step[];
-  /** Under the session behind the open thread: what it is doing, how many inputs wait, its model and what it has used, or that the agent is not running. */
+  /** Footer line for the session: activity, queued count, model, effort override, and usage (or offline status). */
   foot: string | undefined;
   /** The agents whose view of the open thread can be on show, in the order they come, this one among them. */
   sides: Side[];
@@ -100,7 +100,7 @@ function sessionOf(
   if (watched !== undefined && watched.earlier) lead = earlierItems(address, name);
   else if (view !== undefined && view.items.length === 0) lead = SESSION_EMPTY;
 
-  const foot = !agentRuns(model, agentId) ? NOT_RUNNING : view === undefined ? undefined : sessionFoot(view.status, busy);
+  const foot = !agentRuns(model, agentId) ? NOT_RUNNING : view === undefined ? undefined : sessionFoot(view.status, busy, view.effort, harnessOf(model, agentId) !== null);
 
   const who = oneLine(name);
   return {

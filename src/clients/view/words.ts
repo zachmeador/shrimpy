@@ -2,8 +2,12 @@ import {
   activityWords,
   type AnswerEnding,
   describeSchedule,
+  type Effort,
+  EFFORTS,
+  effortWords,
   endingWords,
   failureWords,
+  harnessModelWords,
   lastWords,
   type ModelId,
   modelWords,
@@ -23,6 +27,7 @@ import {
   ARCHIVED,
   type Channel,
   channelLabel,
+  DEFAULT_WORD,
   MAX_ATTACHED_BYTES,
   MAX_ATTACHMENTS,
   memberNames,
@@ -56,7 +61,11 @@ const UNMUTE: ClientCommand = "unmute";
 export const behindNote = (gateway: string): string =>
   `Update available: Shrimpy ${oneLine(gateway)} (running ${SHRIMPY_VERSION}). Run /update in any thread.`;
 
-export const MODEL_DEFAULT = "default";
+/** Format a model for display (model ID or harness default for external-harness agents, provider/id for Pi). */
+export const shownModel = (model: ModelId | null, harness: boolean): string | undefined =>
+  harness ? harnessModelWords(model) : model === null ? undefined : modelWords(model);
+
+export const effortTag = (effort: Effort): string => `effort ${effort}`;
 
 export type Program = { kind: "chat" } | { kind: "gateway" } | { kind: "agent"; name: string };
 
@@ -195,10 +204,16 @@ export function noticeText(notice: Notice, agentName: string): string {
       return notice.defaultModel === undefined
         ? "No session yet."
         : `No session yet. Default model: ${modelWords(notice.defaultModel)}.`;
-    case "model-not-shown":
-      return `Couldn't get model: ${because({ kind: "agent", name: agent }, notice.problem)}.`;
+    case "model-fixed":
+      return `Model: ${harnessModelWords(notice.model)}.`;
+    case "effort-is":
+      return `Effort: ${effortWords(notice.own, notice.agent, notice.harness)}.`;
+    case "invalid-effort":
+      return `Invalid effort. Use ${EFFORTS.join(", ")}, or ${DEFAULT_WORD}.`;
+    case "not-shown":
+      return `Couldn't get ${notice.what}: ${because({ kind: "agent", name: agent }, notice.problem)}.`;
     case "name-an-agent":
-      return `Specify an agent, e.g. @agent /${notice.command}${notice.command === "model" ? " provider/id" : ""} (or @all).`;
+      return `Specify an agent, e.g. @agent /${notice.command}${WRITTEN_WITH[notice.command] ?? ""} (or @all).`;
     case "no-member":
       return `${oneLine(notice.written)} isn't in this room.`;
     case "devices-usage":
@@ -265,6 +280,9 @@ export function noticeText(notice: Notice, agentName: string): string {
   }
 }
 
+/** Example argument suffix shown in room mention hints for agent commands. */
+const WRITTEN_WITH: Partial<Record<AgentCommand, string>> = { model: " provider/id", effort: " high" };
+
 const CHANGES: Record<Extract<Notice, { kind: "not-changed" }>["change"], string> = {
   rename: "rename thread",
   archive: "archive thread",
@@ -280,7 +298,7 @@ function modelIs(notice: Extract<Notice, { kind: "model-is" }>): string {
   const used = modelWords(notice.model);
   if (!notice.own) return `Model: ${used} (default).`;
   const home = notice.defaultModel === undefined ? "" : ` (default: ${modelWords(notice.defaultModel)})`;
-  return `Model: ${used}${home}. Use /${MODEL} ${MODEL_DEFAULT} to reset.`;
+  return `Model: ${used}${home}. Use /${MODEL} ${DEFAULT_WORD} to reset.`;
 }
 
 export function farewellLine(agentName: string, threadId: string): string {
@@ -357,10 +375,12 @@ export const behindThread = (place: string, title: string): string => `${place} 
 export const NOT_RUNNING = "offline";
 export const TURNED_AWAY = "version mismatch";
 
-export function sessionFoot(status: SessionStatus, busy: boolean): string {
+export function sessionFoot(status: SessionStatus, busy: boolean, effort: Effort | null, harness: boolean): string {
   const waiting = status.queued.length > 0 ? `${String(status.queued.length)} queued` : undefined;
   const doing = busy ? activityWords(status.activity) : activityWords({ kind: "idle" });
-  return [doing, waiting, status.model === null ? undefined : modelWords(status.model), usageWords(status.usage)].filter((part) => part !== undefined).join(" · ");
+  return [doing, waiting, shownModel(status.model, harness), effort === null ? undefined : effortTag(effort), usageWords(status.usage)]
+    .filter((part) => part !== undefined)
+    .join(" · ");
 }
 
 export const threadCalled = (title: string | undefined): string => (title === undefined ? "new thread" : oneLine(title));
@@ -489,6 +509,9 @@ export const CLIENT_COMMAND_LINES = {
 
 export const defaultModelLine = (agent: string, model: ModelId): string => `${oneLine(agent)}'s default (${modelWords(model)})`;
 
+/** Command description for `/model` in a DM with an external-harness agent whose model is fixed. */
+export const SHOW_MODEL = "Show model";
+
 const chosenFor = (defaultModel: ModelId | undefined): string =>
   defaultModel === undefined ? " (thread override)" : ` (default: ${modelWords(defaultModel)})`;
 
@@ -509,10 +532,11 @@ export function agentStatusRows(status: AgentStatus, at: number): string[] {
     return rows;
   }
   if (status.session !== undefined) {
-    const { queued, model, own, defaultModel, usage } = status.session;
+    const { queued, model, own, defaultModel, effort, usage } = status.session;
     rows.push(
       `Queued: ${howMany(queued)}`,
-      `Model: ${model === null ? "none" : modelWords(model)}${own ? chosenFor(defaultModel) : ""}`,
+      `Model: ${shownModel(model, status.harness) ?? "none"}${own ? chosenFor(defaultModel) : ""}`,
+      ...(effort === null ? [] : [`Effort: ${effort}`]),
       `Usage: ${usageWords(usage)}`,
     );
   } else if (status.doing !== undefined) {
@@ -630,7 +654,17 @@ export function searchTally(count: number, terms: readonly string[]): string {
   return `No messages match ${listed(terms.map((term) => `"${oneLine(term)}"`))}.`;
 }
 
-export const FACTS = { state: "state", admin: "admin", machine: "machine", model: "model", version: "version", home: "home" } as const;
+export const FACTS = {
+  state: "state",
+  admin: "admin",
+  machine: "machine",
+  model: "model",
+  version: "version",
+  home: "home",
+  harness: "harness",
+  permissions: "permissions",
+  cwd: "cwd",
+} as const;
 export const TURNED_AWAY_FOR_RELEASE = "version mismatch";
 export const workingAt = (places: readonly string[]): string => (places.length === 0 ? "working" : `working · ${listed(places.map(oneLine))}`);
 export const yesNo = (yes: boolean): string => (yes ? "yes" : "no");

@@ -10,6 +10,7 @@ import {
   type Backlog,
   type Breadcrumbs,
   type ChatInput,
+  type Elsewhere,
   type Fired,
   type HeardEvent,
   isOccurrence,
@@ -88,12 +89,13 @@ export type PromptPart = { text: string } | { picture: Picture };
  * travels with the input and is never part of the prompt sections, which stay
  * the same on every request.
  */
-export function promptFor(outstanding: Outstanding, change?: ModelChange): PromptPart[] {
+export function promptFor(outstanding: Outstanding, change?: ModelChange, elsewhere: readonly Elsewhere[] = []): PromptPart[] {
   const thread = threadOf(outstanding);
   const { missed } = outstanding;
   const blocks: (string | Picture)[] = [
     ...(outstanding.breadcrumbs === undefined ? [] : [shown(outstanding.breadcrumbs)]),
     ...(thread === undefined ? [] : [whereIs(thread, outstanding.place)]),
+    ...(elsewhere.length === 0 ? [] : [alsoWorking(elsewhere)]),
     ...(change === undefined ? [] : [modelChanged(change)]),
     ...(missed.length === 0 ? [] : [missedResults(missed)]),
     ...bodyOf(outstanding),
@@ -115,8 +117,8 @@ export function unshownPicture({ path }: Picture, why: "gone" | "unreadable" | "
 }
 
 /** The words of what the model is shown for an input, without its pictures. */
-export const promptText = (outstanding: Outstanding, change?: ModelChange): string =>
-  promptFor(outstanding, change)
+export const promptText = (outstanding: Outstanding, change?: ModelChange, elsewhere?: readonly Elsewhere[]): string =>
+  promptFor(outstanding, change, elsewhere)
     .flatMap((part) => ("text" in part ? [part.text] : []))
     .join("\n\n");
 
@@ -129,6 +131,13 @@ function picturesOf(event: Snapshot | Fired): Picture[] {
 /** That the session's model changed since its last answer, which models the two are, and nothing about what to do with it. */
 function modelChanged({ was, now }: ModelChange): string {
   return `Model changed since the last reply: previously ${modelWords(was)}, now ${modelWords(now)}.`;
+}
+
+/** Format a note listing other threads where the agent currently has an active turn. */
+function alsoWorking(elsewhere: readonly Elsewhere[]): string {
+  const [only] = elsewhere;
+  if (elsewhere.length === 1 && only !== undefined) return `You are also working in ${only.threadId}${only.name === null ? "" : `, "${oneLine(only.name)}"`}.`;
+  return `You are also working in ${listed(elsewhere.map(({ threadId, name }) => (name === null ? threadId : `${threadId} ("${oneLine(name)}")`)))}.`;
 }
 
 /** Where an input is: its place in words, when its session knows it, and the IDs. */

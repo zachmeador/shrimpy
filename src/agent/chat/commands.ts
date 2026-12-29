@@ -10,6 +10,7 @@ import {
 import { isRefusal } from "../../lib/refusal/index.ts";
 import type { ChatCalls } from "../links/index.ts";
 import type { Admissions } from "./admissions.ts";
+import { actOnEffort } from "./effort-command.ts";
 import { actOnModel } from "./model-command.ts";
 import { commandReplyRequestId, replyRefused } from "./reply.ts";
 
@@ -29,6 +30,7 @@ const ACTIONS: Record<AgentCommand, (admissions: Admissions, event: PostedEvent,
     return undefined;
   },
   model: (admissions, event, words) => actOnModel(admissions, event, words),
+  effort: (admissions, event, words) => actOnEffort(admissions, event, words),
 };
 
 /**

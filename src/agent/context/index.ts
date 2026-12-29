@@ -9,3 +9,4 @@
  * like.
  */
 export { type ContextPreview, previewContext } from "./preview.ts";
+export { REPLYING } from "./base.ts";

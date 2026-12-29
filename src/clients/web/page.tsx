@@ -10,11 +10,8 @@ import { Glyph, Lamp, Relief } from "./marks.tsx";
 import { Head, Notes } from "./thread.tsx";
 import { backFrom, CONTROLS, NEW_THREAD, switchTriggerTitle } from "./words.ts";
 
-/** The facts set in the machine's face: what a machine wrote, as names and paths are. */
-const MACHINE_WRITTEN = new Set(["machine", "model", "version", "home"]);
-
 function FactRow({ fact }: { fact: Fact }) {
-  const value = MACHINE_WRITTEN.has(fact.label) ? <code>{fact.value}</code> : <span>{fact.value}</span>;
+  const value = fact.code ? <code>{fact.value}</code> : <span>{fact.value}</span>;
   if (fact.working) {
     return (
       <>
@@ -271,19 +268,23 @@ export function PageView({ state, page, startable, small, reached, retry, back, 
                     ))}
                   </>
                 )}
-                <h2 class="label">{LABELS.triggers}</h2>
-                {page.triggers?.length === 0 && page.once.length === 0 && <p class="hint">{page.noTriggers}</p>}
-                {page.triggers?.map((card) => (
-                  <Card
-                    key={card.path}
-                    card={card}
-                    jump={jump}
-                    choose={choose}
-                    fire={() => void state.fireTrigger(card.agent, card.name)}
-                    toggle={() => void state.switchTrigger(card.agent, card.name, !card.on)}
-                  />
-                ))}
-                <OnceList once={page.once} jump={jump} cancel={(agentId, triggerId) => void state.cancelTrigger(agentId, triggerId)} />
+                {page.triggerable && (
+                  <>
+                    <h2 class="label">{LABELS.triggers}</h2>
+                    {page.triggers?.length === 0 && page.once.length === 0 && <p class="hint">{page.noTriggers}</p>}
+                    {page.triggers?.map((card) => (
+                      <Card
+                        key={card.path}
+                        card={card}
+                        jump={jump}
+                        choose={choose}
+                        fire={() => void state.fireTrigger(card.agent, card.name)}
+                        toggle={() => void state.switchTrigger(card.agent, card.name, !card.on)}
+                      />
+                    ))}
+                    <OnceList once={page.once} jump={jump} cancel={(agentId, triggerId) => void state.cancelTrigger(agentId, triggerId)} />
+                  </>
+                )}
               </>
             )}
           </div>

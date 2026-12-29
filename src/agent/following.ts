@@ -9,6 +9,7 @@ import type { HomeContext } from "./context/durable.ts";
 import { homePaths, removeBreadcrumb, shownIn, writeBreadcrumb } from "./home/index.ts";
 import type { ModelReload } from "./host/durable.ts";
 import type { KeptLook } from "./look.ts";
+import { DEFAULT_EFFORT } from "./records/durable.ts";
 import type { Sessions } from "./sessions/durable.ts";
 import type { Triggers } from "./triggers/durable.ts";
 
@@ -142,7 +143,7 @@ async function followConfig(parts: HomeParts, config: LoadedHome | Error): Promi
   });
   const before = { model: sessions.defaults.model, fromHome: sessions.fromHome() };
   const now = found?.model === undefined ? before : { model: found.model, fromHome: found.fromHome };
-  await sessions.followHome(now, config instanceof Error ? sessions.defaults.effort : config.effort);
+  await sessions.followHome(now, config instanceof Error ? sessions.defaults.effort : (config.effort ?? DEFAULT_EFFORT));
   const same = now.model.provider === before.model.provider && now.model.modelId === before.model.modelId;
   return {
     changedFrom: same ? null : { provider: before.model.provider, id: before.model.modelId },

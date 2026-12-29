@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { AGENT_HOME_VARIABLE } from "../contracts/agent/index.ts";
+import { AGENT_HOME_VARIABLE, READS_ITS_CONFIG } from "../contracts/agent/index.ts";
 import { loadHome } from "../contracts/agent/node.ts";
 import { memberNamed, startTestChat } from "../contracts/chat/testing/index.ts";
 import { startTestGateway } from "../contracts/gateway/testing/index.ts";
@@ -61,3 +61,19 @@ test("wake chooses what wakes an agent in a room, and lists what is set", { time
   assert.equal(unchecked.code, 0, unchecked.stderr);
   assert.deepEqual(chosen(), { Ops: "all", ghost: "none" });
 });
+
+test("wake updates agent.json for a running external-harness agent without reloading", { timeout }, async (t) => {
+  useRuntimeDir(t);
+  await startTestGateway(t);
+  await startTestChat(t);
+  await untilLinked("chat", "chat");
+  assert.equal((await shrimpy(["agent", "init", "scout", "--harness", "claude"])).code, 0);
+  const home = join(useShrimpyDir(t), "agents", "scout");
+  await serve(t, home);
+
+  const set = await shrimpy(["wake", "ghost", "all", "--agent", "scout"], { env: { [AGENT_HOME_VARIABLE]: "" } });
+  assert.equal(set.code, 0, set.stderr);
+  assert.ok(set.stdout.includes(READS_ITS_CONFIG), set.stdout);
+  assert.deepEqual(loadHome(home).wake, { ghost: "all" });
+});
+

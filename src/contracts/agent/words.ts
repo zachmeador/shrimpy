@@ -5,6 +5,7 @@ import { describeSchedule } from "./schedule.ts";
 import type {
   AnswerEnding,
   Check,
+  Effort,
   ModelId,
   Occurrence,
   OnceTrigger,
@@ -103,6 +104,28 @@ export const imageWords = (mimeType: string): string => `[image: ${oneLine(mimeT
 
 /** A model as Shrimpy writes it, and as `/model` and `--model` take it: its provider, a slash and its ID. */
 export const modelWords = (model: ModelId): string => `${oneLine(model.provider)}/${oneLine(model.id)}`;
+
+/** Error returned when cancelling a watch ID that is not open. */
+export const noOpenWatch = (id: string): string => `No open watch "${id}".`;
+
+/** Error returned when accessing a session that has not been created yet. */
+export const noSessionYet = (address: string): string => `No session for ${address} yet.`;
+
+/** Refusal for `reload` and status output after config edits on external-harness agents. */
+export const READS_ITS_CONFIG = "External-harness agents reload agent.json automatically.";
+
+/** Refusal for trigger operations on external-harness agents. */
+export const NO_TRIGGERS_ON_HARNESS = "External-harness agents do not support triggers.";
+
+/** Label used when an external-harness agent leaves its model or effort unset. */
+export const HARNESS_DEFAULT = "harness default";
+
+/** Format an external-harness agent's model ID, or fall back to `HARNESS_DEFAULT`. */
+export const harnessModelWords = (model: ModelId | null): string => (model === null ? HARNESS_DEFAULT : oneLine(model.id));
+
+/** Format the effective effort level for a thread (thread override, agent default, or harness/model default). */
+export const effortWords = (own: Effort | null, agent: Effort | null, harness: boolean): string =>
+  own ?? agent ?? (harness ? HARNESS_DEFAULT : "default");
 
 /** What a session has used: "1,234 tokens in, 56 out · $0.0012". */
 export function usageWords(usage: SessionStatus["usage"]): string {

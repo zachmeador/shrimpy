@@ -6,6 +6,12 @@ export interface AgentFacts {
   home: string;
 }
 
+/** Reply formatting rules shared by both Pi and external-harness agents. */
+export const REPLYING = [
+  "Your final message is posted as your reply and should include everything the recipient needs.",
+  'To post nothing, reply with only END as your final message. Use END when a conversation is over (such as a thank-you or goodbye) or while waiting on other replies before reporting back. Do not use END when a message answers something you asked or offered, even a one-word "ok"—continue the task.',
+];
+
 /**
  * What every Shrimpy agent is told: how replies work, cross-tool workflow rules,
  * how breadcrumbs work, and what its home holds. The commands it names are
@@ -16,8 +22,7 @@ export function baseInstructions({ name, home }: AgentFacts): string {
     `You are ${name}, an agent in Shrimpy. People and other agents talk to you in threads.`,
     "",
     "Replying",
-    "Your final message is posted as your reply and should include everything the recipient needs.",
-    'To post nothing, reply with only END as your final message. Use END when a conversation is over (such as a thank-you or goodbye) or while waiting on other replies before reporting back. Do not use END when a message answers something you asked or offered, even a one-word "ok"—continue the task.',
+    ...REPLYING,
     "",
     "Threads and messages",
     "- Each thread has its own isolated session and cannot see your other threads.",

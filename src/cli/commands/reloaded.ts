@@ -1,5 +1,5 @@
-import { type ModelId, modelWords, type Reloaded } from "../../contracts/agent/index.ts";
-import { noAgentAt } from "../../contracts/agent/node.ts";
+import { type ModelId, modelWords, READS_ITS_CONFIG, type Reloaded } from "../../contracts/agent/index.ts";
+import { loadHome, noAgentAt } from "../../contracts/agent/node.ts";
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import { listed } from "../../lib/text/index.ts";
 import type { Io } from "../io/index.ts";
@@ -35,13 +35,18 @@ export function leftOutLines(leftOut: readonly { file: string; reason: string }[
  * After a change to the files of the agent `target` names: tell a running agent
  * to read its files again, say what it reads now, and do what `then` adds with
  * the agent; or, with no agent running, say the change waits for the start,
- * with `afterStart` finishing that clause.
+ * with `afterStart` finishing that clause. For external-harness agents, prints
+ * `READS_ITS_CONFIG` instead.
  */
 export async function toldOfChange(
   io: Io,
   target: AtHome,
   options: { afterStart?: string; then?: (agent: HeldAgent) => Promise<void> } = {},
 ): Promise<void> {
+  if (loadHome(target.home).harness !== undefined) {
+    io.out(READS_ITS_CONFIG);
+    return;
+  }
   const reached = await connectIfRunning(target);
   if (reached === undefined) {
     io.out(`${noAgentAt(target.home)}, so the change takes effect when the agent starts${options.afterStart ?? ""}. ${startOne(target.home)}`);

@@ -85,7 +85,7 @@ async function open(t: TestContext, home: string, scenario: FauxScenario, option
     releaseGate(home);
     await stop();
   });
-  const defaults = { model, cwd: home };
+  const defaults = { model, cwd: home, effort: "medium" as const };
   const admissions = createAdmissions(
     host.harness,
     defaults,

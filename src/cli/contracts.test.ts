@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import type { Contract, Host, ParamsOf } from "@earendil-works/chord";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { Agent, AgentPresence, Session } from "../contracts/agent/index.ts";
+import { Agent, AgentPresence, AgentV5, Session, SessionV4 } from "../contracts/agent/index.ts";
 import { Channel, Chat, ChatPresence, ChatV4, Thread } from "../contracts/chat/index.ts";
 import {
   linksWith,
@@ -42,7 +42,9 @@ const DECLARATIONS = [
   declared(Channel, () => ({ channel: "ch_none" })),
   declared(Thread, () => ({ thread: "th_none" })),
   declared(ChatPresence, () => ({})),
+  declared(AgentV5, (agent) => ({ agent })),
   declared(Agent, (agent) => ({ agent })),
+  declared(SessionV4, (agent) => ({ agent, session: "th_none" })),
   declared(Session, (agent) => ({ agent, session: "th_none" })),
   declared(AgentPresence, (agent) => ({ agent })),
 ];

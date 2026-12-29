@@ -1,10 +1,8 @@
 import { readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, resolve } from "node:path";
-import type { ToolExecutionApi } from "@earendil-works/pi-durable";
 import { MAX_ATTACHED_BYTES, MAX_ATTACHMENTS, sendFile } from "../../contracts/chat/index.ts";
 import { mediaTypeOf, why } from "../../lib/files/index.ts";
-import { toolRequestId } from "../host/durable.ts";
 import type { ChatCalls } from "../links/index.ts";
 import * as words from "./words.ts";
 
@@ -14,9 +12,10 @@ export type Sent = { attachment: string; name: string; size: number };
 /** What sending files for a tool call takes. */
 export interface Sending {
   chat: ChatCalls;
+  /** Base directory for resolving relative file paths. */
   home: string;
-  recordsId: string;
-  api: ToolExecutionApi;
+  /** Deterministic idempotency key for a file upload (`kind` and `part` index). */
+  requestId(kind: string, part: number): string;
   signal: AbortSignal;
 }
 
@@ -57,7 +56,7 @@ export async function sendFiles(sending: Sending, paths: readonly string[], kind
         uploadPiece: (id, offset, data) => sending.chat.uploadPiece(id, offset, data, sending.signal),
       },
       { name: file.name, mediaType: mediaTypeOf(file.name), bytes: new Uint8Array(bytes) },
-      toolRequestId(`${kind}-file`, sending.recordsId, sending.api, index),
+      sending.requestId(`${kind}-file`, index),
     );
     sent.push({ attachment, name: file.name, size: bytes.byteLength });
   }

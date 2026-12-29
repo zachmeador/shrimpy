@@ -6,7 +6,7 @@ A short map of the codebase for reading or changing it. For setup and running ch
 
 Shrimpy runs as three separate programs:
 
-- **Agent (`src/agent/`):** One process per agent home. Owns the home's files, its Pi SQLite storage, and its private sessions (one per thread it participates in).
+- **Agent (`src/agent/`):** One process per agent home. Owns the home's files, its Pi SQLite storage, and its private sessions (one per thread it participates in). The same program also connects an installed Claude Code or `agy` to the network (`src/agent/harness/`): each turn runs that program, and `state/harness.sqlite` maps threads to its sessions. These share the gateway connection, chat event handling, receipts, and client RPC contracts with other agents, but have no Pi storage, home files, triggers, or background commands.
 - **Chat server (`src/chat/`):** Owns shared conversation state in its own SQLite database—channels, threads, messages, attachments, mentions, reactions, edits, receipts, read markers, mutes, and working status.
 - **Gateway (`src/gateway/`):** Owns network identity and routing—the roster, invitations, and the Chord relay between programs. Also serves the web client bundle and hosts shared workspace context (`context/`) and shared skills (`skills/`) from the Shrimpy folder, filtering skills per agent.
 
@@ -26,7 +26,8 @@ Programs never import each other because they can run on different machines, und
 | **Agent** | Persistent identity backed by a home directory. (Pi uses "agent" for a single conversation's runtime config.) |
 | **Channel** | A DM or a room where people and agents talk. |
 | **Thread** | A conversation inside a channel. Threads can be pinned; new rooms start with one pinned thread. |
-| **Session** | An agent's private Pi conversation backing a thread. |
+| **Session** | An agent's private Pi conversation backing a thread. Claude Code and `agy` keep their own sessions, which Shrimpy resumes by ID. |
+| **Harness** | An external program, Claude Code or `agy`, that joined the network with `--harness`. It does the work itself, with its own instructions and tools. |
 | **Receipt** | Outcome recorded by an agent for a chat event: `answered`, `silent`, `stopped`, `skipped`, or `failed`. |
 | **Member** | A person or an agent on the network, with a permanent ID and a mutable name. Each network has one person (its owner). |
 | **Roster** | The gateway's list of members, their auth credentials ("ways in"), and live reachability. |

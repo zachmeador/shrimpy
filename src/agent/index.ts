@@ -3,6 +3,7 @@ import { type AgentEndpoint, type Effort, type ModelId, removedAtStart } from ".
 import { loadHome, NoTriggerError, readMembership, readTriggers, saveModel, switchTrigger, TriggerFileError } from "../contracts/agent/node.ts";
 import { createLiveRoster } from "../contracts/gateway/index.ts";
 import { asError } from "../lib/errors/index.ts";
+import { follow } from "../lib/follow/index.ts";
 import { followFiles } from "../lib/files/node.ts";
 import { createListeners, untilHeard } from "../lib/listeners/index.ts";
 import { isRefusal, refuse } from "../lib/refusal/index.ts";
@@ -14,16 +15,18 @@ import { chatTools } from "./chat-tools/durable.ts";
 import { homeContext } from "./context/durable.ts";
 import { type ContextPreview, previewContext } from "./context/index.ts";
 import { homeReader } from "./following.ts";
+import { instructions } from "./harness/index.ts";
+import { startHarnessAgent } from "./harnessed.ts";
 import { createHistory } from "./history/durable.ts";
 import { homePaths, keptFiles, lookAtHome, readBreadcrumbs, workspaceCopier, writeBreadcrumb } from "./home/index.ts";
 import { AGENT_STORAGE, buildModels, checkStorageVersion, type HostOptions, type ModelReload, openHost, type SignInOf } from "./host/durable.ts";
 import { type Joined, join, type JoinOptions } from "./join.ts";
-import { followWorkspace, type LiveChat } from "./links/index.ts";
+import { followGateway, followWorkspace, type LiveChat } from "./links/index.ts";
 import { keepLook } from "./look.ts";
 import { createProcesses } from "./processes/durable.ts";
-import { DOCUMENTS, openRecords, type SessionDefaults } from "./records/durable.ts";
+import { DEFAULT_EFFORT, DOCUMENTS, openRecords, type SessionDefaults } from "./records/durable.ts";
 import { createRequests } from "./requests/durable.ts";
-import { agentFacet } from "./served.ts";
+import { agentFacet, homeFiles } from "./served.ts";
 import { startServer } from "./server.ts";
 import { createSessions, requireModel, stopWork } from "./sessions/durable.ts";
 import { type CloseOptions, stopper } from "./stop.ts";
@@ -52,6 +55,7 @@ export interface AgentOptions extends HostOptions {
   name: string;
   model: SessionDefaults["model"];
   modelFromHome?: boolean;
+  /** The effort `agent.json` names, for threads without one of their own. Without it, `DEFAULT_EFFORT`. */
   effort?: Effort;
   setModel?: (model: ModelId | null) => Promise<void>;
   reloadModels?: (named: () => ModelId | undefined) => Promise<ModelReload>;
@@ -108,13 +112,20 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     const breadcrumbs = () => readBreadcrumbs(paths);
     const files = keptFiles(paths);
     const messageLimit = options.join?.messageLimit === undefined ? {} : { messageLimit: options.join.messageLimit };
-    const defaults: SessionDefaults = { model: options.model, cwd: host.home, effort: options.effort };
+    const defaults: SessionDefaults = { model: options.model, cwd: host.home, effort: options.effort ?? DEFAULT_EFFORT };
     const sessions = createSessions(host.harness, defaults, options.models, options.modelFromHome, options.signInOf);
     const delivery = createDelivery({ recordsId, onError: report, ...messageLimit });
+    const working = createWorking(host.harness);
     const turn = turnTask({
       delivery,
       pictures: host.pictures,
       onError: report,
+      async elsewhere(threadId) {
+        const running = await working.running();
+        if (running.size === 0 || (running.size === 1 && running.has(threadId))) return [];
+        const names = new Map((await sessions.list()).map((each) => [each.threadId, each.place?.thread.name ?? null]));
+        return [...running.keys()].filter((each) => each !== threadId).map((each) => ({ threadId: each, name: names.get(each) ?? null }));
+      },
       version: options.version ?? SHRIMPY_VERSION,
       ...(options.signInOf === undefined ? {} : { signInOf: options.signInOf }),
     });
@@ -205,8 +216,8 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
       processes,
       watches,
       look,
-      paths,
-      pictures: host.pictures,
+      home: homeFiles(paths, host.pictures),
+      harness: follow({ read: () => null, watch: () => () => undefined }),
       reload: () => keeping.reload(),
       async setModel(model) {
         if (options.setModel === undefined) refuse("Model can't be changed while running.");
@@ -252,10 +263,10 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
             workspace: followWorkspace({ context: (files) => copier.context(files), skills: (skills, read) => copier.skills(skills, read) }),
             admissions,
             wakes,
-            working: createWorking(host.harness),
+            working,
             delivery,
             files,
-            ...(options.shrimpy === undefined ? {} : { shrimpy: options.shrimpy }),
+            ...(options.shrimpy === undefined ? {} : { follow: followGateway(options.shrimpy, (line) => report(new Error(line))) }),
             onRemoved() {
               void (close?.({ now: true }) ?? Promise.resolve())
                 .catch((error: unknown) => report(asError(error)))
@@ -300,6 +311,16 @@ export async function startHomeAgent(
   if (membership?.removed !== undefined) {
     throw new Error(removedAtStart(loaded.name, loaded.paths.member, membership.removed, membership.gateway !== undefined));
   }
+  const gateway = membership?.gateway;
+  if (loaded.harness !== undefined) {
+    const agent = await startHarnessAgent({
+      home: loaded.paths.root,
+      join: gateway === undefined ? {} : { apart: gateway },
+      ...(options.shrimpy === undefined ? {} : { shrimpy: options.shrimpy }),
+      ...(options.lookEveryMs === undefined ? {} : { lookEveryMs: options.lookEveryMs }),
+    });
+    return { ...agent, name: loaded.name, home: loaded.paths.root };
+  }
   const runtime = await buildModels({
     modelsFile: loaded.paths.models,
     authFile: loaded.paths.auth,
@@ -307,7 +328,6 @@ export async function startHomeAgent(
     ...(options.providers === undefined ? {} : { providers: options.providers }),
     named: () => refOf(loaded.model),
   });
-  const gateway = membership?.gateway;
   const agent = await startAgent({
     home: loaded.paths.root,
     name: loaded.name,
@@ -357,6 +377,10 @@ export interface HomePreview extends ContextPreview {
 
 export async function previewHomeContext(home: string): Promise<HomePreview> {
   const loaded = loadHome(home);
+  if (loaded.harness !== undefined) {
+    const text = instructions(loaded.name, loaded.harness.cwd);
+    return { sections: [{ key: "shrimpy", text }], soul: false, workspace: 0, files: 0, skills: 0, triggers: 0, replaced: [], leftOut: [] };
+  }
   const preview = await previewContext({ name: loaded.name, home: loaded.paths.root });
   const { triggers, problems } = await readTriggers(loaded.paths);
   return {

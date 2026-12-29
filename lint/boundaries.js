@@ -20,6 +20,7 @@ const AGENT_TIERS = [
   ["processes", "triggers", "chat"],
   ["sessions", "chat-tools", "context"],
   ["history", "requests"],
+  ["harness"],
 ];
 const tierOf = (module) => AGENT_TIERS.findIndex((tier) => tier.includes(module));
 /**

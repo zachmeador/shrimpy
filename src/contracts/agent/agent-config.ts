@@ -1,6 +1,7 @@
 import type { LeftOut } from "../../lib/files/index.ts";
 import { ConfigError, type ConfigObject, parseConfig } from "../../lib/json-config/index.ts";
 import { withoutPeriod } from "../../lib/text/index.ts";
+import { HARNESSES, type HarnessKind, PERMISSIONS, type Permissions } from "./harness.ts";
 import { type Effort, EFFORTS, type ModelId } from "./shapes.ts";
 import { type Pigment, PIGMENTS, parseSigil } from "./sigil.ts";
 import { type WakeSettings, wakeIn } from "./wake.ts";
@@ -13,7 +14,7 @@ export interface AgentConfig {
   readonly name: string;
   /** The model a new session starts with. Without one, the agent starts with the folder's default model. */
   readonly model?: ModelId;
-  /** How much the model reasons before it answers. Without one, the agent uses its default. */
+  /** How much the model reasons before it answers, in the threads that have no effort of their own. Without one, the agent uses its default. */
   readonly effort?: Effort;
   /** The color the agent's sigil is drawn in. Without one, a client works it out from the agent's member ID. */
   readonly pigment?: Pigment;
@@ -21,6 +22,15 @@ export interface AgentConfig {
   readonly sigil?: string[];
   /** What wakes the agent in each room it has chosen for, by the room's name as it was written. */
   readonly wake?: WakeSettings;
+  /** External harness to run instead of Pi. Uses the harness's built-in sigil and sets the harness kind as `model.provider`. */
+  readonly harness?: HarnessSetting;
+}
+
+/** External harness configuration from `agent.json`. `cwd` may be relative to the agent home and defaults to `workspace/`. */
+export interface HarnessSetting {
+  readonly kind: HarnessKind;
+  readonly permissions: Permissions;
+  readonly cwd?: string;
 }
 
 /**
@@ -58,16 +68,21 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
   const root = parseConfig(text, file);
   const name = root.string("name");
   if (!NAME.test(name)) throw root.problem("name", NAME_RULE);
+  const harness = harnessIn(root);
   const model = root.optionalObject("model");
   const choice = model === undefined ? undefined : readModelChoice(model);
+  if (harness !== undefined && choice !== undefined && choice.provider !== harness.kind) {
+    throw root.problem("model.provider", `must match the configured harness ("${harness.kind}")`);
+  }
   const effort = root.optionalChoice("effort", EFFORTS);
   const pigment = root.optionalChoice("pigment", PIGMENTS);
   const drawn = root.optionalUnchecked("sigil");
-  const sigil = drawn === undefined ? undefined : parseSigil(drawn);
+  const sigil = drawn === undefined || harness !== undefined ? undefined : parseSigil(drawn);
   const wake = wakeOf(root, file);
   root.done();
   const config: AgentConfig = {
     name,
+    ...(harness === undefined ? {} : { harness }),
     ...(choice === undefined ? {} : { model: choice }),
     ...(effort === undefined ? {} : { effort }),
     ...(pigment === undefined ? {} : { pigment }),
@@ -78,7 +93,7 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
   return {
     config,
     leftOut: {
-      ...(notASigil ? { sigil: { file: keyIn("sigil"), reason: NOT_A_SIGIL } } : {}),
+      ...(notASigil ? { sigil: { file: keyIn("sigil"), reason: harness === undefined ? NOT_A_SIGIL : HARNESS_SIGIL } } : {}),
       ...(wake.reason === undefined ? {} : { wake: { file: keyIn("wake"), reason: wake.reason } }),
     },
   };
@@ -86,6 +101,19 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
 
 /** Why a sigil that isn't one is left out, in words that finish `"sigil" in agent.json was left out: `. */
 const NOT_A_SIGIL = "it isn't twelve lines of twelve # or . characters";
+
+/** Reason string appended when `sigil` is ignored for an external-harness agent. */
+const HARNESS_SIGIL = "external-harness agents use the harness's built-in sigil";
+
+function harnessIn(root: ConfigObject): HarnessSetting | undefined {
+  const harness = root.optionalObject("harness");
+  if (harness === undefined) return undefined;
+  const kind = harness.choice("kind", HARNESSES);
+  const permissions = harness.optionalChoice("permissions", PERMISSIONS) ?? "auto";
+  const cwd = harness.optionalString("cwd");
+  harness.done();
+  return { kind, permissions, ...(cwd === undefined ? {} : { cwd }) };
+}
 
 /** A key of `agent.json` as a left-out part of it is named. */
 const keyIn = (key: string): string => `"${key}" in ${AGENT_CONFIG}`;

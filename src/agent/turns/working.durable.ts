@@ -36,6 +36,10 @@ export function createWorking(harness: Harness): Working {
       return new Map((await followed()).flatMap(({ thread }) => (thread === undefined ? [] : [[thread.threadId, thread.channelId] as const])));
     },
 
+    async running() {
+      return new Map((await followed()).flatMap(({ thread, owing }) => (thread === undefined || owing ? [] : [[thread.threadId, thread.channelId] as const])));
+    },
+
     onChange: (listener) => onCommits(harness, ({ changes }) => changes.some(startsOrEndsATurn), listener),
 
     async untilTold(signal) {

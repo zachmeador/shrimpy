@@ -319,7 +319,7 @@ test("caps captured request records per session, retires evicted details, keeps 
   const host = await openHost({ home, models });
   stopAfter(t, () => host.close());
 
-  const defaults = { model, cwd: home };
+  const defaults = { model, cwd: home, effort: "medium" as const };
   const sessions = createSessions(host.harness, defaults, models);
   const requests = createRequests(host.harness, {
     homeModel: () => ({ model, fromHome: true }),
@@ -455,7 +455,7 @@ test("upgrading a v1 store with more than 100 captured requests retires all exce
 
   const host = await openHost({ home, models });
   stopAfter(t, () => host.close());
-  const defaults = { model, cwd: home };
+  const defaults = { model, cwd: home, effort: "medium" as const };
   const sessions = createSessions(host.harness, defaults, models);
   const requests = createRequests(host.harness, { homeModel: () => ({ model, fromHome: true }) });
   host.install(requests.extension);
@@ -495,7 +495,7 @@ test("reconstructs unrecorded turns gracefully when capture did not run (pre-upg
 
   // Run a turn with NO requests extension installed, simulating a pre-upgrade turn or failed capture hook.
   const host1 = await openHost({ home, models });
-  const defaults = { model, cwd: home };
+  const defaults = { model, cwd: home, effort: "medium" as const };
   const sessions1 = createSessions(host1.harness, defaults, models);
   host1.resume();
   await host1.harness.commit(async (tx) => {

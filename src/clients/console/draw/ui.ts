@@ -805,8 +805,10 @@ export function startDrawing(options: DrawingOptions): Drawing {
       const row = rows.find((each) => rowKey(each) === chosen);
       if (row !== undefined) open(row);
     } else if (matchesKey(data, "left")) back();
-    else if (matchesKey(data, "tab") && frame.front === "list" && frame.levels.list?.ofAgent === true) setTab(frame.tab === "chat" ? "observe" : "files");
-    else if (matchesKey(data, "tab") && frame.front === "agents") {
+    else if (matchesKey(data, "tab") && frame.front === "list" && frame.levels.list?.ofAgent === true) {
+      const { tabs } = frame.levels.list;
+      setTab(tabs[(tabs.indexOf(frame.tab) + 1) % tabs.length] ?? "chat");
+    } else if (matchesKey(data, "tab") && frame.front === "agents") {
       const { rows, chosen } = inFront();
       const row = rows.find((each) => rowKey(each) === chosen);
       const section = row === undefined ? undefined : row.kind === "section" ? row.id : sectionOf(row.kind);

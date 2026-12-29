@@ -1,7 +1,7 @@
 import { frontmatterBlock, type HomeEntry, type HomeIndex } from "../../contracts/agent/index.ts";
 import { oneLine, plain } from "../../lib/plain/index.ts";
 import { sizeWords } from "../../lib/text/index.ts";
-import { agentEntries, agentNameOf, type Fetched, type Model } from "../state/index.ts";
+import { agentEntries, agentNameOf, type Fetched, harnessOf, type Model } from "../state/index.ts";
 import { termsOf, typedOf } from "./found.ts";
 import type { LevelOptions } from "./level.ts";
 import { type Look, lookOf } from "./look.ts";
@@ -278,8 +278,11 @@ function homeLinks(index: Indexed | undefined, from: string): HomeLinks {
   };
 }
 
-export const messageLinks = (model: Pick<Model, "home" | "open">, agent: string): HomeLinks =>
-  homeLinks(model.open.list?.kind === "agent" && model.open.list.id === agent ? indexedOf(model) : undefined, "");
+/** Resolve wiki-links in messages from `agent` against its home index, or undefined for external-harness agents. */
+export const messageLinks = (model: Pick<Model, "home" | "open" | "agents">, agent: string): HomeLinks | undefined =>
+  harnessOf(model, agent) !== null
+    ? undefined
+    : homeLinks(model.open.list?.kind === "agent" && model.open.list.id === agent ? indexedOf(model) : undefined, "");
 
 export interface FolderRow {
   path: string;

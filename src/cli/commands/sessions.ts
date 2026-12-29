@@ -147,6 +147,7 @@ async function wholeSession(held: HeldSession, agent: HeldAgent, threadId: strin
     processes: agent.processes.value.filter((proc) => proc.threadId === threadId),
     watches: agent.watches.value.filter((watch) => watch.fromThread === threadId),
     onceTriggers: agent.onceTriggers.value.filter((trig) => trig.threadId === threadId),
+    onHarness: agent.harness.value !== null,
   };
 }
 
