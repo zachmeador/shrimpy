@@ -16,7 +16,7 @@ export const keepsMarks = (caller: Member): boolean => caller.kind === "person";
  * channel it reads, whether or not it is in it. A mark only moves forward, so
  * a message at or before it changes nothing.
  */
-export function markRead(deps: ChatDeps, caller: Member, messageId: unknown): null {
+export function markRead(deps: ChatDeps, caller: Member, messageId: string): null {
   if (!keepsMarks(caller)) refuse("Only a person keeps read marks.");
   const id = identifier(messageId, "message");
   deps.store.transaction((tx) => {

@@ -1,6 +1,6 @@
 import { type Channel, DM_TAKES_NO_MORE, type Member, type Thread } from "../../contracts/chat/index.ts";
 import { noMember } from "../../contracts/gateway/index.ts";
-import { flag, identifier, identifiers, label, MAX_MEMBERS, whole } from "../input/index.ts";
+import { identifier, identifiers, label, MAX_MEMBERS, whole } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import type { ChannelRecord, ThreadRecord, Transaction } from "../store/index.ts";
 import { isMember, readableChannel, readableThread, readsOthers, requireAdmin, visibleChannel, visibleThread } from "./access.ts";
@@ -28,7 +28,7 @@ function onRoster(deps: ChatDeps, id: string): Member {
 }
 
 /** The DM between the caller and another member of the roster, made on first use, with no thread. */
-export function openDm(deps: ChatDeps, caller: Member, otherId: unknown): Channel {
+export function openDm(deps: ChatDeps, caller: Member, otherId: string): Channel {
   const id = identifier(otherId, "member");
   if (id === caller.id) refuse("A DM needs someone besides yourself.");
   const other = onRoster(deps, id);
@@ -52,10 +52,10 @@ function membersOf(deps: ChatDeps, caller: Member, ids: string[]): Member[] {
  * Create a room with one pinned thread (admin only). Includes the caller unless
  * `join` is false. Room names are unique case-insensitively.
  */
-export function createRoom(deps: ChatDeps, caller: Member, name: unknown, memberIds: unknown, join?: unknown): Channel {
+export function createRoom(deps: ChatDeps, caller: Member, name: string, memberIds: string[], join?: boolean): Channel {
   requireAdmin(deps, caller, "Making a room");
   const title = label(name, "The room's name");
-  const joining = join === undefined || flag(join, "join");
+  const joining = join !== false;
   const members = membersOf(deps, caller, identifiers(memberIds, "members", MAX_MEMBERS, 0));
   if (!joining && members.length === 0) refuse("A room must have at least one member.");
   return deps.store.transaction((tx) => {
@@ -81,7 +81,7 @@ const ADDING_TO_DM = `${DM_TAKES_NO_MORE} Create a room instead.`;
  * included. Whoever is added is offered the room's events from then on, and
  * one who is in already stays as they are.
  */
-export function addMembers(deps: ChatDeps, caller: Member, channel: unknown, memberIds: unknown): Channel {
+export function addMembers(deps: ChatDeps, caller: Member, channel: string, memberIds: string[]): Channel {
   const channelId = identifier(channel, "channel");
   const ids = identifiers(memberIds, "members", MAX_MEMBERS);
   // Someone who is not in the room is refused as if there were none, before being told it takes an admin.
@@ -101,7 +101,7 @@ export function addMembers(deps: ChatDeps, caller: Member, channel: unknown, mem
  * Remove members from a room: any member can remove themselves, and admins can
  * remove anyone from any room. Clears working indicators for removed members.
  */
-export function removeMembers(deps: ChatDeps, caller: Member, channel: unknown, memberIds: unknown): Channel {
+export function removeMembers(deps: ChatDeps, caller: Member, channel: string, memberIds: string[]): Channel {
   const channelId = identifier(channel, "channel");
   const ids = [...new Set(identifiers(memberIds, "members", MAX_MEMBERS))];
   deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId, REMOVING_FROM_DM));
@@ -117,7 +117,7 @@ export function removeMembers(deps: ChatDeps, caller: Member, channel: unknown, 
 const REMOVING_FROM_DM = "Members can't be removed from a DM.";
 
 /** Permanently delete a room and all its history (admin only; DMs cannot be deleted). */
-export function deleteRoom(deps: ChatDeps, caller: Member, channel: unknown): null {
+export function deleteRoom(deps: ChatDeps, caller: Member, channel: string): null {
   const channelId = identifier(channel, "channel");
   deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId, DELETING_A_DM));
   requireAdmin(deps, caller, "Deleting a room");
@@ -133,7 +133,7 @@ export function deleteRoom(deps: ChatDeps, caller: Member, channel: unknown): nu
 
 const DELETING_A_DM = "Only rooms can be deleted.";
 
-export function createThread(deps: ChatDeps, caller: Member, channel: unknown, name: unknown): Thread {
+export function createThread(deps: ChatDeps, caller: Member, channel: string, name: string | null): Thread {
   const channelId = identifier(channel, "channel");
   const title = name === null ? null : label(name, "The thread's name");
   return deps.store.transaction((tx) => {
@@ -156,7 +156,7 @@ function unchangedSince(thread: ThreadRecord, revision: number, holds: (thread: 
 }
 
 /** Name a thread, as decided on its revision `revision`. Naming it what it is called already changes nothing. */
-export function renameThread(deps: ChatDeps, caller: Member, thread: unknown, name: unknown, revision: unknown): Thread {
+export function renameThread(deps: ChatDeps, caller: Member, thread: string, name: string, revision: number): Thread {
   const threadId = identifier(thread, "thread");
   const title = label(name, "The thread's name");
   const seen = whole(revision, "revision", 0);
@@ -171,13 +171,12 @@ export function renameThread(deps: ChatDeps, caller: Member, thread: unknown, na
  * Archiving hides a thread from lists; it stays readable, and a new message in
  * it brings it back.
  */
-export function archiveThread(deps: ChatDeps, caller: Member, thread: unknown, archived: unknown, revision: unknown): Thread {
+export function archiveThread(deps: ChatDeps, caller: Member, thread: string, archived: boolean, revision: number): Thread {
   const threadId = identifier(thread, "thread");
-  const hidden = flag(archived, "archived");
   const seen = whole(revision, "revision", 0);
   return deps.store.transaction((tx) => {
-    unchangedSince(visibleThread(tx, deps, caller, threadId).thread, seen, (thread) => thread.archived === hidden);
-    return withWorking(tx.archiveThread(threadId, hidden), deps.working);
+    unchangedSince(visibleThread(tx, deps, caller, threadId).thread, seen, (each) => each.archived === archived);
+    return withWorking(tx.archiveThread(threadId, archived), deps.working);
   });
 }
 
@@ -187,14 +186,13 @@ export function archiveThread(deps: ChatDeps, caller: Member, thread: unknown, a
  * channel, as an admin adds members to any room. A thread pinned already keeps
  * when it was.
  */
-export function pinThread(deps: ChatDeps, caller: Member, thread: unknown, pinned: unknown, revision: unknown): Thread {
+export function pinThread(deps: ChatDeps, caller: Member, thread: string, pinned: boolean, revision: number): Thread {
   const threadId = identifier(thread, "thread");
-  const pin = flag(pinned, "pinned");
   const seen = whole(revision, "revision", 0);
   return deps.store.transaction((tx) => {
     const found = readsOthers(deps, caller) ? readableThread(tx, deps, caller, threadId) : visibleThread(tx, deps, caller, threadId);
-    unchangedSince(found.thread, seen, (each) => (each.pinned !== null) === pin);
-    return withWorking(tx.pinThread(threadId, pin ? deps.now() : null), deps.working);
+    unchangedSince(found.thread, seen, (each) => (each.pinned !== null) === pinned);
+    return withWorking(tx.pinThread(threadId, pinned ? deps.now() : null), deps.working);
   });
 }
 
@@ -206,12 +204,11 @@ export function setWorking(
   deps: ChatDeps,
   holder: string,
   caller: Member,
-  threadId: unknown,
-  working: unknown,
+  threadId: string,
+  working: boolean,
 ): null {
   const id = identifier(threadId, "thread");
-  const mark = flag(working, "working");
-  if (mark) deps.store.transaction((tx) => visibleThread(tx, deps, caller, id));
-  deps.working.set(holder, caller.id, id, mark, deps.now());
+  if (working) deps.store.transaction((tx) => visibleThread(tx, deps, caller, id));
+  deps.working.set(holder, caller.id, id, working, deps.now());
   return null;
 }

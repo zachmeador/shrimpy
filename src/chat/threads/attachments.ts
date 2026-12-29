@@ -15,7 +15,7 @@ const UPLOAD_KEPT_MS = 24 * 60 * 60 * 1000;
  * with the same upload and how much of it has come. Uploads older than a day
  * that no post took are let go first.
  */
-export function upload(deps: ChatDeps, caller: Member, name: unknown, type: unknown, size: unknown, requestId: unknown): Upload {
+export function upload(deps: ChatDeps, caller: Member, name: string, type: string, size: number, requestId: string): Upload {
   const file = fileName(name);
   const media = mediaType(type);
   const bytes = fileSize(size);
@@ -35,7 +35,7 @@ export function upload(deps: ChatDeps, caller: Member, name: unknown, type: unkn
  * has come already, and say how much has come. Once all of it has, a picture
  * is known by its bytes and given its media type, width and height.
  */
-export function uploadPiece(deps: ChatDeps, caller: Member, attachment: unknown, offset: unknown, data: unknown): number {
+export function uploadPiece(deps: ChatDeps, caller: Member, attachment: string, offset: number, data: Uint8Array): number {
   const id = identifier(attachment, "attachment");
   const from = whole(offset, "offset", 0);
   const bytes = piece(data);
@@ -55,7 +55,7 @@ export function uploadPiece(deps: ChatDeps, caller: Member, attachment: unknown,
 }
 
 /** Up to `length` bytes of a file the caller reads, from `offset`, and at most `PIECE_BYTES`. */
-export function download(deps: ChatDeps, caller: Member, attachment: unknown, offset: unknown, length: unknown): Uint8Array {
+export function download(deps: ChatDeps, caller: Member, attachment: string, offset: number, length: number): Uint8Array {
   const id = identifier(attachment, "attachment");
   const from = whole(offset, "offset", 0);
   const most = Math.min(whole(length, "length", 1), PIECE_BYTES);

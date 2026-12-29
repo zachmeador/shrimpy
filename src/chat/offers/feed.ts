@@ -9,7 +9,7 @@ import type { Store } from "../store/index.ts";
  * what a member reads is the whole conversation, and nothing is left out for
  * any reason: what an event means to a member is the member's to say.
  */
-export function events(store: Store, caller: Member, after: unknown, limit: unknown): ChatEvent[] {
+export function events(store: Store, caller: Member, after: number, limit: number): ChatEvent[] {
   const place = whole(after, "after", 0);
   const count = Math.min(whole(limit, "limit", 1), MAX_PAGE);
   return store.transaction((tx) => {

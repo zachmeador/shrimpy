@@ -18,7 +18,7 @@ function onlyAuthor(caller: Member, message: Message, doing: string): void {
  * already says that. Which members the message mentions is worked out again
  * from the new text.
  */
-export function editMessage(deps: ChatDeps, caller: Member, messageId: unknown, text: unknown, requestId: unknown): Message {
+export function editMessage(deps: ChatDeps, caller: Member, messageId: string, text: string, requestId: string): Message {
   const id = identifier(messageId, "message");
   const body = messageText(text);
   const request = requestOf(requestId, "edit", id, body);
@@ -40,7 +40,7 @@ export function editMessage(deps: ChatDeps, caller: Member, messageId: unknown, 
 }
 
 /** Delete a message, as its author, once for each request ID. Deleting one that is deleted already changes nothing. */
-export function deleteMessage(deps: ChatDeps, caller: Member, messageId: unknown, requestId: unknown): Message {
+export function deleteMessage(deps: ChatDeps, caller: Member, messageId: string, requestId: string): Message {
   const id = identifier(messageId, "message");
   const request = requestOf(requestId, "delete", id);
   return deps.store.transaction(

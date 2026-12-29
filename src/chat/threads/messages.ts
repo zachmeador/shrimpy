@@ -8,6 +8,7 @@ import {
   titleOf,
   type WakeEntry,
   type WakeLine,
+  type WakeLineInput,
 } from "../../contracts/chat/index.ts";
 import {
   attachmentIds,
@@ -46,11 +47,11 @@ export function previewOf(text: string): string {
 export function post(
   deps: ChatDeps,
   caller: Member,
-  threadId: unknown,
-  text: unknown,
-  requestId: unknown,
+  threadId: string,
+  text: string,
+  requestId: string,
   quiet = false,
-  attachments?: unknown,
+  attachments?: string[],
 ): Message {
   const id = identifier(threadId, "thread");
   const files = attachmentIds(attachments);
@@ -88,9 +89,9 @@ export function post(
 export function wakeLine(
   deps: ChatDeps,
   caller: Member,
-  thread: unknown,
-  rawWake: unknown,
-  requestId: unknown,
+  thread: string,
+  rawWake: WakeLineInput,
+  requestId: string,
 ): WakeEntry {
   if (caller.kind !== "agent") refuse("Only an agent writes wake lines.");
   const threadId = identifier(thread, "thread");
@@ -124,9 +125,9 @@ export function wakeLine(
 export function readMessages(
   deps: ChatDeps,
   caller: Member,
-  threadId: unknown,
-  beforeSeq: unknown,
-  limit: unknown,
+  threadId: string,
+  beforeSeq: number | null,
+  limit: number,
 ): ThreadItem[] {
   const id = identifier(threadId, "thread");
   const before = beforeSeq === null ? null : whole(beforeSeq, "before", 0);
@@ -141,9 +142,9 @@ export function readMessages(
 export function readAround(
   deps: ChatDeps,
   caller: Member,
-  threadId: unknown,
-  seq: unknown,
-  limit: unknown,
+  threadId: string,
+  seq: number,
+  limit: number,
 ): ThreadItem[] {
   const id = identifier(threadId, "thread");
   const target = whole(seq, "seq", 0);
@@ -158,10 +159,10 @@ export function readAround(
 export function searchMessages(
   deps: ChatDeps,
   caller: Member,
-  query: unknown,
-  channelId: unknown,
-  threadId: unknown,
-  limit: unknown,
+  query: string,
+  channelId: string | undefined,
+  threadId: string | undefined,
+  limit: number | undefined,
 ): SearchHit[] {
   const terms = searchQuery(query);
   const channel = channelId === undefined ? undefined : identifier(channelId, "channel");

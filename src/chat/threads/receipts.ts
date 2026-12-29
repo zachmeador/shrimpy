@@ -1,4 +1,4 @@
-import type { ChatEvent, Member } from "../../contracts/chat/index.ts";
+import type { ChatEvent, LeftReceipt, Member } from "../../contracts/chat/index.ts";
 import { identifiers, MAX_PAGE, receipt as checkReceipt } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { visibleEvent } from "./access.ts";
@@ -13,7 +13,7 @@ import type { ChatDeps } from "./deps.ts";
  * each receipt that is new or different, and none for one that changes nothing.
  * A failed receipt that was written may be worth telling you.
  */
-export function leaveReceipt(deps: ChatDeps, caller: Member, eventIds: unknown, given: unknown): null {
+export function leaveReceipt(deps: ChatDeps, caller: Member, eventIds: string[], given: LeftReceipt): null {
   if (caller.kind !== "agent") refuse("Only an agent can leave a receipt.");
   const ids = identifiers(eventIds, "events", MAX_PAGE);
   const left = checkReceipt(given, "receipt");

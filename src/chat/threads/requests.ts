@@ -19,7 +19,7 @@ export interface Request {
  * post says its thread and text, and a change to a message says first what
  * kind of change it is.
  */
-export function requestOf(requestId: unknown, ...parts: string[]): Request {
+export function requestOf(requestId: string, ...parts: string[]): Request {
   return { id: identifier(requestId, "request"), digest: createHash("sha256").update(parts.join("\0")).digest("hex") };
 }
 
