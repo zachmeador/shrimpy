@@ -49,17 +49,15 @@ function membersOf(deps: ChatDeps, caller: Member, ids: string[]): Member[] {
 }
 
 /**
- * Make a room, with the members given in it, and the caller too unless `join`
- * is false, and one thread, pinned. Only an admin may. The name is a name for
- * display, and no other room has it, whatever the case. Everything is checked
- * before anything is made.
+ * Create a room with one pinned thread (admin only). Includes the caller unless
+ * `join` is false. Room names are unique case-insensitively.
  */
 export function createRoom(deps: ChatDeps, caller: Member, name: unknown, memberIds: unknown, join?: unknown): Channel {
   requireAdmin(deps, caller, "Making a room");
   const title = label(name, "The room's name");
   const joining = join === undefined || flag(join, "join");
   const members = membersOf(deps, caller, identifiers(memberIds, "members", MAX_MEMBERS, 0));
-  if (!joining && members.length === 0) refuse("A room needs a member besides you.");
+  if (!joining && members.length === 0) refuse("A room must have at least one member.");
   return deps.store.transaction((tx) => {
     if (tx.roomNamed(title) !== undefined) {
       refuse(`Room "${title}" already exists.`);
@@ -69,11 +67,7 @@ export function createRoom(deps: ChatDeps, caller: Member, name: unknown, member
   });
 }
 
-/**
- * A room the caller can change the members of: one it is in, and for any admin
- * any room, since a room an admin only reads is theirs to walk into. A DM is
- * refused with `dm`.
- */
+/** Look up a room the caller can manage (any member's own room, or any room for admins); refuse DMs with `dm`. */
 function roomOf(tx: Transaction, deps: ChatDeps, caller: Member, channelId: string, dm: string): ChannelRecord {
   const channel = readsOthers(deps, caller) ? readableChannel(tx, deps, caller, channelId) : visibleChannel(tx, deps, caller, channelId);
   if (channel.kind !== "room") refuse(dm);
@@ -104,10 +98,8 @@ export function addMembers(deps: ChatDeps, caller: Member, channel: unknown, mem
 }
 
 /**
- * Take members out of a room: any member takes itself out, and an admin takes
- * anyone out of any room. One who isn't in it stays as they are. Whoever is
- * taken out is offered nothing more from the room, and its working marks there
- * are dropped.
+ * Remove members from a room: any member can remove themselves, and admins can
+ * remove anyone from any room. Clears working indicators for removed members.
  */
 export function removeMembers(deps: ChatDeps, caller: Member, channel: unknown, memberIds: unknown): Channel {
   const channelId = identifier(channel, "channel");
@@ -124,7 +116,7 @@ export function removeMembers(deps: ChatDeps, caller: Member, channel: unknown, 
 
 const REMOVING_FROM_DM = "Members can't be removed from a DM.";
 
-/** Delete a room with everything said in it, as an admin: any room on the gateway. A DM is never deleted. */
+/** Permanently delete a room and all its history (admin only; DMs cannot be deleted). */
 export function deleteRoom(deps: ChatDeps, caller: Member, channel: unknown): null {
   const channelId = identifier(channel, "channel");
   deps.store.transaction((tx) => roomOf(tx, deps, caller, channelId, DELETING_A_DM));

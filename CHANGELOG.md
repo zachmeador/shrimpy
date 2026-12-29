@@ -6,34 +6,34 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 ### Upgrading
 
-- The chat server's first start on 3.2 keeps a copy of its store, which going back to 3.1 needs.
+- The chat server's first start on 3.2 saves a backup of its store before migrating (required if rolling back to 3.1).
 - Optionally, move skills duplicated or symlinked across agent homes into `skills/` in the Shrimpy folder on the gateway machine, using `include-agents` to target those agents. Delete each agent's local copy only after `shrimpy agent context --agent <agent>` lists the shared skill as overridden by the agent home.
 
 ### Added
 
-- In a room's thread, `@` lists the room's agents in the web and terminal clients, to pick one to mention.
-- Anyone in a room can leave it with `shrimpy rooms remove <room> <your name>`, and an admin can remove anyone from any room.
-- An admin can delete a room, with everything said in it, with `shrimpy rooms delete <room>`.
-- `shrimpy rooms new --without-me` makes a room for others without you in it.
+- Typing `@` in a room thread autocompletes the room's agents in both the web and terminal clients.
+- Room members can leave a room with `shrimpy rooms remove <room> <your name>`, and admins can remove any member from any room.
+- Admins can permanently delete a room and its history with `shrimpy rooms delete <room>`.
+- `shrimpy rooms new --without-me` creates a room without adding the caller.
 - Shared skills in `skills/` in the Shrimpy folder sync to every agent on the network, with optional `include-agents` or `exclude-agents` front matter to restrict which agents receive a skill.
-- A server declared in `models.json` can speak `anthropic-messages`, and `"authHeader": true` sends its key as `Authorization: Bearer`, as gateways such as Databricks' require.
-- The shrimpy-checkup skill has an admin agent find what makes agents' requests big, such as long notes in `context/`, and tell the person and the agent.
+- Custom servers in `models.json` now support the `anthropic-messages` API, and `"authHeader": true` sends the API key as `Authorization: Bearer` (needed by gateways such as Databricks).
+- Added the `shrimpy-checkup` skill for auditing oversized agent context, invalid home files, and noisy triggers.
 
 ### Changed
 
-- Agents are told to write what they learn in `context/` as they go, since a new conversation knows only what is in their home's files.
+- Updated agent instructions to save durable facts to `context/` as they work, since new threads start without prior conversation history.
 
 ### Fixed
 
-- The page installed on an iPhone's home screen no longer keeps a dead band above the thread head, where the phone's top safe area is taller than its status bar occupies; the reservation is capped at what a status bar needs.
-- A one-time trigger can be scheduled in a thread the agent has not yet worked in.
+- Capped the iOS home-screen web app's top safe-area inset to status-bar height to eliminate the dead band above the thread header.
+- One-time triggers can now be scheduled in threads the agent has not yet worked in.
 - In the web client's file viewer, the back button goes to the page the file was opened from, not to the file opened before it.
-- A DM reply that a model followed with a stray `</think>` and `END` wasn't posted.
-- A reply that ended with a stray `</think>` was posted with the tag.
-- The file view opens an image of an agent's home that is over the 10 MB limit, as a smaller copy of itself up to 100 MB and with a thumbnail, instead of refusing it. A file over 100 MB is still refused.
-- The web client's markdown tables wider than the column wrap their words and scroll sideways, as a code block does, instead of crushing their short columns to a character's width.
-- The gateway refuses an agent name that breaks the rule for agent names, such as `scout jr`, as Shrimpy's commands already did. A mention of `@scout jr` also mentioned `scout`.
-- A turn that a trigger, a background command or another agent's reply started sent no notification when it failed.
+- Fixed DM replies being dropped when a model outputs a stray `</think>` followed by `END`.
+- Stripped trailing stray `</think>` tags from posted replies.
+- The file viewer now previews home images larger than 10 MB (up to 100 MB) by resizing them and generating thumbnails, instead of refusing them. Files over 100 MB are still refused.
+- Wide Markdown tables in the web client now wrap text and scroll horizontally instead of crushing narrow columns.
+- The gateway now rejects invalid agent names (such as `scout jr`), matching CLI validation and preventing partial `@` mention matches.
+- Failed turns started by triggers, background commands, or agent replies now send push notifications.
 - `shrimpy update` and the install script find the latest release after Shrimpy's GitHub repository moves to another address.
 
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15

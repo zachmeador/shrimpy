@@ -423,7 +423,7 @@ button.frow:hover, .frow.dir:hover { background: color-mix(in srgb, var(--raise)
 .prose pre code { padding: 0; color: inherit; background: none; font-size: inherit; }
 .prose blockquote { margin: 0.4em 0 0.6em; padding-left: 12px; border-left: 2px solid var(--line-2); color: var(--ink-2); }
 .prose hr { margin: 0.8em 0; border: 0; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
-/* A table wider than the column scrolls sideways, as a code block does, and a cell breaks a long word only where it must, so a short column never crushes to a character's width. */
+/* Scroll wide tables horizontally and break long words only when necessary to preserve narrow columns. */
 .prose table { margin: 0.4em 0 0.6em; display: block; overflow-x: auto; overflow-wrap: break-word; border-collapse: collapse; font-size: var(--t-small); }
 .prose :is(th, td) { padding: 3px 10px 4px 0; text-align: left; border-bottom: 1px solid var(--line); }
 .prose th { font-weight: 600; }

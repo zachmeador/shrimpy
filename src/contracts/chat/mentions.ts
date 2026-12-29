@@ -30,7 +30,7 @@ export function mentionsOf(text: string, name: string): { start: number; end: nu
 const MENTION_BEFORE = new RegExp(`(?<!${BEFORE_A_MENTION.source})@[^\\s@]*$`, "u");
 const NAME_AFTER = new RegExp(`^${INSIDE_A_NAME.source}*`, "u");
 
-/** A mention being written: where its `@` is, what is typed of it before the cursor, and where it ends. */
+/** An in-progress `@` mention at the cursor: `@` index, typed prefix before cursor, and replacement end index. */
 export interface MentionTyped {
   start: number;
   typed: string;
@@ -38,9 +38,8 @@ export interface MentionTyped {
 }
 
 /**
- * The mention being written where the cursor is, at `cursor` in `text`: from
- * its `@`, where `mentionsOf` would find a mention starting, to the end of a
- * name the cursor is inside.
+ * Find the `@` mention surrounding `cursor` in `text`, from its `@` (matching
+ * `mentionsOf` boundary rules) to the end of the identifier at the cursor.
  */
 export function mentionAround(text: string, cursor: number): MentionTyped | undefined {
   const typed = MENTION_BEFORE.exec(text.slice(0, cursor))?.[0];

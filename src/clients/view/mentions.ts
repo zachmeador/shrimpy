@@ -5,7 +5,7 @@ import { agentRuns, type Model } from "../state/index.ts";
 import { type Look, lookOf } from "./look.ts";
 import { NOT_RUNNING } from "./words.ts";
 
-/** An agent that can be mentioned where the person writes: how the mention is written, with its `@`, how the agent looks, whether it runs, and one line on it. */
+/** Autocomplete entry for a mentionable agent (`@name`, avatar look, online state, and status subtitle). */
 export interface MentionLine {
   name: string;
   look: Look;
@@ -13,7 +13,7 @@ export interface MentionLine {
   line: string;
 }
 
-/** The agents among `members`, in alphabetical order, as the list that `@` opens offers them: each that isn't running says so. */
+/** Build sorted mention autocomplete items for all agents in `members`, marking offline agents. */
 export function mentionLines(model: Pick<Model, "listing" | "agents">, members: readonly Member[]): MentionLine[] {
   return members
     .filter((member) => member.kind === "agent")
@@ -24,10 +24,10 @@ export function mentionLines(model: Pick<Model, "listing" | "agents">, members: 
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** A mention as names are compared: without its `@`, whatever the case. */
+/** Normalized mention key without leading `@` (case-insensitive). */
 const keyOf = (written: string): string => nameKey(written.slice(1));
 
-/** Whether the mention written as `name` is one that `typed` could become: the name starts with it, or a word of the name does. */
+/** True if `name` starts with `typed` or contains a word starting with `typed`. */
 export function mentionFits(name: string, typed: string): boolean {
   const key = keyOf(name);
   const start = keyOf(typed);
@@ -35,9 +35,8 @@ export function mentionFits(name: string, typed: string): boolean {
 }
 
 /**
- * The mentions that `typed`, as `mentionAround` gives it, could become: those
- * whose name it starts, then those with a word it starts. A name typed whole
- * leaves nothing to choose, so there are none.
+ * Filter and rank mention candidates for `typed` (prefix matches first, then
+ * word-boundary matches). Returns empty when `typed` is already a unique exact match.
  */
 export function mentionsFitting(typed: string, agents: readonly MentionLine[]): MentionLine[] {
   const start = keyOf(typed);
@@ -47,12 +46,7 @@ export function mentionsFitting(typed: string, agents: readonly MentionLine[]): 
   return fitting.length === 1 && only !== undefined && keyOf(only.name) === start ? [] : fitting;
 }
 
-/**
- * `text` with `name`, a mention with its `@`, in place of the mention being
- * written, and where the cursor goes: past a space after it, added where the
- * text ends there, or right after it where something else follows, such as a
- * comma.
- */
+/** Replace the in-progress mention `typed` with `name` and return the updated text and cursor offset. */
 export function putMention(text: string, typed: MentionTyped, name: string): { text: string; cursor: number } {
   const after = text.slice(typed.end);
   const spaced = after === "" || /^\s/.test(after);

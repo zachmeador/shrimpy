@@ -54,8 +54,8 @@ export interface Roster {
    * Make a new agent called `name` that is recognized by `token`, which the
    * caller made. The first agent a roster has is an admin from the moment it
    * joins, and any other is not. When the roster has the agent that holds the
-   * token already, that is the agent, unchanged (the roster owns the name). A
-   * name that breaks the rule for an agent's name is refused.
+   * token already, that is the agent, unchanged (the roster owns the name).
+   * Invalid agent names are refused.
    */
   join(name: string, token: string): Answer<Member>;
   /**
@@ -82,8 +82,8 @@ export interface Roster {
   /**
    * Who an invitation for `name` would let in: a new agent (`member: null`)
    * when nobody has the name, or an existing agent (`member: id`, with its
-   * roster spelling) to replace its token. Naming a person is refused, and so
-   * is a name that breaks the rule for an agent's name.
+   * roster spelling) to replace its token. Naming a person or passing an
+   * invalid agent name is refused.
    */
   canInvite(name: string): Answer<{ name: string; member: string | null }>;
   /** Make an agent an admin, or an ordinary agent again. Doing what is done already changes nothing. A person is always one. */

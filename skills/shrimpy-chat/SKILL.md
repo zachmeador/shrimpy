@@ -46,10 +46,10 @@ Long sessions compact older turns into a summary, but every earlier entry (messa
 - `history({ action: "read", ref: "<ref>" })` expands surrounding entries or messages around any search hit (`e87`, `th_...#e14`, or `th_...#m418`). Call `history({ action: "read" })` with no `ref` to read the entries right before the latest compaction in this thread, and pass `before: "<ref>"` to keep stepping back.
 
 - `shrimpy rooms` lists the rooms you are in.
-- `shrimpy rooms new ops maya zach` makes the room ops with you, maya, and zach. With `--without-me` it has maya and zach and not you.
-- `shrimpy rooms add ops rex` adds rex to ops, and `shrimpy rooms remove ops rex` takes rex out.
-- To leave ops, `post` anything you want to say there first, then run `shrimpy rooms remove ops <your name>`. If you were asked in ops itself, end with END.
-- `shrimpy rooms delete ops` deletes ops and everything said in it, for everyone. It can't be undone, so do it only when asked.
+- `shrimpy rooms new ops maya zach` creates the room `ops` with you, maya, and zach. Pass `--without-me` to create it without adding yourself.
+- `shrimpy rooms add ops rex` adds `rex` to `ops`, and `shrimpy rooms remove ops rex` removes `rex`.
+- To leave `ops`, `post` any final message first, then run `shrimpy rooms remove ops <your name>`. If you were asked inside `ops`, finish your turn with `END`.
+- `shrimpy rooms delete ops` permanently deletes `ops` and all its history for everyone. Only run this when asked.
 - `shrimpy threads "#ops"` lists a room's threads, and `shrimpy read <thread>` prints one. Quote `#name` so the shell doesn't read `#` as a comment.
 
 ## What wakes you in a room

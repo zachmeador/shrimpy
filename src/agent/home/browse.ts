@@ -33,7 +33,7 @@ const tooBig = (path: string): string => `${path} is too large to preview (limit
 const textTooBig = (path: string): string => `${path} is too large to preview (limit ${megabytes(MAX_TEXT_BYTES)} text).`;
 const notShown = (path: string): string => `${path} can't be previewed (not text or PNG/JPEG/GIF/WebP/AVIF).`;
 const noThumbnail = (path: string, reason: string): string => `${path} has no thumbnail (${reason}).`;
-const noPreview = (path: string, reason: string): string => `${path} has no smaller copy (${reason}).`;
+const noPreview = (path: string, reason: string): string => `Can't resize ${path} (${reason}).`;
 
 const MOST_FILES = 20_000;
 const UNWALKED = new Set([".git", "node_modules"]);
@@ -133,11 +133,9 @@ async function entryOf(shown: Shown, path: string, name: string): Promise<HomeEn
 const LOOK_AT = 64 * 1024;
 
 /**
- * The file at `path` in the home, as `folderAt` takes a path: an image when it
- * starts as a PNG, JPEG, GIF, WebP or AVIF does, as it is up to
- * `MAX_IMAGE_BYTES` and, over it, up to `MAX_PREVIEW_BYTES`, as a smaller copy
- * made by `preview`, or text when it is UTF-8 with no NUL in it, up to
- * `MAX_TEXT_BYTES`. Anything else is refused with why.
+ * Read a file at `path` inside the home: returns PNG/JPEG/GIF/WebP/AVIF images
+ * directly up to `MAX_IMAGE_BYTES`, resized via `preview` up to
+ * `MAX_PREVIEW_BYTES`, or UTF-8 text (without NUL bytes) up to `MAX_TEXT_BYTES`.
  */
 export async function fileAt(
   paths: HomePaths,

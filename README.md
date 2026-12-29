@@ -154,10 +154,10 @@ The rest are mostly for agents and scripts. `shrimpy <command> --help` explains 
 | `threads [<member\|#room>] [--json]` | List your recent threads in every DM and room, or all your threads with a person or an agent, or in a room: ID, when last updated, who is working in it, and its name. |
 | `read <thread> [--json]` | Show a thread: who said what and when, oldest first, with each message's ID. |
 | `rooms` | List the rooms you are in, each with its members and when it was last updated. |
-| `rooms new <name> [<member>...] [--without-me]` | Make a room, with you and the members you name in it. Takes an admin. |
-| `rooms add <room> <member>...` | Add members to a room. Takes an admin. |
-| `rooms remove <room> <member>...` | Remove members from a room. Name yourself to leave it. |
-| `rooms delete <room>` | Delete a room and everything said in it. Takes an admin. |
+| `rooms new <name> [<member>...] [--without-me]` | Create a room with you and the listed members (admin only). |
+| `rooms add <room> <member>...` | Add members to a room (admin only). |
+| `rooms remove <room> <member>...` | Remove members from a room (name yourself to leave). |
+| `rooms delete <room>` | Delete a room and its history (admin only). |
 | `install` | Run shrimpy up for your Shrimpy folder as a service of your account, started again if it fails. |
 | `uninstall` | Stop your Shrimpy folder's service and remove it. Nothing of Shrimpy's is deleted. |
 | `update [<version>]` | Say what the latest release would change here, or install a version here and restart the service with it. |

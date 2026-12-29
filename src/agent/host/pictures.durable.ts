@@ -21,9 +21,9 @@ export interface Pictures {
    * processor takes. It never rejects.
    */
   show(picture: Picture): Promise<ImageContent | TextContent>;
-  /** The picture `bytes` are, made as a model is shown it, for a picture too large to send as it is, as a PNG or a JPEG, or `undefined` when it can't be prepared. It never rejects. */
+  /** Resize an oversized image to model preview limits as PNG or JPEG, or return `undefined` on decode/encode failure. Never rejects. */
   preview(bytes: Uint8Array, mediaType: string): Promise<HomePicture | undefined>;
-  /** The picture `bytes` are, made small to fit a thumbnail, as a PNG or a JPEG, or `undefined` when it can't be prepared. It never rejects. */
+  /** Generate a 320x320 PNG or JPEG thumbnail, or return `undefined` on decode/encode failure. Never rejects. */
   thumbnail(bytes: Uint8Array, mediaType: string): Promise<HomePicture | undefined>;
 }
 

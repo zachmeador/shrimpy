@@ -27,7 +27,7 @@ export const MAX_TEXT_BYTES = 1_000_000;
 /** The most bytes a file of the home has for the agent to show it as an image, as it is: 10 MB. */
 export const MAX_IMAGE_BYTES = 10_000_000;
 
-/** The most bytes a file of the home has for the agent to open it at all: 100 MB, and an image over `MAX_IMAGE_BYTES` up to it shows as a smaller copy of itself. */
+/** Maximum file size accepted by `file` (100 MB); images above `MAX_IMAGE_BYTES` up to this limit are resized. */
 export const MAX_PREVIEW_BYTES = 100_000_000;
 
 /**
@@ -146,12 +146,10 @@ export const Agent = remote("shrimpy.agent", {
      */
     folder: method(obj({ path: str() }), answerOf(arr(HomeEntrySchema))),
     /**
-     * One file of the home, at a path as `folder` takes one: as text, up to
-     * `MAX_TEXT_BYTES`, or as a PNG, JPEG, GIF, WebP or AVIF image, as it is
-     * up to `MAX_IMAGE_BYTES`, and a larger one, up to `MAX_PREVIEW_BYTES`,
-     * as a smaller copy of itself, a PNG or a JPEG, the way a model is shown
-     * it. Anything else is refused with why, and so is anything in `state/`
-     * and any path `folder` refuses.
+     * Read one home file as UTF-8 text (up to `MAX_TEXT_BYTES`) or as a
+     * PNG/JPEG/GIF/WebP/AVIF image (raw up to `MAX_IMAGE_BYTES`, or resized to
+     * PNG/JPEG up to `MAX_PREVIEW_BYTES`). Refuses `state/` and paths outside
+     * the home.
      */
     file: method(obj({ path: str() }), answerOf(HomeFileSchema)),
     /**
@@ -176,11 +174,9 @@ export const Agent = remote("shrimpy.agent", {
      */
     find: method(obj({ query: str(), limit: opt(int({ min: 1, max: 500 })) }), answerOf(HomeFoundSchema)),
     /**
-     * A picture of the home made small, to fit within 320 by 320 pixels, as a
-     * PNG or a JPEG, which `mediaType` says. `path` is as `file` takes one.
-     * Anything that isn't a PNG, JPEG, GIF or WebP picture is refused with
-     * why, AVIF included, and so is any path `file` refuses. The agent makes
-     * one thumbnail at a time.
+     * Resize a home PNG, JPEG, GIF, or WebP image into a 320×320 PNG/JPEG
+     * thumbnail. Refuses unsupported formats (including AVIF), `state/`, and
+     * paths outside the home. Processes one thumbnail at a time.
      */
     thumbnail: method(obj({ path: str() }), answerOf(HomePictureSchema)),
   },

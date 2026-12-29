@@ -38,8 +38,8 @@ export const NAME_RULE = "must start with a letter or digit and use only letters
 /** Whether `name` follows the rule for names. */
 export const isName = (name: string): boolean => NAME.test(name);
 
-/** Why `name` can't be an agent's, or undefined when it can. */
-export const agentNameProblem = (name: string): string | undefined => (isName(name) ? undefined : `The agent name "${name}" ${NAME_RULE}.`);
+/** Return an error message if `name` is not a valid agent name, or undefined if valid. */
+export const agentNameProblem = (name: string): string | undefined => (isName(name) ? undefined : `Invalid agent name "${name}": ${NAME_RULE}.`);
 
 /** For a name that comes from outside a file, such as a command line. */
 export function checkAgentName(name: string): void {
