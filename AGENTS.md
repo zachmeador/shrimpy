@@ -35,9 +35,9 @@ If `AGENTS-PRIVATE.md` exists at the project root, read it for workspace- and us
 
 Write plain, standard technical English, like a developer explaining something to a colleague. Lead with the point, use active voice, and choose clarity over compression: a reader who wasn't watching your work should follow on the first read. Don't pack multiple ideas into one dense sentence or invent shorthand labels for things you're discussing. A little playfulness is fine where it fits, kept rare.
 
-Older code, comments, CLI help, and skills still contain an earlier folksy style that avoids normal technical words. Never imitate it anywhere—in code comments, docs, skills, `CHANGELOG.md`, commit messages, CLI text, prompts, or UI—because copying it spreads that dialect into new files and future sessions.
+Older code, comments, CLI help, and skills still contain an earlier folksy style that avoids normal technical words. Never imitate it anywhere—in code comments, docs, skills, the changelog, commit messages, CLI text, prompts, or UI—because copying it spreads that dialect into new files and future sessions.
 
-In docs, skills, `CHANGELOG.md`, commit messages, and code comments:
+In docs, skills, the changelog, commit messages, and code comments:
 
 - **Use standard technical English, not folksy paraphrases.** Use the normal word for a concept—*symlink*, *broken symlink*, *executable*, *hash*, *metadata*, *renew*, *override*, *skip*, *truncate*, *log*, *max tokens*, *admin*, *web server*—not circumlocutions like "a link to nothing", "a script that may be run stays so", "worked out", "how a file looked", "made fresh", "leaves out", "cut at", "where it reports problems", "the most it may write", "takes an admin", or "the page's door". Prefer ordinary words over stiff ones ("All commands", not "The whole list"; "12×12", not "twelve lines of twelve"), and define Shrimpy-specific terms the first time you use them.
 - **Don't anthropomorphize files or programs.** `vault/` is a folder of Markdown files, not "longer notes it reads when it needs them". A roster does not "learn" or have a "word" on a name.
@@ -75,12 +75,12 @@ Stored data moves forward, and who moves it depends on what it is:
 ## Git
 
 - **`nightly`** is the development branch and what the owner's machines run. Never commit to, merge into, or push to `nightly` without the owner's approval: either an approved pull request or a direct commit they asked for.
-- **Pull requests:** Branch from `nightly`, not from another open PR (squash-merging the first PR leaves its old commits behind in the second). Open one PR per complete piece of work, including any `CHANGELOG.md` lines.
+- **Pull requests:** Branch from `nightly`, not from another open PR (squash-merging the first PR leaves its old commits behind in the second). Open one PR per complete piece of work, including its file in `changelog/` if it needs one.
 - **Don't rewrite pushed PR branches:** Once a PR branch is pushed, don't rebase or force-push it. Add review fixes as new commits on top so the owner's place in the review stays put.
 - **Catching up with `nightly`:** When a PR branch needs updates from `nightly` (for conflicts, dependencies, or when asked), merge `nightly` into the branch instead of rebasing. If there are conflicts, call out what changed in the resolution so the owner sees it before approving.
 - **Landing PRs:** After approval, squash-merge the PR into `nightly` with a commit message explaining what changed and why, then delete the branch. `nightly` stays one commit per change, while the closed PR keeps its full commit history.
 - **`main` and releases:** `main` moves only at a release, by fast-forwarding to the release commit on `nightly`, so its tip is always the latest release. Release tags are the safest known states.
-- **Release hotfixes:** If a release needs a patch after `nightly` has moved on, cherry-pick it onto `main` and tag it there, then merge `main` back into `nightly` with a normal merge commit (not a squash) so future releases can still fast-forward.
+- **Release hotfixes:** If a release needs a patch after `nightly` has moved on, cherry-pick it onto `main` and tag it there, then merge `main` back into `nightly` with a normal merge commit (not a squash) so future releases can still fast-forward. Delete the hotfix's files in `changelog/` in that merge, since git keeps `nightly`'s copies and the next release would list them again.
 
 ## Releases
 
@@ -90,7 +90,9 @@ Use GitHub Releases for public versions.
 - A release candidate is a prerelease tag on a `nightly` commit, such as `v1.0.0-rc.1`, never on `main`, made with `--target nightly --prerelease`. It installs only by its exact version.
 - Tags are semantic versions with a `v` prefix, such as `v0.1.0`.
 - The owner picks the release name (a short aquatic tagline, e.g. **A Rising Tide**). Never invent one—keep the current release name unless the owner gives a new one, and include it in the release title and `CHANGELOG.md` heading. Release names change independently of version numbers.
-- `CHANGELOG.md` is only for what matters to someone running Shrimpy: changes they'll notice, and anything they have to do, such as updating every machine at once. Each gets one short line under Unreleased, in its group: Upgrading for what someone has to do, then Added, Changed and Fixed. It's added in the change that makes it, and git history has the rest. A release's heading there is like `## 🦐 1.0.0 - A Rising Tide - YYYY-MM-DD`, since `shrimpy update` takes the release's name from it.
+- `CHANGELOG.md` is only for what matters to someone running Shrimpy: changes they'll notice, and anything they have to do, such as updating every machine at once. Git history has the rest. A release's heading there is like `## 🦐 1.0.0 - A Rising Tide - YYYY-MM-DD`, since `shrimpy update` takes the release's name from it.
+- Unreleased lines go in `changelog/`, so that open PRs don't conflict in `CHANGELOG.md`. A PR that needs any adds one file named for the change, such as `changelog/shared-skills.md`, with one short line per change under `### Upgrading` for what someone has to do, `### Added`, `### Changed` or `### Fixed`. A PR that changes something unreleased edits that change's file.
+- A release moves those lines into `CHANGELOG.md` under its heading, in the same groups and order, combines lines that say the same thing, and deletes the files.
 - A release writes down its Pi packages and every contract it serves in `src/contracts/released.json`, since programs of one major on the same Pi packages keep serving what any such release shipped. `npm run check` fails at a release until it has, and prints what to write.
 - Public releases on `main` are always full releases, never prereleases, since the install script installs GitHub's latest release, which skips prereleases.
 
@@ -101,7 +103,7 @@ Version numbers (`MAJOR.MINOR.PATCH`) tell programs whether they can link and te
 - **Patch (`X.Y.Z`):** Fixes only (bugs, security, copy, or internal cleanup). A patch changes no Chord contracts, store formats, Pi packages, or Node version, and adds no `Upgrading` steps—so patches within `X.Y.*` mix freely and rolling back with `shrimpy update` works without restoring `.before-*` backups. Cut a patch by cherry-picking onto `main` after `nightly` has moved on, or directly from `nightly` if nothing minor-scoped has landed yet.
 - **Minor (`X.Y.0`):** Routine features and maintenance: automatic store migrations, backward-compatible contract evolutions, Node bumps, interactive UI or command cleanups, guardrail hardening, and Pi bumps. Programs link only on the same major and the same Pi packages, so a Pi bump updates every machine together and resets contract compatibility for that Pi version without churning Shrimpy's major for every upstream Pi release. An unattended `shrimpy update` on an existing setup should keep working without manually rewriting user-owned files or triggers.
 - **Major (`X.0.0`):** Breaking changes to Shrimpy itself: changes that require manually converting user-owned files, home layouts, trigger definitions, or core conversation/agent workflows through `Upgrading` steps; dropping support for earlier `X.*` Chord contracts without a Pi bump; or a milestone the owner explicitly calls a new major. Programs refuse to link across majors, forcing every machine to update together, and `src/contracts/released.json` starts a fresh contract baseline. Store migrations still follow the one-release rule above.
-- **Development (`-dev`):** After releasing `X.Y.Z`, `nightly` moves to the next minor with `-dev` (e.g. `3.1.0-dev`). The first change on `nightly` that triggers a major bump moves `nightly` to `(X+1).0.0-dev` immediately, with the owner's approval, so contract tests and `CHANGELOG.md` track the real target.
+- **Development (`-dev`):** After releasing `X.Y.Z`, `nightly` moves to the next minor with `-dev` (e.g. `3.1.0-dev`). The first change on `nightly` that triggers a major bump moves `nightly` to `(X+1).0.0-dev` immediately, with the owner's approval, so contract tests and changelog lines track the real target.
 
 ## Philosophy
 

@@ -2,42 +2,7 @@
 
 Public releases at `0.1.0` or later get a short lyrical aquatic release name/tagline.
 
-## Unreleased
-
-### Upgrading
-
-- The chat server's first start on 3.2 saves a backup of its store before migrating (required if rolling back to 3.1).
-- Optionally, move skills duplicated or symlinked across agent homes into `skills/` in the Shrimpy folder on the gateway machine, using `include-agents` to target those agents. Delete each agent's local copy only after `shrimpy agent context --agent <agent>` lists the shared skill as overridden by the agent home.
-
-### Added
-
-- Typing `@` in a room thread autocompletes the room's agents in both the web and terminal clients.
-- Room members can leave a room with `shrimpy rooms remove <room> <your name>`, and admins can remove any member from any room.
-- Admins can permanently delete a room and its history with `shrimpy rooms delete <room>`.
-- `shrimpy rooms new --without-me` creates a room without adding the caller.
-- Shared skills in `skills/` in the Shrimpy folder sync to every agent on the network, with optional `include-agents` or `exclude-agents` front matter to restrict which agents receive a skill.
-- Custom servers in `models.json` now support the `anthropic-messages` API, and `"authHeader": true` sends the API key as `Authorization: Bearer` (needed by gateways such as Databricks).
-- `"effort"` in `agent.json` sets how much an agent's model reasons: `off`, `low`, `medium`, `high`, `xhigh` or `max`. A change applies from the next request.
-- Added the `shrimpy-checkup` skill for auditing oversized agent context, invalid home files, and noisy triggers.
-
-### Changed
-
-- Agents now reason at `medium` effort by default. Before, reasoning was off, except on models that can't turn it off, which used a default such as `high` on Claude Opus 5.5. Answers take longer and use more output tokens where it was off: set `"effort": "off"` in `agent.json` to go back.
-- Updated agent instructions to save durable facts to `context/` as they work, since new threads start without prior conversation history.
-
-### Fixed
-
-- Capped the iOS home-screen web app's top safe-area inset to status-bar height to eliminate the dead band above the thread header.
-- One-time triggers can now be scheduled in threads the agent has not yet worked in.
-- In the web client's file viewer, the back button goes to the page the file was opened from, not to the file opened before it.
-- Fixed DM replies being dropped when a model outputs a stray `</think>` followed by `END`.
-- Stripped trailing stray `</think>` tags from posted replies.
-- The file viewer now previews home images larger than 10 MB (up to 100 MB) by resizing them and generating thumbnails, instead of refusing them. Files over 100 MB are still refused.
-- Wide Markdown tables in the web client now wrap text and scroll horizontally instead of crushing narrow columns.
-- The gateway now rejects invalid agent names (such as `scout jr`), matching CLI validation and preventing partial `@` mention matches.
-- Failed turns started by triggers, background commands, or agent replies now send push notifications.
-- Compaction summaries now use the model's lowest reasoning level, so a model that can't turn reasoning off is less likely to reach the summary's token limit and fail the turn.
-- `shrimpy update` and the install script find the latest release after Shrimpy's GitHub repository moves to another address.
+Unreleased changes are in `changelog/`, one file per change.
 
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 
