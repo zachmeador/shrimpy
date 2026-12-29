@@ -36,7 +36,7 @@ sha256() {
 
 latest_version() {
   local url
-  url=$(curl -fsS -o /dev/null -w '%{redirect_url}' "https://github.com/$REPO/releases/latest") ||
+  url=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest") ||
     fail "Couldn't reach GitHub to find Shrimpy's latest release."
   case "$url" in
     */releases/tag/v*) say "${url##*/releases/tag/v}" ;;

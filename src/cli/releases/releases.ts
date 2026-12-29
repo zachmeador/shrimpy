@@ -26,7 +26,7 @@ const fileAt = (version: string, path: string): Promise<string | undefined> =>
 
 /** The version of GitHub's latest release, which skips prereleases. */
 export async function latestVersion(): Promise<string> {
-  const to = await curl(["-fsS", "-o", "/dev/null", "-w", "%{redirect_url}", `https://github.com/${REPOSITORY}/releases/latest`]);
+  const to = await curl(["-fsSL", "-o", "/dev/null", "-w", "%{url_effective}", `https://github.com/${REPOSITORY}/releases/latest`]);
   const version = /\/releases\/tag\/v([^/?#\s]+)$/.exec(to?.trim() ?? "")?.[1];
   if (version === undefined) throw new Error("Shrimpy has no release on GitHub yet.");
   return version;

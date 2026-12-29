@@ -59,9 +59,10 @@ function tarball(folder: string, file: string): void {
 /**
  * Put a curl first on this test's PATH that answers every https URL from a folder of the test's own, which holds
  * what GitHub and nodejs.org would serve of `releases`: each release's files at its tag and its archive, the Nodes
- * they name, each a script that only says its version, and GitHub's latest release, `latest`.
+ * they name, each a script that only says its version, and GitHub's latest release, `latest`. Given `movedTo`, the
+ * repository's old address redirects there, as GitHub's does after a transfer.
  */
-function standInForGitHub(t: TestContext, releases: Served[], latest: string): void {
+function standInForGitHub(t: TestContext, releases: Served[], latest: string, movedTo = REPOSITORY): void {
   const web = tempDir(t, "web");
   const made = tempDir(t, "made");
   const os = process.platform === "darwin" ? "darwin" : "linux";
@@ -95,8 +96,11 @@ function standInForGitHub(t: TestContext, releases: Served[], latest: string): v
     writeFileSync(join(dirname(archive), "SHASUMS256.txt"), `${sum}  ${name}.tar.gz\n`);
   }
 
-  writeAll(join(web, "github.com", REPOSITORY, "releases"), {
-    "latest.redirect": `https://github.com/${REPOSITORY}/releases/tag/v${latest}`,
+  if (movedTo !== REPOSITORY) {
+    writeAll(join(web, "github.com", REPOSITORY, "releases"), { "latest.redirect": `https://github.com/${movedTo}/releases/latest` });
+  }
+  writeAll(join(web, "github.com", movedTo, "releases"), {
+    "latest.redirect": `https://github.com/${movedTo}/releases/tag/v${latest}`,
   });
 
   const bin = tempDir(t, "curl");
@@ -104,13 +108,15 @@ function standInForGitHub(t: TestContext, releases: Served[], latest: string): v
     join(bin, "curl"),
     [
       "#!/bin/sh",
-      'out=""; format=""; url=""',
+      'out=""; format=""; url=""; follow=""',
       'while [ "$#" -gt 0 ]; do',
-      '  case "$1" in -o) out="$2"; shift ;; -w) format="$2"; shift ;; -*) ;; *) url="$1" ;; esac',
+      '  case "$1" in -o) out="$2"; shift ;; -w) format="$2"; shift ;; -*L*) follow=yes ;; -*) ;; *) url="$1" ;; esac',
       "  shift",
       "done",
-      `file=${shellWord(web)}/"\${url#https://}"`,
-      'if [ -n "$format" ]; then cat "$file.redirect" 2>/dev/null; exit 0; fi',
+      `web=${shellWord(web)}`,
+      'while [ -n "$follow" ] && [ -f "$web/${url#https://}.redirect" ]; do url=$(cat "$web/${url#https://}.redirect"); done',
+      'if [ "$format" = "%{url_effective}" ]; then printf %s "$url"; exit 0; fi',
+      'file="$web/${url#https://}"',
       '[ -f "$file" ] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }',
       'if [ -n "$out" ]; then cp "$file" "$out"; else cat "$file"; fi',
       "",
@@ -238,3 +244,15 @@ for (const platform of ["linux", "darwin"] as const) {
     assert.equal(ran.length, count);
   });
 }
+
+test("update and the install script find the latest release after the repository moves to another address", async (t) => {
+  standInForGitHub(t, RELEASES, "0.2.0", "reef/shrimpy");
+  const { account } = standInAccount("linux");
+
+  const previewed = captureIo();
+  assert.equal(await updateShrimpy(previewed.io, account, installedIn(process.env.HOME ?? "", "0.1.0"), undefined), 0, previewed.err.join("\n"));
+  assert.ok(previewed.out.join("\n").includes("shrimpy update 0.2.0"), previewed.out.join("\n"));
+
+  execFileSync("bash", [INSTALL_SCRIPT], { stdio: "pipe" });
+  assert.deepEqual(entries(installedIn(process.env.HOME ?? "", "0.2.0").versions), ["0.2.0"]);
+});
