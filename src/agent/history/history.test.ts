@@ -201,7 +201,7 @@ test("history searches across threads and rooms, reads around sparse chat seqs, 
   assert.equal(secretRes.text.includes("secret-quartz"), false);
 });
 
-test("history takes a query with no action, a thread ID as ref, and an empty before, and refuses a thread ID as before", { timeout }, async (t) => {
+test("history takes a query with no action, a thread ID as ref, an empty before, and ref with before, and refuses a thread ID as before", { timeout }, async (t) => {
   let otherThreadId = "";
   const results: { isError: boolean; text: string }[] = [];
   const script = (messages: readonly Message[]) => {
@@ -214,6 +214,8 @@ test("history takes a query with no action, a thread ID as ref, and an empty bef
       () => ({ action: "read", ref: otherThreadId }),
       () => ({ action: "read", ref: /\[(e\d+)\]/.exec(textOf(recent[0]!.content))?.[1] ?? "", before: "" }),
       () => ({ action: "read", before: otherThreadId }),
+      () => ({ action: "read", ref: otherThreadId, before: `e${entryAfterSeed(textOf(recent[2]!.content))}` }),
+      () => ({ action: "read", ref: `${otherThreadId}#e1`, before: "th_000000000000#e9" }),
     ];
     const next = calls[recent.length];
     if (next !== undefined) {
@@ -229,7 +231,7 @@ test("history takes a query with no action, a thread ID as ref, and an empty bef
   await rig.receiptOn(await rig.say("seed plum-4417 elsewhere", other.id));
   await rig.receiptOn(await rig.say("TRY_SHAPES plum-4417"));
 
-  const [here, everywhere, thread, around, stepBack] = results;
+  const [here, everywhere, thread, around, stepBack, both, twoThreads] = results;
   assert.ok(here && !here.isError && here.text.includes("Matches for"), JSON.stringify(results));
   assert.equal(here.text.includes(otherThreadId), false, here.text);
   assert.ok(everywhere && !everywhere.isError && everywhere.text.includes(otherThreadId), JSON.stringify(results));
@@ -237,6 +239,31 @@ test("history takes a query with no action, a thread ID as ref, and an empty bef
   assert.equal(thread.text.includes("TRY_SHAPES"), false, thread.text);
   assert.ok(around && !around.isError && around.text.includes("<-- match"), JSON.stringify(results));
   assert.ok(stepBack && stepBack.isError, JSON.stringify(results));
+  assert.ok(both && !both.isError && both.text.includes("seed plum-4417 elsewhere"), JSON.stringify(results));
+  assert.equal(both.text.includes("Noted."), false, both.text);
+  assert.ok(twoThreads?.isError && twoThreads.text.includes("different threads"), JSON.stringify(results));
+});
+
+test("history search across sessions returns the newest matches first, whichever thread is older", { timeout }, async (t) => {
+  const model = callingTools([[{ name: "history", args: { query: "kelp-8810", all: true, limit: 2 } }]]);
+  const rig = await startAgentRig(t, {
+    script: (messages, home) => {
+      const last = messages.findLast((m) => m.role === "user");
+      return last !== undefined && textOf(last.content).includes("SEARCH_NOW") ? model.script(messages, home) : fauxAssistantMessage("Noted.");
+    },
+    tokensPerSecond: 1_000_000,
+  });
+  const old = await rig.newThread("Old and busy");
+  await rig.receiptOn(await rig.say("first kelp-8810", old.id));
+  const recent = await rig.newThread("New and quiet");
+  await rig.receiptOn(await rig.say("second kelp-8810", recent.id));
+  await rig.receiptOn(await rig.say("third kelp-8810", old.id));
+  const asking = await rig.newThread("Asking");
+  await rig.receiptOn(await rig.say("SEARCH_NOW", asking.id));
+
+  const text = model.answers[0]?.text ?? "";
+  const session = text.slice(text.indexOf("Session history"), text.indexOf("Chat messages"));
+  assert.deepEqual([...session.matchAll(/(first|second|third) kelp-8810/g)].map(([, which]) => which), ["third", "second"], text);
 });
 
 test("history marks tool calls on an interrupted assistant turn as not run", { timeout }, async (t) => {
@@ -269,6 +296,11 @@ test("history marks tool calls on an interrupted assistant turn as not run", { t
   assert.match(readOut, /not run/i);
   assert.ok(readOut.includes("bash"), readOut);
 });
+
+/** The entry ID of the assistant's reply in a read of a session, which follows the message it replied to. */
+function entryAfterSeed(read: string): string {
+  return /#e(\d+)\][^\n]*\n(?=Noted\.)/.exec(read)?.[1] ?? "";
+}
 
 function resultsAfterLastUser(messages: readonly Message[]): ToolResultMessage[] {
   const results: ToolResultMessage[] = [];

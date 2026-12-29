@@ -10,7 +10,7 @@ import { kindOf, type ReadEntry, readEntry, textOf, toolCallsNotRun } from "../t
 import { formatEntryRef } from "./refs.ts";
 import * as words from "./words.ts";
 
-/** Maximum raw entries scanned per session search so very long histories stay bounded. */
+/** Maximum raw entries scanned in each session per search so very long histories stay bounded. */
 const MAX_SCAN_ENTRIES = 4_000;
 /** Page size when scanning Pi entries. */
 const SCAN_PAGE = 100;
@@ -60,49 +60,73 @@ export function sessionLabel(threadId: string, session: SessionRecord | undefine
   return words.dmPlace(place.with.name, named, threadId);
 }
 
+/** One session to search, and what its hits say about where they are. */
+export interface SearchedSession {
+  readonly threadId: string;
+  readonly label: string;
+  readonly conversation: Conversation;
+}
+
+interface SessionScan extends SearchedSession {
+  /** Hits read but not returned yet, newest first. */
+  readonly found: SessionHit[];
+  /** Highest entry ID that may still be unread, or 0 once nothing is left to read. */
+  unread: number;
+  scanned: number;
+  compactionHead: number | undefined;
+}
+
 /**
- * Search one session's raw history (including pre-compaction entries) newest
- * first for entries matching every term in `terms`.
+ * Search the raw history of `sessions` (including pre-compaction entries) for entries matching every term in `terms`,
+ * newest first across all of them. Entry IDs only grow within an agent's storage, so the session to read next is the
+ * one whose next entry has the highest ID.
  */
-export async function searchConversation(
-  conversation: Conversation,
-  info: { threadId: string; label: string },
+export async function searchSessions(
+  sessions: readonly SearchedSession[],
   terms: readonly string[],
   limit: number,
   context: Context,
 ): Promise<SessionHit[]> {
+  const scans = sessions.map((session): SessionScan => ({ ...session, found: [], unread: Infinity, scanned: 0, compactionHead: undefined }));
+  const nextId = (scan: SessionScan): number => scan.found[0]?.entryId ?? scan.unread;
   const hits: SessionHit[] = [];
-  let cursor;
-  let scanned = 0;
-  let compactionHead: number | undefined;
-
-  while (hits.length < limit && scanned < MAX_SCAN_ENTRIES) {
-    const page = await conversation.entries({ order: "descending" }, SCAN_PAGE, cursor, context);
-    for (const entry of page.items) {
-      scanned += 1;
-      const read = readEntry(entry);
-      if (read?.kind === "compaction") {
-        if (compactionHead === undefined && entry.head !== undefined) compactionHead = entry.head;
-        continue;
-      }
-      const extracted = read === undefined ? undefined : extractSearchable(read);
-      if (extracted === undefined) continue;
-      if (!matchesTerms(extracted.text, terms)) continue;
-      hits.push({
-        threadId: info.threadId,
-        label: info.label,
-        entryId: entry.id,
-        at: extracted.at,
-        kind: extracted.kind,
-        preCompaction: compactionHead !== undefined && entry.id < compactionHead,
-        snippet: snippetAround(extracted.text, terms),
-      });
-      if (hits.length >= limit) break;
-    }
-    if (page.next === undefined || page.items.length === 0) break;
-    cursor = page.next;
+  while (hits.length < limit) {
+    const newest = scans.reduce<SessionScan | undefined>((best, scan) => (best === undefined || nextId(scan) > nextId(best) ? scan : best), undefined);
+    if (newest === undefined || nextId(newest) === 0) break;
+    const hit = newest.found.shift();
+    if (hit !== undefined) hits.push(hit);
+    else await scanPage(newest, terms, context);
   }
   return hits;
+}
+
+/** Read the next page of a session being searched. The first page is one entry, which is enough to place the session among the others. */
+async function scanPage(scan: SessionScan, terms: readonly string[], context: Context): Promise<void> {
+  const query: Omit<EntryQuery, "conversationId"> =
+    scan.unread === Infinity ? { order: "descending" } : { order: "descending", maxEntryId: scan.unread as EntryId };
+  const page = await scan.conversation.entries(query, scan.scanned === 0 ? 1 : SCAN_PAGE, undefined, context);
+  for (const entry of page.items) {
+    scan.scanned += 1;
+    const read = readEntry(entry);
+    if (read?.kind === "compaction") {
+      if (scan.compactionHead === undefined && entry.head !== undefined) scan.compactionHead = entry.head;
+      continue;
+    }
+    const extracted = read === undefined ? undefined : extractSearchable(read);
+    if (extracted === undefined || !matchesTerms(extracted.text, terms)) continue;
+    scan.found.push({
+      threadId: scan.threadId,
+      label: scan.label,
+      entryId: entry.id,
+      at: extracted.at,
+      kind: extracted.kind,
+      preCompaction: scan.compactionHead !== undefined && entry.id < scan.compactionHead,
+      snippet: snippetAround(extracted.text, terms),
+    });
+  }
+  const oldest = page.items.at(-1);
+  const more = oldest !== undefined && page.next !== undefined && scan.scanned < MAX_SCAN_ENTRIES;
+  scan.unread = more ? oldest.id - 1 : 0;
 }
 
 /** Find the `head` (`firstKept`) entry ID of the newest compaction in `conversation`, or undefined. */

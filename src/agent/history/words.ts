@@ -11,7 +11,7 @@ export const HISTORY_IN = 'Optional place: "th_...", "@name", "@name/<thread>", 
 export const HISTORY_ALL = "For action: search — true to search all readable channels and your own sessions (cannot combine with `in`).";
 export const HISTORY_REF =
   'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read surrounding context, or a thread ID ("th_...") to read that thread.';
-export const HISTORY_BEFORE = 'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418").';
+export const HISTORY_BEFORE = 'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418"). With `ref` too, a bare "e71" is in that ref\'s thread.';
 export const historyLimit = (search: number, read: number): string =>
   `Max hits per source for search (default ${search}) or entries/messages for read (default ${read}).`;
 
@@ -36,7 +36,7 @@ export const SESSION_HITS = "Session history (includes tool calls and pre-compac
 export const CHAT_HITS = "Chat messages:";
 export const READ_A_REF = 'Call history({ action: "read", ref: "<ref>" }) to inspect surrounding context.';
 
-export const REF_OR_BEFORE = "Pass either `ref` or `before`, not both.";
+export const TWO_THREADS = "`ref` and `before` name different threads. Pass only `before`, or both from one thread.";
 export const invalidRef = (raw: string): string =>
   `Invalid reference "${raw}". Expected e<id>, th_...#e<id>, m<seq>, th_...#m<seq>, or a thread ID (th_...).`;
 export const invalidBefore = (raw: string): string =>

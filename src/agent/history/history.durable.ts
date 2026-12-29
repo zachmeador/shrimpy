@@ -7,7 +7,7 @@ import type { KeptFiles } from "../home/index.ts";
 import { answer, failure } from "../host/durable.ts";
 import { standing } from "../inputs/index.ts";
 import { callSignal, chatFailure, type LiveChat } from "../links/index.ts";
-import { sessionIn, sessionOfThread, type SessionRecord, threadOfSession } from "../records/durable.ts";
+import { sessionOfThread, type SessionRecord, threadOfSession } from "../records/durable.ts";
 import { formatEntryRef, formatMessageRef, parseHistoryRef } from "./refs.ts";
 import { resolveReadTarget, type SearchScope } from "./scope.ts";
 import { DEFAULT_SEARCH_LIMIT, type SearchArgs, searchHistory } from "./search.ts";
@@ -16,7 +16,8 @@ import {
   formatRenderedEntries,
   openConversation,
   readSessionWindow,
-  searchConversation,
+  type SearchedSession,
+  searchSessions,
   type SessionHit,
   sessionLabel,
 } from "./session.durable.ts";
@@ -77,23 +78,26 @@ async function runRead(
 ) {
   const ref = filled(args.ref);
   const before = filled(args.before);
-  if (ref !== undefined && before !== undefined) {
-    return failure(words.REF_OR_BEFORE);
-  }
   const limit = args.limit ?? DEFAULT_READ_LIMIT;
   const current = await threadOfSession(api, api.conversationId, context);
 
-  const rawRef = ref ?? before;
-  const parsed = rawRef === undefined ? undefined : parseHistoryRef(rawRef);
-  if (before !== undefined && (parsed === undefined || parsed.kind === "thread")) {
+  const refRead = ref === undefined ? undefined : parseHistoryRef(ref);
+  const beforeRead = before === undefined ? undefined : parseHistoryRef(before);
+  if (before !== undefined && (beforeRead === undefined || beforeRead.kind === "thread")) {
     return failure(words.invalidBefore(before));
   }
-  if (ref !== undefined && parsed === undefined) {
+  if (ref !== undefined && refRead === undefined) {
     return failure(words.invalidRef(ref));
   }
+  // With both, `before` says where to read from, and `ref` only which thread a bare `before` is in.
+  const threadId = beforeRead?.threadId ?? refRead?.threadId;
+  if (refRead?.threadId !== undefined && refRead.threadId !== threadId) {
+    return failure(words.TWO_THREADS);
+  }
+  const parsed = beforeRead ?? refRead;
 
   const live = options.chat();
-  const target = await resolveReadTarget(parsed?.threadId, args.in, current, live, options, context.abortSignal);
+  const target = await resolveReadTarget(threadId, args.in, current, live, options, context.abortSignal);
   if ("problem" in target) return failure(target.problem);
 
   if (parsed?.kind === "message") {
@@ -188,36 +192,14 @@ async function searchSessionsForScope(
   limit: number,
   context: Context,
 ): Promise<SessionHit[]> {
-  let candidates: [string, SessionRecord][];
-  if (scope.kind === "thread") {
-    const one = sessionIn(sessions, scope.threadId);
-    candidates = one === undefined ? [] : [[scope.threadId, one]];
-  } else if (scope.kind === "channel") {
-    candidates = Object.entries(sessions)
-      .filter(([, record]) => record.channelId === scope.channelId)
-      .sort((a, b) => orderSessions(a, b, currentThreadId));
-  } else {
-    candidates = Object.entries(sessions).sort((a, b) => orderSessions(a, b, currentThreadId));
-  }
-
-  const hits: SessionHit[] = [];
-  for (const [threadId, record] of candidates) {
-    const remaining = limit - hits.length;
-    if (remaining <= 0) break;
+  const inScope = Object.entries(sessions).filter(
+    ([threadId, record]) =>
+      scope.kind === "all" || (scope.kind === "thread" ? threadId === scope.threadId : record.channelId === scope.channelId),
+  );
+  const searched: SearchedSession[] = [];
+  for (const [threadId, record] of inScope) {
     const conversation = await openConversation(harness, record, context);
-    if (conversation === undefined) continue;
-    const label = sessionLabel(threadId, record, currentThreadId);
-    hits.push(...(await searchConversation(conversation, { threadId, label }, terms, remaining, context)));
+    if (conversation !== undefined) searched.push({ threadId, label: sessionLabel(threadId, record, currentThreadId), conversation });
   }
-  return hits;
-}
-
-function orderSessions(
-  a: [string, SessionRecord],
-  b: [string, SessionRecord],
-  currentThreadId: string | undefined,
-): number {
-  if (a[0] === currentThreadId) return -1;
-  if (b[0] === currentThreadId) return 1;
-  return b[1].conversationId - a[1].conversationId;
+  return searchSessions(searched, terms, limit, context);
 }
