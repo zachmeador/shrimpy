@@ -59,6 +59,7 @@ export {
   PAGE_JOIN,
   PAGE_LINK,
   PAGE_PUSH,
+  PAGE_RENEW,
   type PageFile,
   type PageHelloOptions,
   type PageJoin,

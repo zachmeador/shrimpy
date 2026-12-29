@@ -45,6 +45,14 @@ export function readPageJoin(value: unknown): PageJoin | undefined {
  */
 export const PAGE_PUSH = "/link/push";
 
+/**
+ * Where a page renews its browser's sign-in cookie, as a POST with no body.
+ * The answer is a 204 that sets the same cookie for another 400 days, or a 403
+ * when the browser isn't signed in. It is under the page's link, so the
+ * browser sends the cookie.
+ */
+export const PAGE_RENEW = "/link/renew";
+
 /** The key a browser subscribes to push with, as `applicationServerKey` takes it: the gateway's public key, in base64url. */
 export type PagePushKey = { key: string };
 

@@ -16,6 +16,7 @@ import {
   PAGE_JOIN,
   PAGE_LINK,
   PAGE_PUSH,
+  PAGE_RENEW,
   pageLinkUrl,
   type Principal,
   readAnswer,
@@ -23,7 +24,8 @@ import {
   Roster,
   valueOf,
 } from "../contracts/gateway/index.ts";
-import { askPage, connectTestClient, type PageAsking } from "../contracts/gateway/testing/index.ts";
+import { newToken } from "../contracts/gateway/node.ts";
+import { askPage, connectTestClient, linkTestAgent, type PageAsking } from "../contracts/gateway/testing/index.ts";
 import { formatAddress, type PageSocket } from "../lib/link/index.ts";
 import { stopAfter, tempDir, until } from "../lib/testing/index.ts";
 import { newKey, selfSignedCertificate } from "../lib/tls/node.ts";
@@ -51,7 +53,7 @@ async function withPage(t: TestContext, options: GatewayInProcessOptions = {}) {
   const you = await connectTestClient(t, { path: gateway.socket });
   const roster = await you.host.get(Roster, {}, context);
   stopAfter(t, () => roster.release());
-  return { page: gateway.page, roster };
+  return { page: gateway.page, roster, socket: gateway.socket };
 }
 
 /** Where the page's requests say they come from, as a browser writes it. */
@@ -180,6 +182,41 @@ test("the door tells any page the key to subscribe with, and takes where a brows
   assert.equal((await post({})).status, 403, "and neither can a browser that isn't yours");
   assert.equal((await post({ cookie, body: { ...subscription, keys: { ...keys, p256dh: "not a key" } } })).status, 400);
   assert.equal((await post({ cookie })).status, 204);
+});
+
+test("a signed-in browser gets the cookie it signed in with again, with its full life, each time it asks", { timeout }, async (t) => {
+  const { page, roster } = await withPage(t);
+  const { cookie: set = "" } = await showCode(page, valueOf(await roster.inviteDevice(context)).code);
+  assert.match(set, /; Max-Age=34560000;/, "400 days");
+
+  for (let ask = 0; ask < 2; ask += 1) {
+    const renewed = await askPage(page, PAGE_RENEW, "POST", { cookie: set.split(";")[0] ?? "" });
+    assert.equal(renewed.status, 204);
+    assert.equal(renewed.setCookie, set);
+  }
+});
+
+test("a cookie is renewed only for a signed-in browser, from the gateway's own page", { timeout }, async (t) => {
+  const { page, roster, socket } = await withPage(t);
+  const cookie = await letIn(page, roster);
+  const [name = ""] = cookie.split("=");
+  const token = newToken();
+  await linkTestAgent(t, "scout", { place: { path: socket }, token });
+  const refuses = async (asking: PageAsking, why: string): Promise<void> => {
+    const { status, setCookie } = await askPage(page, PAGE_RENEW, "POST", asking);
+    assert.deepEqual({ status, setCookie }, { status: 403, setCookie: undefined }, why);
+  };
+
+  await refuses({}, "no cookie");
+  await refuses({ cookie: `${name}=${newToken()}` }, "an unknown token");
+  await refuses({ cookie: `${name}=${token}` }, "an agent's token");
+  await refuses({ cookie, origin: "http://127.0.0.1:1" }, "another page");
+
+  await until(() => roster.ways.value.some((way) => way.kind === "device"), "the browser among your devices");
+  const way = roster.ways.value.find((each) => each.kind === "device");
+  assert.ok(way !== undefined);
+  valueOf(await roster.takeBack({ way: way.id }, context));
+  await refuses({ cookie }, "a browser taken back");
 });
 
 test("a browser taken back loses its link and can't link again", { timeout }, async (t) => {

@@ -5,12 +5,12 @@
  * after a loss with pauses that grow, and draws the page.
  */
 import { render } from "preact";
-import { PAGE_JOIN, type PageJoin, pageLinkUrl, readAnswer, readPageCode } from "../../contracts/gateway/index.ts";
+import { PAGE_JOIN, PAGE_RENEW, type PageJoin, pageLinkUrl, readAnswer, readPageCode } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { createListeners } from "../../lib/listeners/index.ts";
 import { type Backoff, backoff } from "../../lib/retry/index.ts";
 import { dialPage } from "../network/index.ts";
-import { createClientState } from "../state/index.ts";
+import { type ClientState, createClientState } from "../state/index.ts";
 import { browserLabel, unreadableJoin } from "../view/index.ts";
 import { App, type Retry } from "./app.tsx";
 
@@ -52,6 +52,27 @@ function retrying(): Retry & { backoff: Backoff } {
   };
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Renew the browser's sign-in cookie each time the gateway connects, and every
+ * day while the page stays open. The first renewal comes after an invitation
+ * was accepted, so it can't put the cookie from before it back. A renewal that
+ * fails is left to the next one.
+ */
+function staySignedIn(state: ClientState): void {
+  const renew = (): void => void fetch(PAGE_RENEW, { method: "POST" }).catch(() => undefined);
+  let connected = false;
+  const follow = (): void => {
+    const now = state.model().gateway.state === "up";
+    if (now && !connected) renew();
+    connected = now;
+  };
+  follow();
+  state.subscribe(follow);
+  setInterval(renew, DAY_MS);
+}
+
 async function start(root: HTMLElement): Promise<void> {
   const code = readPageCode(location.hash);
   let refusal: string | undefined;
@@ -62,6 +83,7 @@ async function start(root: HTMLElement): Promise<void> {
   }
   const retry = retrying();
   const state = await createClientState({ dial: dialPage(pageLinkUrl(location)), token: null, backoff: retry.backoff });
+  staySignedIn(state);
   render(<App state={state} retry={retry} refusal={refusal} />, root);
 }
 

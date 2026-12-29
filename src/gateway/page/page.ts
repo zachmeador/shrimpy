@@ -4,6 +4,7 @@ import {
   PAGE_JOIN,
   PAGE_LINK,
   PAGE_PUSH,
+  PAGE_RENEW,
   type PageFile,
   type PagePush,
   type PagePushKey,
@@ -28,6 +29,8 @@ export interface PageOptions {
   readonly greet: (raw: unknown, kept: string | undefined) => Greeted;
   /** Let a browser in with an invitation's code: the answer, and the browser's new token when it is let in. */
   readonly join: (code: string, label: string) => { answer: HelloAnswer; token?: string };
+  /** Whether `kept`, the token a browser's cookie keeps, is a device's of yours. */
+  readonly signedIn: (kept: string) => boolean;
   /** The key a browser subscribes to push with: the public half of the one the gateway signs notifications with, in base64url. */
   readonly pushKey: string;
   /** Keep where the browser whose cookie keeps `kept` is told things. False when it is no device of yours. */
@@ -66,11 +69,12 @@ const ANSWERED: OutgoingHttpHeaders = {
  * which the browser sends only with the page's link, at `PAGE_LINK` and below
  * it, and only over HTTPS when the door has a certificate. At `PAGE_PUSH` it
  * tells anyone the key to subscribe to push with, and takes where a browser of
- * yours is told things, knowing it by its cookie. A code, a place, like a
- * link, is taken only from the door's own page. A door that can't open, for
- * settings that can't be used, a certificate that can't be read or an address
- * another program has, is an error that says it stays shut, why, and what
- * opens it.
+ * yours is told things, knowing it by its cookie. At `PAGE_RENEW` it sets a
+ * signed-in browser's cookie again, so one that is in use doesn't expire. A
+ * code, a place or a renewal, like a link, is taken only from the door's own
+ * page. A door that can't open, for settings that can't be used, a certificate
+ * that can't be read or an address another program has, is an error that says
+ * it stays shut, why, and what opens it.
  */
 export async function openPage(options: PageOptions): Promise<PageDoor> {
   const file = options.settings;
@@ -112,6 +116,13 @@ export async function openPage(options: PageOptions): Promise<PageDoor> {
     answer(response, kept !== undefined && options.keepPush(kept, place) ? 204 : 403);
   };
 
+  const renew = (request: IncomingMessage, response: ServerResponse): void => {
+    if (request.method !== "POST") return answer(response, 405, { Allow: "POST" });
+    const kept = cookieIn(request.headers.cookie, options.cookie);
+    if (!fromItsOwnPage(request) || kept === undefined || !options.signedIn(kept)) return answer(response, 403);
+    answer(response, 204, { "Set-Cookie": cookie(kept) });
+  };
+
   /** Answer with `respond`, dropping the request if it fails. */
   const handled = (respond: Promise<void>, response: ServerResponse): void => {
     respond.catch((error: unknown) => {
@@ -124,6 +135,7 @@ export async function openPage(options: PageOptions): Promise<PageDoor> {
     const path = new URL(request.url ?? "/", "http://page").pathname;
     if (path === PAGE_JOIN) return handled(join(request, response), response);
     if (path === PAGE_PUSH) return handled(push(request, response), response);
+    if (path === PAGE_RENEW) return renew(request, response);
     // The page's address follows what is open on it, so a browser that opens one of its addresses is given the page. The
     // link and the join are the door's own, and no address of the page.
     const own = [PAGE_LINK, PAGE_JOIN].some((door) => path === door || path.startsWith(`${door}/`));

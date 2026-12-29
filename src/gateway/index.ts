@@ -258,6 +258,7 @@ export async function startGateway(options: GatewayOptions): Promise<RunningGate
           cookie: `shrimpy-${roster.id}`,
           greet: greetPage,
           join: letBrowserIn,
+          signedIn: (kept) => roster.recognize(kept)?.way.kind === "device",
           pushKey: publicKeyOf(pushKey),
           keepPush: (kept, { endpoint, keys }) => roster.keepWebPush(kept, { endpoint, p256dh: keys.p256dh, auth: keys.auth }),
           onError,
