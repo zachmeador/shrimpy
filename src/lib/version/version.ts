@@ -11,9 +11,9 @@ export const SHRIMPY_RELEASE_NAME = "A Rising Tide";
  * difference. A test keeps them equal to package.json's.
  */
 export const PI_PACKAGES: Readonly<Record<string, string>> = {
-  "@earendil-works/chord": "1.10.0",
-  "@earendil-works/pi-ai": "1.10.0",
-  "@earendil-works/pi-durable": "1.10.0",
-  "@earendil-works/pi-schema": "1.10.0",
-  "@earendil-works/pi-tui": "1.10.0",
+  "@earendil-works/chord": "1.12.0",
+  "@earendil-works/pi-ai": "1.12.0",
+  "@earendil-works/pi-durable": "1.12.0",
+  "@earendil-works/pi-schema": "1.12.0",
+  "@earendil-works/pi-tui": "1.12.0",
 };
