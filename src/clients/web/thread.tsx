@@ -45,26 +45,21 @@ export function Notes({ notes, retry }: { notes: string[]; retry: string | undef
   );
 }
 
-/**
- * The head of the third level: the way back, on a narrow page or `always`, and
- * what it says it goes back to, what is open, and what can be done with it.
- */
+/** Header bar for the third pane: narrow-viewport Back button, title content, and optional actions. */
 export function Head({
   back,
   backLabel = CONTROLS.back,
-  always = false,
   children,
   acts,
 }: {
   back: () => void;
   backLabel?: string;
-  always?: boolean;
   children: ComponentChildren;
   acts?: ComponentChildren;
 }) {
   return (
     <header class="head thead">
-      <button class={always ? "ib" : "ib only-narrow"} type="button" aria-label={backLabel} onClick={back}>
+      <button class="ib only-narrow" type="button" aria-label={backLabel} onClick={back}>
         <Glyph name="back" />
       </button>
       {children}

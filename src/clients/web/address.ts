@@ -35,6 +35,22 @@ export type Route =
 
 const LISTS: Record<Place["kind"], string> = { agent: "agents", room: "rooms", "read-only": "reading" };
 
+/** Return the agent ID and home path if `route` points to an agent home file. */
+export function homeFileOf(route: Route): { agent: string; path: string } | undefined {
+  return route.kind === "list" && route.list.kind === "agent" && route.shown?.kind === "file" ? { agent: route.list.id, path: route.shown.path } : undefined;
+}
+
+/** Parent route one level up: watch view -> thread, home file -> files tab, thread/page -> list or search, list/search -> agents. */
+export function upFrom(route: Route): Route {
+  if (route.kind === "search") return route.thread === undefined ? { kind: "agents" } : { kind: "search", thread: route.thread.view ? { ...route.thread, view: false } : undefined };
+  if (route.kind !== "list") return { kind: "agents" };
+  const { shown } = route;
+  if (shown === undefined) return { kind: "agents" };
+  if (shown.kind === "thread" && shown.view) return { ...route, shown: { ...shown, view: false } };
+  if (shown.kind === "file") return { ...route, tab: "files", shown: undefined };
+  return { ...route, shown: undefined };
+}
+
 const part = (text: string): string => encodeURIComponent(text);
 
 /** The address of `route`. */

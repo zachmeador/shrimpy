@@ -7,7 +7,7 @@ import type { FolderSort, OpenFile, Seek } from "./browse.tsx";
 import { Glyph } from "./marks.tsx";
 import { draw, Found } from "./prose.tsx";
 import { Head, Notes } from "./thread.tsx";
-import { backFrom, backTo, CONTROLS, newThreadAbout, openFolderPage, toggleFolderTitle } from "./words.ts";
+import { CONTROLS, newThreadAbout, openFolderPage, toggleFolderTitle } from "./words.ts";
 
 function Orders<T extends string>({ names, now, choose }: { names: readonly T[]; now: T; choose: (name: T) => void }) {
   return (
@@ -230,7 +230,7 @@ interface DocViewProps {
   file: OpenFile;
   startable: boolean;
   retry: string | undefined;
-  from: string | undefined;
+  backLabel: string;
   back: () => void;
   page: () => void;
   start: () => void;
@@ -246,8 +246,6 @@ const textOf = (shown: DocLevel["shown"], source: boolean): string | undefined =
   return shown?.kind === "markdown" || shown?.kind === "svg" ? shown.source : undefined;
 };
 
-const nameOf = (path: string): string => (path === "" ? LABELS.home : `${path.replace(/\/$/, "").split("/").at(-1) ?? path}${path.endsWith("/") ? "/" : ""}`);
-
 function marksBefore(text: string, found: readonly string[], line: number): number {
   const start = text.split("\n", line - 1).reduce((sum, each) => sum + each.length + 1, 0);
   let at = 0;
@@ -260,7 +258,7 @@ function marksBefore(text: string, found: readonly string[], line: number): numb
   return marks;
 }
 
-export function DocView({ state, doc, file, startable, retry, from, back, page, start, open, view, setSort, toggleSource }: DocViewProps) {
+export function DocView({ state, doc, file, startable, retry, backLabel, back, page, start, open, view, setSort, toggleSource }: DocViewProps) {
   const { shown } = doc;
   const { source, found } = file;
   const picture = (node: MdElement): ComponentChild => {
@@ -288,8 +286,7 @@ export function DocView({ state, doc, file, startable, retry, from, back, page, 
     <>
       <Head
         back={back}
-        backLabel={from === undefined ? backFrom("files", doc.name) : backTo(nameOf(from))}
-        always={from !== undefined}
+        backLabel={backLabel}
         acts={
           <>
             {startable && (

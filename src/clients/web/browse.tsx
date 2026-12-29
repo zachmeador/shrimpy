@@ -73,7 +73,7 @@ interface PaneProps {
   notes: string[];
   retry: string | undefined;
   startable: boolean;
-  from: string | undefined;
+  backLabel: string;
   back: () => void;
   page: () => void;
 }
@@ -161,7 +161,7 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
       />
     );
 
-  const pane = ({ notes, retry, startable, from, back, page }: PaneProps): ComponentChild =>
+  const pane = ({ notes, retry, startable, backLabel, back, page }: PaneProps): ComponentChild =>
     doc === undefined || file === undefined ? undefined : (
       <DocView
         key={`${agent ?? ""}\n${doc.path}`}
@@ -170,7 +170,7 @@ export function useHome({ state, model, at, home, change, list, reached, fileInF
         file={file}
         startable={startable}
         retry={retry}
-        from={from}
+        backLabel={backLabel}
         back={back}
         page={page}
         start={() => startAbout(doc.path)}

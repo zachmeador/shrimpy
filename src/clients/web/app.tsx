@@ -35,7 +35,8 @@ import {
   windowTitle,
   writeTo,
 } from "../view/index.ts";
-import { addressOf, type Route, routeOf } from "./address.ts";
+import { addressOf, homeFileOf, type Route, routeOf, upFrom } from "./address.ts";
+import { backLabel, entryState, targetOf, type BackTarget } from "./back.ts";
 import { Files, fileSource, Viewer } from "./attached.tsx";
 import { setCount } from "./badge.ts";
 import { type Home, homeAt, NO_HOME, type Seek, useHome } from "./browse.tsx";
@@ -205,9 +206,6 @@ function routeNow(model: Model, page: PageState): Route {
   return { kind: "list", list, tab: page.tab, shown: { kind: "thread", thread: item.thread, view: item.side !== undefined } };
 }
 
-const homeFileOf = (route: Route): { agent: string; path: string } | undefined =>
-  route.kind === "list" && route.list.kind === "agent" && route.shown?.kind === "file" ? { agent: route.list.id, path: route.shown.path } : undefined;
-
 /** Whether a route opens an agent's page. */
 const pageIn = (route: Route): boolean => route.kind === "list" && route.shown?.kind === "page";
 
@@ -227,17 +225,6 @@ function levelOf(route: Route): PageState["level"] {
   if (route.kind === "thread") return 3;
   if (route.kind === "search") return route.thread === undefined ? 2 : 3;
   return route.shown === undefined ? 2 : 3;
-}
-
-/** The route one level up from `route`: from the agent's view to the conversation, from a file of an agent's home to its files tab, from a thread or the page to its list or the search that opened it, from a list or the search to agents and rooms. */
-function upFrom(route: Route): Route {
-  if (route.kind === "search") return route.thread === undefined ? { kind: "agents" } : { kind: "search", thread: route.thread.view ? { ...route.thread, view: false } : undefined };
-  if (route.kind !== "list") return { kind: "agents" };
-  const { shown } = route;
-  if (shown === undefined) return { kind: "agents" };
-  if (shown.kind === "thread" && shown.view) return { ...route, shown: { ...shown, view: false } };
-  if (shown.kind === "file") return { ...route, tab: "files", shown: undefined };
-  return { ...route, shown: undefined };
 }
 
 /** How many of a tool's last lines a brief call shows beside a thread. */
@@ -309,7 +296,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const [pending, setPending] = useState<Pending | undefined>(() => ({ route: routeOf(location.pathname), patient: true }));
   // The next change of address is one the person made, which Back undoes.
   const pushing = useRef(false);
-  const [cameFrom, setCameFrom] = useState(addressBefore);
+  // Back target for the current file-viewer entry, read from history.state.
+  const [backTarget, setBackTarget] = useState<BackTarget | undefined>(() => targetOf(history.state));
 
   /** Open what `route` names, a list and what is shown in it, as far as the state can yet: true once it has. */
   const settle = (route: Extract<Route, { kind: "list" }>, waited: boolean): boolean => {
@@ -383,7 +371,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   useEffect(() => {
     const popped = (): void => {
       const route = routeOf(location.pathname);
-      setCameFrom(addressBefore());
+      setBackTarget(targetOf(history.state));
       setPending({ route, patient: true });
       setPage((before) => ({ ...before, ...frontOf(route, before), stillOpen: CLOSED_STILL }));
     };
@@ -409,8 +397,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     pushing.current = false;
     if (address === location.pathname) return;
     if (!pushNow) return history.replaceState(history.state, "", address);
-    setCameFrom(location.pathname);
-    history.pushState({ up: location.pathname }, "", address);
+    history.pushState(entryState(routeNow(state.model(), page), location.pathname, history.state), "", address);
   });
 
   // A notification tapped while the page is open opens its thread here.
@@ -433,9 +420,10 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", WOOLS[mode].pane);
   }, [mode]);
 
-  /** Go to `route` as the person asked: open what it names, and let Back undo it. */
+  /** Navigate to `route` by pushing a history entry and updating the file-viewer back target. */
   const go = (route: Route, seek?: Seek): void => {
     pushing.current = true;
+    if (addressOf(route) !== location.pathname) setBackTarget(targetOf(entryState(route, location.pathname, history.state)));
     setPending({ route, patient: false });
     setPage((before) => ({
       ...before,
@@ -447,14 +435,16 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     }));
   };
 
-  /** Go up a level: Back, when the page came from there, as it does from a file to the file of the same home it was opened from. */
+  /** Navigate up one level (skipping earlier files in the same home when viewing a file). */
   const back = (): void => {
     const here = routeNow(state.model(), page);
+    if (homeFileOf(here) !== undefined && backTarget !== undefined) {
+      history.go(-backTarget.steps);
+      return;
+    }
     const up = upFrom(here);
-    const came = addressBefore();
-    const file = homeFileOf(here);
-    const from = came === undefined ? undefined : homeFileOf(routeOf(came));
-    if (came === addressOf(up) || (file !== undefined && from?.agent === file.agent)) return history.back();
+    if (addressOf(up) === addressOf(here)) return;
+    if (addressBefore() === addressOf(up)) return history.back();
     setPending({ route: up, patient: false });
     setPage((before) => ({ ...before, ...frontOf(up, before), stillOpen: CLOSED_STILL, menu: false, naming: false }));
   };
@@ -733,8 +723,15 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
 
   let pane;
   if (shownDoc !== undefined) {
-    const from = cameFrom === undefined ? undefined : homeFileOf(routeOf(cameFrom));
-    pane = home.pane({ notes: said("thread"), retry: retryLine, startable, from: from !== undefined && from.agent === listAgent ? from.path : undefined, back, page: openPage });
+    const here = routeNow(state.model(), page);
+    pane = home.pane({
+      notes: said("thread"),
+      retry: retryLine,
+      startable,
+      backLabel: backLabel(backTarget === undefined ? upFrom(here) : routeOf(backTarget.out), (id) => agentNameOf(model, id)),
+      back,
+      page: openPage,
+    });
   } else if (shownPage !== undefined) {
     pane = (
       <PageView

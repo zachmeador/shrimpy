@@ -27,6 +27,7 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 - The page installed on an iPhone's home screen no longer keeps a dead band above the thread head, where the phone's top safe area is taller than its status bar occupies; the reservation is capped at what a status bar needs.
 - A one-time trigger can be scheduled in a thread the agent has not yet worked in.
+- In the web client's file viewer, the back button goes to the page the file was opened from, not to the file opened before it.
 - A DM reply that a model followed with a stray `</think>` and `END` wasn't posted.
 - A reply that ended with a stray `</think>` was posted with the tag.
 - The file view opens an image of an agent's home that is over the 10 MB limit, as a smaller copy of itself up to 100 MB and with a thumbnail, instead of refusing it. A file over 100 MB is still refused.
