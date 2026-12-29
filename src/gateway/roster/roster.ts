@@ -69,7 +69,7 @@ export interface Roster {
    * one member's, so one that an agent has is refused.
    */
   addDevice(id: string, token: string, label: string): Answer<Member>;
-  /** Give a member a new name (used for your name from `settings.json`). The name it has already, or a change of case in it, is fine. */
+  /** Rename a member (either the user from `settings.json` or an agent renamed by an admin). Allows no-op and case-only renames. */
   rename(id: string, name: string): Answer<Member>;
   /**
    * Remove an agent from the roster, ending its ways in and freeing its name;

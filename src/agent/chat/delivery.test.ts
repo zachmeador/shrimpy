@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Refusal } from "../../lib/refusal/index.ts";
-import { until } from "../../lib/testing/index.ts";
+import { eventually, until } from "../../lib/testing/index.ts";
 import { MAX_RECEIPT_DETAIL_LENGTH } from "../../contracts/chat/index.ts";
 import { startChatRig } from "./testing/index.ts";
 import { PICKED_UP_AGAIN } from "./reply.ts";
@@ -18,7 +18,7 @@ test("a reply is posted once however often telling goes wrong and is tried again
 
   // As the task that follows the input tries again after each pause, until it is told.
   const tell = () => rig.delivery.tell(rig.outstanding(said), { kind: "answered", answer: "1", text: "Only once." }, never);
-  while ((await tell()) === "later") continue;
+  await eventually(tell, (told) => told !== "later", { what: "the reply to be told" });
 
   const receipt = await rig.receiptOn(said);
   const replies = await rig.replies();
@@ -35,7 +35,8 @@ test("the agent posts, reads, starts a thread and shows a trigger's line holding
   const rig = await startChatRig(t);
   const said = await rig.say("hello");
 
-  while ((await rig.delivery.tell(rig.outstanding(said), { kind: "answered", answer: "1", text: "Hi." }, never)) === "later") continue;
+  const tell = () => rig.delivery.tell(rig.outstanding(said), { kind: "answered", answer: "1", text: "Hi." }, never);
+  await eventually(tell, (told) => told !== "later", { what: "the reply to be told" });
   const line = { kind: "trigger", name: "backups", firedAt: 1_700_000_000_000, prompt: "Check the backups.", output: null } as const;
   const { side, read } = await rig.link.use(async ({ chat }, signal) => {
     const made = await chat.createThread(said.channelId, "backups", signal);
@@ -75,7 +76,7 @@ test("a failed turn that was picked up again keeps the sentence saying so, howev
   const said = await rig.say("hello");
   const failed = { kind: "failed", reason: `The model failed: ${"overloaded ".repeat(60)}`, restarted: { kind: "crash" } } as const;
 
-  while ((await rig.delivery.tell(rig.outstanding(said), failed, never)) === "later") continue;
+  await eventually(() => rig.delivery.tell(rig.outstanding(said), failed, never), (told) => told !== "later", { what: "the failure to be told" });
 
   const { detail } = await rig.receiptOn(said);
   assert.ok(detail !== null && detail.length <= MAX_RECEIPT_DETAIL_LENGTH, String(detail));

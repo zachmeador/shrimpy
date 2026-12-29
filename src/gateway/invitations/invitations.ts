@@ -15,13 +15,13 @@ const LENGTH = 8;
  * What asking whether a code is good came to. A good code comes with `name`
  * (the spelling the invitation was made for), `member` (the existing agent's
  * member ID when the invitation replaces its token, or null for a new agent),
- * and `spend`, which uses it up once the member has joined or been given its
- * new token. `unknown` is a code that the gateway never made, that ran out or
+ * and `spend`, which uses it up once the member it is given has joined or been
+ * given its new token. `unknown` is a code that the gateway never made, that ran out or
  * that is for someone else. `limited` is any code while too many wrong ones
  * were tried in the last minute, over any connection, so codes can't be
  * guessed.
  */
-export type Checked = { ok: true; name: string; member: string | null; spend(): void } | Unusable;
+export type Checked = { ok: true; name: string; member: string | null; spend(by: string): void } | Unusable;
 
 /** What asking about a code for a device came to: as `Checked`, with the person the device is let in as. */
 export type CheckedForDevice = { ok: true; person: string; spend(): void } | Unusable;
@@ -50,6 +50,8 @@ export interface Invitations {
   issueForDevice(memberId: string): Issued;
   /** Whether `code` is good for an agent called `name` now (case-insensitively). Nothing is spent. */
   check(code: unknown, name: unknown): Checked;
+  /** The existing agent `code` gives a new token, or null for a new agent, read as `check` reads it. A used code still answers, with the agent it let in, so that a join whose answer never arrived finds its home again. */
+  memberFor(code: unknown, name: unknown): { ok: true; member: string | null } | Unusable;
   /** Whether `code` is good for a device now, read as `check` reads it, and nothing is spent. */
   checkForDevice(code: unknown): CheckedForDevice;
   /** Drop any unspent invitations targeting the existing agent `memberId`, as when that agent is removed. */
@@ -107,29 +109,37 @@ export function createInvitations(options: InvitationsOptions = {}): Invitations
     return { ok: false, why: "unknown" };
   };
 
+  /** What `code` was made for, when that is an agent called `name`. */
+  const forAgent = (code: unknown, name: unknown): { ok: true; entry: Entry; whom: Extract<Whom, { agent: string }> } | Unusable => {
+    if (tooManyWrong()) return { ok: false, why: "limited" };
+    const entry = find(code);
+    if (entry === undefined || !("agent" in entry.whom) || typeof name !== "string" || nameKey(entry.whom.agent) !== nameKey(name)) {
+      return wrongCode();
+    }
+    return { ok: true, entry, whom: entry.whom };
+  };
+
   return {
     issue: (name, member = null) => make({ agent: name, member }),
     issueForDevice: (memberId) => make({ person: memberId }),
     check(code, name) {
-      if (tooManyWrong()) return { ok: false, why: "limited" };
-      const found = find(code);
-      if (
-        found === undefined ||
-        !("agent" in found.whom) ||
-        typeof name !== "string" ||
-        nameKey(found.whom.agent) !== nameKey(name)
-      ) {
-        return wrongCode();
-      }
-      if (found.used) return { ok: false, why: "used" };
+      const found = forAgent(code, name);
+      if (!found.ok) return found;
+      const { entry, whom } = found;
+      if (entry.used) return { ok: false, why: "used" };
       return {
         ok: true,
-        name: found.whom.agent,
-        member: found.whom.member,
-        spend() {
-          found.used = true;
+        name: whom.agent,
+        member: whom.member,
+        spend(by) {
+          entry.used = true;
+          whom.member = by;
         },
       };
+    },
+    memberFor(code, name) {
+      const found = forAgent(code, name);
+      return found.ok ? { ok: true, member: found.whom.member } : found;
     },
     checkForDevice(code) {
       if (tooManyWrong()) return { ok: false, why: "limited" };

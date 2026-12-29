@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fauxAssistantMessage, fauxToolCall, type Message, type ToolResultMessage } from "@earendil-works/pi-ai";
@@ -324,4 +324,37 @@ test("restarting an agent after a background process died wakes the owning threa
     { what: "interrupted wake line after restart" },
   );
   assert.equal((await conn2.processes()).length, 0);
+});
+
+test("a background command keeps its output when the home is renamed while the agent is stopped", { timeout }, async (t) => {
+  const home = tempDir(t, "agent");
+  const command = "echo before-move; echo $$ > bg.pid; until [ -e go ]; do sleep 0.1; done; echo after-move";
+  const first = await startAgentRig(t, {
+    home,
+    tokensPerSecond: 1_000_000,
+    script: callingTools([[{ name: "bash", args: { command, background: true } }]], "Started.").script,
+  });
+  await first.receiptOn(await first.say("start bg"));
+  await eventually(() => existsSync(join(home, "bg.pid")), (ok) => ok, { what: "pid file" });
+  await first.agent.close();
+
+  const moved = `${home}-renamed`;
+  renameSync(home, moved);
+  stopAfter(t, () => {
+    killGroupIn(join(moved, "bg.pid"));
+    renameSync(moved, home);
+  });
+  const told: string[] = [];
+  const second = await startAgentRig(t, {
+    home: moved,
+    chat: first.chat,
+    tokensPerSecond: 1_000_000,
+    script: (messages) => {
+      told.push(textOf(messages.findLast((m) => m.role === "user")));
+      return fauxAssistantMessage("Seen.");
+    },
+  });
+  assert.equal((await (await second.connect()).processes()).length, 1);
+  writeFileSync(join(moved, "go"), "");
+  await eventually(() => told.at(-1) ?? "", (text) => /before-move[\s\S]*after-move/.test(text), { what: "the whole output in the wake" });
 });

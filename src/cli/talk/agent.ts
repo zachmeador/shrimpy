@@ -1,11 +1,10 @@
-import type { Contract, Host, ParamsOf, Reference, RefState } from "@earendil-works/chord";
+import { basename } from "node:path";
+import type { Host, Reference } from "@earendil-works/chord";
 import { Agent, Session } from "../../contracts/agent/index.ts";
 import { readMembership } from "../../contracts/agent/node.ts";
 import {
   type Client,
-  contextOf,
   holding,
-  isOtherVersion,
   type Member,
   needsAdmin,
   NO_GATEWAY,
@@ -14,14 +13,15 @@ import {
   type Revocation,
   type RosterEntry,
   unlessRefused,
-  waitingOnVersion,
 } from "../../contracts/gateway/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
-import { allHomes } from "../folder/index.ts";
+import { listed } from "../../lib/text/index.ts";
+import { agentsListed, allHomes } from "../folder/index.ts";
 import { agentNamed } from "./agents.ts";
 import { GatewayNotRunningError, linkAs, viewOf } from "./gateway.ts";
 import { type Me, me } from "./me.ts";
+import { fitting } from "./objects.ts";
 import { inAgentShell } from "./shell.ts";
 
 /** An agent a command reached: the host that holds its objects, and the agent address they are at. */
@@ -54,37 +54,6 @@ export function onSession<T>(
     unlessRefused(held.refusal.value);
     return work(held);
   });
-}
-
-/**
- * The agent's object of `Type` at `params` once it is live, as `get` gives it,
- * or, as soon as the agent turns out to serve another version of it, an error
- * that names the agent and the Shrimpy it runs, where `get` would wait for one
- * of them to be updated.
- */
-async function fitting<C extends Contract>(reached: AgentReached, Type: C, params: ParamsOf<C>, signal?: AbortSignal): Promise<Reference<C>> {
-  const other = new AbortController();
-  const watching = reached.host.hold(Type, params, contextOf(signal));
-  const look = (state: RefState): void => {
-    if (state.kind === "failed" && isOtherVersion(state.cause.error)) other.abort();
-  };
-  void watching.state.watch(contextOf(signal)).then(
-    (watch) => {
-      look(watch.value);
-      watch.start(async (call) => {
-        if (call.kind === "value") look(call.value);
-      });
-    },
-    () => undefined,
-  );
-  try {
-    return await reached.host.get(Type, params, contextOf(signal === undefined ? other.signal : AbortSignal.any([signal, other.signal])));
-  } catch (error) {
-    if (!other.signal.aborted) throw error;
-    throw new Error(waitingOnVersion(reached.named.what, reached.named.version, "this command"), { cause: error });
-  } finally {
-    watching.release();
-  }
 }
 
 /** An agent to reach through the gateway: the one the roster calls `name`, or the one whose home is at `home`, by the member ID the home keeps. */
@@ -173,19 +142,28 @@ export async function reachAgent(sought: Sought): Promise<AgentReached | undefin
  */
 export async function homeOnRoster(name: string): Promise<string | undefined> {
   const { client, members } = await asMe({ name });
-  let id: string;
+  let member: Member;
   try {
     // A name nobody on the roster has is an error that says so, and never matches a home that has not joined.
-    id = agentNamed(members, name).id;
+    member = agentNamed(members, name);
   } finally {
     await client.close();
   }
-  return homeOfMember(id);
+  return homeOfMember(member);
 }
 
-/** The home in the Shrimpy folder of the agent whose ID on the roster is `id`, found by the member ID each home keeps, or undefined when the folder has none. */
-export function homeOfMember(id: string): string | undefined {
-  return allHomes().find((home) => readMembership(home)?.memberId === id);
+/**
+ * The home in the Shrimpy folder of the agent `member`, found by the member ID
+ * each home keeps, or undefined when the folder has none. A copy of a home keeps
+ * the same ID, so of several the one named for the agent is its home, and with
+ * none of that name nothing says which is, which is an error.
+ */
+export function homeOfMember({ id, name }: Pick<Member, "id" | "name">): string | undefined {
+  const homes = allHomes().filter((home) => readMembership(home)?.memberId === id);
+  if (homes.length < 2) return homes[0];
+  const named = homes.find((home) => basename(home) === name);
+  if (named !== undefined) return named;
+  throw new Error(`${name} has more than one home: ${listed(homes, "and")}. Move the copies out of ${agentsListed().where} first.`);
 }
 
 /**

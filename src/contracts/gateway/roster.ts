@@ -1,4 +1,4 @@
-import { arr, bool, map, method, nul, num, obj, oneOf, remote, type Static, str, union } from "@earendil-works/chord";
+import { arr, bool, evolve, map, method, nul, num, obj, oneOf, remote, type Static, str, union } from "@earendil-works/chord";
 import { AddressSchema } from "./address.ts";
 import { answerOf } from "./answers.ts";
 import { gateway } from "./hosts.ts";
@@ -90,11 +90,8 @@ export type DeviceInvitation = Static<typeof DeviceInvitationSchema>;
 /** That the roster has no member with the ID `id`, as the gateway and chat refuse it. */
 export const noMember = (id: string): string => `There is no member ${id} on the roster.`;
 
-/**
- * The roster as the caller sees it, at `gateway()`. Its state follows the
- * roster live, so a promotion, a rename or a member arriving shows at once.
- */
-export const Roster = remote("shrimpy.gateway.roster", {
+/** `Roster` v4 as shipped in 3.1.0, before the `rename` method was added. */
+export const RosterV4 = remote("shrimpy.gateway.roster", {
   version: 4,
   params: {},
   hostAddress: () => gateway(),
@@ -132,3 +129,17 @@ export const Roster = remote("shrimpy.gateway.roster", {
     takeBack: method(obj({ way: str() }), answerOf(nul())),
   },
 });
+
+/**
+ * Live view of the gateway roster at `gateway()`. State updates immediately
+ * when members join, change roles, or are renamed.
+ */
+export const Roster = evolve(RosterV4, (edit) =>
+  edit
+    /**
+     * Rename agent `member` to `name` while preserving its member ID, rooms,
+     * DMs, and message history. Requires an admin caller. Rejects user accounts
+     * (configured in gateway settings), invalid agent names, and duplicate names.
+     */
+    .addMethod("rename", obj({ member: str(), name: str() }), answerOf(MemberSchema)),
+);

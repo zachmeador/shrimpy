@@ -34,7 +34,7 @@ export async function startAgent(io: Io, home: string, held?: Held): Promise<Age
   const name = program.listening.name ?? basename(home);
   label.text = `agent ${name}`;
   return {
-    started: { role: "agent", what: `the agent ${name}`, program, startedAt: Date.now() },
+    started: { role: "agent", what: `the agent ${name}`, program, label, startedAt: Date.now() },
     line: `Started the agent ${name} (pid ${program.pid}) from ${home}.`,
   };
 }

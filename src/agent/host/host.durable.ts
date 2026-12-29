@@ -6,10 +6,10 @@ import { createNodePhotonImages } from "@earendil-works/pi-durable/images/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createEditTool, createReadTool, createWriteTool, type ImageProcessor } from "@earendil-works/pi-durable/tools";
 import type { AgentEnv } from "../../contracts/agent/index.ts";
+import { takeOwnerLock } from "../../contracts/agent/node.ts";
 import { homePaths } from "../home/index.ts";
 import { type Shell, shellOnPath, shellWithShrimpy } from "./launcher.ts";
 import { openPictures, type Pictures } from "./pictures.durable.ts";
-import { takeOwnerLock } from "./owner-lock.ts";
 import { atSupportedLevels } from "./reasoning.ts";
 import { AGENT_STORAGE, prepareStorage } from "./storage.ts";
 

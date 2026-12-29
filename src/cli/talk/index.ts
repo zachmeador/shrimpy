@@ -16,7 +16,7 @@
 export { type AgentReached, homeOfMember, homeOnRoster, onAgent, onSession, reachAgent, requireAdminFor, requireShellAdmin, type Sought } from "./agent.ts";
 export { agentNamed, memberNamed, membersNamed, notRunning, runningAgent } from "./agents.ts";
 export { askGateway, askLocalGateway, withGatewayAsMe } from "./gateway.ts";
-export { JoinFailedError } from "./join.ts";
+export { invitedMember, JoinFailedError } from "./join.ts";
 export { joinHome } from "./join-home.ts";
 export { joinAsMachine } from "./join-machine.ts";
 export { me } from "./me.ts";

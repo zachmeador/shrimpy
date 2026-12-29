@@ -1,6 +1,7 @@
 import { accessSync, constants, mkdirSync, readFileSync, statSync } from "node:fs";
 import { delimiter, isAbsolute, join } from "node:path";
-import { AGENT_HOME_VARIABLE } from "../../contracts/agent/index.ts";
+import { AGENT_HOME_VARIABLE, AGENT_SHELL_VARIABLE } from "../../contracts/agent/index.ts";
+import { shellMark } from "../../contracts/agent/node.ts";
 import { saveFile } from "../../lib/files/node.ts";
 import { shellWord } from "../../lib/text/index.ts";
 import { homePaths } from "../home/index.ts";
@@ -16,7 +17,8 @@ const ORDINARY_PATH = "/usr/local/bin:/usr/bin:/bin";
  * the program and the arguments that run it, such as node and the path of the
  * entry point. The launcher is a file of the home's `state/runtime/bin`, written again
  * at every start. Returns what the shell adds to the agent's environment: a
- * PATH that begins with the launcher's folder.
+ * PATH that begins with the launcher's folder, and the mark of the home, by
+ * which a command that outlives a move of the home is told that it did.
  */
 export function shellWithShrimpy(home: string, command: readonly string[]): NodeJS.ProcessEnv {
   const { bin, root } = homePaths(home);
@@ -30,7 +32,10 @@ export function shellWithShrimpy(home: string, command: readonly string[]): Node
   mkdirSync(bin, { recursive: true, mode: 0o700 });
   writeLauncher(join(bin, "shrimpy"), root, command);
   const inherited = process.env.PATH;
-  return { PATH: [bin, inherited === undefined || inherited === "" ? ORDINARY_PATH : inherited].join(delimiter) };
+  return {
+    PATH: [bin, inherited === undefined || inherited === "" ? ORDINARY_PATH : inherited].join(delimiter),
+    [AGENT_SHELL_VARIABLE]: shellMark(root),
+  };
 }
 
 export type Shell = { readonly path: string; readonly name: "bash" | "sh" };

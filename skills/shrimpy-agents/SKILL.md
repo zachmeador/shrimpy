@@ -67,11 +67,21 @@ A running agent looks at its files every couple of seconds and reads again what 
 
 `shrimpy agent context` shows what an agent would be told if it started now, and names any instruction, skill or trigger file it can't use. It reads the files and starts nothing, so it is how to check a change. It acts on you; add `--agent <agent>` for another agent.
 
-A change to the `model` in `agent.json`, to `models.json` or to `default-model.json` is picked up the same way: every session uses the new model with its next request, and a model the agent can't use is left out and the old one kept. A change to `effort` in `agent.json` also applies from the next request. A key or sign-in in `auth.json` is read at every request. An agent keeps the name it joined with: editing `name` in `agent.json` after joining does not rename it. To give an agent another name, make a new agent and copy its home's files into it.
+A change to the `model` in `agent.json`, to `models.json` or to `default-model.json` is picked up the same way: every session uses the new model with its next request, and a model the agent can't use is left out and the old one kept. A change to `effort` in `agent.json` also applies from the next request. A key or sign-in in `auth.json` is read at every request.
 
 `env` in `agent.json` sets environment variables, as `"env": {"GIT_AUTHOR_NAME": "scout"}`. The agent's shell commands, background processes and trigger checks get them, from the next command after a change. Claude Code and `agy` get them for the whole program, from the next turn. Values are strings used as written, so `$NAME` isn't expanded. `PATH` can't be set. Don't put keys or tokens in `env`, because `agent.json` is committed when a home is in Git.
 
 A file the agent can't use is also shown to its sessions in a breadcrumb, which goes when the file is right again.
+
+## Rename an agent
+
+An admin renames an agent with `shrimpy members rename <from> <to>`. It keeps its ID on the roster, its rooms, its DMs and their history. Its home in `agents/` is renamed to match:
+
+- **Running:** it finishes its running turns first, then renames its folder and restarts from there. Background commands keep running, but one that uses the old absolute path or runs `shrimpy` will fail.
+- **Stopped on this machine:** the command renames the folder at once.
+- **Stopped on another machine:** the folder is renamed when the agent next starts.
+
+A home outside `agents/` keeps its folder. Update anything that names the old folder or mentions the agent by its old name, such as scripts, notes and other agents' triggers. Editing `name` in `agent.json` or renaming the folder yourself doesn't rename an agent that has joined: at its next start it goes back to the name the gateway has.
 
 ## See what an agent is doing
 

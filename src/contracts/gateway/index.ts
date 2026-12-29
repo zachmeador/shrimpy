@@ -78,6 +78,7 @@ export {
   noMember,
   type Program,
   Roster,
+  RosterV4,
   type RosterEntry,
   type TurnedAwayProgram,
   type WayIn,

@@ -33,7 +33,7 @@ export interface Programs {
   takeAgent(principal: Extract<Principal, { kind: "agent" }>, name: string, shrimpy: string, machine: Machine, linked: NodeLinked): void;
   /** Take the chat server's link, whose hello from `machine` was welcomed, as the route to it while it lasts. */
   takeChat(shrimpy: string, machine: Machine, linked: NodeLinked): void;
-  /** The programs linked now, oldest first. */
+  /** Currently connected programs, oldest first, using each agent's current roster name. */
   list(): Program[];
   /** The gateway turned `program` away for the release it runs: keep it until it links, or its agent leaves the roster. */
   turnAway(program: TurnedAwayProgram): void;
@@ -194,7 +194,14 @@ export function createPrograms(options: ProgramsOptions): Programs {
     takeChat(shrimpy, machine, linked) {
       take(CHAT, { kind: "chat", member: null, name: CHAT, shrimpy, machine, address: chat(), principal: { kind: "chat" }, linked });
     },
-    list: () => [...linkedNow.values()].map(({ kind, name, member, shrimpy, machine }) => ({ kind, name, member, shrimpy, machine })),
+    list: () =>
+      [...linkedNow.values()].map(({ kind, name, member, shrimpy, machine }) => ({
+        kind,
+        name: member === null ? name : (agentName(member) ?? name),
+        member,
+        shrimpy,
+        machine,
+      })),
     turnAway(program) {
       const id = program.member ?? CHAT;
       if (JSON.stringify(awayNow.get(id)) === JSON.stringify(program)) return;

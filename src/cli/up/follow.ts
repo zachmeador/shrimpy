@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+import { readEndpoint } from "../../contracts/agent/node.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { type Backoff, backoff } from "../../lib/retry/index.ts";
 import { capitalize } from "../../lib/text/index.ts";
@@ -65,7 +66,8 @@ interface Following extends FollowOptions {
  * started that ends by itself is started again alone, after a pause that grows
  * while it keeps failing. A home whose agent can't start is said once, whatever
  * it comes to, and tried again after the same pauses, and at once when its
- * agent.json changes. The agent of a home that is taken away is stopped. A
+ * agent.json changes. The agent of a home that is taken away is stopped. An
+ * agent that moved its own home, as one that was renamed does, is kept. A
  * home that notes the gateway removed its agent is said once and left alone
  * until it no longer does. An agent that someone else started is used as it
  * is until it ends.
@@ -99,13 +101,20 @@ async function look(following: Following): Promise<void> {
     following.unreadable = message;
     return;
   }
+  // An agent that was renamed moved its own home, and another home may have the old folder's name already.
+  const moved = [...kept.values()].flatMap((home) => {
+    const place = placeOf(home, homes);
+    return place === undefined || place === home.home ? [] : [{ home, place }];
+  });
+  for (const { home } of moved) kept.delete(home.home);
+  for (const { home, place } of moved) movedTo(following, home, place);
+  for (const home of [...kept.values()]) {
+    if (!homes.includes(home.home)) void track(following, dropped(following, home));
+  }
   for (const home of homes) {
     if (kept.has(home)) continue;
     const pauses = backoff({ firstMs: pace.pauseMs, maxMs: pace.longestPauseMs });
     kept.set(home, { home, busy: false, notBefore: 0, pauses });
-  }
-  for (const home of kept.values()) {
-    if (!homes.includes(home.home)) void track(following, dropped(following, home));
   }
   await Promise.all([...kept.values()].map((home) => tend(following, home)));
 }
@@ -210,6 +219,25 @@ function failed(following: Following, home: Kept, error: unknown, held: Held): v
   io.err(`${message} It is tried again after ${lengthOf(pause)}, then after longer pauses, and at once when its agent.json changes.`);
 }
 
+/** Which of `homes` the agent this started at `home` runs at now, if it is one of them. */
+function placeOf({ home, agent }: Kept, homes: string[]): string | undefined {
+  if (agent === undefined) return undefined;
+  return [home, ...homes].find((each) => pidAt(each) === agent.program.pid);
+}
+
+/** The agent this started at `home` was renamed, and moved its home to `place` itself. */
+function movedTo(following: Following, home: Kept, place: string): void {
+  const { kept } = following;
+  const before = kept.get(place);
+  if (before !== undefined) void track(following, dropped(following, before));
+  kept.set(place, home);
+  home.home = place;
+  home.config = configOf(place);
+  if (home.agent === undefined) return;
+  home.agent.what = `the agent ${basename(place)}`;
+  if (home.agent.label !== undefined) home.agent.label.text = `agent ${basename(place)}`;
+}
+
 /** A home that is not in the folder any more: the agent this started there is stopped, once it has started if it is starting. */
 async function dropped(following: Following, home: Kept): Promise<void> {
   following.kept.delete(home.home);
@@ -237,6 +265,15 @@ async function letGo(following: Following, home: Kept): Promise<void> {
 function leave(following: Following, agent: Started): void {
   const at = following.crew.indexOf(agent);
   if (at !== -1) following.crew.splice(at, 1);
+}
+
+/** The process that last ran the agent at `home`, or undefined when none did or its file can't be read. */
+function pidAt(home: string): number | undefined {
+  try {
+    return readEndpoint(home)?.pid;
+  } catch {
+    return undefined;
+  }
 }
 
 /** What agent.json of `home` says now, or undefined when it can't be read. */

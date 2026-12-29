@@ -2,12 +2,13 @@ import { basename, dirname } from "node:path";
 import { parseArgs } from "node:util";
 import type { HomeAgent } from "../../agent/index.ts";
 import { checkAgentName, harnessAgentName, modelWords, parseModelChoice } from "../../contracts/agent/index.ts";
-import { initHome, isHome, providerPaths, readEndpoint, readMembership } from "../../contracts/agent/node.ts";
+import { initHome, isHome, providerPaths, readEndpoint, readMembership, takeOwnerLock } from "../../contracts/agent/node.ts";
 import { findMember } from "../../contracts/chat/index.ts";
 import { thisMachine } from "../../contracts/gateway/node.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { localTime } from "../../lib/time/index.ts";
-import { homeNamed, isPath, newHome, providersPath } from "../folder/index.ts";
+import { homeNamed, homeRenamed, homeStays, isPath, newHome, providersPath, renameHome } from "../folder/index.ts";
+import type { Io } from "../io/index.ts";
 import { shrimpyCommand } from "../programs/index.ts";
 import { askGateway, askLocalGateway, onAgent, requireShellAdmin } from "../talk/index.ts";
 import { AGENT_OPTION, AGENT_USAGE, checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
@@ -164,7 +165,8 @@ const serve: Command = {
     "running turns up to five seconds to finish, then closes, and work that did not finish resumes at the " +
     "next start. --now skips the wait, and so does a second signal during it. An agent the gateway turns away " +
     "as removed from the roster stops by itself, notes it in its home's state/member.json, and doesn't start " +
-    `again until it is let in again. Run in the shell of an agent, it takes an admin. ${AN_AGENT}`,
+    "again until it is let in again. An agent renamed on the roster finishes its running turns, renames its home's " +
+    `folder in agents/ to match, and starts again from there. Run in the shell of an agent, it takes an admin. ${AN_AGENT}`,
   async run(args, io) {
     const { values, positionals } = parsing(() =>
       parseArgs({ args, options: { now: { type: "boolean" } }, allowPositionals: true }),
@@ -190,17 +192,41 @@ const serve: Command = {
       const home = homeNamed(given);
       // Loaded here, so that no other command loads the agent program.
       const { startHomeAgent } = await import("../../agent/index.ts");
-      agent = await startHomeAgent(home, { shrimpy: shrimpyCommand(), providers: providersPath() });
+      const start = (at: string): Promise<HomeAgent> => startHomeAgent(at, { shrimpy: shrimpyCommand(), providers: providersPath() });
+      agent = await start(home);
       io.json({ event: "listening", home: agent.home, ...agent.endpoint });
-      // An agent the gateway turns away as removed stops by itself, and has said why.
-      await Promise.race([requested, agent.removed]);
-      await agent.close({ now: values.now === true });
-      return 0;
+      for (;;) {
+        // An agent the gateway turns away as removed stops by itself, and has said why.
+        const renamed = await Promise.race([requested, agent.removed, agent.renamed]);
+        await agent.close({ now: values.now === true });
+        if (renamed === undefined || requests > 0) return 0;
+        agent = await start(takeName(io, agent, renamed));
+      }
     } finally {
       stopListening();
     }
   },
 };
+
+/** Give the home of `agent`, which has closed, the agent's new name, and return where the home is now. */
+function takeName(io: Io, { home, name: before }: HomeAgent, name: string): string {
+  const lock = takeOwnerLock(home);
+  try {
+    const { place, taken } = homeRenamed(home, name);
+    const now = renameHome(home, name);
+    if (taken) io.err(`Renamed ${before} to ${name}. ${homeStays(name, home, place)}`);
+    else io.out(`Renamed ${before} to ${name}. Home: ${now}.`);
+    return now;
+  } catch (error) {
+    throw new Error(
+      `${before} is ${name} on the roster now, but its home couldn't be renamed: ${asError(error).message}. ` +
+        "The agent has stopped, and tries again when it next starts.",
+      { cause: error },
+    );
+  } finally {
+    lock.release();
+  }
+}
 
 const status: Command = {
   name: "agent status",

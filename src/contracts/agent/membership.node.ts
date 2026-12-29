@@ -1,8 +1,8 @@
-import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { saveFile } from "../../lib/files/node.ts";
 import { readConfig } from "../../lib/json-config/node.ts";
 import { readEntry } from "../gateway/index.ts";
+import { makeFolderInHome } from "./make-folder.node.ts";
 import { type Membership, membershipFile } from "./membership.ts";
 
 /**
@@ -47,6 +47,6 @@ export function readMembership(home: string): Membership | undefined {
 /** Keep the membership in the home, whole or not at all, readable only by its owner. */
 export function saveMembership(home: string, membership: Membership): void {
   const file = membershipFile(home);
-  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  makeFolderInHome(home, dirname(file));
   saveFile(file, `${JSON.stringify(membership, null, 2)}\n`, { mode: 0o600 });
 }

@@ -1,12 +1,10 @@
 import {
   type Client,
-  contextOf,
   GATEWAY_NOT_RUNNING,
   HelloRefusedError,
   type Member,
   NO_GATEWAY,
   type Program,
-  Roster,
   type RosterEntry,
   type TurnedAwayProgram,
   type Versions,
@@ -16,6 +14,7 @@ import { asError } from "../../lib/errors/index.ts";
 import { formatAddress } from "../../lib/link/index.ts";
 import { type DialPlace, nobodyThere } from "../../lib/link/node.ts";
 import { type Me, me } from "./me.ts";
+import { onRoster } from "./objects.ts";
 
 /** Nothing is listening for the gateway on this machine. */
 export class GatewayNotRunningError extends Error {
@@ -108,14 +107,18 @@ export async function withGatewayAsMe<T>(use: (client: Client, who: Me) => Promi
 }
 
 /** What the gateway `client` is linked to says, as whoever the client is. */
-export async function viewOf(client: Client, signal?: AbortSignal): Promise<GatewayView> {
-  const roster = await client.host.get(Roster, {}, contextOf(signal));
-  try {
-    const { programs, turnedAway, members, you } = roster;
-    return { programs: programs.value, turnedAway: turnedAway.value, members: members.value, you: you.value, versions: client.versions };
-  } finally {
-    roster.release();
-  }
+export function viewOf(client: Client, signal?: AbortSignal): Promise<GatewayView> {
+  return onRoster(
+    client,
+    ({ programs, turnedAway, members, you }) => ({
+      programs: programs.value,
+      turnedAway: turnedAway.value,
+      members: members.value,
+      you: you.value,
+      versions: client.versions,
+    }),
+    signal,
+  );
 }
 
 /** What the gateway the command reaches says, or undefined when no gateway is running on this machine. */

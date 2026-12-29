@@ -141,6 +141,63 @@ test("an agent joins over the entry with an invitation's code, once, and then li
   await until(() => roster.members.value.some((member) => member.name === "crab" && member.reachable), "crab to link in");
 });
 
+test("renaming an agent invalidates pending invitations for its old name and prevents its home from joining as another agent", { timeout }, async (t) => {
+  const gateway = await startGatewayInProcess(t, { listen: [{ host: "127.0.0.1", port: 0 }] });
+  const [address] = gateway.listening;
+  assert.ok(address);
+  const entry = { ...address, fingerprint: gateway.fingerprint };
+  const you = await connectTestClient(t, { path: gateway.socket });
+  const roster = await you.host.get(Roster, {}, context);
+  const codeFor = async (name: string): Promise<string> => {
+    const invitation = await roster.invite({ name }, context);
+    if (invitation.kind !== "done") throw new Error(invitation.words);
+    return invitation.value.code;
+  };
+  const join = (code: string, member?: { id: string; roster: string }) =>
+    hello({ kind: "join", name: "crab", token: newToken(), code, ...(member === undefined ? {} : { member }) }, thisMachine());
+
+  const first = await answerTo(entry, join(await codeFor("crab")));
+  assert.ok(first.kind === "welcome" && first.you !== null && first.roster !== null);
+  const crab = { id: first.you.id, roster: first.roster };
+  const beforeRename = await codeFor("crab");
+  const renamed = await roster.rename({ member: crab.id, name: "sparrow" }, context);
+  assert.equal(renamed.kind, "done");
+
+  assert.equal((await answerTo(entry, join(beforeRename))).kind, "refused", "invitation issued before the rename is invalidated");
+  const forNewCrab = await codeFor("crab");
+  assert.equal((await answerTo(entry, join(forNewCrab, crab))).kind, "refused", "sparrow's home is rejected when using a new crab invitation");
+  const newCrab = await answerTo(entry, join(forNewCrab));
+  assert.ok(newCrab.kind === "welcome" && newCrab.you !== null, "the invitation remains valid for a new home");
+  assert.notEqual(newCrab.you.id, crab.id);
+  await until(() => roster.members.value.find((member) => member.id === crab.id)?.name === "sparrow", "sparrow retains its name on the roster");
+
+  // Whoever is about to join can ask who an invitation is for, before and after using it, and nothing is spent.
+  const invitedBy = async (name: string, code: string) => {
+    const answer = await answerTo(entry, hello({ kind: "invitation", name, code }, thisMachine()));
+    return answer.kind === "welcome" ? (answer.you?.id ?? null) : answer.kind;
+  };
+  const forSparrow = await codeFor("sparrow");
+  assert.equal(await invitedBy("sparrow", forSparrow), crab.id);
+  assert.equal(await invitedBy("rex", await codeFor("rex")), null, "a new agent");
+  assert.equal(await invitedBy("sparrow", "AAAA-AAAA"), "refused");
+  assert.equal((await answerTo(entry, { ...join(forSparrow, crab), who: { kind: "join", name: "sparrow", token: newToken(), code: forSparrow, member: crab } })).kind, "welcome");
+  assert.equal(await invitedBy("sparrow", forSparrow), crab.id, "used, and still for sparrow");
+
+  // The home of an agent that was removed joins as a new member.
+  assert.equal((await roster.remove({ member: newCrab.you.id }, context)).kind, "done");
+  const again = await answerTo(entry, join(await codeFor("crab"), { id: newCrab.you.id, roster: crab.roster }));
+  assert.ok(again.kind === "welcome" && again.you !== null, again.kind === "refused" ? again.words : "");
+  assert.notEqual(again.you.id, newCrab.you.id);
+
+  // A used invitation of an agent that has been removed since is refused before anyone makes a home for it.
+  const once = await codeFor("pike");
+  const pike = await answerTo(entry, { ...join(once), who: { kind: "join", name: "pike", token: newToken(), code: once } });
+  assert.ok(pike.kind === "welcome" && pike.you !== null);
+  assert.equal(await invitedBy("pike", once), pike.you.id);
+  assert.equal((await roster.remove({ member: pike.you.id }, context)).kind, "done");
+  assert.equal(await invitedBy("pike", once), "refused");
+});
+
 test("after ten wrong invitation codes in a minute, each on a connection of its own, the gateway turns the right one away too", { timeout }, async (t) => {
   const gateway = await startGatewayInProcess(t, { listen: [{ host: "127.0.0.1", port: 0 }] });
   const [address] = gateway.listening;

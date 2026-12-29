@@ -25,6 +25,7 @@ import { followGateway, followWorkspace, type LiveChat } from "./links/index.ts"
 import { keepLook } from "./look.ts";
 import { createProcesses } from "./processes/durable.ts";
 import { DEFAULT_EFFORT, DOCUMENTS, openRecords, type SessionDefaults } from "./records/durable.ts";
+import { untilRenamed } from "./renamed.ts";
 import { createRequests } from "./requests/durable.ts";
 import { agentFacet, homeFiles } from "./served.ts";
 import { startServer } from "./server.ts";
@@ -78,6 +79,8 @@ export interface RunningAgent {
   readonly endpoint: AgentEndpoint;
   close(options?: CloseOptions): Promise<void>;
   readonly removed: Promise<void>;
+  /** Resolves with the agent's new name once the roster has renamed it and no turn is running. The agent keeps running as it was until it is closed. */
+  readonly renamed: Promise<string>;
 }
 
 export interface HomeAgent extends RunningAgent {
@@ -283,7 +286,8 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
         takingInput = false;
       };
       close = stopper({ host, server, joined, following: keepingUp, processes, refuseInput });
-      return { endpoint: server.endpoint, close, removed };
+      const renamed = untilRenamed(options.name, roster, () => host.settle(new AbortController().signal));
+      return { endpoint: server.endpoint, close, removed, renamed };
     } catch (error) {
       await server.close();
       throw error;

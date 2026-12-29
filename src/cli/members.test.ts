@@ -94,6 +94,38 @@ test("an agent's role outlives the gateway", { timeout }, async (t) => {
   assert.deepEqual(await adminsOn(await onTheRoster(t)), [person, "scout"]);
 });
 
+test("admins can rename agents while keeping their IDs, and non-admins are refused", { timeout }, async (t) => {
+  await startTestGateway(t);
+  const roster = await onTheRoster(t);
+  await startAgentShell(t, "scout");
+  const rex = await startAgentShell(t, "rex");
+  const before = (await roster.members()).find((member) => member.name === "scout");
+  assert.ok(before);
+
+  // Non-admin agents are refused with an error naming the admins.
+  const refused = await rex.run(["members", "rename", "scout", "sparrow"]);
+  assert.equal(refused.code, 1);
+  assert.ok(refused.stderr.includes(person), refused.stderr);
+  assert.equal((await rex.run(["members", "rename", "scout", "scout"])).code, 1, "refused even for a no-op rename");
+  assert.ok((await roster.members()).some((member) => member.name === "scout"), "roster remains unchanged");
+
+  // Admin renames scout using case-insensitive matching on the current name.
+  const renamed = await shrimpy(["members", "rename", "SCOUT", "sparrow"]);
+  assert.equal(renamed.code, 0, renamed.stderr);
+  const after = (await roster.members()).find((member) => member.id === before.id);
+  assert.deepEqual([after?.name, after?.kind], ["sparrow", "agent"], "same member ID with new name");
+  assert.ok(!(await roster.members()).some((member) => member.name === "scout"), "old name is no longer on the roster");
+
+  // Unknown members, invalid names, conflicting names, and user accounts are refused.
+  assert.equal((await shrimpy(["members", "rename", "nobody", "sparrow-two"])).code, 1);
+  assert.equal((await shrimpy(["members", "rename", "sparrow", "Sparrow Jr"])).code, 2);
+  assert.equal((await shrimpy(["members", "rename", "sparrow", "REX"])).code, 1);
+  assert.equal((await shrimpy(["members", "rename", person, "another-name"])).code, 1);
+  assert.ok((await roster.members()).some((member) => member.name === person), "user name remains unchanged");
+  const still = (await roster.members()).find((member) => member.id === before.id);
+  assert.equal(still?.name, "sparrow", "agent name remains unchanged");
+});
+
 test("an admin removes an agent that up runs: up stops it, its home leaves agents/ whole, and it doesn't come back", { timeout }, async (t) => {
   await startTestGateway(t);
   const roster = await onTheRoster(t);

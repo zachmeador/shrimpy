@@ -99,10 +99,13 @@ export function gatewayFacet({ view, workspace, skills, readSkill, actions }: So
           inviteDevice: async () => actions.inviteDevice(caller),
           promote: async ({ member }) => actions.setAdmin(caller, member, true),
           demote: async ({ member }) => actions.setAdmin(caller, member, false),
+          rename: async ({ member, name }) => actions.rename(caller, member, name),
           remove: async ({ member }) => actions.remove(caller, member),
           takeBack: async ({ way }) => actions.takeBack(caller, way),
         };
       },
+      // 3.1.0 shipped Roster v4 without `rename`; older callers never invoke it, so no adapter mapping is needed.
+      { accepts: { 4: {} } },
     );
   });
 }

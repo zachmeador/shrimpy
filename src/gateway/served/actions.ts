@@ -1,12 +1,15 @@
 import type { Host } from "@earendil-works/chord";
 import type { Context } from "@earendil-works/chord/context";
+import { agentNameProblem } from "../../contracts/agent/index.ts";
 import {
   type Address,
   type Answer,
   type DeviceInvitation,
   done,
+  fitName,
   type Invitation,
   type Member,
+  NAME_RULE,
   needsAdmin,
   type Notification,
   type Principal,
@@ -43,6 +46,7 @@ export interface Actions {
   invite(caller: Principal, name: string): Answer<Invitation>;
   inviteDevice(caller: Principal): Answer<DeviceInvitation>;
   setAdmin(caller: Principal, member: string, admin: boolean): Answer<Member>;
+  rename(caller: Principal, member: string, name: string): Answer<Member>;
   remove(caller: Principal, member: string): Answer<null>;
   takeBack(caller: Principal, way: string): Answer<null>;
   notify(caller: Principal, notification: Notification): Promise<Answer<null>>;
@@ -93,6 +97,22 @@ export function createActions(deps: ActionsDeps): Actions {
       if (asking === undefined) return notAMember;
       if (!asking.admin) return needsAdmin(admin ? "Promoting an agent" : "Demoting an agent", asking, admins());
       return roster.setAdmin(member, admin);
+    },
+    rename(caller, member, name) {
+      const asking = memberOf(caller);
+      if (asking === undefined) return notAMember;
+      if (!asking.admin) return needsAdmin("Renaming an agent", asking, admins());
+      const current = roster.member(member);
+      if (current?.kind === "person") {
+        return refused(`Can't rename ${current.name}: user names are configured in gateway settings, not the roster.`);
+      }
+      const label = fitName(name);
+      if (label === undefined) return refused(`A name ${NAME_RULE}.`);
+      const problem = agentNameProblem(label);
+      if (problem !== undefined) return refused(problem);
+      const renamed = roster.rename(member, label);
+      if (renamed.kind === "done" && renamed.value.name !== current?.name) invitations.forgetMember(member);
+      return renamed;
     },
     remove(caller, member) {
       const asking = memberOf(caller);

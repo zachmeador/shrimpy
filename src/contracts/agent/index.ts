@@ -36,6 +36,7 @@ export { partsWithoutLeakedReasoning, type Reading, readFinalText, withoutLeaked
 export { frontmatter, frontmatterBlock, NO_FRONTMATTER } from "./frontmatter.ts";
 export {
   AGENT_HOME_VARIABLE,
+  AGENT_SHELL_VARIABLE,
   hasJoined,
   type JoiningMembership,
   type Membership,

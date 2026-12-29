@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { delimiter, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { HarnessKind, SessionItem } from "../contracts/agent/index.ts";
-import { initHome } from "../contracts/agent/node.ts";
+import { initHome, saveName } from "../contracts/agent/node.ts";
+import { Roster, valueOf } from "../contracts/gateway/index.ts";
 import { talkTo } from "../contracts/chat/testing/index.ts";
 import { eventually, startChild, stopAfter, tempDir, until, useRuntimeDir, within } from "../lib/testing/index.ts";
 import { homePaths } from "./home/index.ts";
@@ -250,10 +252,10 @@ const gone = (pid: number) => () => {
 const toolIn = (items: readonly SessionItem[]) => items.find((item): item is Extract<SessionItem, { type: "tool" }> => item.type === "tool");
 
 async function startNetwork(t: TestContext, home: string) {
-  await startChatServer(t);
+  const { gateway } = await startChatServer(t);
   const agent = closeAfter(t, await startHomeAgent(home));
   const talk = await talkTo(t, "scout");
-  return { agent, talk };
+  return { gateway, agent, talk };
 }
 
 test("Claude Code agent replies with the final harness output and resumes its thread session", { timeout }, async (t) => {
@@ -304,6 +306,33 @@ test("/stop kills stubborn child processes left by the harness", { timeout }, as
   await talk.say("/stop");
   assert.equal((await talk.receiptOn(asked)).status, "stopped");
   await until(gone(child), "stubborn child process to be killed");
+});
+
+test("a renamed harness agent goes on until its turn ends, and resumes its thread session from its renamed home", { timeout }, async (t) => {
+  const fake = harnessHome(t);
+  const { gateway, agent, talk } = await startNetwork(t, fake.home);
+  await talk.receiptOn(await talk.say("hello there"));
+  const asked = await talk.say("sleep a while");
+  await until(() => existsSync(fake.child), "the turn to be at work");
+  let renamed: string | undefined;
+  void agent.renamed.then((name) => (renamed = name));
+  const observer = await gateway.connect();
+  const roster = await observer.host.get(Roster, {}, BACKGROUND_CONTEXT);
+  valueOf(await roster.rename({ member: talk.partner.id, name: "sparrow" }, BACKGROUND_CONTEXT));
+  await until(() => roster.members.value.some((member) => member.name === "sparrow"), "the roster to have the new name");
+  assert.equal(renamed, undefined, "its turn still runs");
+  await talk.say("/stop");
+  assert.equal((await talk.receiptOn(asked)).status, "stopped");
+  assert.equal(await agent.renamed, "sparrow");
+
+  await agent.close();
+  const home = join(dirname(fake.home), "sparrow");
+  renameSync(fake.home, home);
+  saveName(home, "sparrow");
+  closeAfter(t, await startHomeAgent(home));
+  assert.equal((await talk.receiptOn(await talk.say("and again"))).status, "answered");
+  const [first, last] = [fake.runs()[0]?.args ?? [], fake.runs().at(-1)?.args ?? []];
+  assert.equal(fake.after(last, "--resume"), fake.after(first, "--session-id"));
 });
 
 test("message sent while /stop is shutting down the harness starts a new turn afterward", { timeout }, async (t) => {

@@ -19,6 +19,8 @@ export interface Started {
   /** What to call it in a sentence: "the chat server". */
   what: string;
   program: Program<Listening>;
+  /** What its lines are printed after, which changes when an agent is renamed. */
+  label?: { text: string };
   /** It ended without being asked to, which is why everything is being stopped. */
   endedByItself?: true;
   /** When an agent started, in milliseconds since the epoch. */

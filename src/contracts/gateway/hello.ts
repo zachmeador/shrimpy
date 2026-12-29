@@ -1,4 +1,4 @@
-import { compile, lit, map, nul, str, union } from "@earendil-works/pi-schema";
+import { compile, lit, map, nul, opt, str, union } from "@earendil-works/pi-schema";
 import type { Linked } from "../../lib/link/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { capitalize } from "../../lib/text/index.ts";
@@ -32,9 +32,21 @@ export type Who =
   /**
    * Joining with an invitation, over the gateway's entry: the agent `name`, or
    * a device of yours when it is null, labelled with the name of the machine
-   * the hello says it runs on. The connection closes after the answer.
+   * the hello says it runs on. When rejoining from an already-joined home,
+   * `member` identifies its existing member ID and roster ID so that roster's
+   * gateway rejects invitations for a different member. The connection closes
+   * after the answer.
    */
-  | { kind: "join"; name: string | null; token: string; code: string };
+  | { kind: "join"; name: string | null; token: string; code: string; member?: { id: string; roster: string } }
+  /**
+   * Asking who the invitation of the agent `name` is for, over the gateway's
+   * entry, before joining with it: it may be for an agent that was renamed
+   * since its home last ran. The welcome's `you` is the existing agent the
+   * invitation gives a new token, the agent that used it when it is used, or
+   * null when it is for a new one. Nothing is spent, and the connection closes
+   * after the answer.
+   */
+  | { kind: "invitation"; name: string; code: string };
 
 /**
  * The first frame a caller sends, before any of Chord's: its Shrimpy version,
@@ -67,7 +79,8 @@ const HelloSchema = openObject({
     openObject({ kind: lit("agent"), name: str(), token: str(), roster: union([str(), nul()]), home: str() }),
     openObject({ kind: lit("chat") }),
     openObject({ kind: lit("client"), token: union([str(), nul()]) }),
-    openObject({ kind: lit("join"), name: union([str(), nul()]), token: str(), code: str() }),
+    openObject({ kind: lit("join"), name: union([str(), nul()]), token: str(), code: str(), member: opt(openObject({ id: str(), roster: str() })) }),
+    openObject({ kind: lit("invitation"), name: str(), code: str() }),
   ]),
 });
 

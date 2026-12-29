@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import type { ConsoleOptions } from "../clients/console/index.ts";
+import { homeLeftBehind } from "../contracts/agent/node.ts";
 import { asError } from "../lib/errors/index.ts";
 import { shellWord } from "../lib/text/index.ts";
 import { type Command, loadFamily, setUpIfNeeded } from "./commands/index.ts";
@@ -89,6 +90,8 @@ export async function runCli(argv: string[], given: Io, options: RunOptions = {}
     if (names.length > 0 && takesAgentFirst(command.usage)) {
       throw new UsageError(unknownAgentOption(agentFirst(command, rest)));
     }
+    const left = homeLeftBehind();
+    if (left !== undefined) throw new Error(`This shell's agent no longer has its home at ${left}. Run the command in a new shell.`);
     return await command.run(rest, io);
   } catch (error) {
     if (error instanceof UsageError) {

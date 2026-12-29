@@ -1,7 +1,17 @@
-import { type Entry, HelloRefusedError, type Member, UnknownAnswerError, type Welcome, type Who } from "../../contracts/gateway/index.ts";
+import {
+  compareShrimpy,
+  type Entry,
+  HelloRefusedError,
+  type Link,
+  type Member,
+  UnknownAnswerError,
+  type Welcome,
+  type Who,
+} from "../../contracts/gateway/index.ts";
 import { sayHello, UnprovenGatewayError } from "../../contracts/gateway/node.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { formatAddress } from "../../lib/link/index.ts";
+import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 
 /**
  * A join that was tried and failed: the gateway could not be reached, stopped
@@ -46,12 +56,34 @@ export async function joinGateway(
   named: string,
   signal: AbortSignal | undefined,
 ): Promise<Joined> {
+  const answer = await answerOf(entry, who, named, signal);
+  if (answer.you === null) throw new JoinFailedError(`The gateway at ${formatAddress(entry)} let ${named} in as nobody.`);
+  return { member: answer.you, rosterId: answer.roster, gatewayVersion: answer.shrimpy };
+}
+
+/**
+ * The agent already on the roster that the invitation in `link` gives a new
+ * token, or that used it, or undefined when it is for a new agent. Nothing is spent. It fails as
+ * `joinGateway` does. A gateway of a release from before agents could be
+ * renamed can't be asked, and there an agent still has the name it joined with.
+ */
+export async function invitedMember({ address, fingerprint, code }: Link, name: string, signal: AbortSignal | undefined): Promise<Member | undefined> {
+  try {
+    return (await answerOf({ ...address, fingerprint }, { kind: "invitation", name, code }, name, signal)).you ?? undefined;
+  } catch (error) {
+    const refused = error instanceof JoinFailedError && error.cause instanceof HelloRefusedError ? error.cause : undefined;
+    if (refused !== undefined && (compareShrimpy(refused.versions.shrimpy, SHRIMPY_VERSION) ?? 0) < 0) return undefined;
+    throw error;
+  }
+}
+
+/** The welcome of the gateway at `entry` to `who`, called `named` in what is said, once it has hung up. */
+async function answerOf(entry: Entry, who: Who, named: string, signal: AbortSignal | undefined): Promise<Welcome> {
   const where = formatAddress(entry);
-  let answer: Welcome;
   try {
     const dialed = await sayHello(entry, who, signal === undefined ? {} : { signal });
     dialed.linked.drop();
-    answer = dialed.welcome;
+    return dialed.welcome;
   } catch (error) {
     if (error instanceof HelloRefusedError) throw new JoinFailedError(notLetIn(where, named, error.message), { cause: error });
     if (error instanceof UnknownAnswerError || error instanceof UnprovenGatewayError) {
@@ -59,6 +91,4 @@ export async function joinGateway(
     }
     throw new JoinFailedError(`Could not join the gateway at ${where}: ${asError(error).message}`, { cause: error });
   }
-  if (answer.you === null) throw new JoinFailedError(`The gateway at ${where} let ${named} in as nobody.`);
-  return { member: answer.you, rosterId: answer.roster, gatewayVersion: answer.shrimpy };
 }

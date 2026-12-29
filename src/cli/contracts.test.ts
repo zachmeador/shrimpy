@@ -12,6 +12,7 @@ import {
   type Principal,
   type Revocation,
   Roster,
+  RosterV4,
   SharedSkills,
   type Versions,
   WorkspaceContext,
@@ -34,6 +35,7 @@ import { declareLocalModel, serve, shrimpy, startTalking, untilLinked, useShrimp
 /** Every declaration of every contract that a release this one links with may have shipped, and the params to hold one by. */
 const DECLARATIONS = [
   declared(Roster, () => ({})),
+  declared(RosterV4, () => ({})),
   declared(Notifications, () => ({})),
   declared(WorkspaceContext, () => ({})),
   declared(SharedSkills, () => ({})),

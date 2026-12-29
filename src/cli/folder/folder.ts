@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readdirSync, renameSync, statSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, renameSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, resolve, sep } from "node:path";
-import { homePaths, isHome } from "../../contracts/agent/node.ts";
+import { basename, dirname, join, resolve, sep } from "node:path";
+import { homePaths, isHome, saveName, takeOwnerLock } from "../../contracts/agent/node.ts";
 import { MACHINE_FILE } from "../../contracts/gateway/index.ts";
+import { type Lock, LockHeldError, takeLock } from "../../lib/lock/node.ts";
 import { UsageError } from "../usage/index.ts";
 
 /** The variable that names a Shrimpy folder other than the default. */
@@ -245,6 +246,61 @@ export function setHomeAside(home: string): string {
   renameSync(home, place);
   return place;
 }
+
+/**
+ * Lets one `join` at a time look for, make and change homes in the Shrimpy
+ * folder. A second one could take a home the first is still joining, or drop
+ * the token it is waiting to have accepted.
+ */
+export function takeJoinLock(): Lock {
+  const folder = dataFolder();
+  const words = `Another shrimpy join is running in ${folder}. Run this again when it has finished.`;
+  return takeLock(join(folder, AGENTS, ".join.lock"), (cause) => new LockHeldError(words, { cause }));
+}
+
+/** The owner lock of `home`, which keeps an agent from starting there, or undefined while one runs. */
+export function lockUnlessRunning(home: string): Lock | undefined {
+  try {
+    return takeOwnerLock(home);
+  } catch (error) {
+    if (error instanceof LockHeldError) return undefined;
+    throw error;
+  }
+}
+
+/**
+ * Where the home of an agent renamed `name` belongs: the folder of that name in
+ * `agents/` for a home that is there, and where it is for any other home.
+ * `taken` when something else is there already.
+ */
+export function homeRenamed(home: string, name: string): { place: string; taken: boolean } {
+  const agents = join(folderPath(), AGENTS);
+  if (!existsSync(agents) || realpathSync(dirname(home)) !== realpathSync(agents)) return { place: home, taken: false };
+  const place = join(dirname(home), name);
+  // A link that leads nowhere is in the way too.
+  const [there, here] = [lstatSync(place, { throwIfNoEntry: false }), lstatSync(home)];
+  // A file system that ignores case finds the home itself when only the case of its name changes.
+  return { place, taken: there !== undefined && (there.ino !== here.ino || there.dev !== here.dev) };
+}
+
+/**
+ * Give the agent at `home` the name `name`: its folder in `agents/`, unless
+ * something else has that name, then its `agent.json`. The caller holds the
+ * home's owner lock, so no agent runs there. Returns where the home is now.
+ * The folder moves first: if this is cut short, the agent still has its old
+ * name at the next start, and is renamed again.
+ */
+export function renameHome(home: string, name: string): string {
+  const { place, taken } = homeRenamed(home, name);
+  const now = taken ? home : place;
+  if (now !== home) renameSync(home, now);
+  saveName(now, name);
+  return now;
+}
+
+/** Why the home of an agent renamed `name` is still at `home`, and how to move it once it can be. */
+export const homeStays = (name: string, home: string, place: string): string =>
+  `${name}'s home stays at ${home}: ${place} already exists. To move it, stop ${name} and rename the folder.`;
 
 /** The homes of every agent in the Shrimpy folder, for `up` when it is told no agents. A folder with none gives an empty list. */
 export function allHomes(): string[] {

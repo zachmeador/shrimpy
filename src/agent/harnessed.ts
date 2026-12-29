@@ -2,7 +2,7 @@ import { statSync } from "node:fs";
 import { join as joinPath, resolve } from "node:path";
 import { type Harness, HARNESS_WAKE_POLICY, NO_TRIGGERS_ON_HARNESS, READS_ITS_CONFIG } from "../contracts/agent/index.ts";
 import type { Thread } from "../contracts/chat/index.ts";
-import { type LoadedHome, loadHome } from "../contracts/agent/node.ts";
+import { type LoadedHome, loadHome, takeOwnerLock } from "../contracts/agent/node.ts";
 import { createLiveRoster } from "../contracts/gateway/index.ts";
 import { asError } from "../lib/errors/index.ts";
 import { followFiles } from "../lib/files/node.ts";
@@ -24,11 +24,12 @@ import {
   type Settings,
 } from "./harness/index.ts";
 import { homePaths, type KeptFiles, keptFiles } from "./home/index.ts";
-import { shellWithShrimpy, takeOwnerLock } from "./host/index.ts";
+import { shellWithShrimpy } from "./host/index.ts";
 import type { RunningAgent } from "./index.ts";
 import { type Joined, join, type JoinOptions } from "./join.ts";
 import { followGateway } from "./links/index.ts";
 import { keepLook } from "./look.ts";
+import { untilRenamed } from "./renamed.ts";
 import { agentFacet } from "./served.ts";
 import { startServer } from "./server.ts";
 import { stopper } from "./stop.ts";
@@ -190,7 +191,10 @@ export async function startHarnessAgent(options: HarnessAgentOptions): Promise<R
       },
     });
     network.close = close;
-    return { endpoint: server.endpoint, close, removed };
+    const renamed = untilRenamed(loaded.name, roster, async () => {
+      while (runner.running().size > 0) await runner.settle(new AbortController().signal);
+    });
+    return { endpoint: server.endpoint, close, removed, renamed };
   } catch (error) {
     await closeAll().catch(() => undefined);
     throw error;

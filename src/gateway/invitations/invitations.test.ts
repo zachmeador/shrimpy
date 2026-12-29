@@ -22,8 +22,9 @@ test("a code is good once, for its name only and for its time, and is read witho
 
   // Looking is not using: it is spent when whoever looked says so, once.
   assert.equal(invitations.check(code, "crab").ok, true);
-  checked.spend();
+  checked.spend("mem_123456789abc");
   assert.deepEqual(invitations.check(code, "crab"), { ok: false, why: "used" });
+  assert.deepEqual(invitations.memberFor(code, "crab"), { ok: true, member: "mem_123456789abc" }, "it still says who used it");
 
   now += 499;
   assert.equal(invitations.check(other.code, "rex").ok, true);

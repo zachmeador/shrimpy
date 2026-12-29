@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type AgentModel, parseModelChoice, parseSigil, PIGMENTS } from "../contracts/agent/index.ts";
-import { initHome, loadHome, providerPaths, readMembership, saveDefaultModel, saveMembership } from "../contracts/agent/node.ts";
+import { initHome, loadHome, providerPaths, readMembership, saveDefaultModel, saveMembership, saveName } from "../contracts/agent/node.ts";
 import type { Message, Receipt } from "../contracts/chat/index.ts";
 import { type Program, Roster, type RosterEntry, SharedSkills, SKILL_PIECE_BYTES, valueOf } from "../contracts/gateway/index.ts";
 import { newToken, sayHello, thisMachine } from "../contracts/gateway/node.ts";
@@ -920,6 +920,46 @@ test("an agent keeps the name it joined with: changing agent.json after joining 
   assert.deepEqual([still.partner.id, still.thread.id], [before.partner.id, before.thread.id]);
   assert.equal(receipt.status, "answered");
   assert.deepEqual(await agentNames(gateway), ["scout"]);
+});
+
+test("a renamed agent, started again from its renamed home, keeps its member ID and thread, and answers to its new name", { timeout }, async (t) => {
+  const paths = newHome(t);
+  const requests = stubChatCompletions(t, "Hello");
+  const { gateway, chat } = await startNetwork(t);
+  const agent = await startAt(t, paths.root);
+  const before = await talkToAgent(t, "scout");
+  await before.ask("first hello");
+  const member = before.partner;
+
+  const observer = await gateway.connect();
+  const roster = await observer.host.get(Roster, {}, BACKGROUND_CONTEXT);
+  await until(() => roster.members.value.some((each) => each.id === member.id), "scout to appear on the roster");
+  valueOf(await roster.rename({ member: member.id, name: "sparrow" }, BACKGROUND_CONTEXT));
+  assert.equal(await agent.renamed, "sparrow");
+  await agent.close();
+  const home = join(dirname(paths.root), "sparrow");
+  renameSync(paths.root, home);
+  saveName(home, "sparrow");
+  await startAt(t, home);
+
+  // The DM stays the same channel and member ID, and existing messages resolve to the new author name.
+  const after = await talkToAgent(t, "sparrow");
+  assert.deepEqual([after.partner.id, after.thread.id], [member.id, before.thread.id]);
+  const said = (await after.said()).filter((item): item is Message => item.kind === "message" && item.author.id === member.id);
+  assert.deepEqual(said.map((message) => message.author.name), ["sparrow"]);
+  assert.equal((await after.ask("second hello")).receipt.status, "answered");
+
+  const { person, pinned } = await roomWith(t, chat, "Ops", [after.partner]);
+  const mention = await person.post(pinned.id, "@sparrow, are you there?", randomUUID());
+  const wake = (await eventually(
+    () => person.read(pinned.id, null, 200).then((items) => items.find((each) => each.id === mention.id)?.receipts.find((receipt) => receipt.memberId === member.id)),
+    (found) => found !== undefined,
+    { what: "sparrow receipt for the mention" },
+  )) as Receipt;
+  assert.equal(wake.status, "answered");
+  const system = String(requests.at(-1)?.body.messages[0]?.content);
+  assert.ok(system.includes("You are sparrow, an agent in Shrimpy.") && !system.includes(paths.root), "its instructions have its new name and home");
+  assert.deepEqual(await agentNames(gateway), ["sparrow"]);
 });
 
 test("no model, or one that cannot be used, stops the start before the home is claimed", { timeout }, async (t) => {

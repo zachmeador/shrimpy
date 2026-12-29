@@ -106,7 +106,7 @@ function checkSame(paths: HomePaths, wanted: AgentConfig): void {
   const has = existing.model === undefined ? "no model of its own" : `the model ${modelWords(existing.model)}`;
   const on = existing.harness === undefined ? "" : ` on ${existing.harness.kind}`;
   throw new Error(
-    `${paths.config} already describes the agent "${existing.name}"${on} with ${has}. ` +
-      "Init does not change an existing agent. Edit that file to change it.",
+    `${paths.config} already describes the agent "${existing.name}"${on} with ${has}. Init does not change an existing agent. ` +
+      (existing.name === wanted.name ? "Edit that file to change it." : `Give the new agent another name, or rename the folder of ${existing.name}'s home first.`),
   );
 }

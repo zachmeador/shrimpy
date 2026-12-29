@@ -68,6 +68,8 @@ const TOO_MANY_WRONG = "Too many invalid invite codes. Try again in a minute.";
 const notInvited = (why: "unknown" | "used" | "limited", unknown: string): string =>
   why === "used" ? CODE_USED : why === "limited" ? TOO_MANY_WRONG : unknown;
 
+const noInvitationFor = (name: string): string => `Invalid or expired invite code for ${name}. Run shrimpy invite ${name} for a new one.`;
+
 const NOT_A_PROGRAM = "That is a device token; only agents can connect as programs.";
 
 const NO_DEVICE_INVITATION = "Invalid or expired invite code. Run shrimpy invite for a new one.";
@@ -205,19 +207,16 @@ export function greeter(deps: HelloDeps): Greeter {
       return { answer: welcome(known.member) };
     }
     const invited = invitations.check(who.code, who.name);
-    if (!invited.ok) {
-      return away(
-        notInvited(
-          invited.why,
-          `Invalid or expired invite code for ${who.name}. Run shrimpy invite ${who.name} for a new one.`,
-        ),
-      );
+    if (!invited.ok) return away(notInvited(invited.why, noInvitationFor(who.name)));
+    // The home of an agent that was removed has no member any more, and joins as a new one.
+    if (who.member?.roster === roster.id && invited.member !== who.member.id && roster.member(who.member.id) !== undefined) {
+      return away(`Invitation for ${invited.name} belongs to a different agent than this home.`);
     }
     if (invited.member !== null) {
       const replaced = roster.replaceToken(invited.member, who.token);
       if (replaced.kind === "refused") return passOn(replaced);
-      invited.spend();
       const { member, replacedWay } = replaced.value;
+      invited.spend(member.id);
       if (replacedWay !== undefined) {
         host.revoke({ way: replacedWay }, context);
         programs.dropAgent(member.id);
@@ -226,8 +225,18 @@ export function greeter(deps: HelloDeps): Greeter {
     }
     const joined = roster.join(invited.name, who.token);
     if (joined.kind === "refused") return passOn(joined);
-    invited.spend();
+    invited.spend(joined.value.id);
     return { answer: welcome(joined.value) };
+  };
+
+  const invitation = (who: Extract<Who, { kind: "invitation" }>, door: Door): Greeted => {
+    if (door !== "entry") return away("An invitation is for the gateway's entry.");
+    const invited = invitations.memberFor(who.code, who.name);
+    if (!invited.ok) return away(notInvited(invited.why, noInvitationFor(who.name)));
+    if (invited.member === null) return { answer: welcome(null) };
+    const member = roster.member(invited.member);
+    // Removing an agent drops its unused invitations, so this one was used by an agent that has been removed since.
+    return member === undefined ? away(CODE_USED) : { answer: welcome(member) };
   };
 
   /** The web client's link at the page's door, as the device whose token the browser's cookie keeps. */
@@ -288,6 +297,8 @@ export function greeter(deps: HelloDeps): Greeter {
           return hello.machine === null ? away(NO_MACHINE) : chatProgram(hello.shrimpy, hello.machine, door);
         case "join":
           return join(who, hello.machine, door);
+        case "invitation":
+          return invitation(who, door);
       }
     },
     greetPage: (raw, kept) => {

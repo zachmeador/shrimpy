@@ -69,6 +69,14 @@ const MEMBERSHIP_FILE = "state/member.json";
  */
 export const AGENT_HOME_VARIABLE = "SHRIMPY_AGENT_HOME";
 
+/**
+ * The environment variable of an agent's shell that says which home the shell
+ * was started for, as `shellMark` writes it. A command that outlives its agent's
+ * rename finds nothing at the home's old path, or the home of another agent, and
+ * must not act as that agent, or as you.
+ */
+export const AGENT_SHELL_VARIABLE = "SHRIMPY_AGENT_SHELL";
+
 /** The file in which the agent whose home is `home` keeps its membership. */
 export function membershipFile(home: string): string {
   return `${home}/${MEMBERSHIP_FILE}`;

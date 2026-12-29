@@ -1,11 +1,12 @@
 import { parseArgs } from "node:util";
+import { checkAgentName } from "../../contracts/agent/index.ts";
 import { contextOf, NO_GATEWAY, valueOf } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { listed } from "../../lib/text/index.ts";
-import { agentsListed, setHomeAside } from "../folder/index.ts";
+import { agentsListed, homeRenamed, lockUnlessRunning, renameHome, setHomeAside } from "../folder/index.ts";
 import type { Io } from "../io/index.ts";
 import { askGateway, homeOfMember, memberNamed, onRoster, withGatewayAsMe } from "../talk/index.ts";
-import { expectArguments, parsing } from "../usage/index.ts";
+import { checking, expectArguments, parsing } from "../usage/index.ts";
 import type { Command } from "./command.ts";
 import { renderMembers } from "./render-members.ts";
 
@@ -78,6 +79,64 @@ const demote: Command = {
 };
 
 /**
+ * Rename the agent `from` to `to` on the roster, as whoever runs the command. A home in the Shrimpy folder gets the
+ * new name here when its agent isn't running. A running agent renames its own home, wherever it lives.
+ */
+async function renameAgent(io: Io, from: string, to: string): Promise<number> {
+  await withGatewayAsMe((client) =>
+    onRoster(client, async (roster) => {
+      const member = memberNamed(roster.members.value, from);
+      const home = homeOfMember(member);
+      const { place, taken } = home === undefined ? { place: undefined, taken: false } : homeRenamed(home, to);
+      if (taken) throw new Error(`Can't rename ${member.name} to ${to}: ${place} already exists.`);
+      const lock = home === undefined ? undefined : lockUnlessRunning(home);
+      try {
+        const { name } = valueOf(await roster.rename({ member: member.id, name: to }, contextOf()));
+        // Also when the name is the same: an earlier rename may have failed before it got to the home.
+        if (home !== undefined && lock !== undefined) finishAt(home, name);
+        if (name === member.name && (home === place || lock === undefined)) return io.out(`${name} already has that name.`);
+        const moves = home === place ? "" : lock === undefined ? ` Its home moves to ${place} when its running turns finish.` : ` Home: ${place}.`;
+        io.out(`Renamed ${member.name} to ${name}.${moves}`);
+      } finally {
+        lock?.release();
+      }
+    }),
+  );
+  return 0;
+}
+
+/** Rename the home of an agent the roster calls `name` now. An error says how to finish once what is in the way is gone. */
+function finishAt(home: string, name: string): void {
+  try {
+    renameHome(home, name);
+  } catch (error) {
+    throw new Error(
+      `The agent is ${name} on the roster now, but its home couldn't be renamed: ${asError(error).message}. ` +
+        `To finish, run: shrimpy members rename ${name} ${name}`,
+      { cause: error },
+    );
+  }
+}
+
+const rename: Command = {
+  name: "members rename",
+  usage: "<from> <to>",
+  summary: "Rename an agent, and its home's folder in agents/.",
+  details:
+    "Requires admin privileges; non-admin callers are refused with the list of admins. " +
+    "The agent keeps its member ID, rooms, DMs and message history. " +
+    "A running agent finishes its running turns, renames its home's folder in agents/ and restarts there. " +
+    "One that is stopped on another machine does so when it next starts. A home outside agents/ keeps its folder. " +
+    "User names are configured in gateway settings, not with this command.",
+  async run(args, io) {
+    const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
+    const [from, to] = expectArguments(positionals, ["<from>", "<to>"]);
+    checking(() => checkAgentName(to));
+    return renameAgent(io, from, to);
+  },
+};
+
+/**
  * Remove the agent `name` from the roster, as whoever runs the command, then move its home out of the Shrimpy
  * folder's `agents/` when it is there. The home is looked for first, so a folder that can't be read changes nothing.
  * An agent can't remove itself: the gateway ends the agent's links as it removes it, this command's among them,
@@ -91,7 +150,7 @@ async function removeAgent(io: Io, name: string): Promise<number> {
         const others = roster.members.value.filter((each) => each.admin && each.id !== member.id).map((each) => each.name);
         throw new Error(`An agent can't remove itself. Ask an admin: ${listed(others, "or")}.`);
       }
-      const home = homeOfMember(member.id);
+      const home = homeOfMember(member);
       valueOf(await roster.remove({ member: member.id }, contextOf()));
       return { member, home };
     }),
@@ -136,4 +195,4 @@ const remove: Command = {
   },
 };
 
-export const membersCommands: Command[] = [members, promote, demote, remove];
+export const membersCommands: Command[] = [members, promote, demote, rename, remove];

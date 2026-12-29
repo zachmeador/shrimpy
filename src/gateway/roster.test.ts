@@ -4,7 +4,7 @@ import { hostname } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { HelloRefusedError, Roster } from "../contracts/gateway/index.ts";
+import { HelloRefusedError, Roster, type Answer, type Member, valueOf } from "../contracts/gateway/index.ts";
 import { newToken, sayHello, thisMachine } from "../contracts/gateway/node.ts";
 import { migrationCopy } from "../lib/migration/node.ts";
 import { tempDir, until } from "../lib/testing/index.ts";
@@ -250,4 +250,118 @@ test("reconnecting with another name in hello does not rename the agent", { time
   const reconnected = await linkTestAgent(t, "other", { place, token });
   assert.equal(reconnected.you.id, scout.you.id);
   assert.equal(reconnected.you.name, "scout");
+});
+
+/** Run `asked` and return its refusal error message. */
+async function refusalOf(asked: () => Promise<unknown>): Promise<string> {
+  try {
+    await asked();
+  } catch (error) {
+    return (error as Error).message;
+  }
+  throw new Error("Expected gateway to refuse the request, but it succeeded.");
+}
+
+/** Call `roster.rename` and unwrap the result, throwing the refusal message on failure. */
+const askRename = async (
+  roster: { rename(params: { member: string; name: string }, context: unknown): Promise<Answer<Member>> },
+  member: string,
+  name: string,
+): Promise<Member> => valueOf(await roster.rename({ member, name }, context));
+
+test("admin renames an agent and propagates the new name across roster views and disk", { timeout }, async (t) => {
+  const gateway = await startGatewayInProcess(t);
+  const place = { path: gateway.socket };
+  const you = await connectTestClient(t, place);
+  const roster = await you.host.get(Roster, {}, context);
+  const scout = await linkTestAgent(t, "scout", { place });
+  await until(() => roster.members.value.some((member) => member.id === scout.you.id), "scout to appear on the roster");
+  const scoutRoster = await scout.host.get(Roster, {}, context);
+
+  const renamed = valueOf(await roster.rename({ member: scout.you.id, name: "sparrow" }, context));
+  assert.deepEqual(renamed, { id: scout.you.id, kind: "agent", name: "sparrow", admin: true }, "returns the same member with the new name");
+
+  await until(() => roster.members.value.find((member) => member.id === scout.you.id)?.name === "sparrow", "client roster to update to sparrow");
+  await until(() => scoutRoster.you.value?.name === "sparrow", "agent's own roster view to update to sparrow");
+  const entry = roster.members.value.find((member) => member.id === scout.you.id);
+  assert.equal(entry?.reachable, true, "agent stays connected as the same member");
+  await until(
+    () => roster.programs.value.find((program) => program.member === scout.you.id)?.name === "sparrow",
+    "connected program list to update to sparrow",
+  );
+  const file = JSON.parse(readFileSync(join(gateway.dataDir, "state", "roster.json"), "utf8")) as { members: { id: string; name: string }[] };
+  assert.ok(file.members.some((member) => member.id === scout.you.id && member.name === "sparrow"), "roster.json persists the new name");
+  assert.ok(!file.members.some((member) => member.name === "scout"), "old name removed from roster.json");
+
+  // Reconnecting with the old name in hello still resolves to the renamed member.
+  await scout.stop();
+  const hello = await sayHello(place, { kind: "agent", name: "scout", token: scout.token, roster: scout.roster, home: "/home/scout" });
+  hello.linked.drop();
+  assert.equal(hello.welcome.you?.name, "sparrow");
+});
+
+test("renamed agent persists across gateway restarts and reconnects under its new name", { timeout }, async (t) => {
+  const dataDir = tempDir(t, "gateway-data");
+  const placeOf = (socket: string) => ({ path: socket });
+  const first = await startGatewayInProcess(t, { dataDir });
+  const scout = await linkTestAgent(t, "scout", { place: placeOf(first.socket) });
+  const you = await connectTestClient(t, placeOf(first.socket));
+  const roster = await you.host.get(Roster, {}, context);
+  await until(() => roster.members.value.some((member) => member.id === scout.you.id), "scout to appear on the roster");
+  valueOf(await roster.rename({ member: scout.you.id, name: "sparrow" }, context));
+  await scout.stop();
+  await first.close();
+
+  const again = await startGatewayInProcess(t, { dataDir });
+  const againRoster = await (await connectTestClient(t, placeOf(again.socket))).host.get(Roster, {}, context);
+  await until(() => againRoster.members.value.some((member) => member.id === scout.you.id), "renamed member to reload after gateway restart");
+  const kept = againRoster.members.value.find((member) => member.id === scout.you.id);
+  assert.equal(kept?.name, "sparrow", "persists new name with same member ID");
+
+  const back = await linkTestAgent(t, "sparrow", { place: placeOf(again.socket), token: scout.token });
+  assert.equal(back.you.id, scout.you.id, "existing token authenticates as the same member");
+  assert.equal(back.you.name, "sparrow");
+});
+
+test("invalid and unauthorized renames are refused without modifying the roster", { timeout }, async (t) => {
+  const gateway = await startGatewayInProcess(t);
+  const place = { path: gateway.socket };
+  const you = await connectTestClient(t, place);
+  const roster = await you.host.get(Roster, {}, context);
+  const scout = await linkTestAgent(t, "scout", { place });
+  const rex = await linkTestAgent(t, "rex", { place });
+  await until(() => roster.members.value.length === 3, "all three members to appear on the roster");
+  const unchanged = async (): Promise<void> =>
+    assert.deepEqual(roster.members.value.map(({ id, name }) => [id, name]), [
+      [you.you?.id ?? "", you.you?.name ?? ""],
+      [scout.you.id, "scout"],
+      [rex.you.id, "rex"],
+    ]);
+
+  // Non-admin agent is refused with the list of admins.
+  const rexRoster = await rex.host.get(Roster, {}, context);
+  const refused = await refusalOf(() => askRename(rexRoster, scout.you.id, "sparrow"));
+  assert.ok(refused.includes(scout.you.name) && refused.includes(you.you?.name ?? ""), "refusal lists the admins");
+  await unchanged();
+
+  // Invalid agent names and blank strings are refused.
+  await refusalOf(() => askRename(roster, scout.you.id, "Sparrow Jr"));
+  await refusalOf(() => askRename(roster, scout.you.id, "   "));
+  await unchanged();
+
+  // Conflicting member names (case-insensitive) are refused.
+  await refusalOf(() => askRename(roster, scout.you.id, you.you?.name ?? ""));
+  await refusalOf(() => askRename(roster, scout.you.id, "REX"));
+  await unchanged();
+
+  // User accounts cannot be renamed through the roster.
+  await refusalOf(() => askRename(roster, you.you?.id ?? "", "Zachary"));
+  await unchanged();
+
+  // Unknown member IDs are refused.
+  await refusalOf(() => askRename(roster, "mem_nobody", "sparrow"));
+
+  // Case-only renames of the same agent succeed and preserve the requested casing.
+  const same = valueOf(await roster.rename({ member: scout.you.id, name: "Scout" }, context));
+  assert.deepEqual([same.id, same.name], [scout.you.id, "Scout"], "preserves requested casing");
 });

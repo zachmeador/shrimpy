@@ -27,6 +27,8 @@ export interface OnTheRoster {
   inviteDevice(): Promise<Invitation>;
   /** Make the member `member` an admin, or an ordinary agent again, and say what it is now. */
   setAdmin(member: string, admin: boolean): Promise<Member>;
+  /** Rename `member` to `name` and return the updated member record. */
+  rename(member: string, name: string): Promise<Member>;
   remove(member: string): Promise<void>;
   takeBack(way: string): Promise<void>;
 }
@@ -49,6 +51,7 @@ export async function onTheRoster(t: TestContext, place: DialPlace = { path: gat
     inviteDevice: async () => valueOf(await roster.inviteDevice(context)),
     setAdmin: async (member, admin) =>
       valueOf(admin ? await roster.promote({ member }, context) : await roster.demote({ member }, context)),
+    rename: async (member, name) => valueOf(await roster.rename({ member, name }, context)),
     async remove(member) {
       valueOf(await roster.remove({ member }, context));
     },

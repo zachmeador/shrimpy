@@ -26,7 +26,7 @@ const refused = (path, specifier, messageId) => ({
 tester.run("imports", importsRule, {
   valid: [
     // frontDoor and parent: a file reaches the files of its own directory, and any other directory through its front door.
-    allowed("agent/host/host.ts", "./owner-lock.ts"),
+    allowed("agent/host/host.ts", "./launcher.ts"),
     allowed("agent/server.ts", "./host/index.ts"),
     allowed("agent/server.ts", "./home/node.ts"),
     allowed("cli/commands/sessions.ts", "../io/index.ts"),

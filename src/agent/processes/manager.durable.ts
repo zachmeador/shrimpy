@@ -134,8 +134,11 @@ export function createProcesses(harness: Harness, options: ProcessesOptions): Pr
     ...options.shellEnv(),
   });
 
-  const storedMap = async (): Promise<Record<string, StoredProcess>> =>
-    (await harness.snapshot(ProcessesDoc, context))?.running ?? {};
+  /** The running processes, each with its log where the home is now, since a rename moves the home. */
+  const storedMap = async (): Promise<Record<string, StoredProcess>> => {
+    const running = (await harness.snapshot(ProcessesDoc, context))?.running ?? {};
+    return Object.fromEntries(Object.entries(running).map(([id, proc]) => [id, { ...proc, logPath: join(logDir, `${id}.log`) }]));
+  };
 
   const listStored = async (): Promise<StoredProcess[]> =>
     Object.values(await storedMap()).sort((a, b) => a.startedAt - b.startedAt);

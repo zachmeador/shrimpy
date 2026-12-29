@@ -1,12 +1,14 @@
+import { existsSync } from "node:fs";
+import { basename } from "node:path";
 import { parseArgs } from "node:util";
 import { checkAgentName, type HarnessSetting, hasJoined, type ModelId } from "../../contracts/agent/index.ts";
 import { initHome, loadHome, providerPaths, readMembership } from "../../contracts/agent/node.ts";
 import { type Link, readLink } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { formatAddress } from "../../lib/link/index.ts";
-import { gatewayOfItsOwn, homeInFolder, machineFolder, providersPath } from "../folder/index.ts";
+import { allHomes, gatewayOfItsOwn, homeInFolder, homeRenamed, homeStays, lockUnlessRunning, machineFolder, providersPath, renameHome, takeJoinLock } from "../folder/index.ts";
 import type { Io } from "../io/index.ts";
-import { JoinFailedError, joinAsMachine, joinHome } from "../talk/index.ts";
+import { homeOfMember, invitedMember, JoinFailedError, joinAsMachine, joinHome } from "../talk/index.ts";
 import { checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import { warnIfNewerThanGateway } from "../versions/index.ts";
 import type { Command } from "./command.ts";
@@ -73,25 +75,32 @@ type OnHarness = { harness: HarnessSetting; model?: ModelId };
 export async function joinByLink(io: Io, text: string, giveUpMs = GIVE_UP_MS, onHarness?: OnHarness): Promise<number> {
   const link = checking(() => readLink(text));
   if (link.name === null && onHarness !== undefined) throw new UsageError("--harness requires an agent invitation link, not a device invitation link.");
-  return link.name === null
-    ? joinThisMachine(io, link, giveUpMs)
-    : joinAsAgent(io, text, { ...link, name: link.name }, giveUpMs, onHarness);
+  const { name } = link;
+  if (name === null) return joinThisMachine(io, link, giveUpMs);
+  checking(() => checkAgentName(name));
+  const lock = takeJoinLock();
+  try {
+    return await joinAsAgent(io, text, { ...link, name }, giveUpMs, onHarness);
+  } finally {
+    lock.release();
+  }
 }
 
 /** Make the agent the link names, with a home in the Shrimpy folder unless it has one, and join the gateway as it. */
-async function joinAsAgent(io: Io, text: string, { name, address }: Link & { name: string }, giveUpMs: number, onHarness?: OnHarness): Promise<number> {
-  checking(() => checkAgentName(name));
-  const { home, exists } = homeInFolder(name);
-  const previous = exists ? readMembership(home) : undefined;
-  const replacing = previous !== undefined && hasJoined(previous);
-  if (!exists || onHarness !== undefined) initHome(home, { name, ...onHarness });
-  const where = formatAddress(address);
+async function joinAsAgent(io: Io, text: string, link: Link & { name: string }, giveUpMs: number, onHarness?: OnHarness): Promise<number> {
+  const { name } = link;
+  const where = formatAddress(link.address);
+  const { home: found, exists, member } = await joining({ where, giveUpMs, join: (signal) => homeInvited(link, signal) });
+  const previous = exists ? readMembership(found) : undefined;
+  if (!exists || onHarness !== undefined) initHome(found, { name: exists ? loadHome(found).name : name, ...onHarness });
   const joined = await joining({
     where,
     giveUpMs,
-    stays: exists ? "" : `The agent's home, ${home}, was made and stays. `,
-    join: (signal) => joinHome(home, text, { signal }),
+    stays: exists ? "" : `The agent's home, ${found}, was made and stays. `,
+    join: (signal) => joinHome(found, text, { signal, ...(member === undefined ? {} : { member }) }),
   });
+  const home = takeName(io, joined.home, joined.member.name);
+  const replacing = previous !== undefined && hasJoined(previous);
 
   warnIfNewerThanGateway(io, joined.gatewayVersion);
   const created = onHarness === undefined ? `Created home at ${home}.` : `Created ${onHarness.harness.kind} agent home at ${home}.`;
@@ -117,6 +126,43 @@ async function joinAsAgent(io: Io, text: string, { name, address }: Link & { nam
   steps.push(start);
   printNext(io, steps);
   return 0;
+}
+
+/**
+ * The home in the Shrimpy folder that the invitation in `link` is for, and whether it is there yet: the one named for
+ * the agent, unless the agent was renamed since its home last ran. So when the folder has homes that have joined, the
+ * gateway is asked who the invitation is for, and `member` is that agent's ID when the home is its own. Nothing is
+ * made or changed.
+ */
+async function homeInvited(link: Link & { name: string }, signal: AbortSignal): Promise<{ home: string; exists: boolean; member?: string }> {
+  const named = homeInFolder(link.name);
+  if (!allHomes().some((home) => readMembership(home)?.memberId !== undefined)) return named;
+  const member = await invitedMember(link, link.name, signal);
+  const own = member === undefined ? undefined : homeOfMember(member);
+  return own === undefined || member === undefined ? named : { home: own, exists: true, member: member.id };
+}
+
+/**
+ * Give the home of an agent that has just joined the name the gateway has for the agent, and return where the home is
+ * now. An agent that runs there does it itself once it links again, and so does one whose home can't be renamed now,
+ * at its next start.
+ */
+function takeName(io: Io, home: string, name: string): string {
+  if (loadHome(home).name === name && basename(home) === name) return home;
+  const { place, taken } = homeRenamed(home, name);
+  try {
+    const lock = lockUnlessRunning(home);
+    if (lock === undefined) return home;
+    try {
+      if (taken) io.err(homeStays(name, home, place));
+      return renameHome(home, name);
+    } finally {
+      lock.release();
+    }
+  } catch (error) {
+    io.err(`${name}'s home couldn't be renamed: ${asError(error).message}. ${name} renames it when it next starts.`);
+    return existsSync(home) ? home : place;
+  }
 }
 
 /** Join the gateway the link names as the person whose machine this is, and say so. */
