@@ -1,4 +1,4 @@
-import type { Channel, Member, ThreadItem } from "../../contracts/chat/index.ts";
+import { type Channel, MAX_PAGE_SIZE, type Member, type ThreadItem } from "../../contracts/chat/index.ts";
 import { cutEnd } from "../../lib/text/index.ts";
 import { attachedOf, type Backlog, type Fired, type Said, written } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
@@ -7,8 +7,6 @@ import { audienceOf } from "./audience.ts";
 /** Characters of messages the model is shown of what it missed. */
 const BACKLOG_BUDGET = 20_000;
 
-/** Messages asked for at a time. */
-const PAGE = 200;
 /** The blank line between two messages as the model reads them. */
 const BETWEEN = 2;
 /** A message cut to fewer characters than this is not worth showing: it is counted among the ones that are cut. */
@@ -38,7 +36,7 @@ export async function readUnseen(options: {
 }): Promise<{ unseen: ThreadItem[]; more: boolean }> {
   const { chat, self, threadId, before, since, heard, except, signal } = options;
   const isUnseen = (item: ThreadItem): boolean => since === undefined || item.seq > since;
-  const page = await chat.read(threadId, before, PAGE, signal);
+  const page = await chat.read(threadId, before, MAX_PAGE_SIZE, signal);
   const receipted = page.flatMap((item) => item.receipts.filter((receipt) => receipt.memberId === self.id).map((receipt) => [item.id, receipt.reply]));
   const named = new Set(receipted.flat());
   const seen = (item: ThreadItem): boolean => named.has(item.id) || (item.kind === "wake" && item.author.id === self.id);

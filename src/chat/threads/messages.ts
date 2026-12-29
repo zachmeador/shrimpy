@@ -1,6 +1,9 @@
 import {
+  DEFAULT_SEARCH_LIMIT,
   filesWords,
   MAX_ATTACHED_BYTES,
+  MAX_PAGE_SIZE,
+  MAX_SEARCH_LIMIT,
   type Member,
   type Message,
   type SearchHit,
@@ -12,11 +15,8 @@ import {
 } from "../../contracts/chat/index.ts";
 import {
   attachmentIds,
-  DEFAULT_SEARCH_LIMIT,
   fitAnswer,
   identifier,
-  MAX_PAGE,
-  MAX_SEARCH_LIMIT,
   messageText,
   searchQuery,
   textWithFiles,
@@ -131,7 +131,7 @@ export function readMessages(
 ): ThreadItem[] {
   const id = identifier(threadId, "thread");
   const before = beforeSeq === null ? null : whole(beforeSeq, "before", 0);
-  const count = Math.min(whole(limit, "limit", 1), MAX_PAGE);
+  const count = Math.min(whole(limit, "limit", 1), MAX_PAGE_SIZE);
   return deps.store.transaction((tx) => {
     readableThread(tx, deps, caller, id);
     return fitAnswer(tx.messagesIn(id, before, count), "newest");
@@ -148,7 +148,7 @@ export function readAround(
 ): ThreadItem[] {
   const id = identifier(threadId, "thread");
   const target = whole(seq, "seq", 0);
-  const count = Math.min(whole(limit, "limit", 1), MAX_PAGE);
+  const count = Math.min(whole(limit, "limit", 1), MAX_PAGE_SIZE);
   return deps.store.transaction((tx) => {
     readableThread(tx, deps, caller, id);
     return fitAnswer(tx.messagesAround(id, target, count), "newest");

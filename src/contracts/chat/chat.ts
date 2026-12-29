@@ -45,15 +45,17 @@ export const ChatV4 = remote("shrimpy.chat", {
      * and maybe none. Every event is there, the caller's own included, and
      * in each channel only those after the caller joined it: none from a
      * channel it only reads. An agent watches `head` and asks when it
-     * passes its place. A position past `head` is refused.
+     * passes its place. A position past `head` is refused. A `limit` above
+     * `MAX_PAGE_SIZE` gets at most that many.
      */
     events: method(obj({ after: int(), limit: int() }), answerOf(arr(ChatEventSchema))),
     /**
-     * Leaves the caller's receipt on 1 to 200 events in its channels, all or
-     * none. Only an agent leaves receipts, and never on a receipt's own
-     * event. A later receipt replaces the caller's earlier one on an event,
-     * and one that changes nothing writes nothing. Each receipt that does is
-     * an event of its own, in the order the events were named.
+     * Leaves the caller's receipt on 1 to `MAX_PAGE_SIZE` events in its
+     * channels, all or none, and naming more is refused. Only an agent leaves
+     * receipts, and never on a receipt's own event. A later receipt replaces
+     * the caller's earlier one on an event, and one that changes nothing writes
+     * nothing. Each receipt that does is an event of its own, in the order the
+     * events were named.
      *
      * `reply` is required for `answered` and must be a message the caller
      * wrote in the same thread as each event's message; `detail` is required
@@ -93,20 +95,24 @@ export const ChatV4 = remote("shrimpy.chat", {
     /**
      * Up to `limit` items (messages and wake lines) of a thread older than the
      * position `before`, or the newest when it is null, oldest first. A page of
-     * very long ones holds fewer.
+     * very long ones holds fewer, and a `limit` above `MAX_PAGE_SIZE` gets at
+     * most that many.
      */
     read: method(obj({ thread: str(), before: union([int(), nul()]), limit: int() }), answerOf(arr(ThreadItemSchema))),
     /**
      * Up to `limit` items (messages and wake lines) of a thread centered around
      * the position `seq`, oldest first. Useful for expanding context around a
-     * search hit when `seq` is sparse within a thread.
+     * search hit when `seq` is sparse within a thread. A page of very long ones
+     * holds fewer, and a `limit` above `MAX_PAGE_SIZE` gets at most that many.
      */
     around: method(obj({ thread: str(), seq: int(), limit: int() }), answerOf(arr(ThreadItemSchema))),
     /**
      * Search non-deleted messages matching `query` (case-insensitive terms,
      * with quoted phrases kept together) across channels the caller may
      * read, or scoped to one `channel` or `thread`. Returns newest hits
-     * first, each with its thread's title.
+     * first, each with its thread's title: up to `limit`, or
+     * `DEFAULT_SEARCH_LIMIT` without one, and fewer when they are very long. A
+     * `limit` above `MAX_SEARCH_LIMIT` gets at most that many.
      */
     search: method(
       obj({ query: str(), channel: opt(str()), thread: opt(str()), limit: opt(int()) }),

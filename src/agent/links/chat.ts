@@ -45,7 +45,7 @@ export interface ChatCalls {
   readOnlyChannels(): readonly Channel[];
   /** Up to `limit` events after the position `after`, oldest first, and maybe none. A position past `head` is refused. */
   events(after: number, limit: number, signal: AbortSignal): Promise<ChatEvent[]>;
-  /** Leave the agent's receipt on 1 to 200 events, all or none. */
+  /** Leave the agent's receipt on 1 to `MAX_PAGE_SIZE` events, all or none. */
   leaveReceipt(events: readonly string[], receipt: LeftReceipt, signal: AbortSignal): Promise<void>;
   /** Mark the agent at work in a thread, or not, for as long as its hold on `Chat` lasts. */
   setWorking(thread: string, working: boolean, signal: AbortSignal): Promise<void>;

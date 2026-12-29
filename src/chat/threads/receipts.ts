@@ -1,5 +1,5 @@
-import type { ChatEvent, LeftReceipt, Member } from "../../contracts/chat/index.ts";
-import { identifiers, MAX_PAGE, receipt as checkReceipt } from "../input/index.ts";
+import { type ChatEvent, type LeftReceipt, MAX_PAGE_SIZE, type Member } from "../../contracts/chat/index.ts";
+import { identifiers, receipt as checkReceipt } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { visibleEvent } from "./access.ts";
 import type { ChatDeps } from "./deps.ts";
@@ -15,7 +15,7 @@ import type { ChatDeps } from "./deps.ts";
  */
 export function leaveReceipt(deps: ChatDeps, caller: Member, eventIds: string[], given: LeftReceipt): null {
   if (caller.kind !== "agent") refuse("Only an agent can leave a receipt.");
-  const ids = identifiers(eventIds, "events", MAX_PAGE);
+  const ids = identifiers(eventIds, "events", MAX_PAGE_SIZE);
   const left = checkReceipt(given, "receipt");
   const written = deps.store.transaction((tx) => {
     const at = deps.now();

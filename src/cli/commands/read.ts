@@ -1,14 +1,11 @@
 import { parseArgs } from "node:util";
-import { Thread, type ThreadItem } from "../../contracts/chat/index.ts";
+import { MAX_PAGE_SIZE, Thread, type ThreadItem } from "../../contracts/chat/index.ts";
 import { contextOf, valueOf } from "../../contracts/gateway/index.ts";
 import { withoutPeriod } from "../../lib/text/index.ts";
 import { type Reached, reachChat } from "../talk/index.ts";
 import { expectArguments, parsing } from "../usage/index.ts";
 import type { Command } from "./command.ts";
 import { renderThread } from "./render-threads.ts";
-
-/** Messages asked for at a time when reading back through a thread. */
-const PAGE = 200;
 
 const read: Command = {
   name: "read",
@@ -62,7 +59,7 @@ async function wholeThread(reached: Reached, threadId: string): Promise<{ thread
     let messages = held.messages.value;
     let remaining = held.earlier.value;
     while (remaining > 0 && messages[0] !== undefined) {
-      const earlier = valueOf(await reached.chat.read({ thread: threadId, before: messages[0].seq, limit: PAGE }, contextOf()));
+      const earlier = valueOf(await reached.chat.read({ thread: threadId, before: messages[0].seq, limit: MAX_PAGE_SIZE }, contextOf()));
       if (earlier.length === 0) break;
       messages = [...earlier, ...messages];
       remaining -= earlier.length;

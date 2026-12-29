@@ -1,12 +1,9 @@
 import { readFinalText } from "../../contracts/agent/index.ts";
-import type { LeftReceipt, Message, WakeEntry } from "../../contracts/chat/index.ts";
+import { type LeftReceipt, MAX_PAGE_SIZE, type Message, type WakeEntry } from "../../contracts/chat/index.ts";
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { isChat, type Outstanding, type Restart, type TurnOutcome } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
 import { inParts, lineRequestId, PICKED_UP_AGAIN, pickedUpAfterUpdate, receiptDetail, replyRefused, replyRequestId, wakeLineOf } from "./reply.ts";
-
-/** Events one receipt call takes, as the chat contract describes. */
-const RECEIPTS_AT_ONCE = 200;
 
 /** What the agent's replies are posted with. */
 interface Posting {
@@ -68,8 +65,8 @@ export async function deliver(
   if (line !== undefined) return chat.leaveReceipt([line.event], receipt, signal);
   if (!isChat(outstanding)) return;
   const ids = [...outstanding.earlier, outstanding.event].map((event) => event.id);
-  for (let from = 0; from < ids.length; from += RECEIPTS_AT_ONCE) {
-    await chat.leaveReceipt(ids.slice(from, from + RECEIPTS_AT_ONCE), receipt, signal);
+  for (let from = 0; from < ids.length; from += MAX_PAGE_SIZE) {
+    await chat.leaveReceipt(ids.slice(from, from + MAX_PAGE_SIZE), receipt, signal);
   }
 }
 

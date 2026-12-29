@@ -10,13 +10,6 @@ export const MAX_DETAIL = MAX_RECEIPT_DETAIL_LENGTH;
 /** Characters a wake line holds of a prompt, command, or output. */
 export const MAX_LINE = MAX_WAKE_LINE_LENGTH;
 
-/** Messages or events in one page of `read` or `feed`. Larger requests get a page this size. */
-export const MAX_PAGE = 200;
-
-/** Default and maximum hits returned by `Chat.search`. */
-export const DEFAULT_SEARCH_LIMIT = 20;
-export const MAX_SEARCH_LIMIT = 50;
-
 /** Members one call can name, when it makes a room or adds to one. */
 export const MAX_MEMBERS = 200;
 

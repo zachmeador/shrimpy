@@ -1,5 +1,5 @@
-import type { ChatEvent, Member } from "../../contracts/chat/index.ts";
-import { fitAnswer, MAX_PAGE, whole } from "../input/index.ts";
+import { type ChatEvent, MAX_PAGE_SIZE, type Member } from "../../contracts/chat/index.ts";
+import { fitAnswer, whole } from "../input/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import type { Store } from "../store/index.ts";
 
@@ -11,7 +11,7 @@ import type { Store } from "../store/index.ts";
  */
 export function events(store: Store, caller: Member, after: number, limit: number): ChatEvent[] {
   const place = whole(after, "after", 0);
-  const count = Math.min(whole(limit, "limit", 1), MAX_PAGE);
+  const count = Math.min(whole(limit, "limit", 1), MAX_PAGE_SIZE);
   return store.transaction((tx) => {
     const head = tx.headOf(caller.id, 0);
     // A place is a position the caller was offered, so one past its head comes from somewhere else, such as a

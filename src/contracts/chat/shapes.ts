@@ -29,6 +29,13 @@ export const MAX_MESSAGE_LENGTH = 400_000;
  */
 export const MAX_RECEIPT_DETAIL_LENGTH = 500;
 
+/** Items (messages and wake lines) in one page of a thread, events in one page of a feed, and events one `leaveReceipt` names. */
+export const MAX_PAGE_SIZE = 200;
+
+/** Hits one search returns when it names no limit, and the most it returns. */
+export const DEFAULT_SEARCH_LIMIT = 20;
+export const MAX_SEARCH_LIMIT = 50;
+
 /** Characters in one search query. */
 export const MAX_SEARCH_QUERY_LENGTH = 500;
 
