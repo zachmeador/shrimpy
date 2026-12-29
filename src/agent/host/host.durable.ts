@@ -9,6 +9,7 @@ import { homePaths } from "../home/index.ts";
 import { type Shell, shellOnPath, shellWithShrimpy } from "./launcher.ts";
 import { openPictures, type Pictures } from "./pictures.durable.ts";
 import { takeOwnerLock } from "./owner-lock.ts";
+import { atSupportedLevels } from "./reasoning.ts";
 import { AGENT_STORAGE, prepareStorage } from "./storage.ts";
 
 export interface HostOptions {
@@ -88,7 +89,7 @@ export async function openHost(options: HostOptions): Promise<Host> {
     const harness = await Harness.open(
       await openNodeSqliteStorage(database),
       {
-        models: options.models,
+        models: atSupportedLevels(options.models),
         registry,
         settings: HOST_SETTINGS,
         env: () => new NodeExecutionEnv({ cwd: home, shellEnv: shell, shellPath: commandShell.path }),

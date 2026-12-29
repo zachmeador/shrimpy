@@ -96,6 +96,7 @@ export {
   type AnswerEnding,
   type Check,
   type DefaultModel,
+  type Effort,
   type HomeEntry,
   type HomeFile,
   type HomeFound,

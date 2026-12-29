@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { type AgentEndpoint, type ModelId, removedAtStart } from "../contracts/agent/index.ts";
+import { type AgentEndpoint, type Effort, type ModelId, removedAtStart } from "../contracts/agent/index.ts";
 import { loadHome, NoTriggerError, readMembership, readTriggers, saveModel, switchTrigger, TriggerFileError } from "../contracts/agent/node.ts";
 import { createLiveRoster } from "../contracts/gateway/index.ts";
 import { asError } from "../lib/errors/index.ts";
@@ -52,8 +52,9 @@ export interface AgentOptions extends HostOptions {
   name: string;
   model: SessionDefaults["model"];
   modelFromHome?: boolean;
+  effort?: Effort;
   setModel?: (model: ModelId | null) => Promise<void>;
-  reloadModels?: () => Promise<ModelReload>;
+  reloadModels?: (named: () => ModelId | undefined) => Promise<ModelReload>;
   modelFiles?: readonly string[];
   signInOf?: SignInOf;
   homeFile?: string;
@@ -107,7 +108,8 @@ export async function startAgent(options: AgentOptions): Promise<RunningAgent> {
     const breadcrumbs = () => readBreadcrumbs(paths);
     const files = keptFiles(paths);
     const messageLimit = options.join?.messageLimit === undefined ? {} : { messageLimit: options.join.messageLimit };
-    const sessions = createSessions(host.harness, { model: options.model, cwd: host.home }, options.models, options.modelFromHome, options.signInOf);
+    const defaults: SessionDefaults = { model: options.model, cwd: host.home, effort: options.effort };
+    const sessions = createSessions(host.harness, defaults, options.models, options.modelFromHome, options.signInOf);
     const delivery = createDelivery({ recordsId, onError: report, ...messageLimit });
     const turn = turnTask({
       delivery,
@@ -303,10 +305,7 @@ export async function startHomeAgent(
     authFile: loaded.paths.auth,
     configFile: loaded.paths.config,
     ...(options.providers === undefined ? {} : { providers: options.providers }),
-    named: () => {
-      const model = loadHome(loaded.paths.root).model;
-      return model === undefined ? undefined : { provider: model.provider, modelId: model.id };
-    },
+    named: () => refOf(loaded.model),
   });
   const gateway = membership?.gateway;
   const agent = await startAgent({
@@ -315,6 +314,7 @@ export async function startHomeAgent(
     models: runtime.models,
     model: runtime.model,
     modelFromHome: runtime.fromHome,
+    ...(loaded.effort === undefined ? {} : { effort: loaded.effort }),
     async setModel(model) {
       try {
         const wanted = model === null ? runtime.folderDefault() : { provider: model.provider, modelId: model.id };
@@ -326,7 +326,7 @@ export async function startHomeAgent(
         refuse(`Couldn't update model: ${asError(error).message}`);
       }
     },
-    reloadModels: () => runtime.reload(),
+    reloadModels: (named) => runtime.reload(() => refOf(named())),
     signInOf: (provider) => runtime.signInOf(provider),
     modelFiles: runtime.files,
     homeFile: loaded.paths.config,
@@ -336,6 +336,9 @@ export async function startHomeAgent(
   });
   return { ...agent, name: loaded.name, home: loaded.paths.root };
 }
+
+const refOf = (model: ModelId | undefined): SessionDefaults["model"] | undefined =>
+  model === undefined ? undefined : { provider: model.provider, modelId: model.id };
 
 function switchRefused(name: string, error: unknown): string {
   if (error instanceof NoTriggerError) {

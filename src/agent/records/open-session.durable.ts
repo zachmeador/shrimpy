@@ -1,5 +1,5 @@
 import { configure, type Tx } from "@earendil-works/pi-durable";
-import type { SessionDefaults } from "./defaults.durable.ts";
+import { type SessionDefaults, sessionAgent } from "./defaults.durable.ts";
 import { type SessionRecord, SessionsDoc } from "./documents.durable.ts";
 import { sessionIn } from "./session-of.durable.ts";
 import type { SessionThread } from "./thread-of.durable.ts";
@@ -12,7 +12,7 @@ export async function openSession(tx: Tx, defaults: SessionDefaults, thread: Ses
   const found = sessionIn(sessions, thread.threadId);
   if (found !== undefined) return found;
   const conversationId = (await tx.createConversation({ ownership: { kind: "ownerless" } })).id;
-  await configure(tx, conversationId, defaults);
+  await configure(tx, conversationId, sessionAgent(defaults));
   sessions[thread.threadId] = {
     conversationId,
     channelId: thread.channelId,

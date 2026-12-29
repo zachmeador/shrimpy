@@ -228,6 +228,8 @@ export function fauxModels(options: {
   tokenSize?: { min: number; max: number };
   /** Override the faux model's context window (tokens), e.g. to trigger compaction in a test. */
   contextWindow?: number;
+  /** Whether the faux model can reason. It can't unless the test says so. */
+  reasoning?: boolean;
   /** Called with the exact provider request Pi passed into `streamSimple`. */
   onRequest?: (request: ObservedProviderRequest) => void;
 }): { models: Models; model: AgentOptions["model"] } {
@@ -235,7 +237,9 @@ export function fauxModels(options: {
   const faux = fauxProvider({
     tokensPerSecond: options.tokensPerSecond ?? 400,
     tokenSize: options.tokenSize ?? { min: 1, max: 2 },
-    ...(options.contextWindow === undefined ? {} : { models: [{ id: "faux-1", contextWindow: options.contextWindow }] }),
+    ...(options.contextWindow === undefined && options.reasoning === undefined
+      ? {}
+      : { models: [{ id: "faux-1", contextWindow: options.contextWindow, reasoning: options.reasoning }] }),
   });
   mkdirSync(options.home, { recursive: true });
   const respond: FauxResponseFactory = (request, streamOptions, _state, model) => {

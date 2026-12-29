@@ -1,7 +1,7 @@
 import type { LeftOut } from "../../lib/files/index.ts";
 import { ConfigError, type ConfigObject, parseConfig } from "../../lib/json-config/index.ts";
 import { withoutPeriod } from "../../lib/text/index.ts";
-import type { ModelId } from "./shapes.ts";
+import { type Effort, EFFORTS, type ModelId } from "./shapes.ts";
 import { type Pigment, PIGMENTS, parseSigil } from "./sigil.ts";
 import { type WakeSettings, wakeIn } from "./wake.ts";
 
@@ -13,6 +13,8 @@ export interface AgentConfig {
   readonly name: string;
   /** The model a new session starts with. Without one, the agent starts with the folder's default model. */
   readonly model?: ModelId;
+  /** How much the model reasons before it answers. Without one, the agent uses its default. */
+  readonly effort?: Effort;
   /** The color the agent's sigil is drawn in. Without one, a client works it out from the agent's member ID. */
   readonly pigment?: Pigment;
   /** The agent's sigil: twelve lines of twelve characters, `#` for on and `.` for off. Without one, a client works it out from the agent's member ID. */
@@ -48,9 +50,9 @@ export function checkAgentName(name: string): void {
 }
 
 /**
- * Read `agent.json` from `text`, which is the file `file`. A name, a model or a
- * pigment that doesn't check out, or a key it doesn't know, is an error that
- * names the file and the key.
+ * Read `agent.json` from `text`, which is the file `file`. A name, a model, an
+ * effort or a pigment that doesn't check out, or a key it doesn't know, is an
+ * error that names the file and the key.
  */
 export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
   const root = parseConfig(text, file);
@@ -58,6 +60,7 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
   if (!NAME.test(name)) throw root.problem("name", NAME_RULE);
   const model = root.optionalObject("model");
   const choice = model === undefined ? undefined : readModelChoice(model);
+  const effort = root.optionalChoice("effort", EFFORTS);
   const pigment = root.optionalChoice("pigment", PIGMENTS);
   const drawn = root.optionalUnchecked("sigil");
   const sigil = drawn === undefined ? undefined : parseSigil(drawn);
@@ -66,6 +69,7 @@ export function parseAgentConfig(text: string, file: string): ReadAgentConfig {
   const config: AgentConfig = {
     name,
     ...(choice === undefined ? {} : { model: choice }),
+    ...(effort === undefined ? {} : { effort }),
     ...(pigment === undefined ? {} : { pigment }),
     ...(sigil === undefined ? {} : { sigil }),
     ...(wake.settings === undefined ? {} : { wake: wake.settings }),

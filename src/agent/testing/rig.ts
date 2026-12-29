@@ -21,6 +21,8 @@ export interface AgentRigOptions {
   tokenSize?: { min: number; max: number };
   /** Override the faux model's context window (tokens), e.g. to trigger compaction in a test. */
   contextWindow?: number;
+  /** Whether the faux model can reason. It can't unless the test says so. */
+  reasoning?: boolean;
   /** A home that already has an agent's history, for a second agent on it. */
   home?: string;
   /** A chat server that already has things said in it, for a second agent on it. */
@@ -88,6 +90,7 @@ export async function startAgentRig(t: TestContext, options: AgentRigOptions = {
         tokensPerSecond: options.tokensPerSecond,
         tokenSize: options.tokenSize,
         ...(options.contextWindow === undefined ? {} : { contextWindow: options.contextWindow }),
+        ...(options.reasoning === undefined ? {} : { reasoning: options.reasoning }),
         ...(options.onRequest === undefined ? {} : { onRequest: options.onRequest }),
       }),
       onReport: (error) => reports.push(error),

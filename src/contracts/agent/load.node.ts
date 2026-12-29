@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from "node:fs";
 import { parseAgentConfig, type ReadAgentConfig } from "./agent-config.ts";
 import { type HomePaths, homePaths } from "./layout.node.ts";
-import type { ModelId } from "./shapes.ts";
+import type { Effort, ModelId } from "./shapes.ts";
 import type { Pigment } from "./sigil.ts";
 import type { WakeSettings } from "./wake.ts";
 
@@ -10,6 +10,8 @@ export interface LoadedHome {
   readonly name: string;
   /** The model a new session starts with, when `agent.json` names one. */
   readonly model: ModelId | undefined;
+  /** How much the model reasons before it answers, when `agent.json` says. */
+  readonly effort: Effort | undefined;
   /** The color the agent's sigil is drawn in, when `agent.json` names one. */
   readonly pigment: Pigment | undefined;
   /** The agent's sigil, when `agent.json` has one that checks out. */
@@ -41,6 +43,7 @@ export function loadHome(home: string): LoadedHome {
   return {
     name: config.name,
     model: config.model,
+    effort: config.effort,
     pigment: config.pigment,
     sigil: config.sigil,
     wake: leftOut.wake === undefined ? (config.wake ?? {}) : undefined,

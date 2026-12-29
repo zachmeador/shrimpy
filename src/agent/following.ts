@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import type { Reloaded } from "../contracts/agent/index.ts";
+import type { ModelId, Reloaded } from "../contracts/agent/index.ts";
 import { type LoadedHome, loadHome } from "../contracts/agent/node.ts";
 import { asError } from "../lib/errors/index.ts";
 import { type LeftOut, leftOutSentence } from "../lib/files/index.ts";
@@ -80,21 +80,21 @@ export interface HomeParts {
   context: Pick<HomeContext, "reload">;
   triggers: Pick<Triggers, "reload">;
   wakes: Pick<Wakes, "replace">;
-  sessions: Pick<Sessions, "defaults" | "fromHome" | "followModel">;
+  sessions: Pick<Sessions, "defaults" | "fromHome" | "followHome">;
   /** Where the sigil and the pigment the home names are kept. */
   look: Pick<KeptLook, "take">;
-  /** Read again the model the home starts with and the model servers its files declare. Without it, both stay as they are. */
-  reloadModels?: () => Promise<ModelReload>;
+  /** Read again the model servers the home's files declare, and the model it starts with, given what `agent.json` names. Without it, both stay as they are. */
+  reloadModels?: (named: () => ModelId | undefined) => Promise<ModelReload>;
   /** Told of the files that can't be used, as `keepLeftOut` says. */
   report: (error: Error) => void;
 }
 
 /**
  * Reading the home: its instructions, context files and skills, its triggers,
- * and from its `agent.json` its model, what wakes it, its sigil and its
- * pigment, and the files it could not use, which are said. When the home names
- * another model, every session follows it from its next request. A model that
- * can't be used is named, and the sessions keep the one they follow.
+ * and from its `agent.json` its model, its effort, what wakes it, its sigil and
+ * its pigment, and the files it could not use, which are said. When the home
+ * names another model or effort, every session follows it from its next request.
+ * A model that can't be used is named, and the sessions keep the one they follow.
  */
 export function homeReader(parts: HomeParts): () => Promise<Reloaded> {
   const told = keepLeftOut({ home: parts.home, report: parts.report });
@@ -102,15 +102,17 @@ export function homeReader(parts: HomeParts): () => Promise<Reloaded> {
     if (parts.homeFile !== undefined) await requireSeen(parts.home, parts.homeFile);
     const read = await parts.context.reload();
     const followed = await parts.triggers.reload();
-    const model = await followModel(parts);
     const config = configOf(parts.home);
-    if (config?.wake !== undefined) parts.wakes.replace(config.wake);
-    if (config !== undefined) parts.look.take({ sigil: config.sigil ?? null, pigment: config.pigment ?? null });
+    const model = await followConfig(parts, config);
+    if (!(config instanceof Error)) {
+      if (config.wake !== undefined) parts.wakes.replace(config.wake);
+      parts.look.take({ sigil: config.sigil ?? null, pigment: config.pigment ?? null });
+    }
     const leftOut = [
       ...read.leftOut,
       ...followed.leftOut,
       ...model.leftOut,
-      ...(config === undefined ? [] : Object.values(config.leftOut)),
+      ...(config instanceof Error ? [] : Object.values(config.leftOut)),
     ];
     await told(leftOut);
     const now = parts.sessions.defaults.model;
@@ -118,32 +120,32 @@ export function homeReader(parts: HomeParts): () => Promise<Reloaded> {
   };
 }
 
-/**
- * The home's `agent.json`, or undefined when it can't be read or used. Then the
- * agent keeps what it has of it, and reading the model names the file.
- */
-function configOf(home: string): LoadedHome | undefined {
+/** The home's `agent.json`, or why it can't be read or used. Then the agent keeps what it has of it. */
+function configOf(home: string): LoadedHome | Error {
   try {
     return loadHome(home);
-  } catch {
-    return undefined;
+  } catch (error) {
+    return asError(error);
   }
 }
 
 /**
- * Read the model the home names again, and have every session follow it when it
- * is another, or when it is named somewhere else: in agent.json where it was the
- * folder's default, or the other way round.
+ * Have every session follow the model and the effort that `config` names. The
+ * model counts as changed too when it is named somewhere else: in agent.json
+ * where it was the folder's default, or the other way round.
  */
-async function followModel(parts: HomeParts): Promise<{ changedFrom: Reloaded["changedFrom"]; leftOut: LeftOut[] }> {
-  const found = await parts.reloadModels?.();
-  if (found === undefined) return { changedFrom: null, leftOut: [] };
-  const leftOut = found.leftOut.map(({ file, reason }) => ({ file: shownIn(parts.home, file), reason }));
-  if (found.model === undefined) return { changedFrom: null, leftOut };
-  const before = parts.sessions.defaults.model;
-  const same = found.model.provider === before.provider && found.model.modelId === before.modelId;
-  if (!same || found.fromHome !== parts.sessions.fromHome()) {
-    await parts.sessions.followModel({ model: found.model, fromHome: found.fromHome });
-  }
-  return { changedFrom: same ? null : { provider: before.provider, id: before.modelId }, leftOut };
+async function followConfig(parts: HomeParts, config: LoadedHome | Error): Promise<{ changedFrom: Reloaded["changedFrom"]; leftOut: LeftOut[] }> {
+  const { sessions } = parts;
+  const found = await parts.reloadModels?.(() => {
+    if (config instanceof Error) throw config;
+    return config.model;
+  });
+  const before = { model: sessions.defaults.model, fromHome: sessions.fromHome() };
+  const now = found?.model === undefined ? before : { model: found.model, fromHome: found.fromHome };
+  await sessions.followHome(now, config instanceof Error ? sessions.defaults.effort : config.effort);
+  const same = now.model.provider === before.model.provider && now.model.modelId === before.model.modelId;
+  return {
+    changedFrom: same ? null : { provider: before.model.provider, id: before.model.modelId },
+    leftOut: (found?.leftOut ?? []).map(({ file, reason }) => ({ file: shownIn(parts.home, file), reason })),
+  };
 }

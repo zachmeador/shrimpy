@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context"
 import type { JsonValue } from "@earendil-works/chord/json";
 import type { Models } from "@earendil-works/pi-ai";
 import {
+  type AgentChange,
   type CommitPublication,
   type Conversation,
   type ConversationId,
@@ -19,6 +20,7 @@ import {
 } from "@earendil-works/pi-durable";
 import type {
   AgentModel,
+  Effort,
   QueuedInput,
   SessionPage,
   SessionPicture,
@@ -31,7 +33,7 @@ import type {
 import { type FollowAttach, follow } from "../../lib/follow/index.ts";
 import { refuse } from "../../lib/refusal/index.ts";
 import { onCommits, type SignInOf } from "../host/durable.ts";
-import { type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
+import { effortChange, sessionAgent, type SessionDefaults, sessionOfThread, type SessionRecord, SessionsDoc } from "../records/durable.ts";
 import { entryById, imagesIn } from "../transcript/durable.ts";
 import { waitingIn } from "../turns/durable.ts";
 import { listModels } from "./models.durable.ts";
@@ -84,7 +86,12 @@ export interface Sessions {
   readonly defaults: SessionDefaults;
   fromHome(): boolean;
   applyDefaults(): Promise<void>;
-  followModel(home: HomeModel): Promise<void>;
+  /**
+   * Have every session follow the model and the effort the home names now, in
+   * one commit, so that no request has one without the other. When only the
+   * effort is another, the sessions keep their models.
+   */
+  followHome(home: HomeModel, effort: Effort | undefined): Promise<void>;
 }
 
 function changesList(publication: CommitPublication): boolean {
@@ -108,11 +115,15 @@ function changesInbox(publication: CommitPublication, of: ConversationId | undef
 export function createSessions(harness: Harness, start: SessionDefaults, models: Models, fromHome = true, signInOf?: SignInOf): Sessions {
   const takesPictures: TakesPictures = (provider, id) => models.getModel(provider, id)?.input.includes("image") ?? true;
   let homeModel: HomeModel = { model: start.model, fromHome };
+  let homeEffort = start.effort;
   const defaults: SessionDefaults = {
     get model() {
       return homeModel.model;
     },
     cwd: start.cwd,
+    get effort() {
+      return homeEffort;
+    },
   };
   const homeChanged = new Set<() => void>();
   const records = async (): Promise<Record<string, SessionRecord>> =>
@@ -124,14 +135,15 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
     return conversation;
   };
 
-  const applyDefaults = async (): Promise<void> => {
+  const configureAll = async (change: AgentChange): Promise<void> => {
     await harness.commit(async (tx) => {
       const sessions = (await tx.doc(SessionsDoc)).sessions;
       for (const session of Object.values(sessions)) {
-        await configure(tx, session.conversationId, defaults);
+        await configure(tx, session.conversationId, change);
       }
     }, context);
   };
+  const applyDefaults = (): Promise<void> => configureAll(sessionAgent(defaults));
 
   const list = async (): Promise<SessionSummary[]> => {
     const sessions = await records();
@@ -283,18 +295,20 @@ export function createSessions(harness: Harness, start: SessionDefaults, models:
 
     applyDefaults,
 
-    async followModel(home) {
-      const before = homeModel;
+    async followHome(home, effort) {
+      const [modelBefore, effortBefore] = [homeModel, homeEffort];
+      const another = home.model.provider !== modelBefore.model.provider || home.model.modelId !== modelBefore.model.modelId;
       homeModel = home;
-      if (home.model.provider !== before.model.provider || home.model.modelId !== before.model.modelId) {
-        try {
-          await applyDefaults();
-        } catch (error) {
-          homeModel = before;
-          throw error;
-        }
+      homeEffort = effort;
+      try {
+        if (another) await applyDefaults();
+        else if (effort !== effortBefore) await configureAll(effortChange(effort));
+      } catch (error) {
+        homeModel = modelBefore;
+        homeEffort = effortBefore;
+        throw error;
       }
-      for (const changed of homeChanged) changed();
+      if (another || home.fromHome !== modelBefore.fromHome) for (const changed of homeChanged) changed();
     },
   };
 }

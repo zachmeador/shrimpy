@@ -41,7 +41,7 @@ export function renderRequestDetail(req: SessionRequest): string {
   lines.push("Model & settings");
   lines.push(
     `  model: ${modelWords({ provider: settings.provider, id: settings.id })}${settings.api === null ? "" : ` (${settings.api})`} · source: ${settings.modelSource}`,
-    `  thinking: ${settings.thinkingLevel} · maxTurns: ${settings.maxTurns === null ? "unlimited" : String(settings.maxTurns)} · window: ${settings.contextWindow === null ? "unknown" : String(settings.contextWindow)} · maxOut: ${settings.maxTokens === null ? "unknown" : String(settings.maxTokens)}`,
+    `  effort: ${settings.thinkingLevel === "unknown" ? "unknown" : `${settings.thinkingLevel} (requested)`} · maxTurns: ${settings.maxTurns === null ? "unlimited" : String(settings.maxTurns)} · window: ${settings.contextWindow === null ? "unknown" : String(settings.contextWindow)} · maxOut: ${settings.maxTokens === null ? "unknown" : String(settings.maxTokens)}`,
   );
   if (settings.streamOptions !== null) {
     const s = settings.streamOptions;

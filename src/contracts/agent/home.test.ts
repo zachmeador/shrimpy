@@ -108,6 +108,9 @@ test("agent.json is checked, and a bad value is refused with the file and the ke
 
   writeFileSync(paths.config, JSON.stringify({ name: "scout", pigment: "teal" }));
   assert.throws(() => loadHome(home), refusedFor("pigment"));
+
+  writeFileSync(paths.config, JSON.stringify({ name: "scout", effort: "hardest" }));
+  assert.throws(() => loadHome(home), refusedFor("effort"));
 });
 
 test("a sigil or wake settings that don't check out are left out on their own, and the rest of agent.json loads", (t) => {

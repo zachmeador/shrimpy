@@ -481,6 +481,50 @@ test("a model agent.json names while the agent runs is followed from the next re
   assert.ok(shown(last).includes("local/llama") && shown(last).includes("fresh/newest"));
 });
 
+test("sessions reason at medium effort until agent.json names another, which they follow without losing a thread's own model", { timeout }, async (t) => {
+  const paths = newHome(t, {
+    local: {
+      ...several,
+      compat: { ...local.compat, supportsReasoningEffort: true },
+      models: several.models.map((model) => ({ ...model, reasoning: true })),
+    },
+  });
+  const requests = stubChatCompletions(t, "Ok");
+  await startNetwork(t);
+  const agent = await startAt(t, paths.root, { lookEveryMs: LOOK });
+  const person = await talkToAgent(t, "scout");
+  const side = await person.newThread();
+  /** The model and the effort of the newest request. Pi leaves the effort out for `off`. */
+  const sent = () => [requests.at(-1)?.body.model, requests.at(-1)?.body.reasoning_effort];
+  const askUntil = (effort: string | undefined) =>
+    eventually(
+      async () => {
+        await person.ask("again");
+        return sent();
+      },
+      (found) => found[1] === effort,
+      { what: `a request with the effort ${String(effort)}` },
+    );
+
+  await person.ask("one");
+  assert.deepEqual(sent(), ["qwen", "medium"]);
+  await person.askIn(side.id, "/model local/llama");
+
+  setInConfig(paths, "effort", "high");
+  await askUntil("high");
+  await person.askIn(side.id, "two");
+  assert.deepEqual(sent(), ["llama", "high"]);
+
+  setInConfig(paths, "effort", "off");
+  await askUntil(undefined);
+
+  await agent.close();
+  setInConfig(paths, "effort", "low");
+  await startAt(t, paths.root);
+  await person.ask("three");
+  assert.deepEqual(sent(), ["qwen", "low"], "a start sets the effort of sessions made before it");
+});
+
 test("a thread's own model lasts until the home names another model or the agent starts again", { timeout }, async (t) => {
   const paths = newHome(t, { local: several });
   const requests = stubChatCompletions(t, "Ok");

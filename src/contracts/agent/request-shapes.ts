@@ -43,6 +43,7 @@ export const RequestSummarySchema = obj({
   /** Committed assistant entry ID for this attempt, or null while in flight or if none was written. */
   assistantEntry: union([int(), nul()]),
   model: ModelIdSchema,
+  /** The level the agent requested, or `unknown` when it wasn't recorded. */
   thinkingLevel: str(),
   /** Whether this request followed a blocking compaction. */
   compacted: bool(),

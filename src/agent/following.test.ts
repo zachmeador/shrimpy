@@ -3,10 +3,15 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { createModels, fauxAssistantMessage, fauxProvider, type FauxResponseFactory } from "@earendil-works/pi-ai";
 import { followFiles } from "../lib/files/node.ts";
 import { eventually, stopAfter, tempDir } from "../lib/testing/index.ts";
-import { LEFT_OUT_BREADCRUMB } from "./following.ts";
+import { homeReader, LEFT_OUT_BREADCRUMB } from "./following.ts";
 import { homePaths, lookAtHome } from "./home/index.ts";
+import { openHost } from "./host/durable.ts";
+import { openSession } from "./records/durable.ts";
+import { createSessions } from "./sessions/durable.ts";
 import { startAgentRig, talking, writeTrigger } from "./testing/index.ts";
 
 /*
@@ -39,6 +44,60 @@ test("a file that changes while the agent reads its home is read again before th
   stopAfter(t, () => following.close());
 
   assert.equal(await following.reload(), "Answer in rhyme, and be brief.\n");
+});
+
+test("a model and an effort that agent.json changes together reach a session's requests together", { timeout }, async (t) => {
+  const home = tempDir(t, "agent");
+  const faux = fauxProvider({ models: ["alpha", "beta"].map((id) => ({ id, reasoning: true })) });
+  const sent: unknown[] = [];
+  const respond: FauxResponseFactory = (_request, options, _state, model) => {
+    faux.appendResponses([respond]);
+    sent.push([model.id, options?.reasoning]);
+    return fauxAssistantMessage("Ok.");
+  };
+  faux.setResponses([respond]);
+  const models = createModels();
+  models.setProvider(faux.provider);
+  const { provider } = faux.getModel();
+  const host = await openHost({ home, models });
+  stopAfter(t, () => host.close());
+  const defaults = { model: { provider, modelId: "alpha" }, cwd: home, effort: "high" as const };
+  const asking = createSessions(host.harness, defaults, models);
+  host.resume();
+  await host.harness.commit((tx) => openSession(tx, defaults, { threadId: "th_1", channelId: "ch_1" }), BACKGROUND_CONTEXT);
+  const ask = async (): Promise<void> => {
+    const { submission } = await asking.steer("th_1", "again", `request-${String(sent.length)}`, BACKGROUND_CONTEXT);
+    await asking.wait("th_1", submission, BACKGROUND_CONTEXT);
+  };
+  /** The engine, with a request sent after each commit, so that one between two commits is seen. */
+  const harness = new Proxy(host.harness, {
+    get(target, key) {
+      if (key === "commit") {
+        return async (...args: Parameters<typeof target.commit>) => {
+          const committed = await target.commit(...args);
+          await ask();
+          return committed;
+        };
+      }
+      const value: unknown = Reflect.get(target, key, target);
+      return typeof value === "function" ? (value.bind(target) as unknown) : value;
+    },
+  });
+  const read = homeReader({
+    home,
+    context: { reload: async () => ({ soul: false, workspace: 0, files: 0, skills: 0, leftOut: [] }) },
+    triggers: { reload: async () => ({ count: 0, leftOut: [] }) },
+    wakes: { replace: () => undefined },
+    sessions: createSessions(harness, defaults, models),
+    look: { take: () => undefined },
+    reloadModels: async (named) => ({ model: { provider, modelId: named()?.id ?? "" }, fromHome: true, leftOut: [] }),
+    report: (error) => assert.fail(error),
+  });
+
+  await ask();
+  writeFileSync(homePaths(home).config, JSON.stringify({ name: "scout", model: { provider, id: "beta" }, effort: "low" }));
+  await read();
+  assert.deepEqual(sent, [["alpha", "high"], ["beta", "low"]]);
 });
 
 test("a file being written is read once it stops changing, and one that can't be used keeps what the agent had", { timeout }, async (t) => {

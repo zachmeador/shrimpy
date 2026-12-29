@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { JsonValue } from "@earendil-works/chord/json";
 import { type AssistantMessage, fauxAssistantMessage, type Message } from "@earendil-works/pi-ai";
-import { type ConversationId, createRegistry, defineDoc, defineDocFamily, Harness } from "@earendil-works/pi-durable";
+import { type ConversationId, createRegistry, defineDoc, defineDocFamily, Harness, LiveDoc } from "@earendil-works/pi-durable";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { inputTokens, type RequestMessage, type RequestSummary, Session } from "../../contracts/agent/index.ts";
@@ -198,13 +198,14 @@ test("a request stopped while it streams ends interrupted, with what streamed as
   assert.deepEqual(pairing(stopped), { attempt: 1, assistantEntry: partial?.entry, how: "interrupted" });
 });
 
-test("captures post-beforeRequest hook deltas after compaction", { timeout }, async (t) => {
+const asksForSummary = (messages: readonly Message[]): boolean =>
+  messages[0]?.role === "system" && textOf(messages[0].content).includes("context summarization assistant");
+
+test("captures post-beforeRequest hook deltas after compaction, whose summary is asked for without reasoning", { timeout }, async (t) => {
   const observed: ObservedProviderRequest[] = [];
+  const summaries: ObservedProviderRequest[] = [];
   const script = (messages: readonly Message[]) => {
-    const system = messages[0]?.role === "system" ? textOf(messages[0].content) : "";
-    if (system.includes("context summarization assistant")) {
-      return fauxAssistantMessage("## Goal\nCompacted earlier work.");
-    }
+    if (asksForSummary(messages)) return fauxAssistantMessage("## Goal\nCompacted earlier work.");
     const lastUser = messages.findLast((m) => m.role === "user");
     const lastText = lastUser === undefined ? "" : textOf(lastUser.content);
     if (lastText.includes("FILLER_TURN")) {
@@ -216,12 +217,10 @@ test("captures post-beforeRequest hook deltas after compaction", { timeout }, as
   const rig = await startAgentRig(t, {
     script,
     contextWindow: 40_000,
+    reasoning: true,
     tokensPerSecond: 1_000_000,
     tokenSize: { min: 5_000, max: 10_000 },
-    onRequest: (req) => {
-      const system = req.messages[0]?.role === "system" ? textOf(req.messages[0].content) : "";
-      if (!system.includes("context summarization assistant")) observed.push(req);
-    },
+    onRequest: (req) => void (asksForSummary(req.messages) ? summaries : observed).push(req),
   });
 
   await rig.receiptOn(await rig.say("FIRST_TURN"));
@@ -232,6 +231,8 @@ test("captures post-beforeRequest hook deltas after compaction", { timeout }, as
   const latest = await session.request();
   assert.ok(latest !== null);
   assert.equal(latest.summary.compacted, true, "turn 3 followed a blocking compaction");
+  assert.ok(summaries.length > 0 && summaries.every((request) => request.options?.reasoning === undefined));
+  assert.ok(observed.every((request) => request.options?.reasoning === "medium"));
 
   // Reconstructed effectiveMessages matches the exact provider messages, including `compactionNoteHook`'s reminder.
   const actualLast = observed.at(-1)!;
@@ -311,7 +312,10 @@ test("preserves an unrecognized provider stopReason in detail on both the sessio
 
 test("caps captured request records per session, retires evicted details, keeps paging cursors valid across eviction, and reconstructs evicted turns from Pi's log", { timeout }, async (t) => {
   const home = tempDir(t, "requests-cap");
-  const { models, model } = fauxModels({ home, script: () => fauxAssistantMessage("ok"), tokensPerSecond: 1_000_000 });
+  const { models, model } = fauxModels({
+    home,
+    script: (messages) => fauxAssistantMessage(messages.filter(({ role }) => role === "user").length === 1 ? "alpha ".repeat(20_000) : "ok"),
+  });
   const host = await openHost({ home, models });
   stopAfter(t, () => host.close());
 
@@ -330,11 +334,17 @@ test("caps captured request records per session, retires evicted details, keeps 
   const firstTwoIds: string[] = [];
   for (let i = 1; i <= MAX_CAPTURED_REQUESTS + 1; i += 1) {
     const { submission } = await sessions.steer("th_capped", `turn number ${String(i)}`, `req-${String(i)}`, context);
+    if (i === 1) {
+      const id = (await sessionOfThread(host.harness, "th_capped", context))!.conversationId;
+      await eventually(async () => (await host.harness.snapshot(LiveDoc, id, context))?.generation?.message !== undefined, Boolean);
+      await sessions.stop("th_capped", context);
+    }
     const settled = await sessions.wait("th_capped", submission, context);
-    assert.equal(settled.status, "answered");
+    assert.equal(settled.status, i === 1 ? "cancelled" : "answered");
     if (i <= 2) {
       const newest = (await requests.list("th_capped", { limit: 1 }, context)).items[0];
       assert.ok(newest !== undefined && newest.captured);
+      assert.equal(newest.thinkingLevel, "medium");
       firstTwoIds.push(newest.id);
     }
   }
@@ -367,6 +377,12 @@ test("caps captured request records per session, retires evicted details, keeps 
   const rebuilt = await requests.inspect("th_capped", { id: oldest.id }, context);
   assert.ok(rebuilt !== null);
   assert.equal(rebuilt.summary.captured, false);
+  assert.deepEqual(
+    all.items.slice(-2).map((item) => [item.captured, item.thinkingLevel]),
+    [[false, "medium"], [false, "unknown"]],
+    "a finished reply keeps the level it was requested at, and a stopped one has none recorded",
+  );
+  assert.equal(rebuilt.settings.thinkingLevel, "unknown");
   assert.ok(rebuilt.effectiveMessages.some((m) => m.role === "user" && m.blocks.some((b) => b.type === "text" && b.text.includes("turn number 1"))));
 });
 

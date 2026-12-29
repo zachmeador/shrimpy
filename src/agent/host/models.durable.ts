@@ -39,7 +39,8 @@ export interface ModelRuntimeOptions {
   readonly providers?: string;
   /**
    * The model the home's agent.json names, if it names one. It is asked at the
-   * start and again at every reload, so it reads the file as it is then.
+   * start and at every reload that isn't given another, so it reads the file as
+   * it is then.
    */
   readonly named?: () => ModelRef | undefined;
 }
@@ -77,9 +78,10 @@ export interface ModelRuntime {
    * built-in provider of its name back if there is one. A request that is
    * running goes on as it began. A file that cannot be used, or a model that
    * cannot, is named in the answer and never makes this fail, and a models.json
-   * that cannot be used leaves the servers it declared as they were.
+   * that cannot be used leaves the servers it declared as they were. A caller
+   * that has read agent.json gives the model it names as `named`.
    */
-  reload(): Promise<ModelReload>;
+  reload(named?: () => ModelRef | undefined): Promise<ModelReload>;
   signInOf(provider: string): SignInPlace | undefined;
 }
 
@@ -226,7 +228,7 @@ export async function buildModels(options: ModelRuntimeOptions): Promise<ModelRu
     fromHome: start.file === options.configFile,
     folderDefault: () => folderDefault(folder),
     files: [options.configFile, ...files.models, ...(folder === undefined ? [] : [folder.defaultModel])],
-    async reload() {
+    async reload(namedNow = named) {
       const leftOut: LeftOut[] = [];
       const reread = new Map<string, readonly CustomProvider[]>();
       for (const file of files.models) {
@@ -241,7 +243,7 @@ export async function buildModels(options: ModelRuntimeOptions): Promise<ModelRu
       setDeclared(declaredBy(read, files.models));
       let starting: Start | undefined;
       try {
-        starting = startingModel(options.configFile, named(), folder);
+        starting = startingModel(options.configFile, namedNow(), folder);
         await credentials.list();
         await requireUsable(models, starting, declared, files);
         return { model: starting.model, fromHome: starting.file === options.configFile, leftOut };

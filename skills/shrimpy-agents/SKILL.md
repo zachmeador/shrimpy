@@ -32,7 +32,7 @@ skills/               its own skills, a folder each with a SKILL.md
 triggers/             its triggers, a small file each (see shrimpy-triggers)
 vault/                longer notes it reads when it needs them
 breadcrumbs/          small Markdown files holding changing state (see shrimpy-triggers)
-agent.json            its settings: its name, the model it starts with if it names one, its pigment and sigil, and what wakes it in each room (see shrimpy-chat)
+agent.json            its settings: its name, the model it starts with if it names one, its reasoning effort (see shrimpy-setup), its pigment and sigil, and what wakes it in each room (see shrimpy-chat)
 state/pi/models.json  model servers it can use
 state/pi/auth.json    its API keys
 state/agent.sqlite    the engine's storage
@@ -52,7 +52,7 @@ A running agent looks at its files every couple of seconds and reads again what 
 
 `shrimpy agent context` shows what an agent would be told if it started now, and names any instruction, skill or trigger file it can't use. It reads the files and starts nothing, so it is how to check a change. It acts on you; add `--agent <agent>` for another agent.
 
-A change to the `model` in `agent.json`, to `models.json` or to `default-model.json` is picked up the same way: every session uses the new model with its next request, and a model the agent can't use is left out and the old one kept. A key or sign-in in `auth.json` is read at every request. An agent keeps the name it joined with: editing `name` in `agent.json` after joining does not rename it. To give an agent another name, make a new agent and copy its home's files into it.
+A change to the `model` in `agent.json`, to `models.json` or to `default-model.json` is picked up the same way: every session uses the new model with its next request, and a model the agent can't use is left out and the old one kept. A change to `effort` in `agent.json` also applies from the next request. A key or sign-in in `auth.json` is read at every request. An agent keeps the name it joined with: editing `name` in `agent.json` after joining does not rename it. To give an agent another name, make a new agent and copy its home's files into it.
 
 A file the agent can't use is also shown to its sessions in a breadcrumb, which goes when the file is right again.
 

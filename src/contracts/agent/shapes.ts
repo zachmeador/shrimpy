@@ -4,6 +4,10 @@ import { PIGMENTS } from "./sigil.ts";
 /** A color an agent's sigil is drawn in. */
 export const PigmentSchema = oneOf(...PIGMENTS);
 
+/** Reasoning effort levels, from none to the highest. */
+export const EFFORTS = ["off", "low", "medium", "high", "xhigh", "max"] as const;
+export type Effort = (typeof EFFORTS)[number];
+
 /** An entry of a folder of an agent's home. */
 export const HomeEntrySchema = obj({
   /** Its name in the folder. */
