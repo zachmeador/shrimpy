@@ -1,10 +1,11 @@
 /* ==========================================================================
    THE LOOK
 
-   The page's styles, from the web client's mockup. The colors, the pigments
-   and the material drawn in them come from the look both clients share, and
-   are written above this as custom properties, with the faces' files. What is
-   here only uses their names, with the faces and the sizes.
+   The page's styles, from the web client's mockup, which is in mockups/web in
+   the shrimpy-website repository. The colors, the pigments and the material
+   drawn in them come from the look both clients share, and are written above
+   this as custom properties, with the faces' files. What is here only uses
+   their names, with the faces and the sizes.
    ========================================================================== */
 
 :root {
