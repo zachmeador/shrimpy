@@ -77,7 +77,7 @@ export function threadBullets(threads: readonly Thread[]): string {
 }
 
 export const ATTACH_DESCRIPTION =
-  `Attach files to your final reply in this thread (sent alone if you reply END; max ${MAX_ATTACHMENTS} files, ${sizeWords(MAX_ATTACHED_BYTES)}). ` +
+  `Attach files, as they are now, to your final reply in this thread (sent alone if you reply END; max ${MAX_ATTACHMENTS} files, ${sizeWords(MAX_ATTACHED_BYTES)}). ` +
   "For other threads or immediate posts, use `post` with `attach`.";
 
 export const FILE_PATHS = "Relative to your home, absolute, or ~/.";
@@ -103,9 +103,9 @@ export const unreadableFile = (path: string, why: string): string => `${path} ca
 export const filesRefused = (why: string): string => `Chat refused the files: ${why}`;
 
 export const POST_DESCRIPTION =
-  "Post a message immediately without ending your turn. " +
-  "Posting to another agent's DM watches for their reply and wakes this thread when they settle; write messages to other agents so they stand alone. " +
-  "Do not use for your final reply here (use `attach` for files).";
+  "Post a message immediately without ending your turn. Omit `to` for a mid-turn update in this thread. " +
+  "Posting to a different DM thread with an agent watches for their reply and wakes this thread when they settle; write messages to other agents so they stand alone. " +
+  "Your final text is posted to this thread automatically, so don't use `post` for your final reply here (to send files with it, use `attach`).";
 
 export const POST_TEXT = "Message text.";
 export const POST_TO = 'Target: omit for this thread, "@name" for a new DM thread, or "th_...", "@name/<thread>", "#room", "#room/<thread>".';

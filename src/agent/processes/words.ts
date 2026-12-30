@@ -5,6 +5,7 @@ const minutes = (ms: number): number => ms / 60_000;
 
 export const bashDescription = (shell: "bash" | "sh", syncWaitMs: number, checkinMs: number): string =>
   `Run ${shell === "bash" ? "a bash" : "an sh"} command from your home; returns combined stdout and stderr, or auto-backgrounds after ${seconds(syncWaitMs)}s. ` +
+  `The exit code is the last command's, so use && ${shell === "bash" ? "or set -o pipefail " : ""}when a failure matters. ` +
   `Background commands wake this thread on exit (and once after ${minutes(checkinMs)}m if still running).`;
 
 export const BASH_COMMAND = "Shell command to run.";

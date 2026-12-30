@@ -4,7 +4,7 @@ import { howLong, localTime } from "../../lib/time/index.ts";
 import { CAN_END_TURN } from "../inputs/index.ts";
 
 export const TRIGGER_DESCRIPTION =
-  "Schedule a one-time wakeup (in/at) or recurring trigger (name + every/cron)—use instead of system cron or timers—or list, pause, resume, or remove triggers.";
+  "Schedule a one-time wakeup (in/at) or recurring trigger (name + every/cron)—use instead of system cron or timers, so runs happen as you—or list, pause, resume, or remove triggers.";
 
 export const TRIGGER_NAME = "Standing trigger name (add/pause/resume/remove) or one-time ID once_... (remove).";
 export const TRIGGER_IN = "One-time delay, e.g. 30s, 5m, 2h, 1d.";
@@ -15,8 +15,8 @@ export const TRIGGER_TIMEZONE = "IANA timezone for cron, e.g. America/New_York."
 export const TRIGGER_PROMPT = "Prompt on wake (optional only for then: note).";
 export const TRIGGER_THREAD = "Target thread ID (th_...); defaults to current (omit for then: note).";
 export const TRIGGER_OVERLAP = "Recurring overlap policy (default skip).";
-export const TRIGGER_CHECK = "One-line shell check command for recurring trigger.";
-export const TRIGGER_WHEN = "When check triggers (default changed).";
+export const TRIGGER_CHECK = "One-line shell check command run before waking on a recurring trigger.";
+export const TRIGGER_WHEN = "What counts as news for check (default changed).";
 export const TRIGGER_THEN = "Check action: wake thread (default) or note to breadcrumbs/<name>.md.";
 export const TRIGGER_TIMEOUT = "Check timeout (default 1m, max 10m), e.g. 30s, 2m.";
 

@@ -70,7 +70,7 @@ A trigger wakes you at a set time, such as in 20 minutes to see whether a deploy
 
 ## `history`: what was already said
 
-`history({ action: "search", query: "supplier", all: true })` searches your own sessions and every channel you can read, including what came before a compaction. So don't keep a log of conversations. It only helps when you know to search, so a fact you will need without being reminded of it still goes in `context/`.
+`history({ action: "search", query: "supplier", all: true })` searches your own sessions and every channel you can read, including what came before a compaction. So don't keep a log of conversations. It only helps when you know to search, so a fact you will need without being reminded of it still goes in `context/`. See shrimpy-chat.
 
 ## Keep it true and small
 

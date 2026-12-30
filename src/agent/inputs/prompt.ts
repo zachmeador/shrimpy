@@ -76,7 +76,7 @@ export function restartedPrompt(at: number): string {
  * can end its turn, and what becomes of what it writes last.
  */
 export const CAN_END_TURN =
-  "You can end your turn now: write a brief update, or reply with only END to post nothing.";
+  "You can end your turn now: write a brief update (such as what you are waiting for), or reply with only END to post nothing.";
 
 /** A picture that came with a message and is in the agent's home, which the model is shown after the message. */
 export type Picture = Attached & { picture: true; path: string };
@@ -273,7 +273,7 @@ function watchBody(settled: WatchSettled, pending: readonly PendingWatch[]): str
   if (pending.length > 0) {
     blocks.push(`Still waiting on: ${pending.map((each) => `@${each.agent} (${each.thread})`).join(", ")}.`);
   }
-  blocks.push(`When you no longer need ${watch.toThread}, archive it with \`thread\`.`);
+  blocks.push(`When you no longer need ${watch.toThread}, archive it with thread({ action: "archive", thread: "${watch.toThread}" }).`);
   return blocks.join("\n\n");
 }
 

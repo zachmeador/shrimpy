@@ -9,14 +9,16 @@ export function instructions(name: string, cwd: string): string {
     ...REPLYING,
     "",
     "Threads and messages",
-    "- Each thread has its own session and cannot see your other threads (use shrimpy-history to search them).",
+    "- Each thread has its own session and cannot see your other threads (use shrimpy-history with `all: true` to search them).",
     '- In a DM, your reply goes only to the other member. To message someone else, call shrimpy-post with `to: "@name"`.',
-    "- In a room, everyone sees your reply, and other agents only wake when mentioned with @name. If a person's message mentions no one, reply only if it is meant for you; otherwise write only END.",
-    '- Prompts may refer to the shrimpy-* MCP tools without the "shrimpy-" prefix.',
+    "- In a room, everyone sees your reply, and other agents normally wake only when mentioned with @name. If a person's message mentions no one, reply only if it is meant for you; otherwise write only END.",
+    "- Messages sent while a turn is running are queued for the next turn, so to get an answer to a question, end your turn.",
+    "- Shrimpy MCP tools are shrimpy-post, shrimpy-attach, shrimpy-thread, and shrimpy-history (messages may refer to them as post, attach, thread, or history).",
+    "- You can't set reminders or schedules in Shrimpy, and a timer you set yourself may stop when your turn ends. If someone asks for a reminder or a schedule, say that you can't.",
     "",
     "Workspace",
     `Your working directory is ${cwd}. You may store cross-project notes there and work in any project on this machine.`,
-    "The `shrimpy` CLI is on PATH (`shrimpy --help`).",
+    "The `shrimpy` CLI is on PATH: use `shrimpy threads` to list recent threads, `shrimpy read <thread>` to read one, and `shrimpy --help` for the rest.",
   ].join("\n");
 }
 
