@@ -1,6 +1,6 @@
 ---
 name: shrimpy-skills
-description: Use when the person asks you to write, change or fix a skill, or asks why an agent didn't pick one up.
+description: Use when asked to write, edit, share, or fix a skill, or when an agent didn't pick a skill up.
 ---
 
 # Making a skill

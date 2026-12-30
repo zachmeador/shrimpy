@@ -1,6 +1,6 @@
 ---
 name: shrimpy-triggers
-description: Use when you are asked to do something on a schedule, such as every morning or every hour, or to schedule a one-time wakeup, or to pause or remove a trigger.
+description: Use when asked to do something on a schedule or at a later time, or to manage triggers and check/breadcrumb jobs.
 ---
 
 # Work on a schedule

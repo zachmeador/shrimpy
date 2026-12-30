@@ -183,7 +183,7 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
   assert.deepEqual([line.author.id, line.wake.prompt, line.wake.output], [rig.partner.id, "Tidy the notes.", null]);
   const reply = said.find((item) => item.kind === "message" && item.seq > line.seq && item.author.id === rig.partner.id);
   assert.ok(reply?.kind === "message");
-  for (const fact of [rig.thread.id, rig.thread.channelId, "tidy", "Tidy the notes."]) assert.ok(reply.text.includes(fact), `${fact} in ${reply.text}`);
+  for (const fact of [rig.thread.id, "tidy", "Tidy the notes."]) assert.ok(reply.text.includes(fact), `${fact} in ${reply.text}`);
   assert.deepEqual(
     line.receipts.map((receipt) => [receipt.status, receipt.reply]),
     [["answered", reply.id]],
@@ -202,7 +202,7 @@ test("a trigger runs in the session behind its thread, or fails its occurrence w
     "and it knows where that is, which the first occurrence asked chat",
   );
   const [first] = (await rig.replies(side.id)).map((reply) => reply.text);
-  for (const fact of [side.id, rig.thread.channelId, "report", "Write the report."]) assert.ok(first?.includes(fact), `${fact} in ${String(first)}`);
+  for (const fact of [side.id, "report", "Write the report."]) assert.ok(first?.includes(fact), `${fact} in ${String(first)}`);
   const asked = await rig.say("and what else?", side.id);
   assert.equal((await rig.receiptOn(asked)).status, "answered");
   const inSide = inputsOf((await rig.attach(side.id)).session.view);

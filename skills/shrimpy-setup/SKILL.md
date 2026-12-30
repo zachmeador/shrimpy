@@ -1,6 +1,6 @@
 ---
 name: shrimpy-setup
-description: Use when the person asks you to get Shrimpy running, give an agent a model, or work out why part of the setup isn't running or answering.
+description: Use when asked to set up or start Shrimpy, configure models or providers, or troubleshoot why a program isn't running.
 ---
 
 # Getting Shrimpy running

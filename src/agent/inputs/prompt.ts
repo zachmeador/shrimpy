@@ -37,7 +37,8 @@ export const HEARD_PICTURES = 10;
 /** Minimum text characters worth keeping when clipping a heard message to fit the turn's budget. */
 const LEAST_CLIPPED_HEARD = 200;
 
-const HEARD_HEADER = "In this thread while you were working (did not wake you):";
+const HEARD_HEADER =
+  "In this thread while you were working (did not wake you); do not repeat what it covers, and write only END if you have nothing to add:";
 
 /** Format a non-waking message heard mid-turn as the model sees it. */
 export function heardPrompt(event: HeardEvent): string {
@@ -75,7 +76,7 @@ export function restartedPrompt(at: number): string {
  * can end its turn, and what becomes of what it writes last.
  */
 export const CAN_END_TURN =
-  "You can end your turn now. Your final message is posted as your reply, so write a brief update (such as what you are waiting for) or write only END to post nothing.";
+  "You can end your turn now: write a brief update, or reply with only END to post nothing.";
 
 /** A picture that came with a message and is in the agent's home, which the model is shown after the message. */
 export type Picture = Attached & { picture: true; path: string };
@@ -140,9 +141,9 @@ function alsoWorking(elsewhere: readonly Elsewhere[]): string {
   return `You are also working in ${listed(elsewhere.map(({ threadId, name }) => (name === null ? threadId : `${threadId} ("${oneLine(name)}")`)))}.`;
 }
 
-/** Where an input is: its place in words, when its session knows it, and the IDs. */
-function whereIs({ threadId, channelId }: { threadId: string; channelId: string }, place: Place | undefined): string {
-  const ids = `Thread ${threadId} in channel ${channelId}.`;
+/** Where an input is: its place in words, when its session knows it, and the thread ID. */
+function whereIs({ threadId }: { threadId: string }, place: Place | undefined): string {
+  const ids = `Thread ${threadId}.`;
   return place === undefined ? ids : `${inWords(place)} ${ids}`;
 }
 
@@ -232,7 +233,7 @@ function processBody(event: ProcessEvent): string {
     case "checkin":
       lead =
         `Background command ${event.id} (\`${cmd}\`) is still running after ${after} (check-in at ${at}). ` +
-        `Use process({ action: "read", id: "${event.id}" }) to inspect more output, process({ action: "input", id: "${event.id}", text: "..." }) to send input, or process({ action: "kill", id: "${event.id}" }) to stop it.`;
+        "Use `process` to read more output, send input, or kill it.";
       break;
     case "interrupted":
       lead = `Background command ${event.id} (\`${cmd}\`) was interrupted while the agent was down (reported at ${at}).`;
@@ -272,7 +273,7 @@ function watchBody(settled: WatchSettled, pending: readonly PendingWatch[]): str
   if (pending.length > 0) {
     blocks.push(`Still waiting on: ${pending.map((each) => `@${each.agent} (${each.thread})`).join(", ")}.`);
   }
-  blocks.push(`When you no longer need ${watch.toThread}, archive it with thread({ action: "archive", thread: "${watch.toThread}" }).`);
+  blocks.push(`When you no longer need ${watch.toThread}, archive it with \`thread\`.`);
   return blocks.join("\n\n");
 }
 

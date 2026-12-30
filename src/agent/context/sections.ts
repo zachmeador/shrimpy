@@ -40,5 +40,6 @@ function filesBody(files: readonly MarkdownFile[]): string | undefined {
 
 function skillsBody(snapshot: HomeSnapshot): string | undefined {
   if (snapshot.skills.length === 0) return undefined;
-  return snapshot.skills.map((skill) => `- ${skill.name}: ${skill.description}\n  ${skill.file}`).join("\n");
+  const list = snapshot.skills.map((skill) => `- ${skill.name}: ${skill.description}\n  ${skill.file}`).join("\n");
+  return `Read a skill's SKILL.md when a task matches its description:\n${list}`;
 }

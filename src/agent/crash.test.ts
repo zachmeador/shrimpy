@@ -229,7 +229,7 @@ test("killed between the turn ending and the reply being posted: the reply arriv
   const replies = await talk.replies();
   assert.equal(replies.length, 1);
   const reply = replies[0]?.text ?? "";
-  assert.ok(reply.includes(talk.thread.id) && reply.includes(talk.thread.channelId) && reply.includes(talk.me.name), reply);
+  assert.ok(reply.includes(talk.thread.id) && reply.includes(talk.me.name), reply);
   assert.equal(loggedRequests(home).length, 1, "the model was not asked again");
 });
 

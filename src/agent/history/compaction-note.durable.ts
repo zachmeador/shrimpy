@@ -6,7 +6,7 @@ const COMPACTION_SUFFIX = "\n</summary>";
 
 /** Appended after a Pi compaction summary so the model knows pre-compaction history is still searchable. */
 export const COMPACTION_REMINDER =
-  '\n\nEarlier messages and tool outputs from before this compaction are still searchable: call history({ action: "search", query: "..." }) to find specific details, or history({ action: "read" }) to inspect entries right before compaction (see the shrimpy-chat skill for more).';
+  '\n\nEarlier messages and tool outputs from before this compaction are still searchable: call history({ query: "..." }) for specific details, or history({ action: "read" }) for entries right before compaction.';
 
 /**
  * Remind the model of `history` whenever its context carries a Pi compaction

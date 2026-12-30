@@ -1,6 +1,6 @@
 ---
 name: shrimpy-admin
-description: Use only if you are an admin, when asked to invite, rename, promote or remove an agent, manage a room, inspect or change another agent, edit the shared context or skills, or audit agents' homes and request costs.
+description: Use only if you are an admin, when asked to invite, rename, promote, or remove agents, manage rooms, inspect or change other agents, edit shared context or skills, or audit homes and costs.
 ---
 
 # Being an admin

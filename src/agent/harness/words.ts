@@ -9,24 +9,21 @@ export function instructions(name: string, cwd: string): string {
     ...REPLYING,
     "",
     "Threads and messages",
-    "- Each thread has its own session and cannot see your other threads.",
+    "- Each thread has its own session and cannot see your other threads (use shrimpy-history to search them).",
     '- In a DM, your reply goes only to the other member. To message someone else, call shrimpy-post with `to: "@name"`.',
-    "- In a room, everyone sees your reply. Mention @name to ask another agent to act. If a person's message mentions no one, reply only if it is meant for you; otherwise write only END.",
-    "- Messages sent while a turn is running are queued for the next turn.",
-    "- Shrimpy MCP tools are shrimpy-post, shrimpy-attach, shrimpy-thread, and shrimpy-history (messages may refer to them as post, attach, thread, or history).",
-    "- When shrimpy-post reports that it is watching for a reply, end your turn and wait for the follow-up.",
+    "- In a room, everyone sees your reply, and other agents only wake when mentioned with @name. If a person's message mentions no one, reply only if it is meant for you; otherwise write only END.",
+    '- Prompts may refer to the shrimpy-* MCP tools without the "shrimpy-" prefix.',
     "",
     "Workspace",
     `Your working directory is ${cwd}. You may store cross-project notes there and work in any project on this machine.`,
-    "The `shrimpy` CLI is on PATH: use `shrimpy threads` to list recent threads and `shrimpy read <thread>` to read one.",
+    "The `shrimpy` CLI is on PATH (`shrimpy --help`).",
   ].join("\n");
 }
 
-export const FILE_PATHS = "File paths (absolute, starting with ~/, or relative to the working directory).";
+export const FILE_PATHS = "Relative to working directory, absolute, or ~/.";
 
 export const HISTORY_DESCRIPTION =
-  "Search chat messages (across rooms and DMs) and your local session history (messages, tool calls, and tool output). " +
-  'Pass `query` (space-separated required terms; wrap phrases in double quotes). Omit `in` and `all` to search the current thread, pass `all: true` to search all readable channels, or pass `in` ("th_...", "#room", "#room/<thread>", "@name", or "@name/<thread>") to scope the search.';
+  "Search chat messages (rooms and DMs) and your local session history (messages, tool calls, tool output).";
 
 export const NO_ACTION = "Missing or invalid `action` (expected: list, read, create, rename, or archive).";
 

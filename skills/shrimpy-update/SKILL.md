@@ -1,6 +1,6 @@
 ---
 name: shrimpy-update
-description: Use when the person asks you to update Shrimpy, on one machine or everywhere, or another agent asks you to update yours.
+description: Use when asked to update Shrimpy on this machine or across the network, or when another agent asks you to.
 ---
 
 # Updating Shrimpy

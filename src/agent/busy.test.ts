@@ -230,7 +230,7 @@ function twoStepsWithSync(
   const roomAsked: string[] = [];
   const roomShown: Parameters<Script>[0][] = [];
   const inRoom = (messages: Parameters<Script>[0]): boolean =>
-    messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(`Thread ${roomThreadId} in channel`));
+    messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(`Thread ${roomThreadId}.`));
   const script: Script = async (messages, home) => {
     if (!inRoom(messages)) return fauxAssistantMessage("synced");
     roomAsked.push(shownSinceLastAnswer(messages));
@@ -298,7 +298,7 @@ test("a non-waking message arriving while the agent is answering does not start 
   let roomThreadId = "";
   const rig = await startAgentRig(t, {
     script: async (messages) => {
-      const inRoom = roomThreadId !== "" && messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(`Thread ${roomThreadId} in channel`));
+      const inRoom = roomThreadId !== "" && messages.some((m) => m.role === "user" && JSON.stringify(m.content).includes(`Thread ${roomThreadId}.`));
       if (!inRoom) return fauxAssistantMessage("synced");
       roomCalls += 1;
       if (!released) await new Promise<void>((resolve) => held.push(resolve));

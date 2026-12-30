@@ -46,7 +46,7 @@ export function triggerTool(runtime: TriggerToolRuntime): Extension {
     name: "trigger",
     description: words.TRIGGER_DESCRIPTION,
     parameters: obj({
-      action: oneOf(["add", "list", "pause", "resume", "remove"] as const, { description: words.TRIGGER_ACTION }),
+      action: oneOf(["add", "list", "pause", "resume", "remove"] as const),
       name: opt(str({ description: words.TRIGGER_NAME })),
       in: opt(str({ description: words.TRIGGER_IN })),
       at: opt(str({ description: words.TRIGGER_AT })),

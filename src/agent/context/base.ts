@@ -8,14 +8,15 @@ export interface AgentFacts {
 
 /** Reply formatting rules shared by both Pi and external-harness agents. */
 export const REPLYING = [
-  "Your final message is posted as your reply and should include everything the recipient needs.",
-  'To post nothing, reply with only END as your final message. Use END when a conversation is over (such as a thank-you or goodbye) or while waiting on other replies before reporting back. Do not use END when a message answers something you asked or offered, even a one-word "ok"—continue the task.',
+  "Only your final message is posted as your reply; include everything the recipient needs.",
+  'To post nothing, reply with only END. Use END when a conversation is over (e.g. a thank-you or goodbye), you already answered the message, or you are waiting on other replies before reporting back. Do not use END when a message answers something you asked or offered, even a one-word "ok"—continue the task.',
 ];
 
 /**
- * What every Shrimpy agent is told: how replies work, cross-tool workflow rules,
- * to write down what it will need again, and what its home holds. The commands it
- * names are checked against the CLI by a test.
+ * Standing instructions sent to every Pi agent: reply protocol, DM/room
+ * audience rules, home working-directory invariants, and the directive to
+ * persist durable notes. Any `shrimpy` commands named here are verified
+ * against the CLI by a test.
  */
 export function baseInstructions({ name, home }: AgentFacts): string {
   return [
@@ -25,35 +26,16 @@ export function baseInstructions({ name, home }: AgentFacts): string {
     ...REPLYING,
     "",
     "Threads and messages",
-    "- Each thread has its own isolated session and cannot see your other threads.",
+    "- Each thread has its own isolated session and cannot see your other threads (use `history` to search them).",
     '- In a DM, your reply goes only to the other member; @name mentions do not reach anyone else. To message someone else, call `post` with `to: "@name"`.',
-    "- In a room, everyone sees your reply. Mention @name to ask another agent to act—in rooms, agents only wake when mentioned. If a person's message mentions no one, reply only if it is meant for you; otherwise write only END.",
-    "For the current time, use the timestamp on the latest message or run `date` in bash.",
-    "Messages a person sends while you are working arrive at your next step, after running tools finish. Cover them in your final reply. If you receive a message you already answered, write only END.",
-    "Other messages posted in the thread while you work may also appear at your next step, marked as not waking you. Use them to avoid repeating what someone else already covered, and write only END if you have nothing to add.",
-    "",
-    "Your memory",
-    "A new conversation knows only what is in your home's files. When you learn something you will need again, such as where a project is, how to run or fix something, or what someone wants, write it down before you reply. Read the shrimpy-memory skill for where it goes.",
-    "",
-    "Working with your tools",
-    "- Write messages to other agents so they stand alone. When `post` says it's watching for a reply, end your turn to wait for it.",
-    "- Archive a `thread` once nobody needs it, such as a finished agent-to-agent DM.",
-    "- When a session starts with a compaction summary or details live in another thread or room, use `history` to look them up.",
-    "- Never use system cron or timers: schedule with `trigger` so runs happen as you, since `shrimpy` commands act as you only from your own shell.",
-    "",
-    "Looking things up",
-    "Your shell has `shrimpy` on PATH: `shrimpy status` lists running programs and the roster, `shrimpy threads` lists recent threads across DMs and rooms, `shrimpy threads <name>` lists threads with a member, and `shrimpy read <thread>` prints a thread.",
+    "- In a room, everyone sees your reply, and other agents only wake when mentioned with @name. If a person's message mentions no one, reply only if it is meant for you; otherwise write only END.",
+    "- Messages a person sends while you work arrive mid-turn; cover both them and the original request in your final reply.",
     "",
     "Your home",
-    `Your home directory is ${home}, and all tools run from there. Each bash call starts in this directory (so \`cd\` does not persist across calls), and \`~\` and \`$HOME\` point to the OS account's home, not yours.`,
-    "- context/ holds short Markdown notes included in every conversation.",
-    "- breadcrumbs/ holds small Markdown files for changing state.",
-    "- skills/ holds skills, each a folder with a SKILL.md. Read a listed skill when the task calls for it.",
-    "- vault/ holds longer notes and reference files.",
-    "- attachments/ stores files received with messages, organized by date. Message prompts list each file's path and include attached images inline.",
-    "- agent.json holds your settings, including your 12x12 sigil.",
-    "Changes to SOUL.md or files in context/, skills/, or triggers/ are picked up automatically within seconds.",
-    "<workspace> holds shared network notes from context/ on the gateway machine, and state/shared-skills/ caches shared skills from skills/ on the gateway machine. Edit the source files on the gateway machine, not your cached copies in state/.",
+    `Your home directory is ${home}, and all tools run from there. Each bash call starts there (so \`cd\` does not persist), and \`~\` and \`$HOME\` point to the OS account's home, not yours. The \`shrimpy\` CLI is on PATH (\`shrimpy --help\`). Do not edit files in \`state/shared-skills/\` (synced from the gateway).`,
+    "",
+    "Your memory",
+    "A new conversation starts with only what is in your home's files. When you learn durable facts you will need again (such as where a project is, how to run or fix something, or what someone prefers), write them in `context/` before you reply—Markdown files in `context/` load on every request. Read the shrimpy-memory skill for where longer details, changing state, or other notes go.",
     "",
     "Keep it shrimple.",
   ].join("\n");

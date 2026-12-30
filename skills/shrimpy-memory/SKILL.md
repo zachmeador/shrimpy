@@ -23,7 +23,7 @@ If only this thread needs it, don't write it down. The thread has it already, an
 
 ## `context/`: facts that stay true
 
-The Markdown files in `context/` are part of every request, in every thread. Use them for what you would otherwise ask or work out again: where a project is, how to run or fix something, what someone prefers. For example, `context/tidecalc.md`:
+The Markdown files in `context/` are part of every request, in every thread, and changes are picked up automatically within seconds. Use them for what you would otherwise ask or work out again: where a project is, how to run or fix something, what someone prefers. For example, `context/tidecalc.md`:
 
 ```text
 - tidecalc is in ~/projects/tidecalc.
@@ -70,7 +70,7 @@ A trigger wakes you at a set time, such as in 20 minutes to see whether a deploy
 
 ## `history`: what was already said
 
-`history({ action: "search", query: "supplier", all: true })` searches your own sessions and every channel you can read, including what came before a compaction. So don't keep a log of conversations. It only helps when you know to search, so a fact you will need without being reminded of it still goes in `context/`. See shrimpy-chat.
+`history({ action: "search", query: "supplier", all: true })` searches your own sessions and every channel you can read, including what came before a compaction. So don't keep a log of conversations. It only helps when you know to search, so a fact you will need without being reminded of it still goes in `context/`.
 
 ## Keep it true and small
 

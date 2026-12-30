@@ -1,23 +1,17 @@
 export const HISTORY_DESCRIPTION =
-  "Search and read past conversation history, including pre-compaction session entries (messages, tool calls, and tool outputs) and chat history across rooms and DMs. " +
-  'Use action: "search" with `query` (space-separated terms all required; wrap phrases in double quotes). ' +
-  'Omit `in` and `all` to search this thread, pass `all: true` to search all readable channels and your own sessions, or pass `in` ("th_...", "#room", "#room/<thread>", "@name", or "@name/<thread>") to narrow. ' +
-  'Use action: "read" with a `ref` from search (e.g. "e87", "th_...#e14", or "th_...#m418") to read that entry with shortened entries around it, `before` to step further back, or neither to inspect entries right before the latest compaction in this thread.';
+  "Search or read past conversation history: session entries (including pre-compaction messages, tool calls, and tool outputs) and chat messages across rooms and DMs. " +
+  "Read with neither `ref` nor `before` inspects entries right before the latest compaction.";
 
-export const HISTORY_ACTION =
-  'What to do: search history by text, or read entries/messages around a hit or before compaction. Defaults to "search" when `query` is given, otherwise "read".';
-export const HISTORY_QUERY = 'For action: search — terms to match (case-insensitive; use "quotes" for an exact phrase).';
-export const HISTORY_IN = 'Optional place: "th_...", "@name", "@name/<thread>", "#room", or "#room/<thread>". Omit for this thread.';
-export const HISTORY_ALL = "For action: search — true to search all readable channels and your own sessions (cannot combine with `in`).";
+export const HISTORY_ACTION = 'Defaults to "search" when `query` is given, otherwise "read".';
+export const HISTORY_QUERY = 'For search: case-insensitive terms (all required; wrap exact phrases in "quotes").';
+export const HISTORY_IN = 'Scope: "th_...", "@name", "@name/<thread>", "#room", or "#room/<thread>" (default: this thread).';
+export const HISTORY_ALL = "For search: search all readable channels and your own sessions (cannot combine with `in`).";
 export const HISTORY_REF =
-  'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read it and its surrounding context, or a thread ID ("th_...") to read that thread. "e87+5200" shows e87 from character 5200.';
-export const HISTORY_BEFORE =
-  'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418"). With `ref` too, a bare "e71" is in that ref\'s thread. ' +
-  "For action: search — show only matches older than this entry (from your sessions) or message (from chat).";
-export const HISTORY_SEARCH_BEFORE =
-  'Show only matches older than this entry ("e71" in this thread or "th_...#e71", from your sessions) or message ("th_...#m418", from chat).';
+  'For read: search hit ref ("e87", "e87+5200" from char 5200, "th_...#e14", or "th_...#m418") to open with surrounding context, or "th_..." for that thread.';
+export const HISTORY_BEFORE = 'Step older than an entry ("e71", "th_...#e71") or message ("th_...#m418"), for read or search.';
+export const HISTORY_SEARCH_BEFORE = 'Only matches older than an entry ("e71", "th_...#e71") or message ("th_...#m418").';
 export const historyLimit = (search: number, read: number): string =>
-  `Max hits per source for search (default ${search}) or entries/messages for read (default ${read}).`;
+  `Max hits per source for search (default ${search}), or entries/messages for read (default ${read}).`;
 
 export const NO_QUERY = "Give `query` to search history.";
 export const queryTooLong = (most: number): string => `Search query holds at most ${String(most)} characters.`;

@@ -4,15 +4,12 @@ const seconds = (ms: number): number => ms / 1000;
 const minutes = (ms: number): number => ms / 60_000;
 
 export const bashDescription = (shell: "bash" | "sh", syncWaitMs: number, checkinMs: number): string =>
-  `Run ${shell === "bash" ? "a bash" : "an sh"} command from your home. By default waits up to ${seconds(syncWaitMs)} seconds and returns combined stdout and stderr; ` +
-  `if still running after ${seconds(syncWaitMs)} seconds it moves to the background and returns its process ID so you can end your turn. ` +
-  `The exit code is the last command's, so use && ${shell === "bash" ? "or set -o pipefail " : ""}when a failure matters. ` +
-  "Pass background: true for long-running commands (downloads, builds, coding agents) to start immediately in the background. " +
-  "Only a command started with background: true takes input through process; any other gets none, so a command that reads input ends at once. " +
-  `Background commands wake this thread when they exit (and once after ${minutes(checkinMs)} minutes if still running).`;
+  `Run ${shell === "bash" ? "a bash" : "an sh"} command from your home; returns combined stdout and stderr, or auto-backgrounds after ${seconds(syncWaitMs)}s. ` +
+  `Background commands wake this thread on exit (and once after ${minutes(checkinMs)}m if still running).`;
 
-export const BASH_COMMAND = "Shell command to execute in your home.";
-export const BASH_BACKGROUND = "Run immediately in the background and wake this thread when it exits. Only these commands take input through process.";
+export const BASH_COMMAND = "Shell command to run.";
+export const BASH_BACKGROUND =
+  "Start immediately in the background (for long-running commands or commands that read stdin via `process`; foreground commands get no stdin).";
 
 export const EMPTY_COMMAND = "Command is empty.";
 export const movedToBackground = (syncWaitMs: number, id: string): string =>
@@ -20,19 +17,17 @@ export const movedToBackground = (syncWaitMs: number, id: string): string =>
 export const startedInBackground = (id: string): string => `Started in the background as ${id}.`;
 export const fullLog = (path: string): string => `Full log: ${path}`;
 export const OUTPUT_SO_FAR = "Output so far:";
-export const whileInBackground = (id: string): string =>
-  `Use process({ action: "read", id: "${id}" }) to check output or process({ action: "kill", id: "${id}" }) to stop it. This thread will wake when it exits. ${CAN_END_TURN}`;
+export const whileInBackground = (): string =>
+  `This thread will wake when it exits. Use \`process\` to read output or kill it. ${CAN_END_TURN}`;
 export const fullOutput = (path: string): string => `Full output: ${path}`;
 export const exitedWith = (code: number): string => `Command exited with code ${code}`;
 
-export const PROCESS_DESCRIPTION =
-  "Inspect or control background bash commands: list running commands, read recent output, send input to one started with background: true (eof: true closes its input), or kill a running command.";
+export const PROCESS_DESCRIPTION = "List, read output from, write stdin to, or kill background bash commands.";
 
-export const PROCESS_ACTION = "What to do: list running commands, read output tail, write to stdin, or kill a running command.";
-export const PROCESS_ID = "Process ID (proc_...), required for read, input, and kill.";
-export const processLines = (byDefault: number): string => `How many recent lines to read (default ${byDefault}).`;
-export const PROCESS_TEXT = "Text to write to stdin (for action: input). Include a trailing newline when submitting a line.";
-export const PROCESS_EOF = "For action: input, close stdin after writing text, so a command reading until the end of its input can finish.";
+export const PROCESS_ID = "Process ID (proc_...) for read, input, or kill.";
+export const processLines = (byDefault: number): string => `Recent lines for read (default ${byDefault}).`;
+export const PROCESS_TEXT = "Stdin text for input (include trailing newline to submit a line).";
+export const PROCESS_EOF = "Close stdin after writing (for input).";
 
 export const NOTHING_RUNNING = "No background commands are running.";
 export const runningRow = (id: string, age: string, threadId: string, command: string): string => `${id} · ${age} · thread ${threadId} · ${command}`;

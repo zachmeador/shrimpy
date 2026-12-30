@@ -32,7 +32,7 @@ export function processTools(runtime: ProcessRuntime, shell: Shell["name"]): Ext
         if (result.output.trim() !== "") {
           lines.push("", words.OUTPUT_SO_FAR, result.output.trimEnd());
         }
-        lines.push("", words.whileInBackground(result.id));
+        lines.push("", words.whileInBackground());
         return answer(lines.join("\n"));
       }
 
@@ -61,7 +61,7 @@ export function processTools(runtime: ProcessRuntime, shell: Shell["name"]): Ext
     name: "process",
     description: words.PROCESS_DESCRIPTION,
     parameters: obj({
-      action: oneOf(["list", "read", "input", "kill"] as const, { description: words.PROCESS_ACTION }),
+      action: oneOf(["list", "read", "input", "kill"] as const),
       id: opt(str({ description: words.PROCESS_ID })),
       lines: opt(int({ minimum: 1, maximum: 2000, description: words.processLines(DEFAULT_TAIL_LINES) })),
       text: opt(str({ description: words.PROCESS_TEXT })),

@@ -1,6 +1,6 @@
 ---
 name: shrimpy-agents
-description: Use when the person asks for another agent, wants to change who an agent is or which model it uses, or asks what an agent is doing.
+description: Use when asked to create an agent, change an agent's persona, settings, or model, inspect its home or sessions, or stop its work.
 ---
 
 # Making and looking after agents
@@ -43,6 +43,7 @@ skills/               its own skills, a folder each with a SKILL.md
 triggers/             its triggers, a small file each (see shrimpy-triggers)
 vault/                longer notes and reference files (see shrimpy-memory)
 breadcrumbs/          small Markdown files holding changing state (see shrimpy-memory)
+attachments/          files received with messages, organized by date (see shrimpy-chat)
 agent.json            its settings: its name, the model it starts with if it names one, its reasoning effort (see shrimpy-setup), its environment variables, its pigment and sigil, and what wakes it in each room (see shrimpy-chat)
 state/pi/models.json  model servers it can use
 state/pi/auth.json    its API keys

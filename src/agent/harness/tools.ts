@@ -62,7 +62,7 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        action: { type: "string", enum: [...chatTools.THREAD_ACTIONS], description: chatTools.THREAD_ACTION },
+        action: { type: "string", enum: [...chatTools.THREAD_ACTIONS] },
         to: string(chatTools.THREAD_TO),
         thread: string(chatTools.THREAD_THREAD),
         name: string(chatTools.THREAD_NAME),

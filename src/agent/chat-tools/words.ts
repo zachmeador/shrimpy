@@ -77,12 +77,10 @@ export function threadBullets(threads: readonly Thread[]): string {
 }
 
 export const ATTACH_DESCRIPTION =
-  "Attach files to your reply in this thread: paths in your home, or any file you can read. " +
-  "They are sent now and go with your final text when your turn ends, or alone if you end it with END. " +
-  `A reply carries up to ${MAX_ATTACHMENTS} files and ${sizeWords(MAX_ATTACHED_BYTES)} in all. ` +
-  "To send files anywhere else, or right away, pass them to post as `attach`.";
+  `Attach files to your final reply in this thread (sent alone if you reply END; max ${MAX_ATTACHMENTS} files, ${sizeWords(MAX_ATTACHED_BYTES)}). ` +
+  "For other threads or immediate posts, use `post` with `attach`.";
 
-export const FILE_PATHS = "Paths of files: relative to your home, absolute, or starting with ~/.";
+export const FILE_PATHS = "Relative to your home, absolute, or ~/.";
 
 export const NO_FILES = "Name at least one file to attach.";
 
@@ -105,16 +103,14 @@ export const unreadableFile = (path: string, why: string): string => `${path} ca
 export const filesRefused = (why: string): string => `Chat refused the files: ${why}`;
 
 export const POST_DESCRIPTION =
-  "Post a message immediately without ending your turn. Omit `to` for a mid-turn update in this thread. " +
-  "Pass `to: \"@name\"` to start a new DM thread, or `to: \"th_...\"`, `\"@name/<thread>\"`, `\"#room\"`, or `\"#room/<thread>\"` for an existing thread. " +
-  "Posting to another agent's DM automatically watches for their reply and wakes this thread when they settle. " +
-  "Pass `attach` to send files with it. " +
-  "Your final text at the end of a turn is posted to this thread automatically, so don't use `post` for your final reply: to send files with it, use attach.";
+  "Post a message immediately without ending your turn. " +
+  "Posting to another agent's DM watches for their reply and wakes this thread when they settle; write messages to other agents so they stand alone. " +
+  "Do not use for your final reply here (use `attach` for files).";
 
-export const POST_TEXT = "Message text to post.";
-export const POST_TO = 'Target thread: omit for this thread, "@name" for a new DM thread, "th_...", "@name/<thread>", "#room", or "#room/<thread>".';
-export const POST_QUIET = "If true, do not send a push notification for this message.";
-export const POST_ATTACH = "Files to send with the message, which then needs no text.";
+export const POST_TEXT = "Message text.";
+export const POST_TO = 'Target: omit for this thread, "@name" for a new DM thread, or "th_...", "@name/<thread>", "#room", "#room/<thread>".';
+export const POST_QUIET = "Suppress push notification.";
+export const POST_ATTACH = "File paths to attach (text may be empty).";
 
 export const EMPTY_MESSAGE = "Message text is empty.";
 
@@ -138,17 +134,14 @@ export const lostWhilePosting = (confirmed: number, parts: number): string =>
 export const lostAfterPosting = (confirmed: number, parts: number): string => `Lost connection after posting ${confirmed} of ${parts} parts.`;
 
 export const THREAD_DESCRIPTION =
-  "List, read, create, rename, or archive chat threads. " +
-  "Use list with `to` (@name or #room), read with `thread` (th_..., @name/<thread>, #room, or omitted for this thread), " +
-  "create with `to` + optional `name`, rename with `thread` + `name`, and archive with `thread` (archiving a watched agent DM thread also drops the open watch on it).";
+  "List, read, create, rename, or archive chat threads. Archiving a watched agent DM thread also drops its watch.";
 
-export const THREAD_ACTION = "What to do: list, read, create, rename, or archive a thread.";
-export const THREAD_TO = 'Channel for list or create: "@name" or "#room" (defaults to current channel).';
-export const THREAD_THREAD = 'Target thread for read, rename, or archive: "th_...", "@name/<thread>", "#room", "#room/<thread>" (defaults to current thread).';
+export const THREAD_TO = 'Channel for list or create: "@name" or "#room" (default: current).';
+export const THREAD_THREAD = 'Target for read, rename, or archive: "th_...", "@name/<thread>", "#room", or "#room/<thread>" (default: current).';
 export const THREAD_NAME = "Thread name for create (optional) or rename (required).";
-export const THREAD_ARCHIVED = "For action: archive — true to archive (default), false to unarchive.";
-export const readLimit = (byDefault: number, most: number): string => `How many messages to read (default ${byDefault}, max ${most}).`;
-export const THREAD_BEFORE = "Read messages older than this sequence number.";
+export const THREAD_ARCHIVED = "For archive: true to archive (default), false to unarchive.";
+export const readLimit = (byDefault: number, most: number): string => `Messages to read (default ${byDefault}, max ${most}).`;
+export const THREAD_BEFORE = "For read: only messages older than this sequence number.";
 
 export const noThreadsIn = (label: string): string => `No threads in ${label}.`;
 export const threadsIn = (label: string): string => `Threads in ${label}:`;

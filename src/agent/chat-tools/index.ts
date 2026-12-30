@@ -28,7 +28,6 @@ export {
   readLimit,
   requestRefused,
   THIS_THREAD,
-  THREAD_ACTION,
   THREAD_ARCHIVED,
   THREAD_BEFORE,
   THREAD_DESCRIPTION,

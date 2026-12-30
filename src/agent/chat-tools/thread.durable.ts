@@ -11,7 +11,7 @@ export function threadTool(options: ChatToolsOptions, watches: Watches) {
     name: "thread",
     description: words.THREAD_DESCRIPTION,
     parameters: obj({
-      action: oneOf(THREAD_ACTIONS, { description: words.THREAD_ACTION }),
+      action: oneOf(THREAD_ACTIONS),
       to: opt(str({ description: words.THREAD_TO })),
       thread: opt(str({ description: words.THREAD_THREAD })),
       name: opt(str({ description: words.THREAD_NAME })),

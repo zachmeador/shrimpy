@@ -158,7 +158,7 @@ test("an agent starts from a home alone, finds chat through the gateway, and ans
   const [system, user] = sent.body.messages;
   assert.equal(system?.role, "system");
   const shown = String(user?.content);
-  for (const fact of [person.thread.id, person.thread.channelId, person.me.name]) assert.ok(shown.includes(fact), `the facts about a message travel with it: ${fact}`);
+  for (const fact of [person.thread.id, person.me.name]) assert.ok(shown.includes(fact), `the facts about a message travel with it: ${fact}`);
   assert.ok(shown.endsWith("\nhi"), "and the message is as it was written");
   const { connection, session } = await attachThread(t, paths.root, person.thread.id);
   t.after(() => connection.close());
