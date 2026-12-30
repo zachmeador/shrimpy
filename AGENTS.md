@@ -2,11 +2,11 @@
 
 A home for agents, built on Pi's durable runtime.
 
-If `AGENTS-PRIVATE.md` exists at the project root, read it for workspace- and user-specific context (paths, identifiers, local hosts) that is intentionally not tracked in git.
+If you have a `shrimpy-dev` skill, read it first. It has the private details of working here, which can't be in a public repository.
 
 ## Where things are
 
-- **What is open:** the owner's issue tracker, named in `AGENTS-PRIVATE.md` with how its issues are labelled. An important gap you find gets an issue there, and so does a question for the owner. A small one is fixed or left out. What is decided and built is in the code, and why is in the commit messages.
+- **What is open:** the owner's issue tracker, named in the `shrimpy-dev` skill. An important gap you find gets an issue there, and so does a question for the owner. A small one is fixed or left out. What is decided and built is in the code, and why is in the commit messages.
 - **How to run and check it:** [`CONTRIBUTING.md`](CONTRIBUTING.md). The architecture overview is in [how Shrimpy is built](docs/how-it-is-built.md), the import rules live in [`lint/boundaries.js`](lint/boundaries.js), and every command is in the [README](README.md).
 - **How the clients look:** the mockups of the web client and the terminal, the owner's reference, are in the website's repository, `../shrimpy-website`, under `mockups/`. A UI change is drawn there first. Run `node mockups/build.ts` there and open `out/mockups/index.html` in a browser. That repository's README says how the files are arranged. A mockup page shows the design and what a reader needs to understand it. Its reasons and history go in commit messages and pull requests, since they bury the design on the page.
 - **`src/`:** three programs (`agent/`, `chat/` and `gateway/`), the clients, the CLI, and the only code they share: `contracts/` and `lib/`.
