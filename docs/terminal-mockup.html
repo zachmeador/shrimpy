@@ -344,7 +344,7 @@ html[data-view="live"] body { overflow: hidden; }
 
   <section class="sheet" id="search">
     <h2><span>10</span>Searching</h2>
-    <p class="cap">Search is the last row of the first screen, and <code>/search</code> with words, written in any thread, opens it with them typed. Its field and what it found stand where a list does. What is typed goes to the field, ↑ ↓ choose among the hits, and → or Enter opens one: its thread, at that message. The field is the one an agent's files have, and Esc empties either.</p>
+    <p class="cap">Search is the last row of the first screen, and <code>/search</code> with words, written in any thread, opens it with them typed. Its field and what it found stand where a list does. It finds agents by name too, which sheet 13 shows. What is typed goes to the field, ↑ ↓ choose among the hits, and → or Enter opens one: its thread, at that message. The field is the one an agent's files have, and Esc empties either.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all" data-find="nightly"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all/thread:ops-deploy" data-find="nightly" data-hit="2"></div></div>
@@ -435,8 +435,40 @@ html[data-view="live"] body { overflow: hidden; }
     </div>
   </section>
 
+  <section class="sheet" id="many">
+    <h2><span>13</span>With more than twelve agents</h2>
+    <p class="cap">With up to twelve agents, the first screen lists all of them. With more, it lists the eight you wrote to last, sorted by name, and under them a line for each group of agents, or one line, <code>all</code>, without groups. The <a href="web-client-mockup.html#many">web mockup</a> explains the design, and this sheet draws the same design in a terminal. <a href="?agents=50&amp;groups=1#live">Fill the window with fifty agents</a> to use it at any size.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-agents="50"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-agents="50" data-groups="1"></div></div>
+    </div>
+    <p class="cap">A group's line is a row: →, Tab or a click opens the group in place, and closes it again. A closed group's line shows how many agents it has, with the new messages and the working mark of those that aren't listed above. An open group lists all its agents, and Tab on any of them closes it. All groups are closed when the client starts.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="40" data-mode="dusk" data-route="" data-agents="50" data-groups="1" data-open="home" data-on="group:home"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="40" data-mode="day" data-route="" data-agents="50" data-groups="1"></div></div>
+    </div>
+    <p class="cap">When the sections are longer than the window, they scroll with the chosen row, and the rows above and below them stay in place.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-agents="50" data-groups="1" data-on="room:ops"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="" data-agents="50" data-groups="1" data-open="home" data-on="in:home/radio"></div></div>
+    </div>
+    <p class="cap">Side by side, an open agent that isn't one of the eight has its group's line marked.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:orchard/thread:or-site" data-agents="50" data-groups="1"></div></div>
+    </div>
+    <p class="cap">Search finds agents by name and lists them above the messages, each with its group. The keys start on the first result, so a few letters and Enter open any agent.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="search:all" data-agents="50" data-groups="1" data-find="har"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="search:all" data-agents="50" data-groups="1" data-find="mill"></div></div>
+    </div>
+    <p class="cap">Groups are made with a command, which you or an agent that is an admin can run. The gateway keeps each agent's group in its roster.</p>
+    <div class="fit">
+      <div class="unit"><div class="win shell" data-cols="100" data-rows="17" data-show="groups"></div></div>
+    </div>
+  </section>
+
   <section class="sheet">
-    <h2><span>13</span>On the terminal's own colors</h2>
+    <h2><span>14</span>On the terminal's own colors</h2>
     <p class="cap">Where a terminal has no true color, the client paints no ground: it draws on the terminal's own, in its sixteen colors. The layout and the marks are the same.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="own" data-route="agent:lighthouse/thread:lh-backup"></div></div>
@@ -445,7 +477,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>14</span>The commands</h2>
+    <h2><span>15</span>The commands</h2>
     <p class="cap">The commands print plain lines and tables, which agents read, and those stay as they are. On a terminal that shows color, three things are added: a name or a command to run is bold, a state has a color, and what failed is red.</p>
     <div class="fit">
       <div class="unit"><div class="win shell" data-cols="84" data-rows="24" data-show="help"></div></div>
@@ -457,7 +489,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>15</span>What it is made of</h2>
+    <h2><span>16</span>What it is made of</h2>
     <p class="cap">The web client's stitch is two pixels. Here it is the cell, and the dot of a braille cell. A sigil is written once, as twelve lines of twelve, and each client draws it its own way. The lighthouse on the tide is braille too, and its lamp is the mark of something working.</p>
     <div class="fit">
       <div class="unit"><div class="win made" data-cols="108" data-rows="44" data-mode="dusk"></div></div>
@@ -482,7 +514,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>16</span>What this leaves open</h2>
+    <h2><span>17</span>What this leaves open</h2>
     <p class="cap">The terminal was built to this mockup on 2026-11-22. It doesn't draw the following yet, and one choice is yours.</p>
     <div class="grid2">
       <div class="card">
@@ -491,7 +523,8 @@ html[data-view="live"] body { overflow: hidden; }
           <li>The first run: signing in, naming an agent, the service.</li>
           <li>Reacting, editing and deleting.</li>
           <li>Signing in from the terminal.</li>
-          <li>A list longer than the screen, and the search panel.</li>
+          <li>An agent's or a room's list longer than the screen, and the search panel.</li>
+          <li>Starting a room with an agent that isn't one of the eight listed, when there are more than twelve.</li>
           <li>Opening where you left off.</li>
           <li>A file over 25 MB, which the web mockup draws as a note.</li>
         </ul>
@@ -617,8 +650,11 @@ class Grid {
     this.cols = cols;
     this.rows = rows;
     this.cells = Array.from({ length: cols * rows }, () => ({ ch: ' ', f: 'ink', bg: 'base', at: 0, img: null }));
+    this.within();
   }
-  at(x, y) { return x >= 0 && y >= 0 && x < this.cols && y < this.rows ? this.cells[y * this.cols + x] : null; }
+  /** Keeps what is drawn next to the rows from `from` to before `to`, for a list that scrolls. Without them, to the whole grid. */
+  within(from = 0, to = this.rows) { this.from = from; this.to = to; }
+  at(x, y) { return x >= 0 && y >= this.from && x < this.cols && y < this.to ? this.cells[y * this.cols + x] : null; }
   fill(x, y, w, h, bg) {
     for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) {
       const c = this.at(xx, yy);
@@ -2157,6 +2193,132 @@ const HARNESS_LISTS = {
   'homebox-agy-neon': { yours: ['an-layouts'], elsewhere: [] },
 };
 
+/* The agents only the larger networks have, as the web mockup has them, each with a pigment and a sigil. A sigil is twelve rows: the left half of each in two hex digits, since the right half mirrors it, or the whole row in three. */
+const MADE = {
+  almanac: ['sky', '0000f03c0780702f07f027007803c40f8000'], courier: ['plum', '000000fffc03b0d8f1861801801fff000000'],
+  garden: ['moss', '00030c79e79e39c1f80f00600603fc1f8000'], ledger: ['peach', '0000001f82043fc2043fc2043fc2041f8000'],
+  radio: ['plum', '0000060180607fe4025ca5c25ca4027fe000'], tutor: ['sky', '00000079e861861861861861b9dc63000000'],
+  bakery: ['coral', '00000c0f1b3f1f1f1f070700'], chandler: ['plum', '000705071f1f1f0f07020200'], cooper: ['coral', '0000070507070f0f02020400'],
+  dairy: ['moss', '0003020207070705090a1400'], ferry: ['moss', '00000203060f0f0e02020000'], foundry: ['peach', '0001070d091f1f090d070100'],
+  granary: ['plum', '000303030d3f0e0b0f0a1224'], harbor: ['moss', '010102030307070703010101'], mill: ['peach', '000603070606070702041800'],
+  orchard: ['sky', '000102040b13130b04020100'], quarry: ['coral', '000101010f1b3f3f01010300'], tannery: ['plum', '000010100f1b1f3f3f041800'],
+  weaver: ['moss', '0003030305070e0705061c00'], wharf: ['sky', '00000103021e1f0f07000000'], attic: ['coral', '00080402070b0b1f1e0f0300'],
+  cellar: ['moss', '000306062f2f1f0f0f070204'], kennel: ['sky', '000303030507070703020400'], laundry: ['plum', '01010302272f1f0d07050a16'],
+  recipes: ['moss', '000103030507070707050000'], camera: ['moss', '000103030527273f07010100'], nas: ['peach', '0006070507070f0f0f010103'],
+  printer: ['coral', '00000105030f0f0305010000'], router: ['moss', '00000004070b1b1f0f070000'], solar: ['coral', '0000000f0b0f0f0301010000'],
+  atlas: ['plum', '00030202070f0f0f07010100'], bobbin: ['moss', '0000080f0e1e1f1f07030200'], cairn: ['plum', '0000030305070f0f0f0a0c00'],
+  dory: ['sky', '000c030607070f0f0f070204'], ember: ['sky', '00000303031d1f0c0f070000'], fathom: ['peach', '00000107070e0e0707010000'],
+  gull: ['plum', '0003031d3f1c1f0f07020200'], heron: ['peach', '000020101f1b1f0a0f020200'], inlet: ['peach', '000000070d0f07050d000000'],
+  jetty: ['peach', '0003030706070f0f0f0a0c38'], kelp: ['moss', '00000f090b0f0f0b090f0000'], inbox: ['plum', '001f13141a19191a14131f00'],
+  journal: ['coral', '0030080403060f0d07020400'], travel: ['coral', '0c0402030f0d0f0c0f040404'],
+};
+for (const [name, [, hex]] of Object.entries(MADE)) {
+  const n = hex.length / 12;
+  BITS[name] = Array.from({ length: 12 }, (_, y) => {
+    const row = [...parseInt(hex.slice(y * n, y * n + n), 16).toString(2).padStart(n === 2 ? 6 : 12, '0')].map((bit) => (bit === '1' ? '#' : '.'));
+    return [...row, ...(n === 2 ? row.toReversed() : [])].join('');
+  });
+}
+/* Networks of 50 and of 100 agents, for the frames of a pane that can't list them all. The groups are ones a person could make, and `other` is the agents in none. */
+const GROUPED = {
+  50: {
+    clients: 'bakery chandler cooper dairy ferry foundry granary harbor mill orchard quarry tannery weaver wharf',
+    home: 'almanac attic cellar courier garden kennel laundry ledger pantry radio recipes tutor',
+    machines: 'camera crab game lighthouse nas printer router solar',
+    projects: 'atlas bobbin cairn dory ember fathom gull heron inlet jetty kelp scout',
+    other: 'inbox journal shrimpy travel',
+  },
+  100: {
+    clients: 'anchor beacon brewery cannery depot forge kiln loom press smithy',
+    family: 'birthdays carpool chores homework meals photos',
+    home: 'boiler chimney freezer greenhouse mailbox thermostat',
+    machines: 'backup dns laptop mediabox tablet ups',
+    projects: 'lagoon marlin narwhal otter pelican quay reef skiff tern urchin',
+    research: 'abstracts citations datasets digest glossary library papers patents preprints reviews surveys theses',
+  },
+};
+{
+  const looks = Object.entries(MADE);
+  for (const name of Object.values(GROUPED).flatMap((groups) => Object.values(groups).flatMap((list) => list.split(' ')))) {
+    if (AGENTS[name]) continue;
+    /* The second fifty borrow their sigils from the first. */
+    const [sigil, [pig]] = MADE[name] ? [name, MADE[name]] : looks[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % looks.length];
+    AGENTS[name] = { name, sigil, pig, running: !['solar', 'tannery', 'tablet'].includes(name), model: LAN };
+    MACHINES[name] = HOMEBOX;
+  }
+}
+/** The groups of a network of `n` agents, by name, with the agents in none of them last. */
+function groupsOf(n) {
+  const all = {};
+  for (const [size, groups] of Object.entries(GROUPED)) if (n >= Number(size)) for (const [name, list] of Object.entries(groups)) all[name] = [...(all[name] || []), ...list.split(' ')].sort();
+  return Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a === 'other') - (b === 'other') || a.localeCompare(b)));
+}
+const CROWD_THREADS = {
+  'hb-invoice': {
+    place: { kind: 'dm', agent: 'harbor' }, title: 'the october invoice', when: '16:10', unread: 2,
+    messages: [
+      { who: 'you', at: '16:04', html: `<p>draft the october invoice from the timesheet</p>` },
+      { who: 'harbor', at: '16:09', html: `<p>Drafted: 31.5 hours at the usual rate, and the two site visits on their own lines.</p>` },
+      { who: 'harbor', at: '16:10', cont: true, html: `<p>One line needs you: the 14th has four hours with no note on what they were for.</p>` },
+    ],
+  },
+  'or-site': {
+    place: { kind: 'dm', agent: 'orchard' }, title: 'the site visit on thursday', when: 'Nov 20 14:31',
+    messages: [
+      { who: 'you', at: 'Nov 20 14:28', html: `<p>what did we agree to bring on thursday?</p>` },
+      { who: 'orchard', at: 'Nov 20 14:31', html: `<p>The two sample panels and the printed quote. They asked for the quote on paper.</p>` },
+    ],
+  },
+  'mi-quote': {
+    place: { kind: 'dm', agent: 'mill' }, title: 'the quote for the new sign', when: 'Nov 20 17:02', unread: 1,
+    messages: [
+      { who: 'you', at: 'Nov 12 10:20', html: `<p>tell me when the mill answers the quote for the new sign</p>` },
+      { who: 'mill', at: 'Nov 20 17:02', html: `<p>They said yes to the sign, and they want it up before the fair.</p>` },
+    ],
+  },
+  'nas-scrub': {
+    place: { kind: 'dm', agent: 'nas' }, title: 'the monthly scrub', when: '16:20',
+    messages: [{ who: 'you', at: '16:20', html: `<p>start the monthly scrub and tell me when it ends</p>` }],
+    work: { nas: { activity: 'working', steps: [{ kind: 'tool', name: 'bash', call: 'zpool scrub tank && zpool wait -t scrub tank', status: 'running', out: [] }] } },
+  },
+  'dy-tests': {
+    place: { kind: 'between', a: 'dory', b: 'scout' }, title: 'does the driver still pass?', when: '16:18', asker: 'scout',
+    messages: [{ who: 'scout', at: '16:18', html: `<p>Run the driver's tests against the new panel and tell me what fails.</p>` }],
+    work: { dory: { activity: 'working', steps: [{ kind: 'tool', name: 'bash', call: 'npm test -- driver', status: 'running', out: [] }] } },
+  },
+  'tu-verbs': {
+    place: { kind: 'dm', agent: 'tutor' }, title: 'ten irregular verbs', when: '16:05', unread: 1,
+    messages: [
+      { who: 'you', at: '16:02', html: `<p>ten more irregular verbs, harder than yesterday's</p>` },
+      { who: 'tutor', at: '16:05', html: `<p>Diez, uno por uno. El primero: <strong>caber</strong>, en pretérito, primera persona.</p>` },
+    ],
+  },
+  'al-market': {
+    place: { kind: 'dm', agent: 'almanac' }, title: 'the market next saturday', when: '16:14',
+    messages: [
+      { who: 'you', at: '16:14', html: `<p>is next saturday dry enough for the market? and ask garden what has to be picked before then</p>` },
+    ],
+    work: {
+      almanac: { activity: 'answering', steps: [
+        { kind: 'thinking', text: 'Two things: whether next Saturday is dry, and what garden wants picked first. Find the market in the calendar, then the forecast.' },
+        { kind: 'tool', name: 'bash', call: `grep -n "market" vault/calendar/2026-11.md`, status: 'done', out: ['31:- Nov 28: the market, 09:00 to 13:00. Stall 14, by the fountain. Bring the scales and the float.'] },
+      ] },
+    },
+  },
+};
+const CROWD_LISTS = {
+  ...Object.fromEntries(Object.keys(AGENTS).map((a) => [a, { yours: [], elsewhere: [] }])),
+  ...LISTS,
+  scout: { yours: LISTS.scout.yours, elsewhere: ['dy-tests', ...LISTS.scout.elsewhere] },
+  almanac: { yours: ['al-market'], elsewhere: [] },
+  harbor: { yours: ['hb-invoice'], elsewhere: [] },
+  mill: { yours: ['mi-quote'], elsewhere: [] },
+  nas: { yours: ['nas-scrub'], elsewhere: [] },
+  orchard: { yours: ['or-site'], elsewhere: [] },
+  tutor: { yours: ['tu-verbs'], elsewhere: [] },
+  dory: { yours: [], elsewhere: ['dy-tests'] },
+};
+
 /* What an agent's home holds beyond what every home has, as the web mockup has it. A string is a file's text, and an object is a folder. */
 const HOMES = {
   shrimpy: {
@@ -2492,8 +2654,10 @@ const SCRIPT = {
 };
 
 function term(win, o) {
-  const order = o.harness ? [...ORDER, ...HARNESSED] : ORDER;
-  const db = structuredClone(o.harness ? { ...THREADS, ...HARNESS_THREADS } : THREADS), lists = structuredClone(o.harness ? HARNESS_LISTS : LISTS);
+  /* A frame can have a network of 50 or 100 agents, in groups or in none. */
+  const size = Number(o.agents || 0), groups = size ? groupsOf(size) : {};
+  const order = size ? Object.values(groups).flat().sort() : o.harness ? [...ORDER, ...HARNESSED] : ORDER;
+  const db = structuredClone({ ...THREADS, ...(o.harness ? HARNESS_THREADS : {}), ...(size ? CROWD_THREADS : {}) }), lists = structuredClone(size ? CROWD_LISTS : o.harness ? HARNESS_LISTS : LISTS);
   const rooms = structuredClone(o.harness ? { ...ROOMS, ...HARNESS_ROOMS } : ROOMS), triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
   if (o.quiet) for (const th of Object.values(db)) if (th.place.kind !== 'between') { delete th.work; th.queued = []; }
@@ -2542,7 +2706,7 @@ function term(win, o) {
     side: Number(o.side) || 0, fold: Boolean(o.fold), keys: Boolean(o.keys), full: { tools: Boolean(o.full), thinking: Boolean(o.full) },
     input: '', caret: 0, slash: null, notice: null, status: null, scroll: 0, armed: false, stale: Boolean(o.stale), down: Boolean(o.down || o.refused), clock: 22, made: 0,
     arch: Boolean(o.arch), behind: o.behind || null, refused: o.refused || null,
-    pics: Boolean(o.pics), pieces: [], recent: [], recentRoom: 0, shut: new Set((o.shut || '').split(',').filter(Boolean)),
+    pics: Boolean(o.pics), pieces: [], recent: [], recentRoom: 0, shut: new Set((o.shut || '').split(',').filter(Boolean)), opened: new Set((o.open || '').split(',').filter(Boolean)),
     picked: (o.with || '').split(',').filter(Boolean),
     search: { text: '', at: 0 }, find: { text: '', at: 0 }, hit: null,
     source: Boolean(o.source), lcur: Number(o.item) || 0, seek: o.mark ? 'found' : o.item ? 'chosen' : null, trail: [],
@@ -2594,7 +2758,10 @@ function term(win, o) {
   let timers = [];
   let paneAt = [];
   const drafts = {};
-  const hit = (x, y, w, h, go) => hits.push({ x, y, w, h, go });
+  const hit = (x, y, w, h, go) => {
+    const from = Math.max(y, g.from), to = Math.min(y + h, g.to);
+    if (to > from) hits.push({ x, y: from, w, h: to - from, go });
+  };
 
   /* ---- words, as the terminal and the contracts already say them ---- */
 
@@ -2744,6 +2911,10 @@ function term(win, o) {
     return lifeHitsAre;
   };
 
+  /** The agents with a word in their name that starts with what is typed, as an agent's name is completed in a room. The names that start with it come first. */
+  const namedLike = (agents, typed) => agents.filter((a) => a.startsWith(typed) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(typed))).sort((a, b) => Number(b.startsWith(typed)) - Number(a.startsWith(typed)) || a.localeCompare(b));
+  /** The agents a search finds: the ones whose name has every term. */
+  const agentsNamed = (terms) => (!terms.length ? [] : terms.reduce(namedLike, order));
   const hitsOf = (terms) => (!terms.length ? [] : [...Object.entries(db).flatMap(([id, th]) => (th.messages || []).map((m, at) => ({ id, at, m })))
     .filter(({ m }) => m.html && !m.deleted && !m.wake && terms.every((t) => plain(m.html).toLowerCase().includes(t))), ...lifeHits(terms)]
     .sort((a, b) => minutesOf(b.m.at) - minutesOf(a.m.at)).slice(0, SEARCH_LIMIT));
@@ -2813,17 +2984,37 @@ function term(win, o) {
   const workingNow = () => (s.down || s.stale ? 0 : order.filter((a) => agentDetail(a).busy).length);
   const newToYou = () => (s.down ? 0 : yourThreads().reduce((n, id) => n + (db[id].unread || 0), 0));
 
-  /** The rows of the first screen the keys move through. A section that is shut is one row, its label. Recent is there only where it has room. */
+  /** The pane lists every agent up to this many. */
+  const ALL = 12;
+  /** With more, it lists the ones you wrote to last, and this many of them. */
+  const LAST = 8;
+  /** When you last wrote to an agent in your DM with it. What it posts, and what is written in rooms, doesn't count. */
+  const wroteTo = (a) => Math.max(-1, ...lists[a].yours.flatMap((id) => db[id].messages.filter((m) => m.who === 'you').map((m) => minutesOf(m.at))));
+  /** The agents the pane lists, by name, so a row stays where it is while you write to the same few. */
+  const shownAgents = () => order.length <= ALL ? order
+    : order.filter((a) => wroteTo(a) >= 0).sort((a, b) => wroteTo(b) - wroteTo(a)).slice(0, LAST).sort();
+  /** The lines under them, by name, with the agents each opens to: one for each group, or one for all where there are no groups. */
+  const linesOf = () => Object.entries(order.length <= ALL ? {} : o.groups ? groups : { all: order });
+  /** The group an agent is in, where the frame's network has groups. */
+  const groupOf = (a) => (o.groups && Object.keys(groups).find((name) => name !== 'other' && groups[name].includes(a))) || '';
+
+  /** The rows of the first screen the keys move through. A section that is shut is one row, its label. An agent in an open group has a row there too, `in:` the group. Recent is there only where it has room. */
   const railRows = () => [
-    ...(s.shut.has('agents') ? ['part:agents'] : order.map((a) => `agent:${a}`)),
+    ...(s.shut.has('agents') ? ['part:agents'] : [...shownAgents().map((a) => `agent:${a}`), ...linesOf().flatMap(([name, agents]) => [`group:${name}`, ...(s.opened.has(name) ? agents.map((a) => `in:${name}/${a}`) : [])])]),
     ...(s.shut.has('rooms') ? ['part:rooms'] : Object.keys(rooms).map((r) => `room:${r}`)),
     ...(!s.recentRoom ? [] : s.shut.has('recent') ? ['part:recent'] : s.recent.map((id) => `recent:${id}`)),
     'search:all',
   ];
   /** Which section of the first screen a row is in. Its foot, search, is in none. */
-  const partOf = (row = '') => ({ agent: 'agents', room: 'rooms', recent: 'recent' }[row.split(':')[0]] || null);
-  /** Where a row is on the first screen, or the label of its section while that is shut. */
-  const railAt = (row) => { const rows = railRows(), at = rows.indexOf(row); return Math.max(0, at >= 0 ? at : rows.indexOf(`part:${partOf(row)}`)); };
+  const partOf = (row = '') => ({ agent: 'agents', group: 'agents', in: 'agents', room: 'rooms', recent: 'recent' }[row.split(':')[0]] || null);
+  /** The place a row opens: for an agent's row in a group, the agent. */
+  const placeOf = (row = '') => row.replace(/^in:[^/]+\//, 'agent:');
+  /** Where a place is on the first screen: its row, the line of the closed group it is in, or the label of its section while that is shut. */
+  const railAt = (place) => {
+    const rows = railRows(), line = linesOf().find(([, agents]) => agents.some((a) => place === `agent:${a}`));
+    const at = [rows.findIndex((row) => placeOf(row) === place), line ? rows.indexOf(`group:${line[0]}`) : -1, rows.indexOf(`part:${partOf(place)}`)];
+    return at.find((i) => i >= 0) ?? 0;
+  };
   /** The threads the open list holds, archived ones too. */
   const inList = () => {
     const p = s.place;
@@ -2845,15 +3036,17 @@ function term(win, o) {
   const foreverIn = (ids) => (sorted() ? ids.filter((id) => db[id].forever && !db[id].pinned) : []);
   const foreverShown = (ids) => (s.shut.has('forever') ? foreverIn(ids).filter((id) => db[id].unread || busyIn(db[id]) || failedIn(id) || s.thread === id) : foreverIn(ids));
   const listRows = () => {
-    if (s.place && s.place.kind === 'new') return [...order.filter((a) => AGENTS[a].running).map((a) => `pick:${a}`), ...(s.picked.length ? ['start'] : [])];
-    if (s.place && s.place.kind === 'search') return hitsOf(termsOf(s.search.text)).map(({ id, at }) => `hit:${id}/${at}`);
+    if (s.place && s.place.kind === 'new') return [...shownAgents().filter((a) => AGENTS[a].running).map((a) => `pick:${a}`), ...(s.picked.length ? ['start'] : [])];
+    if (s.place && s.place.kind === 'search') return [...agentsNamed(termsOf(s.search.text)).map((a) => `agent:${a}`), ...hitsOf(termsOf(s.search.text)).map(({ id, at }) => `hit:${id}/${at}`)];
     const all = inList(), shut = shelved(all), row = (t) => `thread:${t}`;
     const head = s.place && s.place.kind === 'agent' ? ['page'] : [];
     const pins = pinsIn(live(all)), forever = foreverIn(live(all));
     return [...head, ...pins.map(row), ...(forever.length ? ['forever'] : []), ...foreverShown(live(all)).map(row), ...live(all).filter((t) => !pins.includes(t) && !forever.includes(t)).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
   };
   const seat = () => {
-    if (!s.place || s.place.kind !== 'new') s.cur[1] = railAt(s.place ? `${s.place.kind}:${s.place.id}` : '');
+    /* An agent can have two rows, one in its open group, and the keys stay on the one that opened it. */
+    const place = s.place ? `${s.place.kind}:${s.place.id}` : '';
+    if ((!s.place || s.place.kind !== 'new') && placeOf(railRows()[s.cur[1]]) !== place) s.cur[1] = railAt(place);
     const rows = listRows(), at = rows.indexOf(s.hit ? `hit:${s.hit.thread}/${s.hit.at}` : `thread:${s.thread}`);
     s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page' && r !== 'forever'));
   };
@@ -2870,6 +3063,8 @@ function term(win, o) {
   seat();
   if (o.level) s.level = Number(o.level);
   if (o.at) s.cur[2] = Math.max(0, listRows().indexOf(o.at));
+  /* A frame can have the keys on a row of the first screen. */
+  if (o.on) s.cur[1] = Math.max(0, railRows().indexOf(o.on));
 
   /* ---- where each level goes ---- */
 
@@ -2893,12 +3088,15 @@ function term(win, o) {
   function part(x, y, w, focus, name, n, fresh, busy, open) {
     hit(x, y, w, 1, `part:${name}`);
     if (!s.shut.has(name)) return label(x, y, w, name);
-    const on = s.cur[1] === railRows().indexOf(`part:${name}`);
-    mark(x, y, w, 1, focus, on, open);
-    const end = [...(fresh ? [[`${fresh} ▪ `, { f: 'coral' }]] : []), lampSeg(busy)];
-    const stop = g.text(x + 1, y, `${name} · ${n}`, focus && on ? INK2 : DIM, x + w - 1);
-    g.text(stop + 1, y, '┈'.repeat(Math.max(0, x + w - (fresh || busy ? 4 + segW(end) : 2) - stop)), { f: 'line2' }, x + w - 1);
-    right(x, y, w - 1, end);
+    mark(x, y, w, 1, focus, s.cur[1] === railRows().indexOf(`part:${name}`), open);
+    return foldLabel(x, y, w, focus && s.cur[1] === railRows().indexOf(`part:${name}`), name, true, n, fresh, busy);
+  }
+  /** The words of a label that is a row and folds what is under it. Folded, it says how many that is, and has at its end what is new there and the mark of something working. */
+  function foldLabel(x, y, w, on, name, shut, n, fresh, busy) {
+    const end = [...(fresh ? [[`${fresh} ▪ `, { f: 'coral' }]] : []), lampSeg(busy)], marked = shut && (fresh || busy);
+    const stop = g.text(x + 1, y, shut ? `${name} · ${n}` : name, on ? INK2 : DIM, x + w - 1);
+    g.text(stop + 1, y, '┈'.repeat(Math.max(0, x + w - (marked ? 4 + segW(end) : 2) - stop)), { f: 'line2' }, x + w - 1);
+    if (marked) right(x, y, w - 1, end);
     return y + 1;
   }
   /** A note in the color of caution, wrapped, and where the next line goes. */
@@ -2914,6 +3112,17 @@ function term(win, o) {
   }
 
   /* ---- agents and rooms ---- */
+
+  /** An agent's row: its name and how it stands, after its group where that is asked for, with what is new and the mark of something working at its end. */
+  function agentRow(x, y, w, a, focus, on, open, go = `agent:${a}`, group = '') {
+    const A = AGENTS[a], d = agentDetail(a), n = unreadOf(a), wide = w >= 64, hgt = wide ? 1 : 2;
+    mark(x, y, w, hgt, focus, on, open);
+    g.text(x + 2, y, A.name, A.running ? { f: pig(a), b: 1 } : DIM);
+    g.text(wide ? x + 20 : x + 2, wide ? y : y + 1, cut(`${group ? `${group} · ` : ''}${d.text}`, wide ? w - 32 : w - 4), d.busy && !s.stale ? BUSY : DIM);
+    right(x, y, w - 1, [...(n ? [[`${n} ▪ `, { f: 'coral' }]] : []), lampSeg(d.busy && !s.stale)]);
+    hit(x, y, w, hgt, go);
+    return y + hgt;
+  }
 
   function drawRail(x, w, h, focus) {
     g.fill(x, 0, w, h, 'ground');
@@ -2934,47 +3143,71 @@ function term(win, o) {
     }
     if (s.stale) y = note(x, y, w, [['Gateway disconnected. Reconnecting…', SAND]]) + 1;
     if (s.behind) y = note(x, y, w, [[`Update available: Shrimpy ${s.behind} (running ${VERSION}). Run `, SAND], ['/update', { f: 'ink', b: 1 }], [' in any thread.', SAND]]) + 1;
-    const wide = w >= 64, hgt = wide ? 1 : 2;
-    const at = (row) => railRows().indexOf(row);
-    y = part(x, y, w, focus, 'agents', order.length, order.reduce((n, a) => n + unreadOf(a), 0), order.some((a) => agentDetail(a).busy) && !s.stale, Boolean(s.place) && s.place.kind === 'agent');
-    if (!s.shut.has('agents')) order.forEach((a) => {
-      const A = AGENTS[a], d = agentDetail(a), n = unreadOf(a);
-      mark(x, y, w, hgt, focus, s.cur[1] === at(`agent:${a}`), Boolean(s.place) && s.place.kind === 'agent' && s.place.id === a);
-      g.text(x + 2, y, A.name, A.running ? { f: pig(a), b: 1 } : DIM);
-      g.text(wide ? x + 20 : x + 2, wide ? y : y + 1, cut(d.text, wide ? w - 32 : w - 4), d.busy && !s.stale ? BUSY : DIM);
-      right(x, y, w - 1, [...(n ? [[`${n} ▪ `, { f: 'coral' }]] : []), lampSeg(d.busy && !s.stale)]);
-      hit(x, y, w, hgt, `agent:${a}`);
-      y += hgt;
-    });
-    y = part(x, y + 1, w, focus, 'rooms', Object.keys(rooms).length, 0, Object.values(rooms).some((room) => room.threads.some((t) => busyIn(db[t]))), Boolean(s.place) && s.place.kind === 'room');
+    /* Search is the foot of the pane, the row over your name. The sections are between the tide and it. In a window too low for them they scroll, as far as it takes to see the row the keys are on. */
+    const foot = h - 2, top = y, seen = hits.length;
+    g.within(top, foot - 1);
+    const over = drawSections(x, w, focus, top, 0, foot) - (foot - 1);
+    if (over > 0) {
+      hits.length = seen;
+      g.fill(x, top, w, foot - 1 - top, 'ground');
+      drawSections(x, w, focus, top, over, foot);
+    }
+    g.within();
+    if (top <= foot) {
+      mark(x, foot, w, 1, focus, s.cur[1] === railRows().length - 1, Boolean(s.place) && s.place.kind === 'search');
+      g.text(x + 2, foot, 'search', INK2);
+      if (w >= 64) g.text(x + 20, foot, 'agents and messages', DIM);
+      hit(x, foot, w, 1, 'search:all');
+    }
+    g.segs(x + 1, h - 1, [['○ ', DIM], [ME, INK2], [` · the Mac${s.stale ? ' · out of date' : ''}`, DIM]], x + w - 1);
+  }
+
+  /** Draws the sections of the first screen from `top`, `skip` rows of them scrolled away, and says where the row the keys are on ends when nothing is. */
+  function drawSections(x, w, focus, top, skip, foot) {
+    const wide = w >= 64, hgt = wide ? 1 : 2, open = (kind) => Boolean(s.place) && s.place.kind === kind;
+    let y = top - skip, rows = railRows(), low = 0;
+    const on = (row) => s.cur[1] === rows.indexOf(row);
+    const drawn = (row, end) => { y = end; if (on(row)) low = y + skip; };
+    const line = (name, n, fresh, busy, held) => drawn(`part:${name}`, part(x, y, w, focus, name, n, fresh, busy, held));
+    line('agents', order.length, order.reduce((n, a) => n + unreadOf(a), 0), order.some((a) => agentDetail(a).busy) && !s.stale, open('agent'));
+    if (!s.shut.has('agents')) {
+      const above = shownAgents(), row = (a, go) => drawn(go, agentRow(x, y, w, a, focus, on(go), open('agent') && s.place.id === a, go));
+      for (const a of above) row(a, `agent:${a}`);
+      for (const [name, agents] of linesOf()) {
+        /* A closed group has the marks of the agents that aren't listed above it. */
+        const shut = !s.opened.has(name), rest = agents.filter((a) => !above.includes(a)), go = `group:${name}`;
+        mark(x, y, w, 1, focus, on(go), shut && open('agent') && rest.includes(s.place.id));
+        hit(x, y, w, 1, go);
+        drawn(go, foldLabel(x, y, w, focus && on(go), name, shut, agents.length, rest.reduce((n, a) => n + unreadOf(a), 0), rest.some((a) => agentDetail(a).busy) && !s.stale));
+        if (!shut) for (const a of agents) row(a, `in:${name}/${a}`);
+      }
+    }
+    y += 1;
+    line('rooms', Object.keys(rooms).length, 0, Object.values(rooms).some((room) => room.threads.some((t) => busyIn(db[t]))), open('room'));
     if (!s.shut.has('rooms')) right(x, y - 1, w, [[' ', {}], ['ctrl+n', INK2], [' new', DIM]]);
     if (!s.shut.has('rooms')) Object.entries(rooms).forEach(([id, room]) => {
       const mine = room.members.includes('you');
       const busy = room.threads.some((t) => busyIn(db[t]));
       const who = [mine ? '' : 'read-only', room.name ? agentsOf(id).map(nameOf).sort().join(', ') : ''].filter(Boolean).join(' · ');
       const hgt = wide || !who ? 1 : 2;
-      mark(x, y, w, hgt, focus, s.cur[1] === at(`room:${id}`), Boolean(s.place) && s.place.kind === 'room' && s.place.id === id);
+      mark(x, y, w, hgt, focus, on(`room:${id}`), open('room') && s.place.id === id);
       const end = g.segs(x + 2, y, cutSegs(roomSegs(id), w - 6), x + w - 1);
       g.text(wide ? Math.max(x + 20, end + 2) : x + 2, wide ? y : y + 1, cut(who, wide ? w - 32 : w - 4), DIM);
       right(x, y, w - 1, [lampSeg(busy)]);
       hit(x, y, w, hgt, `room:${id}`);
-      y += hgt;
+      drawn(`room:${id}`, y + hgt);
     });
-    /* Search is the foot of the pane, the row over your name. Recent takes the room between the rooms and it, up to twelve rows, and one row while it is shut. */
-    const foot = h - 2, all = recentIds();
-    s.recentRoom = all.length ? Math.max(0, Math.min(12, Math.floor((foot - 3 - y) / hgt))) : 0;
+    /* Recent takes the room between the rooms and search, up to twelve rows, and one row while it is shut. */
+    const all = recentIds();
+    s.recentRoom = all.length ? Math.max(0, Math.min(12, Math.floor((foot - 3 - y - skip) / hgt))) : 0;
     s.recent = all.slice(0, s.recentRoom);
+    rows = railRows();
     if (s.recentRoom) {
-      y = part(x, y + 1, w, focus, 'recent', all.length, all.reduce((n, id) => n + (db[id].unread || 0), 0), all.some((id) => busyIn(db[id])), false);
-      if (!s.shut.has('recent')) for (const id of s.recent) y = threadRow(x, y, w, id, at(`recent:${id}`), focus, null, { across: true });
+      y += 1;
+      line('recent', all.length, all.reduce((n, id) => n + (db[id].unread || 0), 0), all.some((id) => busyIn(db[id])), false);
+      if (!s.shut.has('recent')) for (const id of s.recent) drawn(`recent:${id}`, threadRow(x, y, w, id, rows.indexOf(`recent:${id}`), focus, null, { across: true }));
     }
-    if (y <= foot) {
-      mark(x, foot, w, 1, focus, s.cur[1] === railRows().length - 1, Boolean(s.place) && s.place.kind === 'search');
-      g.text(x + 2, foot, 'search', INK2);
-      if (wide) g.text(x + 20, foot, 'what was said, in every thread', DIM);
-      hit(x, foot, w, 1, 'search:all');
-    }
-    g.segs(x + 1, h - 1, [['○ ', DIM], [ME, INK2], [` · the Mac${s.stale ? ' · out of date' : ''}`, DIM]], x + w - 1);
+    return low;
   }
 
   /* ---- everything one agent, or one room, takes part in ---- */
@@ -3048,15 +3281,9 @@ function term(win, o) {
 
   /** The label of the section of forever threads. It is a list row: → or a click collapses the section to the threads with new messages, a working agent or a failed last run, and the label then shows the total. */
   function foreverLabel(x, y, w, i, focus, ids) {
-    const shut = s.shut.has('forever'), on = focus && s.cur[2] === i;
-    const fresh = ids.reduce((n, id) => n + (db[id].unread || 0), 0), busy = ids.some((id) => busyIn(db[id]));
     mark(x, y, w, 1, focus, s.cur[2] === i, false);
-    const end = [...(fresh ? [[`${fresh} ▪ `, { f: 'coral' }]] : []), lampSeg(busy)];
-    const stop = g.text(x + 1, y, shut ? `forever threads · ${ids.length}` : 'forever threads', on ? INK2 : DIM, x + w - 1);
-    g.text(stop + 1, y, '┈'.repeat(Math.max(0, x + w - (shut && (fresh || busy) ? 4 + segW(end) : 2) - stop)), { f: 'line2' }, x + w - 1);
-    if (shut && (fresh || busy)) right(x, y, w - 1, end);
     hit(x, y, w, 1, 'forever');
-    return y + 1;
+    return foldLabel(x, y, w, focus && s.cur[2] === i, 'forever threads', s.shut.has('forever'), ids.length, ids.reduce((n, id) => n + (db[id].unread || 0), 0), ids.some((id) => busyIn(db[id])));
   }
 
   /** Returns one channel's rows: pinned threads first under their label, then forever threads under theirs, then the rest. A pinned forever thread is with the pinned ones. */
@@ -3082,7 +3309,7 @@ function term(win, o) {
     g.text(x + 1, 0, 'new room', BOLD);
     g.text(x + 1, 1, cut('Pick the agents to talk with.', w - 2), DIM);
     let y = label(x, 3, w, 'agents'), i = 0;
-    for (const a of order.filter((each) => AGENTS[each].running)) {
+    for (const a of shownAgents().filter((each) => AGENTS[each].running)) {
       mark(x, y, w, 1, focus, s.cur[2] === i++, false);
       g.segs(x + 2, y, [[picked.includes(a) ? '✓ ' : '  ', INK], [nameOf(a), { f: pig(a), b: 1 }]], x + w - 1);
       hit(x, y++, w, 1, `pick:${a}`);
@@ -3106,12 +3333,10 @@ function term(win, o) {
   }
 
   function drawSearch(x, w, h, focus) {
-    const terms = termsOf(s.search.text), hits = hitsOf(terms), wide = w >= 64, mx = w - 4;
+    const terms = termsOf(s.search.text), named = agentsNamed(terms), hits = hitsOf(terms), wide = w >= 64, mx = w - 4;
     g.text(x + 1, 0, 'search', BOLD);
-    drawField(x, 2, w, s.search, focus, 'in every thread');
-    if (!terms.length) { note(x, 4, w, [['Search what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.', DIM]]); return; }
-    if (!hits.length) { note(x, 4, w, [[`No message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${t}"`))}.`, DIM]]); return; }
-    g.text(x + 1, 4, cut(hits.length >= SEARCH_LIMIT ? `Newest ${count(hits.length, 'message')}` : `${count(hits.length, 'message')} · newest first`, w - 2), DIM);
+    drawField(x, 2, w, s.search, focus, 'agents and messages');
+    if (!terms.length) { note(x, 4, w, [['Search agents by name, and what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.', DIM]]); return; }
     const blocks = hits.map(({ id, at, m }) => {
       const th = db[id], said = plain(m.html), low = said.toLowerCase();
       const first = Math.min(...terms.map((t) => low.indexOf(t)).filter((n) => n >= 0)), near = Math.max(0, first - (wide ? 24 : 8));
@@ -3119,12 +3344,19 @@ function term(win, o) {
       const lines = wrap(markFound([[`${from ? '… ' : ''}${said.slice(from)}`, INK2]], terms), mx);
       return { id, at, m, th, body: lines.length > 2 ? [lines[0], cutSegs([...lines[1], ['…', INK2]], mx)] : lines };
     });
-    const tall = (b) => (wide ? 1 : 2) + b.body.length;
-    const cur = Math.min(s.cur[2], blocks.length - 1);
+    /* The keys go through the agents, then the messages, and each kind has a line over it that says how many there are. */
+    const found = [...named.map((a) => ({ a, tall: wide ? 1 : 2 })), ...blocks.map((b) => ({ b, tall: (wide ? 1 : 2) + b.body.length + 1 }))];
+    const cur = Math.max(0, Math.min(s.cur[2], found.length - 1));
+    const said = !hits.length ? '' : hits.length >= SEARCH_LIMIT ? `Newest ${count(hits.length, 'message')}` : `${count(hits.length, 'message')} · newest first`;
+    const tall = (from, to) => found.slice(from, to).reduce((n, f) => n + f.tall, from < named.length && to > named.length ? 3 : 0);
     let start = 0, y = 6;
-    while (blocks.slice(start, cur + 1).reduce((n, b) => n + tall(b) + 1, -1) > h - y) start += 1;
-    for (let i = start; i < blocks.length && y + tall(blocks[i]) <= h; i++) {
-      const b = blocks[i], hgt = tall(b);
+    while (tall(start, cur + 1) - (found[cur] && found[cur].b ? 1 : 0) > h - y) start += 1;
+    if (found.length) g.text(x + 1, 4, cut(start < named.length ? count(named.length, 'agent') : said, w - 2), DIM);
+    for (let i = start; i < found.length; i++) {
+      if (i === named.length && start < i) { g.text(x + 1, y + 1, cut(said, w - 2), DIM); y += 3; }
+      const { a, b } = found[i], hgt = found[i].tall - (b ? 1 : 0);
+      if (y + hgt > h) break;
+      if (a) { y = agentRow(x, y, w, a, focus, cur === i, false, `agent:${a}`, groupOf(a)); continue; }
       mark(x, y, w, hgt, focus, cur === i, Boolean(s.hit) && s.hit.thread === b.id && s.hit.at === b.at);
       const head = [[nameOf(b.m.who), { f: pig(b.m.who), b: 1 }], [`  ${b.m.at}`, DIM]], where = `${channelOf(b.th)} · ${titleOf(b.th)}`;
       const tag = b.th.archived ? [[' ', {}], [' archived ', { f: 'ink3', bg: 'well' }]] : [];
@@ -3134,6 +3366,7 @@ function term(win, o) {
       hit(x, y, w, hgt, `hit:${b.id}/${b.at}`);
       y += hgt + 1;
     }
+    if (!hits.length) note(x, found.length ? y + 1 : 4, w, [[`No ${found.length ? '' : 'agent or '}message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${t}"`))}.`, DIM]]);
   }
 
   /** An agent's list has three tabs, which Tab goes through: its chats with you, the rest it takes part in, and the files of its home. An agent on another harness has no home, and so no files. */
@@ -4165,6 +4398,7 @@ function term(win, o) {
     if (s.armed) { g.text(1, y, 'Press Ctrl+C again to quit.', SAND); return; }
     const th = thread();
     /* Left crosses what is typed before it goes back, so with something typed the line names the key that goes back at once. */
+    const row = s.level === 1 && !s.down ? railRows()[s.cur[1]] || '' : '', group = /^group:/.test(row) ? row.slice(6) : null;
     const keys = s.keys ? [['esc', 'close']]
       : s.level === 3 && canWrite(th) ? [['enter', 'send'], ['/', 'commands'], [s.input ? 'esc' : '←', 'back']]
       : s.level === 3 && inHome() ? [...(homeItems().length ? [['↑↓', 'choose'], ['→', 'open']] : []), ['←', 'back'], ...(AGENTS[s.place.id].running ? [['ctrl+n', 'new thread']] : [])]
@@ -4175,7 +4409,7 @@ function term(win, o) {
       : s.down ? []
       : s.level === 2 && s.place.kind === 'new' ? [['↑↓', 'choose'], ['→', listRows()[s.cur[2]] === 'start' ? starts() : 'pick'], ['←', 'back']]
       : s.level === 2 ? [...(listRows().length ? [['↑↓', 'choose'], ['→', 'open']] : []), s.place.kind === 'search' && s.search.text ? ['esc', 'clear'] : ['←', 'back']]
-      : [['↑↓', 'choose'], ['→', 'open'], ...(partOf(railRows()[s.cur[1]]) ? [['tab', 'shut']] : [])];
+      : [['↑↓', 'choose'], ['→', s.opened.has(group) ? 'shut' : 'open'], ...(partOf(row) && !group ? [['tab', 'shut']] : [])];
     if (!s.keys) keys.push(['ctrl+g', 'keys']);
     if (s.level === 1 && !s.keys) keys.push(['ctrl+d', 'quit']);
     g.segs(1, y, keys.flatMap(([k, does], i) => [...(i ? [[' · ', DIM]] : []), [k, INK2], [` ${does}`, DIM]]), s.cols - 1);
@@ -4438,7 +4672,7 @@ function term(win, o) {
     let mention = null;
     if (named) {
       const q = named[1].toLowerCase();
-      const fit = agentsOf(th.place.room).filter((a) => a.startsWith(q) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))).sort((a, b) => Number(b.startsWith(q)) - Number(a.startsWith(q)) || a.localeCompare(b));
+      const fit = namedLike(agentsOf(th.place.room), q);
       names = fit.length === 1 && fit[0] === q ? [] : fit;
       const rest = /^[\p{L}\p{N}_-]*/u.exec([...s.input].slice(s.caret).join(''))[0];
       mention = { start: s.caret - [...named[0]].length, end: s.caret + [...rest].length };
@@ -4461,6 +4695,13 @@ function term(win, o) {
       s.place = { kind: k, id: v };
       s.level = 2;
       seat();
+    } else if (k === 'group') {
+      /* Opens a group in place, or closes it, and the keys go to its line. */
+      if (!s.opened.delete(v)) s.opened.add(v);
+      s.cur[1] = Math.max(0, railRows().indexOf(action));
+    } else if (k === 'in') {
+      s.cur[1] = Math.max(0, railRows().indexOf(action));
+      go(placeOf(action));
     } else if (k === 'part') {
       /* Shuts a section of the first screen, or opens it. The keys go to its label, or to its first row. */
       if (!s.shut.delete(v)) s.shut.add(v);
@@ -4620,7 +4861,9 @@ function term(win, o) {
       else if (k === 'ArrowRight' || k === 'Enter') { if (rows[s.cur[s.level]]) go(rows[s.cur[s.level]]); }
       else if (k === 'ArrowLeft') out();
       else if (k === 'Tab' && s.level === 2 && s.place.kind === 'agent') go(`tab:${{ chat: 'observe', observe: hasFiles() ? 'files' : 'chat', files: 'chat' }[s.tab]}`);
-      else if (k === 'Tab' && s.level === 1 && /^part:/.test(rows[s.cur[1]] || '')) go(rows[s.cur[1]]);
+      else if (k === 'Tab' && s.level === 1 && /^(part|group):/.test(rows[s.cur[1]] || '')) go(rows[s.cur[1]]);
+      /* On an agent in an open group, Tab closes the group. */
+      else if (k === 'Tab' && s.level === 1 && /^in:/.test(rows[s.cur[1]] || '')) go(`group:${rows[s.cur[1]].slice(3).split('/')[0]}`);
       else if (k === 'Tab' && s.level === 1 && partOf(rows[s.cur[1]])) go(`part:${partOf(rows[s.cur[1]])}`);
       else return false;
       return true;
@@ -4784,6 +5027,28 @@ const SHELLS = {
       member('crab', 'agent', false, false, 'mb_55c9'),
       [],
       [['The service shrimpy is installed for ~/shrimpy and ', INK2], ['running', GOOD], ['.', INK2]],
+    ];
+  })(),
+  groups: (() => {
+    const mw = [10, 6, 5, 8, 9, 15];
+    const row = (name, admin, group, id, machine = 'shrimpy@homebox', reachable = 'yes') => cells(mw, [name, name === 'zach' ? 'person' : 'agent', admin ? 'yes' : 'no', group, reachable, machine, id], [B, INK2, admin ? INK2 : FAINT, INK2, reachable === 'yes' ? GOOD : BAD, INK2, FAINT]);
+    return [
+      prompt('shrimpy members group clients bakery harbor mill orchard'),
+      [['clients has 4 agents.', INK2]],
+      [],
+      prompt('shrimpy members'),
+      cells(mw, ['name', 'kind', 'admin', 'group', 'reachable', 'machine', 'id'], Array(7).fill(FAINT)),
+      row('zach', true, '-', 'mb_7c1e', '-'),
+      row('shrimpy', true, '-', 'mb_02af'),
+      row('lighthouse', false, 'machines', 'mb_9b30'),
+      row('scout', false, 'projects', 'mb_41d2'),
+      row('pantry', false, 'home', 'mb_e6a8'),
+      row('game', false, 'machines', 'mb_c07e', 'deck@steamdeck'),
+      row('crab', false, 'machines', 'mb_55c9', 'zach@zachs-mbp', 'no'),
+      row('bakery', false, 'clients', 'mb_30d7'),
+      row('harbor', false, 'clients', 'mb_6f02'),
+      row('mill', false, 'clients', 'mb_b81c'),
+      row('orchard', false, 'clients', 'mb_d4e9'),
     ];
   })(),
   more: (() => {
@@ -4962,7 +5227,9 @@ function sizeLive() {
 function setView(view) {
   root.dataset.view = view;
   if (view !== 'live') return;
-  if (!live) live = term(liveHost, { live: true, mode: root.dataset.mode, route: '', cols: 80, rows: 24, pics: true });
+  /* The full-window terminal takes some of a frame's flags from the address. Sheet 13 links to ?agents=50&groups=1. */
+  const asked = Object.fromEntries([...new URLSearchParams(location.search)].filter(([flag]) => ['agents', 'groups'].includes(flag)));
+  if (!live) live = term(liveHost, { live: true, mode: root.dataset.mode, route: '', cols: 80, rows: 24, pics: true, ...asked });
   live.setMode(root.dataset.mode);
   sizeLive();
   live.canvas.focus();

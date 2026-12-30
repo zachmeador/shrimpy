@@ -286,6 +286,14 @@
 .sect > .shut > :is(.count, .fleck, .lamp) { order: 1; }
 .part[data-shut="true"] > .held { display: none; }
 .part[data-shut="true"] .shut { padding-right: 2px; }
+/* With more than twelve agents: under the ones you wrote to last, a line for each group of them, or one for all, which opens in place. */
+.group > .label.fold { margin-top: 2px; }
+.group > .label.fold > .count { order: 1; }
+.named { display: flex; min-width: 0; white-space: pre; }
+.named > span { overflow: hidden; text-overflow: ellipsis; }
+.rows:not(:empty) + .groups { margin-top: 6px; }
+.row.rest { display: none; }
+.row.rest > .more { width: 24px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); text-align: center; }
 
 .row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--row); padding: 5px 14px; }
 .row:hover, .trow:hover { background: color-mix(in srgb, var(--raise) 55%, transparent); }
@@ -359,6 +367,8 @@ mark.hit { color: inherit; background: color-mix(in srgb, var(--coral) 34%, tran
   .sect > .shut { pointer-events: none; }
   .sect > .shut::after { content: none; }
   .label :is(.fleck, .lamp) { display: none; }
+  .groups { display: none; }
+  .row.rest { display: flex; }
   .label { position: relative; color: transparent; }
   .label::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 2px; background: var(--line-2); -webkit-mask: var(--d-50) 0 0 / 4px 4px; mask: var(--d-50) 0 0 / 4px 4px; }
   .row { position: relative; }
@@ -998,6 +1008,19 @@ button.srow:hover { color: var(--ink); }
   .app[data-level="1"] .rows .who { grid-column: 2; grid-row: 1; line-height: 1.25; }
   .app[data-level="1"] .rows .sub { grid-column: 2 / -1; grid-row: 2; line-height: 1.25; }
   .app[data-level="1"] .rows .row-end { grid-column: 3; grid-row: 1; gap: 6px; padding-right: 0; }
+  .app[data-level="1"] .groups { padding-right: 10px; }
+  .app[data-level="1"] .group > .label.fold { width: calc(100% - 26px); margin-right: 8px; }
+  .app[data-level="1"] .group > .rows { padding-right: 0; }
+}
+
+/* Where agents are in columns, so are the lines of their groups. An open group has the full width, so it is clear which rows are its own. */
+@container app (min-width: 360px) and (max-width: 1099px) {
+  .app[data-level="1"]:not([data-fold="true"]) .groups { display: flex; flex-wrap: wrap; }
+  .app[data-level="1"]:not([data-fold="true"]) .group { flex: 1 0 50%; min-width: 0; }
+  .app[data-level="1"]:not([data-fold="true"]) .group:is([data-open="true"], :only-child) { flex-basis: 100%; }
+}
+@container app (min-width: 840px) and (max-width: 1099px) {
+  .app[data-level="1"]:not([data-fold="true"]) .group { flex: 0 0 calc(100% / 3); }
 }
 
 /* --- A phone wide enough for two columns of agents: a folding one, open ---- */
@@ -1554,7 +1577,7 @@ body:not([data-view="live"]) .live { display: none; }
 
   <section class="sheet" id="search">
     <h2><span>11</span>Searching</h2>
-    <p class="cap">Search is a place of its own, opened from the glyph by your name. Its field and what it found stand where a list does: each hit is a message, with who wrote it, where, and its words around what matched. A hit opens its thread at that message, so at a desk the hits stay beside what they found. <code>/search</code> and words, written in a thread, opens it with them typed.</p>
+    <p class="cap">Search is a place of its own, opened from the glyph by your name. Its field and what it found stand where a list does: each hit is a message, with who wrote it, where, and its words around what matched. A hit opens its thread at that message, so at a desk the hits stay beside what they found. <code>/search</code> and words, written in a thread, opens it with them typed. Search finds agents by name too, which sheet 13 shows.</p>
     <div class="fit"><div class="fit-in">
       <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="search:all/thread:ops-deploy" data-find="nightly" data-hit="2"></div></div>
     </div></div>
@@ -1633,8 +1656,49 @@ body:not([data-view="live"]) .live { display: none; }
     </div></div>
   </section>
 
+  <section class="sheet" id="many">
+    <h2><span>13</span>With more than twelve agents</h2>
+    <p class="cap">With up to twelve agents, the pane lists all of them. With more, it lists the eight you wrote to last, sorted by name, and under them a line for each group of agents. Without groups there is one line, <code>all</code>. Writing to an agent means sending a message in your DM with it: what the agent posts and what you write in rooms don't count. <a href="?agents=50&amp;groups=1#live">Fill the window with fifty agents</a> to use it at any width.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-cap="phone, 12 agents · 390 × 844" data-mode="dusk" data-route="" data-agents="12"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-cap="phone, 50 agents, no groups · 390 × 844" data-mode="dusk" data-route="" data-agents="50"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-cap="phone, 50 agents in groups · 390 × 844" data-mode="dusk" data-route="" data-agents="50" data-groups="1"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px"><b>A group's line</b> shows how many agents the group has. A tap opens the group in place, over the full width, with all its agents, including those already listed above. A closed group's line shows the new messages and the lantern of the agents that aren't listed above, so each of them is shown once: <code>mill</code>'s new message is on the line of <code>clients</code>, and <code>harbor</code>'s two are on its own row. <code>other</code> has the agents that are in no group. The client remembers which groups are open on each device, as it does for closed sections.</p>
+    <p class="cap">The list has only agents you wrote to, so it can have fewer than eight. In the third frame you wrote to three of the fifty.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-cap="phone, a group open · 390 × 844" data-mode="dusk" data-route="" data-agents="50" data-groups="1" data-open="home"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-cap="phone, 100 agents in groups · 390 × 844" data-mode="dusk" data-route="" data-agents="100" data-groups="1"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-cap="phone, 50 agents, 3 written to · 390 × 844" data-mode="day" data-route="" data-agents="50" data-groups="1" data-wrote="shrimpy,lighthouse,scout"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px"><b>Search finds agents by name</b> and lists them above the messages, each with its group. Enter opens the first result, so a few letters and Enter open any agent.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="search:all" data-agents="50" data-groups="1" data-find="har"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="day" data-route="search:all" data-agents="50" data-groups="1" data-find="mill"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px"><b>At a desk</b> the pane is one column, with the same eight agents and the same lines.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="desk frame" data-kind="desk" data-mode="dusk" data-route="agent:scout/thread:sc-door" data-agents="50" data-groups="1"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px"><b>The lines are in as many columns as the agents:</b> two on a phone and on a folding phone, open, and three from 840 wide. From 720 to 1099 wide the pane fills the screen until something is opened, as sheet 02 shows.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="dusk" data-route="" data-agents="50" data-groups="1"></div></div>
+      <div class="unit"><div class="phone side frame" data-kind="phone" data-cap="folding phone, open, sideways · 951 × 669" data-mode="day" data-route="" data-agents="50" data-groups="1" data-open="machines"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px"><b>The strip of sigils</b> has the same eight, then one mark for all the others: how many there are, whether any of them has something new, and whether any of them works. It opens the pane. The sigils that narrow recent are the same eight too.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone duo frame" data-kind="phone" data-cap="folding phone, open · 669 × 951" data-mode="dusk" data-route="agent:scout/thread:sc-door" data-agents="50" data-groups="1"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="" data-agents="50" data-groups="1" data-recent="lighthouse,scout"></div></div>
+    </div></div>
+    <p class="cap" style="margin-top:44px"><b>To make groups, ask an agent that is an admin,</b> such as <code>shrimpy</code>. It runs <code>shrimpy members group</code>, which you can also run yourself. The gateway keeps each agent's group in its roster, so the groups are the same on every device, and an agent keeps its group while it is offline and when it is renamed.</p>
+    <div class="fit"><div class="fit-in">
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:shrimpy/thread:sh-groups" data-agents="50" data-groups="1"></div></div>
+      <div class="unit"><div class="phone frame" data-kind="phone" data-mode="dusk" data-route="agent:shrimpy/thread:sh-groups" data-agents="50" data-groups="1" data-turned="1"></div></div>
+    </div></div>
+  </section>
+
   <section class="sheet" id="grammar">
-    <h2><span>13</span>What it is made of</h2>
+    <h2><span>14</span>What it is made of</h2>
     <p class="cap">The studio's guardrails, applied to a surface that is read for hours: a warm dark that is never black, pigment that sits close to the ground, and pixels used as a quiet material.</p>
 
     <div class="grid2">
@@ -1722,7 +1786,7 @@ body:not([data-view="live"]) .live { display: none; }
   </section>
 
   <section class="sheet">
-    <h2><span>14</span>What this leaves open</h2>
+    <h2><span>15</span>What this leaves open</h2>
     <p class="cap">You took this page as the reference on 2026-11-21. It doesn't draw the following yet.</p>
     <div class="notes">
       <div class="card" data-follow><div class="wool"></div>
@@ -1733,6 +1797,7 @@ body:not([data-view="live"]) .live { display: none; }
           <li>Narrowing a search to one agent or one room, which chat's search can do, and to one thread that isn't a forever thread. Searching what an agent did in a session, and one search across the threads and every home.</li>
           <li>A key that opens the search.</li>
           <li>Muting a thread for a while, and a way to see every pinned thread from the first screen.</li>
+          <li>Starting a room with an agent that isn't one of the eight listed, when there are more than twelve.</li>
           <li>Whether a room can gain or lose an agent, or whether that is always another room. Joining a room you only read is drawn as it was.</li>
           <li>How an agent writes to a room that has no name.</li>
           <li>An <code>.html</code> file of a home drawn as the page it is, and a video or a PDF shown. An <code>.html</code> file is its source, and the others only say what they are.</li>
@@ -2095,6 +2160,29 @@ const BITS = {
     '............',
   ],
 };
+
+/* The agents only the larger networks have, each with a pigment and a sigil that the client makes from a member ID. A sigil is the left half of its twelve rows, two hex digits a row, since the right half mirrors it. */
+const MADE = {
+  bakery: ['coral', '00000c0f1b3f1f1f1f070700'], chandler: ['plum', '000705071f1f1f0f07020200'], cooper: ['coral', '0000070507070f0f02020400'],
+  dairy: ['moss', '0003020207070705090a1400'], ferry: ['moss', '00000203060f0f0e02020000'], foundry: ['peach', '0001070d091f1f090d070100'],
+  granary: ['plum', '000303030d3f0e0b0f0a1224'], harbor: ['moss', '010102030307070703010101'], mill: ['peach', '000603070606070702041800'],
+  orchard: ['sky', '000102040b13130b04020100'], quarry: ['coral', '000101010f1b3f3f01010300'], tannery: ['plum', '000010100f1b1f3f3f041800'],
+  weaver: ['moss', '0003030305070e0705061c00'], wharf: ['sky', '00000103021e1f0f07000000'], attic: ['coral', '00080402070b0b1f1e0f0300'],
+  cellar: ['moss', '000306062f2f1f0f0f070204'], kennel: ['sky', '000303030507070703020400'], laundry: ['plum', '01010302272f1f0d07050a16'],
+  recipes: ['moss', '000103030507070707050000'], camera: ['moss', '000103030527273f07010100'], nas: ['peach', '0006070507070f0f0f010103'],
+  printer: ['coral', '00000105030f0f0305010000'], router: ['moss', '00000004070b1b1f0f070000'], solar: ['coral', '0000000f0b0f0f0301010000'],
+  atlas: ['plum', '00030202070f0f0f07010100'], bobbin: ['moss', '0000080f0e1e1f1f07030200'], cairn: ['plum', '0000030305070f0f0f0a0c00'],
+  dory: ['sky', '000c030607070f0f0f070204'], ember: ['sky', '00000303031d1f0c0f070000'], fathom: ['peach', '00000107070e0e0707010000'],
+  gull: ['plum', '0003031d3f1c1f0f07020200'], heron: ['peach', '000020101f1b1f0a0f020200'], inlet: ['peach', '000000070d0f07050d000000'],
+  jetty: ['peach', '0003030706070f0f0f0a0c38'], kelp: ['moss', '00000f090b0f0f0b090f0000'], inbox: ['plum', '001f13141a19191a14131f00'],
+  journal: ['coral', '0030080403060f0d07020400'], travel: ['coral', '0c0402030f0d0f0c0f040404'],
+};
+for (const [name, [, half]] of Object.entries(MADE)) {
+  BITS[name] = half.match(/../g).map((row) => {
+    const left = [...parseInt(row, 16).toString(2).padStart(6, '0')].map((bit) => (bit === '1' ? '#' : '.'));
+    return [...left, ...left.toReversed()].join('');
+  });
+}
 
 /* The wordmark's letters, nine rows each: two for ascenders, five for the body, two for descenders. */
 const LETTERS = {
@@ -3614,6 +3702,102 @@ const HARNESS_LISTS = {
   'homebox-agy-neon': { yours: ['an-layouts'], elsewhere: [] },
 };
 
+/* Networks of 50 and of 100 agents, for the frames of a pane that can't list them all. The groups are ones a person could make, and `other` is the agents in none. */
+const GROUPED = {
+  50: {
+    clients: 'bakery chandler cooper dairy ferry foundry granary harbor mill orchard quarry tannery weaver wharf',
+    home: 'almanac attic cellar courier garden kennel laundry ledger pantry radio recipes tutor',
+    machines: 'camera crab game lighthouse nas printer router solar',
+    projects: 'atlas bobbin cairn dory ember fathom gull heron inlet jetty kelp scout',
+    other: 'inbox journal shrimpy travel',
+  },
+  100: {
+    clients: 'anchor beacon brewery cannery depot forge kiln loom press smithy',
+    family: 'birthdays carpool chores homework meals photos',
+    home: 'boiler chimney freezer greenhouse mailbox thermostat',
+    machines: 'backup dns laptop mediabox tablet ups',
+    projects: 'lagoon marlin narwhal otter pelican quay reef skiff tern urchin',
+    research: 'abstracts citations datasets digest glossary library papers patents preprints reviews surveys theses',
+  },
+};
+{
+  const looks = Object.entries(MADE);
+  for (const name of Object.values(GROUPED).flatMap((groups) => Object.values(groups).flatMap((list) => list.split(' ')))) {
+    if (AGENTS[name]) continue;
+    /* The second fifty borrow their sigils from the first. */
+    const [sigil, [pig]] = MADE[name] ? [name, MADE[name]] : looks[[...name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % looks.length];
+    AGENTS[name] = { name, sigil, pig, running: !['solar', 'tannery', 'tablet'].includes(name), model: LAN };
+    MACHINES[name] = HOMEBOX;
+  }
+}
+/** The groups of a network of `n` agents, by name, with the agents in none of them last. */
+function groupsOf(n) {
+  const all = {};
+  for (const [size, groups] of Object.entries(GROUPED)) if (n >= Number(size)) for (const [name, list] of Object.entries(groups)) all[name] = [...(all[name] || []), ...list.split(' ')].sort();
+  return Object.fromEntries(Object.entries(all).sort(([a], [b]) => (a === 'other') - (b === 'other') || a.localeCompare(b)));
+}
+const CROWD_THREADS = {
+  'hb-invoice': {
+    place: { kind: 'dm', agent: 'harbor' }, title: 'the october invoice', when: '16:10', unread: 2,
+    messages: [
+      { who: 'you', at: '16:04', html: `<p>draft the october invoice from the timesheet</p>` },
+      { who: 'harbor', at: '16:09', html: `<p>Drafted: 31.5 hours at the usual rate, and the two site visits on their own lines.</p>` },
+      { who: 'harbor', at: '16:10', cont: true, html: `<p>One line needs you: the 14th has four hours with no note on what they were for.</p>` },
+    ],
+  },
+  'or-site': {
+    place: { kind: 'dm', agent: 'orchard' }, title: 'the site visit on thursday', when: 'Nov 20 14:31',
+    messages: [
+      { who: 'you', at: 'Nov 20 14:28', html: `<p>what did we agree to bring on thursday?</p>` },
+      { who: 'orchard', at: 'Nov 20 14:31', html: `<p>The two sample panels and the printed quote. They asked for the quote on paper.</p>` },
+    ],
+  },
+  'mi-quote': {
+    place: { kind: 'dm', agent: 'mill' }, title: 'the quote for the new sign', when: 'Nov 20 17:02', unread: 1,
+    messages: [
+      { who: 'you', at: 'Nov 12 10:20', html: `<p>tell me when the mill answers the quote for the new sign</p>` },
+      { who: 'mill', at: 'Nov 20 17:02', html: `<p>They said yes to the sign, and they want it up before the fair.</p>` },
+    ],
+  },
+  'nas-scrub': {
+    place: { kind: 'dm', agent: 'nas' }, title: 'the monthly scrub', when: '16:20',
+    messages: [{ who: 'you', at: '16:20', html: `<p>start the monthly scrub and tell me when it ends</p>` }],
+    work: { nas: { activity: 'working', steps: [{ kind: 'tool', name: 'bash', call: 'zpool scrub tank && zpool wait -t scrub tank', status: 'running', out: [] }] } },
+  },
+  'dy-tests': {
+    place: { kind: 'between', a: 'dory', b: 'scout' }, title: 'does the driver still pass?', when: '16:18', asker: 'scout',
+    messages: [{ who: 'scout', at: '16:18', html: `<p>Run the driver's tests against the new panel and tell me what fails.</p>` }],
+    work: { dory: { activity: 'working', steps: [{ kind: 'tool', name: 'bash', call: 'npm test -- driver', status: 'running', out: [] }] } },
+  },
+};
+/* The thread where the groups were made, in the frames that have groups. */
+const GROUP_THREAD = {
+  'sh-groups': {
+    place: { kind: 'dm', agent: 'shrimpy' }, title: 'groups for my agents', when: 'Nov 19 10:12',
+    messages: [
+      { who: 'you', at: 'Nov 19 10:11', html: `<p>put my agents in groups: clients, home, machines and projects. you know which is which</p>` },
+      { who: 'shrimpy', at: 'Nov 19 10:12', html: `<p>Done:</p><ul><li><code>clients</code> has 14 agents.</li><li><code>home</code> has 12.</li><li><code>machines</code> has 8.</li><li><code>projects</code> has 12.</li></ul><p>inbox, journal, travel and I fit none of them, so we are under <code>other</code>. 🦐</p>` },
+    ],
+    session: {
+      shrimpy: [
+        { kind: 'shown', at: 'Nov 19 10:11', text: `You are in a thread of your DM with zach, a person. Thread ${idOf('sh-groups')} in channel ch_0a3d.\n\nzach wrote at 2026-11-19T10:11:20-05:00:\nput my agents in groups: clients, home, machines and projects. you know which is which` },
+        ...Object.entries(GROUPED[50]).filter(([name]) => name !== 'other').map(([name, list]) => ({ kind: 'tool', name: 'bash', call: `shrimpy members group ${name} ${list}`, status: 'done', out: [`${name} has ${list.split(' ').length} agents.`] })),
+        { kind: 'text', html: `<p>Done: <code>clients</code> has 14 agents, <code>home</code> 12, <code>machines</code> 8 and <code>projects</code> 12. inbox, journal, travel and I fit none of them, so we are under <code>other</code>. 🦐</p>` },
+      ],
+    },
+  },
+};
+const CROWD_LISTS = {
+  ...Object.fromEntries(Object.keys(AGENTS).map((a) => [a, { yours: [], elsewhere: [] }])),
+  ...LISTS,
+  scout: { yours: LISTS.scout.yours, elsewhere: ['dy-tests', ...LISTS.scout.elsewhere] },
+  harbor: { yours: ['hb-invoice'], elsewhere: [] },
+  orchard: { yours: ['or-site'], elsewhere: [] },
+  mill: { yours: ['mi-quote'], elsewhere: [] },
+  nas: { yours: ['nas-scrub'], elsewhere: [] },
+  dory: { yours: [], elsewhere: ['dy-tests'] },
+};
+
 /* When a file of a home last changed, for those that did since the homes were made on Nov 18. Nothing carries this today. */
 const CHANGED = {
   lighthouse: { 'context/backups.md': 'Nov 19', 'context/people/zach.md': 'Nov 20', 'context/nas-layout.txt': 'Nov 20', 'breadcrumbs/disk-space.md': '16:00', 'vault/backups/2026-11.md': '16:06' },
@@ -3808,9 +3992,12 @@ const POLLED = [
 ];
 
 function mount(host, kind, mode, route, flags = {}) {
-  const order = [...ORDER, ...(flags.crowd ? MORE : []), ...(flags.harness ? HARNESSED : [])];
-  const db = structuredClone(flags.harness ? { ...THREADS, ...HARNESS_THREADS } : THREADS);
-  const lists = structuredClone(flags.harness ? HARNESS_LISTS : LISTS);
+  /* A frame can have a network of another size: up to 12 agents, or 50 or 100, in groups or in none. */
+  const size = Number(flags.agents || 0), groups = size > 12 ? groupsOf(size) : {};
+  const order = size > 12 ? Object.values(groups).flat().sort() : size ? [...ORDER, ...MORE].slice(0, size).sort() : [...ORDER, ...(flags.crowd ? MORE : []), ...(flags.harness ? HARNESSED : [])];
+  const db = structuredClone({ ...THREADS, ...(flags.harness ? HARNESS_THREADS : {}), ...(size ? CROWD_THREADS : {}), ...(flags.groups ? GROUP_THREAD : {}) });
+  const lists = structuredClone(size ? CROWD_LISTS : flags.harness ? HARNESS_LISTS : LISTS);
+  if (flags.groups) lists.shrimpy.yours.push('sh-groups');
   const rooms = structuredClone(flags.harness ? { ...ROOMS, ...HARNESS_ROOMS } : ROOMS);
   const triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
@@ -3845,6 +4032,11 @@ function mount(host, kind, mode, route, flags = {}) {
       if (state === 'two') triggers.scout.push({ ...t, name: `watch-${i}-weekly`, sched: 'cron 0 9 * * 1' });
     });
   }
+  /* A frame can show a network where you have written to only a few of the agents. */
+  if (flags.wrote) for (const a of order) if (!flags.wrote.split(',').includes(a)) {
+    for (const id of lists[a].yours) { delete db[id].work; delete db[id].procs; delete db[id].unread; }
+    lists[a].yours = [];
+  }
   /* A frame can show many inputs queued at once: the ends of commands an agent ran in the background while it worked, around whatever the thread had queued already. */
   if (flags.queued) for (const th of Object.values(db)) if (th.work) {
     const ends = Array.from({ length: Number(flags.queued) }, (_, i) => ({ when: 'next_turn', run: POLLED[i % POLLED.length] }));
@@ -3859,7 +4051,7 @@ function mount(host, kind, mode, route, flags = {}) {
     menu: Boolean(flags.menu), naming: null, arch: Boolean(flags.arch),
     tray: [], pick: false, view: null,
     only: (flags.recent || '').split(',').filter(Boolean), picking: Boolean(flags.recent), older: false,
-    shut: new Set((flags.shut || '').split(',').filter(Boolean)),
+    shut: new Set((flags.shut || '').split(',').filter(Boolean)), opened: new Set((flags.open || '').split(',').filter(Boolean)),
     with: flags.with === undefined ? null : flags.with.split(',').filter(Boolean), made: 0, rmenu: Boolean(flags.rmenu),
     query: '', hit: null, span: null, jump: null,
     source: Boolean(flags.source), trail: [], dir: null, q: '', order: flags.order === 'changed' ? 'changed' : 'tree', sort: 'name', mark: flags.mark || null, at: null, viewAt: 0,
@@ -4063,7 +4255,7 @@ function mount(host, kind, mode, route, flags = {}) {
     const row = (id) => threadRow(id, null, { across: true });
     const who = !picked.length ? 'all' : picked.length < 3 ? listed(picked.map(nameOf)) : `${picked.length} of ${order.length}`;
     const picker = !s.picking ? '' : `<div class="picker" role="group" aria-label="The agents recent is narrowed to">
-        <button class="all" data-go="only:" aria-pressed="${!picked.length}">all</button>${order.map((a) => `<button data-go="only:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>`;
+        <button class="all" data-go="only:" aria-pressed="${!picked.length}">all</button>${shownAgents().map((a) => `<button data-go="only:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>`;
     const rest = ids.slice(RECENT);
     const earlier = !rest.length ? '' : `<button class="label fold" data-go="older" aria-expanded="${s.older}"><span>earlier · ${rest.length}</span>${icon('fold')}</button>${s.older ? rest.map(row).join('') : ''}`;
     const none = picked.length ? `You have no threads with ${listed(picked.map(nameOf))}.` : 'No threads yet.';
@@ -4076,13 +4268,43 @@ function mount(host, kind, mode, route, flags = {}) {
 
   /* ---- the rail ---- */
 
+  /** What is new in some agents' DMs with you, and whether any of those agents works: the marks of a line that stands for them. */
+  const marksOf = (agents) => {
+    const fresh = agents.reduce((sum, a) => sum + unreadOf(a), 0);
+    return `${fresh ? `<span class="count">${fresh}</span><i class="fleck" title="${fresh} new"></i>` : ''}${lampOf(agents.some((a) => agentDetail(a).busy))}`;
+  };
+  function agentRow(a, group = '') {
+    const d = agentDetail(a);
+    return `<button class="row ${pg(a)}" data-go="agent:${a}" aria-current="${current('agent', a)}">${sigil(a)}
+        <span class="row-main"><b class="who">${AGENTS[a].name}</b><span class="sub${d.busy ? ' busy' : ''}">${group ? `${group}<span class="dot">·</span>` : ''}${d.text}</span></span>
+        <span class="row-end">${marksOf([a])}</span></button>`;
+  }
+
+  /** The group an agent is in, where the frame's network has groups. */
+  const groupOf = (a) => (flags.groups && Object.keys(groups).find((name) => name !== 'other' && groups[name].includes(a))) || '';
+  /** The pane lists every agent up to this many. */
+  const ALL = 12;
+  /** With more, it lists the ones you wrote to last, and this many of them. */
+  const LAST = 8;
+  /** When you last wrote to an agent in your DM with it. What it posts, and what is written in rooms, doesn't count. */
+  const wroteTo = (a) => Math.max(-1, ...lists[a].yours.flatMap((id) => db[id].messages.filter((m) => m.who === 'you').map((m) => minutesOf(m.at))));
+  /** The agents the pane lists, by name, so a row stays where it is while you write to the same few. */
+  const shownAgents = () => order.length <= ALL ? order
+    : order.filter((a) => wroteTo(a) >= 0).sort((a, b) => wroteTo(b) - wroteTo(a)).slice(0, LAST).sort();
+  /** A line that holds agents, a group or all of them, and opens in place. Closed, it says how many it holds and has the marks of those the pane doesn't list above it. */
+  function groupHTML(name, agents, above) {
+    const open = s.opened.has(name);
+    return `<section class="group" data-open="${open}" aria-label="${name}">
+        <button class="label fold" data-go="group:${name}" aria-expanded="${open}" title="${open ? 'Collapse' : 'Expand'} ${name}"><span class="named"><span>${name}</span>${open ? '' : ` · ${agents.length}`}</span>${open ? '' : marksOf(agents.filter((a) => !above.includes(a)))}${icon('fold')}</button>
+        ${open ? `<div class="rows">${agents.map((a) => agentRow(a)).join('')}</div>` : ''}</section>`;
+  }
+
   function railHTML() {
-    const agents = order.map((a) => {
-      const d = agentDetail(a), n = unreadOf(a);
-      return `<button class="row ${pg(a)}" data-go="agent:${a}" aria-current="${current('agent', a)}">${sigil(a)}
-        <span class="row-main"><b class="who">${AGENTS[a].name}</b><span class="sub${d.busy ? ' busy' : ''}">${d.text}</span></span>
-        <span class="row-end">${n ? `<span class="count">${n}</span><i class="fleck" title="${n} new"></i>` : ''}${lampOf(d.busy)}</span></button>`;
-    }).join('');
+    const above = shownAgents(), rest = order.filter((a) => !above.includes(a));
+    const lines = !rest.length ? '' : Object.entries(flags.groups ? groups : { all: order }).map(([name, agents]) => groupHTML(name, agents, above)).join('');
+    /* A strip of sigils has one mark for all the agents it doesn't show. */
+    const agents = `<div class="rows">${above.map((a) => agentRow(a)).join('')}</div>${lines ? `<div class="groups">${lines}</div>
+        <button class="row rest" data-go="agents" title="All agents" aria-label="All agents"><span class="more">+${rest.length}</span><span class="row-end">${marksOf(rest)}</span></button>` : ''}`;
     const roomRows = Object.entries(rooms).map(([id, room]) => {
       const mine = room.members.includes('you');
       const busy = room.threads.some((t) => busyIn(db[t]));
@@ -4100,7 +4322,7 @@ function mount(host, kind, mode, route, flags = {}) {
       : picked.length === 1 ? [`${nameOf(picked[0])} alone is your DM with it.`, 'open']
       : same ? [`You have a room with ${listed(picked.map(nameOf))}: ${rooms[same].name ? roomName(same) : 'it has no name'}.`, 'open']
       : [`You have no room with ${listed(picked.map(nameOf))} yet.`, 'start'];
-    const starting = s.with === null ? '' : `<div class="picker" role="group" aria-label="The agents to talk with">${order.filter((a) => AGENTS[a].running).map((a) => `<button data-go="with:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>
+    const starting = s.with === null ? '' : `<div class="picker" role="group" aria-label="The agents to talk with">${above.filter((a) => AGENTS[a].running).map((a) => `<button data-go="with:${a}" aria-pressed="${picked.includes(a)}" title="${nameOf(a)}" aria-label="${nameOf(a)}">${sigil(a)}</button>`).join('')}</div>
         <p class="same"><span>${found}</span>${act ? `<button class="act" data-go="start">${act}</button>` : ''}</p>`;
     const lost = s.stale ? `<p class="note stepbox">Gateway disconnected. Reconnecting…<span class="retry">retrying in 8s</span></p>` : '';
     return `<div class="tide"><canvas role="img"></canvas>
@@ -4108,7 +4330,7 @@ function mount(host, kind, mode, route, flags = {}) {
         <button class="ib fold-btn" data-go="fold" aria-pressed="${s.fold}" title="${s.fold ? 'Show sidebar' : 'Hide sidebar'} · ctrl+\\" aria-label="${s.fold ? 'Show sidebar' : 'Hide sidebar'}">${icon('panes')}</button></div>
       ${lost}
       <div class="body"><div class="scroll">
-        ${partHTML('agents', { n: order.length, fresh: order.reduce((sum, a) => sum + unreadOf(a), 0), busy: order.some((a) => agentDetail(a).busy), held: `<div class="rows">${agents}</div>` })}
+        ${partHTML('agents', { n: order.length, fresh: order.reduce((sum, a) => sum + unreadOf(a), 0), busy: order.some((a) => agentDetail(a).busy), held: agents })}
         ${partHTML('rooms', {
           n: Object.keys(rooms).length, busy: Object.values(rooms).some((room) => room.threads.some((t) => busyIn(db[t]))),
           end: `<button class="lk" data-go="combine" aria-expanded="${s.with !== null}" title="Start a room by picking the agents in it">new</button>`,
@@ -4118,7 +4340,7 @@ function mount(host, kind, mode, route, flags = {}) {
       </div></div>
       <footer class="me">${sigil('you')}<span class="row-main"><b>${ME}</b><span class="sub">${kind === 'phone' || kind === 'crop' ? 'phone' : 'the Mac'}${s.stale ? ' · out of date' : ''}</span></span>
         ${flags.live ? `<button class="ib" data-go="board" title="Back to the mockup's board" aria-label="Back to the mockup's board">${icon('close')}</button>` : ''}
-        <button class="ib" data-go="search" aria-pressed="${current('search', 'all')}" title="Search" aria-label="Search every thread">${icon('find')}</button>
+        <button class="ib" data-go="search" aria-pressed="${current('search', 'all')}" title="Search" aria-label="Search agents and messages">${icon('find')}</button>
         <button class="ib" data-go="mode" title="Toggle theme" aria-label="Toggle theme">${icon(s.mode === 'dusk' ? 'moon' : 'sun')}</button></footer>`;
   }
 
@@ -4238,7 +4460,7 @@ function mount(host, kind, mode, route, flags = {}) {
   const typed = () => (s.place.kind === 'search' ? s.query : s.q);
   function type(text) { if (s.place.kind === 'search') { s.query = text; s.hit = null; } else s.q = text; }
   /** The rows under that field. */
-  const foundRowsHTML = () => (s.place.kind === 'search' ? hitsHTML() : homeRowsHTML(s.place.id));
+  const foundRowsHTML = () => (s.place.kind === 'search' ? agentHitsHTML() + hitsHTML() : homeRowsHTML(s.place.id));
   /** What is looked for: each word, in lower case, and the words inside quotes as one. */
   const termsOf = (query) => [...query.toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g)].map((m) => m[1] ?? m[2]);
   /** The messages that have every term, the newest first, as chat's search answers: none that is deleted, and nothing but what someone wrote. A frame with six agents has no threads of the six it leaves out. */
@@ -4259,11 +4481,21 @@ function mount(host, kind, mode, route, flags = {}) {
     return `${from ? '…' : ''}${marked(esc(cut), terms)}${from + 180 < text.length ? '…' : ''}`;
   }
 
+  /** The agents with a word in their name that starts with what is typed, as an agent's name is completed in a room. The names that start with it come first. */
+  const namedLike = (agents, typed) => agents.filter((a) => a.startsWith(typed) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(typed))).sort((a, b) => Number(b.startsWith(typed)) - Number(a.startsWith(typed)) || a.localeCompare(b));
+  /** The agents a search finds: the ones whose name has every term. */
+  const agentsNamed = (terms) => (!terms.length ? [] : terms.reduce(namedLike, order));
+  /** Those agents, each with its group. */
+  function agentHitsHTML() {
+    const found = agentsNamed(termsOf(s.query));
+    return !found.length ? '' : `<p class="tally">${count(found.length, 'agent')}</p>${found.map((a) => agentRow(a, groupOf(a))).join('')}`;
+  }
+
   function hitsHTML() {
     const terms = termsOf(s.query);
-    if (!terms.length) return `<p class="hint">Search what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.</p>`;
+    if (!terms.length) return `<p class="hint">Search agents by name, and what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.</p>`;
     const hits = hitsOf(terms);
-    if (!hits.length) return `<p class="hint">No message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${esc(t)}"`))}.</p>`;
+    if (!hits.length) return `<p class="hint">No ${agentsNamed(terms).length ? '' : 'agent or '}message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${esc(t)}"`))}.</p>`;
     return `<p class="tally">${hits.length >= SEARCH_LIMIT ? `Newest ${count(hits.length, 'message')}` : `${count(hits.length, 'message')} · newest first`}</p>${hits.map(({ id, at, m }) => {
       const th = db[id];
       return `<button class="hrow" data-go="hit:${id}/${at}" aria-current="${Boolean(s.hit && s.hit.thread === id && s.hit.at === at)}">
@@ -4276,9 +4508,9 @@ function mount(host, kind, mode, route, flags = {}) {
   function searchHTML() {
     return `<div class="list-top"><header class="head">
         <button class="ib only-narrow" data-go="back" aria-label="Back to agents and rooms">${icon('back')}</button>
-        <label class="find-box stepbox">${icon('find')}<input class="find" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" value="${esc(s.query)}" placeholder="Search every thread" aria-label="Search every thread"></label>
+        <label class="find-box stepbox">${icon('find')}<input class="find" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" value="${esc(s.query)}" placeholder="Search agents and messages" aria-label="Search agents and messages"></label>
       </header></div>
-      <div class="body"><div class="scroll hrows hits">${hitsHTML()}</div></div>`;
+      <div class="body"><div class="scroll hrows hits">${foundRowsHTML()}</div></div>`;
   }
 
   const listHTML = () => (!s.place ? '' : s.place.kind === 'agent' ? (s.tab === 'files' ? homeListHTML(s.place.id) : agentListHTML(s.place.id)) : s.place.kind === 'search' ? searchHTML() : roomListHTML(s.place.id));
@@ -5816,7 +6048,7 @@ function mount(host, kind, mode, route, flags = {}) {
       ul.setAttribute('aria-label', 'Commands');
     } else if (named) {
       const q = named[1].toLowerCase();
-      const fit = agentsOf(th.place.room).filter((a) => a.startsWith(q) || a.split(/[^\p{L}\p{N}]+/u).some((w) => w.startsWith(q))).sort((a, b) => Number(b.startsWith(q)) - Number(a.startsWith(q)) || a.localeCompare(b));
+      const fit = namedLike(agentsOf(th.place.room), q);
       const names = fit.length === 1 && fit[0] === q ? [] : fit;
       if (!names.length) return hide();
       const rest = /^[\p{L}\p{N}_-]*/u.exec(value.slice(caret))[0];
@@ -5865,6 +6097,8 @@ function mount(host, kind, mode, route, flags = {}) {
     else if (k === 'rname') s.naming = { value: rooms[s.place.id].name ?? '', room: s.place.id };
     else if (k === 'combine') s.with = s.with === null ? [] : null;
     else if (k === 'shut') { if (!s.shut.delete(v)) s.shut.add(v); }
+    else if (k === 'group') { if (!s.opened.delete(v)) s.opened.add(v); }
+    else if (k === 'agents') { s.level = 1; s.turned = false; }
     else if (k === 'with') s.with = s.with.includes(v) ? s.with.filter((a) => a !== v) : [...s.with, v];
     else if (k === 'start') {
       /* One agent alone is your DM with it. A set that has a room opens it, and any other gets one, with a first thread to write in. */
@@ -6201,8 +6435,9 @@ function setView(view) {
   body.dataset.view = view;
   if (view === 'live' && !live) {
     const host = document.querySelector('#live .frame');
-    /* With ?age=year in the address, the full-window client shows the network a year later. Sheet 12 links to it. */
-    live = mount(host, innerWidth < 720 ? 'phone' : 'desk', body.dataset.mode, innerWidth < 720 ? '' : 'agent:lighthouse/thread:lh-backup', { live: true, ...(/[?&]age=year\b/.test(location.search) ? { age: 'year' } : {}) });
+    /* The full-window client takes some of a frame's flags from the address. Sheet 12 links to ?age=year, the network a year later, and sheet 13 to ?agents=50&groups=1. */
+    const asked = Object.fromEntries([...new URLSearchParams(location.search)].filter(([flag]) => ['age', 'agents', 'groups'].includes(flag)));
+    live = mount(host, innerWidth < 720 ? 'phone' : 'desk', body.dataset.mode, innerWidth < 720 ? '' : 'agent:lighthouse/thread:lh-backup', { live: true, ...asked });
   }
   if (view === 'live') live.render();
   else { fit(); for (const inst of instances) if (inst !== live) inst.render(); }
