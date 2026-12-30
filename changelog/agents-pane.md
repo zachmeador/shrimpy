@@ -1,7 +1,3 @@
-### Upgrading
-
-- The gateway's first start on 3.2 saves a backup of its roster before migrating (required if rolling back to 3.1).
-
 ### Added
 
 - `shrimpy members group <group> <agent>...` puts agents in a group. `shrimpy members` shows it, and with more than 12 agents the web and terminal clients list them by group.
