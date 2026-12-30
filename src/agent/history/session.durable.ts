@@ -1,13 +1,10 @@
 import type { Context } from "@earendil-works/chord/context";
-import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
-import type { Conversation, EntryId, EntryQuery, EntryRecord, Harness } from "@earendil-works/pi-durable";
-import { oneLine } from "../../lib/plain/index.ts";
-import { cutEnd, matchesTerms, snippetAround } from "../../lib/text/index.ts";
-import { localTime } from "../../lib/time/index.ts";
+import type { Conversation, EntryId, EntryQuery, Harness } from "@earendil-works/pi-durable";
 import { THIS_THREAD } from "../chat-tools/index.ts";
 import { type SessionRecord, SessionsDoc } from "../records/durable.ts";
-import { kindOf, type ReadEntry, readEntry, textOf, toolCallsNotRun } from "../transcript/durable.ts";
-import { formatEntryRef } from "./refs.ts";
+import { kindOf, readEntry } from "../transcript/durable.ts";
+import { matchIn, type OpenedEntry, type Readable } from "./entry-text.durable.ts";
+import type { SessionHitSummary } from "./format.ts";
 import type { OlderEntries } from "./search.ts";
 import * as words from "./words.ts";
 
@@ -15,35 +12,13 @@ import * as words from "./words.ts";
 const MAX_SCAN_ENTRIES = 4_000;
 /** Page size when scanning Pi entries. */
 const SCAN_PAGE = 100;
-/** Maximum characters rendered for a single entry in `history({ action: "read" })`. */
-const MAX_ENTRY_CHARS = 2_500;
-/** Maximum characters of serialized tool arguments kept in searchable/rendered assistant text. */
-const MAX_ARGS_CHARS = 400;
-
-/** One search hit inside an agent's Pi session history. */
-export interface SessionHit {
-  readonly threadId: string;
-  readonly label: string;
-  readonly entryId: number;
-  readonly at: number | undefined;
-  readonly kind: string;
-  readonly preCompaction: boolean;
-  readonly snippet: string;
-}
 
 /** One slice of readable session entries returned by `readSessionWindow`. */
 export interface SessionWindow {
-  readonly entries: readonly RenderedEntry[];
+  readonly entries: readonly Readable[];
   readonly hasEarlier: boolean;
   /** Set when `mode: "compaction"` jumped to entries right before a compaction boundary. */
   readonly beforeCompaction?: number;
-}
-
-export interface RenderedEntry {
-  readonly id: number;
-  readonly at: number | undefined;
-  readonly kind: string;
-  readonly body: string;
 }
 
 /** Snapshot of all sessions the agent keeps, keyed by thread ID. */
@@ -70,13 +45,13 @@ export interface SearchedSession {
 
 /** What a search of sessions found, newest first, and where to go on from when it didn't get to the end. */
 export interface FoundSessionHits {
-  readonly hits: readonly SessionHit[];
+  readonly hits: readonly SessionHitSummary[];
   readonly older: OlderEntries | undefined;
 }
 
 interface SessionScan extends SearchedSession {
   /** Hits read but not returned yet, newest first. */
-  readonly found: Omit<SessionHit, "preCompaction">[];
+  readonly found: Omit<SessionHitSummary, "preCompaction">[];
   /** Highest entry ID that may still be unread, or 0 once nothing is left to read. */
   unread: number;
   scanned: number;
@@ -100,7 +75,7 @@ export async function searchSessions(
   const newestUnread = before === undefined ? Infinity : Math.max(before - 1, 0);
   const scans = sessions.map((session): SessionScan => ({ ...session, found: [], unread: newestUnread, scanned: 0, compactionHead: undefined }));
   const nextId = (scan: SessionScan): number => scan.found[0]?.entryId ?? scan.unread;
-  const hits: SessionHit[] = [];
+  const hits: SessionHitSummary[] = [];
   for (;;) {
     const newest = scans.reduce<SessionScan | undefined>((best, scan) => (best === undefined || nextId(scan) > nextId(best) ? scan : best), undefined);
     if (newest === undefined || nextId(newest) === 0) return { hits, older: undefined };
@@ -128,16 +103,8 @@ async function scanPage(scan: SessionScan, terms: readonly string[], context: Co
   for (const entry of page.items) {
     scan.scanned += 1;
     const read = readEntry(entry);
-    const extracted = read === undefined || read.kind === "compaction" ? undefined : extractSearchable(read);
-    if (extracted === undefined || !matchesTerms(extracted.text, terms)) continue;
-    scan.found.push({
-      threadId: scan.threadId,
-      label: scan.label,
-      entryId: entry.id,
-      at: extracted.at,
-      kind: extracted.kind,
-      snippet: snippetAround(extracted.text, terms),
-    });
+    const match = read === undefined ? undefined : matchIn({ entry, read }, terms);
+    if (match !== undefined) scan.found.push({ threadId: scan.threadId, label: scan.label, entryId: entry.id, ...match });
   }
   const oldest = page.items.at(-1);
   scan.unread = oldest !== undefined && page.next !== undefined ? oldest.id - 1 : 0;
@@ -160,7 +127,7 @@ export async function latestCompactionHead(conversation: Conversation, context: 
 }
 
 export type ReadWindowMode =
-  | { readonly kind: "around"; readonly entryId: number }
+  | ({ readonly kind: "around" } & OpenedEntry)
   | { readonly kind: "before"; readonly entryId: number }
   | { readonly kind: "compaction" };
 
@@ -176,13 +143,13 @@ export async function readSessionWindow(
     if (head !== undefined && head > 1) {
       const page = await collectReadable(conversation, { maxEntryId: (head - 1) as EntryId, order: "descending" }, limit, context);
       return {
-        entries: page.entries.reverse().map(renderEntry),
+        entries: page.entries.reverse(),
         hasEarlier: page.hasMore,
         beforeCompaction: head,
       };
     }
     const page = await collectReadable(conversation, { order: "descending" }, limit, context);
-    return { entries: page.entries.reverse().map(renderEntry), hasEarlier: page.hasMore };
+    return { entries: page.entries.reverse(), hasEarlier: page.hasMore };
   }
 
   if (mode.kind === "before") {
@@ -193,7 +160,7 @@ export async function readSessionWindow(
       limit,
       context,
     );
-    return { entries: page.entries.reverse().map(renderEntry), hasEarlier: page.hasMore };
+    return { entries: page.entries.reverse(), hasEarlier: page.hasMore };
   }
 
   const halfBefore = Math.floor((limit - 1) / 2);
@@ -223,7 +190,7 @@ export async function readSessionWindow(
     combined = [...extra.entries.reverse(), ...combined];
     hasEarlier = extra.hasMore;
   }
-  return { entries: combined.map(renderEntry), hasEarlier };
+  return { entries: combined, hasEarlier };
 }
 
 /** Open the conversation for a stored session, or undefined if missing. */
@@ -235,26 +202,6 @@ export async function openConversation(
   if (session === undefined) return undefined;
   return harness.conversation(session.conversationId, context);
 }
-
-/** Format a list of rendered session entries for the `history` tool output. */
-export function formatRenderedEntries(
-  entries: readonly RenderedEntry[],
-  threadId: string,
-  currentThreadId: string | undefined,
-  highlightEntryId?: number,
-): string {
-  return entries
-    .map((entry) => {
-      const ref = formatEntryRef(entry.id, threadId, currentThreadId);
-      const when = entry.at === undefined ? "" : ` ${localTime(entry.at)}`;
-      const mark = highlightEntryId !== undefined && entry.id === highlightEntryId ? words.MATCH : "";
-      const header = `[${ref}]${when} · ${entry.kind}${mark}`;
-      return entry.body === "" ? header : `${header}\n${entry.body}`;
-    })
-    .join("\n\n");
-}
-
-type Readable = { readonly entry: EntryRecord; readonly read: ReadEntry };
 
 async function collectReadable(
   conversation: Conversation,
@@ -285,77 +232,4 @@ async function collectReadable(
     cursor = page.next;
   }
   return { entries, hasMore };
-}
-
-const USER_MESSAGE_LABELS = { user: words.INPUT, heard: words.HEARD, updated: words.UPDATE, restarted: words.RESTART } as const;
-
-function extractSearchable(read: ReadEntry): { kind: string; at: number | undefined; text: string } | undefined {
-  switch (read.kind) {
-    case "user":
-    case "heard":
-    case "updated":
-    case "restarted": {
-      const text = contentText(read.message.content).trim();
-      return text === "" ? undefined : { kind: USER_MESSAGE_LABELS[read.kind], at: read.message.timestamp, text };
-    }
-    case "assistant": {
-      // Skip `history` tool calls so a search never matches itself or earlier history lookups.
-      const { text, hasReply } = assistantSearchText(read.message, true);
-      return text === "" ? undefined : { kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, at: read.message.timestamp, text };
-    }
-    case "tool_result": {
-      if (read.message.toolName === "history") return undefined;
-      const text = contentText(read.output).trim();
-      return text === "" ? undefined : { kind: words.toolKind(read.message.toolName), at: read.message.timestamp, text };
-    }
-    default:
-      return undefined;
-  }
-}
-
-function renderEntry({ entry, read }: Readable): RenderedEntry {
-  const { id } = entry;
-  switch (read.kind) {
-    case "compaction":
-      return { id, at: read.at, kind: words.COMPACTION, body: words.compacted(entry.head) };
-    case "reset":
-      return { id, at: read.at, kind: words.RESET, body: words.SESSION_RESET };
-    case "user":
-    case "heard":
-    case "updated":
-    case "restarted":
-      return { id, at: read.message.timestamp, kind: USER_MESSAGE_LABELS[read.kind], body: bound(contentText(read.message.content).trim()) };
-    case "assistant": {
-      const { text, hasReply } = assistantSearchText(read.message);
-      return { id, at: read.message.timestamp, kind: hasReply ? words.ASSISTANT : words.TOOL_CALL, body: bound(text) };
-    }
-    case "tool_result": {
-      const raw = contentText(read.output).trim();
-      return { id, at: read.message.timestamp, kind: words.toolResultKind(read.message.toolName, read.message.isError), body: bound(raw) };
-    }
-  }
-}
-
-function assistantSearchText(message: AssistantMessage, excludeHistory = false): { text: string; hasReply: boolean } {
-  const replies: string[] = [];
-  const calls: string[] = [];
-  const notRun = toolCallsNotRun(message.stopReason);
-  for (const block of message.content) {
-    if (block.type === "text" && block.text.trim() !== "") replies.push(block.text.trim());
-    else if (block.type === "toolCall") {
-      if (excludeHistory && block.name === "history") continue;
-      const args = cutEnd(oneLine(JSON.stringify(block.arguments)), MAX_ARGS_CHARS);
-      const made = `${block.name}(${args})`;
-      calls.push(notRun === undefined ? words.call(made) : words.callNotRun(made, notRun));
-    }
-  }
-  const parts = [...replies, ...calls];
-  return { text: parts.join("\n"), hasReply: replies.length > 0 };
-}
-
-const contentText = (content: Message["content"]): string => textOf(content, { between: "\n", image: words.IMAGE });
-
-function bound(text: string): string {
-  if (text.length <= MAX_ENTRY_CHARS) return text;
-  return words.cutEntry(text.slice(0, MAX_ENTRY_CHARS), text.length - MAX_ENTRY_CHARS);
 }

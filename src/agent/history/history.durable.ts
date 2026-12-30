@@ -8,12 +8,12 @@ import { answer, failure } from "../host/durable.ts";
 import { standing } from "../inputs/index.ts";
 import { callSignal, chatFailure, type LiveChat } from "../links/index.ts";
 import { sessionOfThread, type SessionRecord, threadOfSession } from "../records/durable.ts";
+import { showEntries } from "./entry-text.durable.ts";
 import { formatEntryRef, formatMessageRef, parseHistoryRef } from "./refs.ts";
 import { resolveReadTarget } from "./scope.ts";
 import { DEFAULT_SEARCH_LIMIT, type SearchArgs, searchHistory, type SessionQuery } from "./search.ts";
 import {
   allSessions,
-  formatRenderedEntries,
   type FoundSessionHits,
   openConversation,
   readSessionWindow,
@@ -115,7 +115,7 @@ async function runRead(
     parsed?.kind === "entry"
       ? before !== undefined
         ? ({ kind: "before", entryId: parsed.entryId } as const)
-        : ({ kind: "around", entryId: parsed.entryId } as const)
+        : ({ kind: "around", entryId: parsed.entryId, from: parsed.from } as const)
       : ({ kind: "compaction" } as const);
   const window = await readSessionWindow(conversation, mode, limit, context);
   const label = target.label ?? sessionLabel(target.threadId, record, current?.threadId);
@@ -130,14 +130,13 @@ async function runRead(
     window.beforeCompaction !== undefined
       ? words.entriesBeforeCompaction(window.beforeCompaction, label)
       : words.entriesIn(label);
-  const highlight = mode.kind === "around" ? mode.entryId : undefined;
-  const lines = [heading, "", formatRenderedEntries(window.entries, target.threadId, current?.threadId, highlight)];
-  const oldest = window.entries[0];
-  if (window.hasEarlier && oldest !== undefined) {
-    const beforeRef = formatEntryRef(oldest.id, target.threadId, current?.threadId);
-    lines.push("", words.earlierEntries(beforeRef));
-  }
-  return answer(lines.join("\n"));
+  const refOf = (entryId: number): string => formatEntryRef(entryId, target.threadId, current?.threadId);
+  const shown = showEntries(window.entries, mode.kind === "around" ? mode : undefined, refOf);
+  const lines = [heading, "", shown.text, ""];
+  if (shown.shortened) lines.push(words.READ_SHORTENED);
+  if ((window.hasEarlier || shown.leftOutEarlier) && shown.oldestId !== undefined) lines.push(words.earlierEntries(refOf(shown.oldestId)));
+  if (shown.leftOutLaterId !== undefined) lines.push(words.laterEntries(refOf(shown.leftOutLaterId), limit));
+  return answer(lines.join("\n").trimEnd());
 }
 
 async function readChatSlice(

@@ -48,7 +48,9 @@ Long sessions compact older turns into a summary, but every earlier entry (messa
 - `history({ action: "search", query: "..." })` searches this thread's full session history and chat messages (space-separated terms all required; wrap phrases in double quotes).
 - Pass `all: true` to search across all readable rooms, DMs, and your own sessions, or `in: "#room"`, `"@name"`, `"th_..."`, `"#room/<thread>"`, or `"@name/<thread>"` to narrow.
 - Matches come newest first, up to `limit` from your sessions and `limit` from chat. When there is more to search in either, its matches are followed by the call that goes on from there: the same search with `before: "<ref>"`.
-- `history({ action: "read", ref: "<ref>" })` expands surrounding entries or messages around any search hit (`e87`, `th_...#e14`, or `th_...#m418`). Call `history({ action: "read" })` with no `ref` to read the entries right before the latest compaction in this thread, and pass `before: "<ref>"` to keep stepping back.
+- `history({ action: "read", ref: "<ref>" })` opens any search hit (`e87`, `th_...#e14`, or `th_...#m418`) with the entries or messages around it. Pass the ref exactly as the search gives it: `e87+5200` opens entry `e87` at character 5200 because the match is that far in.
+- Session entries around the one you open are shortened. To read one of them, or the rest of a very long one, use the call that the answer gives.
+- Call `history({ action: "read" })` with no `ref` to read the entries right before the latest compaction in this thread, and pass `before: "<ref>"` to keep stepping back.
 
 ## What wakes you in a room
 

@@ -249,6 +249,7 @@ function sessionHits(
       threadId: thread,
       label: thread === current ? THIS_THREAD : thread,
       entryId: item.entry ?? 0,
+      from: 0,
       at: item.at ?? undefined,
       kind: item.type === "tool" ? `tool ${item.name}` : item.type,
       preCompaction: false,

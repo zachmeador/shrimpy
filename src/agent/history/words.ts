@@ -2,7 +2,7 @@ export const HISTORY_DESCRIPTION =
   "Search and read past conversation history, including pre-compaction session entries (messages, tool calls, and tool outputs) and chat history across rooms and DMs. " +
   'Use action: "search" with `query` (space-separated terms all required; wrap phrases in double quotes). ' +
   'Omit `in` and `all` to search this thread, pass `all: true` to search all readable channels and your own sessions, or pass `in` ("th_...", "#room", "#room/<thread>", "@name", or "@name/<thread>") to narrow. ' +
-  'Use action: "read" with a `ref` from search (e.g. "e87", "th_...#e14", or "th_...#m418") to read surrounding context, `before` to step further back, or neither to inspect entries right before the latest compaction in this thread.';
+  'Use action: "read" with a `ref` from search (e.g. "e87", "th_...#e14", or "th_...#m418") to read that entry with shortened entries around it, `before` to step further back, or neither to inspect entries right before the latest compaction in this thread.';
 
 export const HISTORY_ACTION =
   'What to do: search history by text, or read entries/messages around a hit or before compaction. Defaults to "search" when `query` is given, otherwise "read".';
@@ -10,7 +10,7 @@ export const HISTORY_QUERY = 'For action: search — terms to match (case-insens
 export const HISTORY_IN = 'Optional place: "th_...", "@name", "@name/<thread>", "#room", or "#room/<thread>". Omit for this thread.';
 export const HISTORY_ALL = "For action: search — true to search all readable channels and your own sessions (cannot combine with `in`).";
 export const HISTORY_REF =
-  'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read surrounding context, or a thread ID ("th_...") to read that thread.';
+  'For action: read — hit reference from search ("e87", "th_...#e14", or "th_...#m418") to read it and its surrounding context, or a thread ID ("th_...") to read that thread. "e87+5200" shows e87 from character 5200.';
 export const HISTORY_BEFORE =
   'For action: read — step backward before an entry ("e71", "th_...#e71") or message ("th_...#m418"). With `ref` too, a bare "e71" is in that ref\'s thread. ' +
   "For action: search — show only matches older than this entry (from your sessions) or message (from chat).";
@@ -64,6 +64,8 @@ export const entriesBeforeCompaction = (head: number, label: string): string =>
   `Session entries before compaction (e${String(head)}) in ${label}, oldest first:`;
 export const entriesIn = (label: string): string => `Session entries in ${label}, oldest first:`;
 export const earlierEntries = (ref: string): string => `Earlier entries exist. Call history({ action: "read", before: "${ref}" }) to read further back.`;
+export const laterEntries = (ref: string, limit: number): string =>
+  `Later entries didn't fit. Call history({ action: "read", ref: "${ref}", limit: ${String(limit)} }) to read them.`;
 
 export const noMessagesAround = (seq: number, label: string): string => `No messages around seq ${String(seq)} in ${label}.`;
 export const MATCH = " <-- match";
@@ -104,4 +106,19 @@ export const SESSION_RESET = "--- session reset ---";
 export const call = (made: string): string => `call: ${made}`;
 export const callNotRun = (made: string, reason: string): string => `call (${reason.replace(/\.$/, "")}): ${made}`;
 export const IMAGE = "[image]";
-export const cutEntry = (kept: string, more: number): string => `${kept}\n… (${String(more)} more characters truncated)`;
+
+const characters = (count: number): string => `${String(count)} ${count === 1 ? "character" : "characters"}`;
+const readOne = (ref: string): string => `history({ action: "read", ref: "${ref}", limit: 1 })`;
+export const middleCut = (start: string, cut: number, end: string): string => `${start}… (${characters(cut)} cut) …${end}`;
+export const textBefore = (count: number, ref: string): string => `(${characters(count)} before this: ${readOne(ref)})`;
+export const textAfter = (count: number, ref: string): string => `(${characters(count)} after this: ${readOne(ref)})`;
+export const READ_SHORTENED = `To read a shortened entry: ${readOne("<ref>")}`;
+
+/** One line for what `history` answered earlier, from its first line. */
+export function earlierHistory(output: string): string {
+  const [heading = ""] = output.split("\n", 1);
+  const query = /^(?:Matches|No matches) for "(.*)" in /.exec(heading)?.[1];
+  if (query === undefined) return `[history: ${heading.replace(/[:.]$/, "")}]`;
+  const hits = output.match(/^- \[/gm)?.length ?? 0;
+  return `[history search "${query}" — ${String(hits)} ${hits === 1 ? "hit" : "hits"}]`;
+}

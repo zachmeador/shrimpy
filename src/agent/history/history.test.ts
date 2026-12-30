@@ -6,6 +6,7 @@ import { UserEntry } from "@earendil-works/pi-durable";
 import type { ChatToolsOptions } from "../chat-tools/index.ts";
 import { callingTools, roomWith, searchesToGoOn, startAgentRig } from "../testing/index.ts";
 import { COMPACTION_REMINDER } from "./durable.ts";
+import { matchIn, type Readable, showEntries } from "./entry-text.durable.ts";
 import { type OlderEntries, searchHistory } from "./index.ts";
 import { type SearchedSession, searchSessions } from "./session.durable.ts";
 
@@ -386,6 +387,91 @@ test("a search that loses chat keeps what it found, and says where to go on from
   assert.deepEqual(searchesToGoOn(beforeAnything), [{ query: "kelp", before: "e7" }], beforeAnything);
 });
 
+test("reading a hit shows a match far into a long entry, with the calls that show the rest of it, and what is around it in short", { timeout }, async (t) => {
+  // The first word searched for is also at the start, far from where both are.
+  const command = "echo kelp log; seq -f 'line %g of a log too long for one read' 1 300; echo kelp count: 7741; seq -f 'line %g of a log too long for one read' 301 700";
+  const search = { query: "kelp 7741" };
+  const answers: string[] = [];
+  const rig = await startAgentRig(t, {
+    script: (messages) => {
+      const last = textOf(messages.findLast((m) => m.role === "user")?.content ?? "");
+      const results = resultsAfterLastUser(messages).map((result) => textOf(result.content));
+      const call = (name: string, args: Parameters<typeof fauxToolCall>[1]) =>
+        fauxAssistantMessage([fauxToolCall(name, args, { id: `call-${results.length}` })], { stopReason: "toolUse" });
+      if (last.includes("PRINT_LONG") && results.length === 0) return call("bash", { command });
+      if (last.includes("SEARCH_FIRST") && results.length === 0) return call("history", search);
+      if (!last.includes("OPEN_IT")) return fauxAssistantMessage("Noted.");
+      const [found, read] = results;
+      if (found === undefined) return call("history", search);
+      if (read === undefined) return call("history", { action: "read", ref: /\[([^\]]+)\][^\n]* tool bash/.exec(found)?.[1] ?? "" });
+      const next = results.length === 2 ? readToGoOn("before", read) : readToGoOn("after", results.at(-1)!);
+      if (next !== undefined) return call("history", next);
+      answers.push(...results);
+      return fauxAssistantMessage("Done.");
+    },
+    tokensPerSecond: 1_000_000,
+    contextWindow: 200_000,
+  });
+  for (const text of ["PRINT_LONG", "SEARCH_FIRST", "OPEN_IT"]) await rig.receiptOn(await rig.say(text));
+
+  const [, read = "", ...rest] = answers;
+  assert.ok(read.includes("\nkelp count: 7741\n"), read);
+  const parts = rest.map((text) => /<-- match\n(?:\(\d+ characters before this.*\n)?([^]*?)\n(?:\(\d+ characters after this|\nEarlier entries)/.exec(text)?.[1]);
+  const lines = Array.from({ length: 700 }, (_, index) => `line ${index + 1} of a log too long for one read`);
+  assert.equal(parts.join(""), ["kelp log", ...lines.slice(0, 300), "kelp count: 7741", ...lines.slice(300)].join("\n"), "the calls that show the rest miss nothing");
+  assert.ok(read.includes("SEARCH_FIRST") && read.includes("kelp 7741"), read);
+  assert.equal(read.includes("Matches for"), false, read);
+});
+
+test("reading a hit shows the place where the words are closest together, and all of them when they fit in one read", () => {
+  const read = (text: string): string => {
+    const entry = entryOf(1, text);
+    const from = matchIn(entry, ["pin", "threads"])?.from ?? 0;
+    return showEntries([entry], { entryId: 1, from }, (id) => `e${id}`).text;
+  };
+  const passed = "ok - a reply is posted once\n";
+  const log = `ok - pin\n${passed.repeat(430)}ok - threads\n${passed.repeat(430)}not ok 901 - pin threads\n${passed.repeat(430)}`;
+  assert.ok(read(log).includes("not ok 901 - pin threads"), read(log));
+
+  const apart = read(`${passed.repeat(430)}FIRST pin\n${"-".repeat(9_000)}\nLAST threads\n${passed.repeat(430)}`);
+  assert.ok(apart.includes("FIRST pin") && apart.includes("LAST threads"), apart);
+});
+
+test("following the calls a read gives shows the newer entries that didn't fit in it", { timeout }, async (t) => {
+  const pages: string[] = [];
+  const rig = await startAgentRig(t, {
+    script: (messages) => {
+      const last = messages.findLast((m) => m.role === "user");
+      if (last === undefined || !textOf(last.content).includes("OPEN_IT")) return fauxAssistantMessage("Noted.");
+      const [found, ...reads] = resultsAfterLastUser(messages).map((result) => textOf(result.content));
+      const call = (args: Parameters<typeof fauxToolCall>[1]) =>
+        fauxAssistantMessage([fauxToolCall("history", args, { id: `call-${reads.length}-${found === undefined}` })], { stopReason: "toolUse" });
+      if (found === undefined) return call({ query: "kelp-1" });
+      const ref = (reads.length === 0 ? /\[(e[^\]]+)\]/ : /ref: "(e\d+)", limit: 11 /).exec(reads.at(-1) ?? found)?.[1];
+      if (ref !== undefined && reads.length < 6) return call({ action: "read", ref, limit: 11 });
+      pages.push(...reads);
+      return fauxAssistantMessage("Done.");
+    },
+    tokensPerSecond: 1_000_000,
+    contextWindow: 200_000,
+  });
+  for (let each = 1; each <= 6; each += 1) await rig.receiptOn(await rig.say(`kelp-${each} ${"界".repeat(12_000)}`));
+  await rig.receiptOn(await rig.say("OPEN_IT"));
+
+  const shown = (text: string): string[] => ["1", "2", "3", "4", "5", "6"].filter((each) => text.includes(`kelp-${each} 界`));
+  const [first = ""] = pages;
+  assert.ok(shown(first).includes("1") && !shown(first).includes("6"), first);
+  assert.deepEqual(shown(pages.join("\n")), ["1", "2", "3", "4", "5", "6"], pages.join("\n---\n"));
+});
+
+test("a read of many long entries keeps the one it opens, within what a tool can show the model", () => {
+  const entries = Array.from({ length: 50 }, (_, index) => entryOf(index + 1, `${index + 1}: ${"界".repeat(12_000)}`));
+  const read = showEntries(entries, { entryId: 40, from: 0 }, (id) => `e${id}`);
+  assert.ok(read.text.includes("40: 界"));
+  assert.ok(Buffer.byteLength(read.text) < 48 * 1024, `${Buffer.byteLength(read.text)} bytes`);
+  assert.ok(read.leftOutEarlier && read.text.startsWith(`[e${read.oldestId}]`), "says where to read on from");
+});
+
 test("history marks tool calls on an interrupted assistant turn as not run", { timeout }, async (t) => {
   let readOut = "";
   const script = (messages: readonly Message[]) => {
@@ -428,6 +514,18 @@ function sessionOf(threadId: string, messages: readonly { id: number; text: stri
     },
   };
   return { threadId, label: threadId, conversation: conversation as unknown as SearchedSession["conversation"] };
+}
+
+/** A message from a person, as a read of a session gets it. */
+function entryOf(id: number, text: string): Readable {
+  const message = { role: "user", content: text, timestamp: id } as const;
+  return { entry: { id, kind: UserEntry.kind, model: [message] } as unknown as Readable["entry"], read: { kind: "user", message } };
+}
+
+/** The arguments of the call that a read gives for what is before or after the part of an entry it shows, if there is any. */
+function readToGoOn(side: "before" | "after", read: string): { action: string; ref: string; limit: number } | undefined {
+  const ref = new RegExp(`${side} this: history\\(\\{ action: "read", ref: "([^"]+)", limit: 1 \\}\\)`).exec(read)?.[1];
+  return ref === undefined ? undefined : { action: "read", ref, limit: 1 };
 }
 
 /** The entry ID of the assistant's reply in a read of a session, which follows the message it replied to. */

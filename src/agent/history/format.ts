@@ -10,6 +10,8 @@ export interface SessionHitSummary {
   readonly threadId: string;
   readonly label: string;
   readonly entryId: number;
+  /** The character of the entry's text that a read starts from to show the match, or 0 to start at the beginning. */
+  readonly from: number;
   readonly at: number | undefined;
   readonly kind: string;
   readonly preCompaction: boolean;
@@ -18,7 +20,7 @@ export interface SessionHitSummary {
 
 /** Format one session search hit with its copy-pasteable `ref`. */
 export function formatSessionHit(hit: SessionHitSummary, currentThreadId: string | undefined): string {
-  const ref = formatEntryRef(hit.entryId, hit.threadId, currentThreadId);
+  const ref = formatEntryRef(hit.entryId, hit.threadId, currentThreadId, hit.from);
   const when = hit.at === undefined ? "" : ` ${localTime(hit.at)}`;
   const pre = hit.preCompaction ? words.PRE_COMPACTION : "";
   const where = hit.threadId === currentThreadId ? "" : ` · ${hit.label}`;
