@@ -24,9 +24,9 @@ export function Glyph({ name }: { name: GlyphName }) {
   return <Bitmap rows={GLYPHS[name]} />;
 }
 
-export function Wordmark({ label }: { label: string }) {
+export function Wordmark() {
   return (
-    <span role="img" aria-label={label}>
+    <span role="img" aria-label="shrimpy">
       <Bitmap rows={WORDMARK} scale={STITCH * 1.2} />
     </span>
   );

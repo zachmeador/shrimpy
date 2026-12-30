@@ -40,7 +40,7 @@ import { howToStartAgent, type Machine, NO_CHAT_SERVER, NO_GATEWAY, newerThanGat
 import { oneLine } from "../../lib/plain/index.ts";
 import { listed, shellWord, sizeWords, upTo, withoutPeriod } from "../../lib/text/index.ts";
 import { localTime } from "../../lib/time/index.ts";
-import { SHRIMPY_RELEASE_NAME, SHRIMPY_VERSION } from "../../lib/version/index.ts";
+import { SHRIMPY_VERSION } from "../../lib/version/index.ts";
 import type { Problem, Why } from "../network/index.ts";
 import { type AgentStatus, type ClientCommand, commandNames, type DevicesStatus, type Notice, type RoomStatus } from "../state/index.ts";
 import { shortLine } from "./cut.ts";
@@ -321,8 +321,6 @@ export const reactionsLine = (reactions: readonly { emoji: string; by: string }[
 export const FIRED = "fired";
 export const NEW_SINCE = "new";
 export const NEW_SINCE_SHORT = "new";
-export const versionLine = (): [lead: string, release: string] => [`${SHRIMPY_VERSION} · `, SHRIMPY_RELEASE_NAME];
-export const agentsTitle = (): string => `shrimpy · ${versionLine().join("")}`;
 
 export type AgentTab = "chat" | "observe" | "files";
 export const AGENT_TABS: readonly AgentTab[] = ["chat", "observe", "files"];

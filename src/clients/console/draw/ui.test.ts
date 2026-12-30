@@ -13,7 +13,6 @@ import { startTestGateway } from "../../../contracts/gateway/testing/index.ts";
 import { eventually, FakeTerminal, stopAfter, until, within } from "../../../lib/testing/index.ts";
 import { sizeWords } from "../../../lib/text/index.ts";
 import { localTime } from "../../../lib/time/index.ts";
-import { SHRIMPY_RELEASE_NAME } from "../../../lib/version/index.ts";
 import { type AgentView, type Model, NOTHING_READ, type Notice, type Place, processOutputKey, type Status } from "../../state/index.ts";
 import {
   aChatServer,
@@ -39,7 +38,7 @@ import {
   workingView,
   zach,
 } from "../../state/testing/index.ts";
-import { agentsLevel, LATEST_MESSAGES, READ_ONLY_TAG, sessionLevel, threadLevel, versionLine } from "../../view/index.ts";
+import { agentsLevel, LATEST_MESSAGES, READ_ONLY_TAG, sessionLevel, threadLevel } from "../../view/index.ts";
 import { type Drawing, type Screen, startDrawing } from "./index.ts";
 import { ALL_KEYS, CLOSE_KEYS, KEYS_TITLE, QUIT_AGAIN, SELF, turnHint } from "./words.ts";
 
@@ -304,7 +303,7 @@ test("the levels stand side by side as the width allows, and Ctrl+\\ puts them b
   const { terminal, lines, screen } = start(t, model);
   const onShow = (): { agents: boolean; list: boolean; thread: boolean } => {
     const drawn = lines().join("\n");
-    return { agents: drawn.includes(versionLine()[1]), list: drawn.includes("Rotate the logs"), thread: drawn.includes("the disk is fine") };
+    return { agents: drawn.includes("agents ┈"), list: drawn.includes("Rotate the logs"), thread: drawn.includes("the disk is fine") };
   };
   const sized = (columns: number): void => {
     terminal.columns = columns;
@@ -887,7 +886,7 @@ test("text from other members and from tools can't reach the terminal, wherever 
   await until(() => visible(drawing.render()).join("\n").includes("Gemma"), "the list of models");
   drawn.push(...drawing.render());
   show({ ...model, open: { list: undefined, item: undefined } });
-  await until(() => terminal.output().includes(SHRIMPY_RELEASE_NAME), "the terminal to be written");
+  await until(() => terminal.output().includes("Evil"), "the terminal to be written");
 
   // Styles are the console's own, and so are pi-tui's markers of where the cursor is and the ends of its links. Once those are taken out, nothing but text is left.
   const own = new RegExp("\\u001b\\[[0-9;:]*m|\\u001b_pi:[^\\u0007]*\\u0007|\\u001b\\]8;;\\u0007", "g");

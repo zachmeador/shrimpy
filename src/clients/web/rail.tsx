@@ -133,7 +133,7 @@ export function Rail(props: RailProps) {
     <>
       <Tide connected={agents.connected} working={agentSection?.rows.filter((each) => each.working).length ?? 0} fresh={agents.stale ? 0 : agents.unread} mode={props.mode}>
         <div class="brand">
-          <Wordmark label={agents.title} />
+          <Wordmark />
         </div>
         {props.corner}
       </Tide>

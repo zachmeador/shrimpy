@@ -19,11 +19,10 @@ import { type LevelOptions, type Row, rowTags } from "./level.ts";
 import { lookOf } from "./look.ts";
 import { notesOf } from "./notes.ts";
 import { whenOf } from "./time.ts";
-import { agentDetail, agentsTitle, behindNote, LABELS, membersLine, NOT_RUNNING, readOnlyDetail, TURNED_AWAY, waitingOnLine } from "./words.ts";
+import { agentDetail, behindNote, LABELS, membersLine, NOT_RUNNING, readOnlyDetail, TURNED_AWAY, waitingOnLine } from "./words.ts";
 
 /** The first level: the agents on the roster, running or not, the rooms the person is in, and the rooms they only read. */
 export interface AgentsLevel {
-  title: string;
   /** Whether the client is connected to the gateway. */
   connected: boolean;
   /** The list may be out of date: the gateway is not being reached. No one is said to work while it is. */
@@ -135,7 +134,6 @@ export function agentsLevel(model: Model, options: AgentsOptions): AgentsLevel {
   }));
   const rows = [...agents, ...rooms, ...reading];
   return {
-    title: agentsTitle(),
     connected,
     stale,
     rows,

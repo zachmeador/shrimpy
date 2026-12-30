@@ -2,7 +2,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { oneLine } from "../../../lib/plain/index.ts";
 import { dots, WORDMARK } from "../../look/index.ts";
 import { placeKey } from "../../state/index.ts";
-import { OUT_OF_DATE, type Recent, type Row, type Section, sectionsOf, versionLine } from "../../view/index.ts";
+import { OUT_OF_DATE, type Recent, type Row, type Section, sectionsOf } from "../../view/index.ts";
 import { role, type Run, runsWidth, type Tone } from "./paint.ts";
 import { isChosen, label, lamp, type Line, marking, type Marks, noteRuns, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
 import { type Frame, rowKey, SEARCH_ROW, sectionRow } from "./screen.ts";
@@ -19,8 +19,8 @@ const BEAM = { left: ["⢀", "⣀", "⠤", "⠤", "⠶", "⠶"], right: ["⠶", 
 const SWEEP = ["left", "front", "right", "away", "away", "away"] as const;
 
 /**
- * The agents and rooms: the wordmark, Shrimpy's version and the release's
- * name, the tide with a lighthouse whose lamp is lit while the client is
+ * The agents and rooms: the wordmark,
+ * the tide with a lighthouse whose lamp is lit while the client is
  * connected and flickers while any agent works, and whose beam turns while
  * something is new, what is not working, every agent with how it stands and
  * how much is new by it, the rooms and the rooms only read, the newest of
@@ -62,17 +62,11 @@ const roomFor = (top: readonly Line[], searchLines: readonly Line[], foot: reado
 function railParts(frame: Frame, width: number, notes: readonly string[], open: (row: Row) => void) {
   const { paint, levels, model } = frame;
   const { agents } = levels;
-  const [lead, release] = versionLine();
-  const named: Run = [release, { tone: "ink2", italic: true }];
-  const heading: Run[][] = MARK.map((line) => [[line, "ink"]]);
-  // A long version, such as a release candidate's, would cut the release's name, so the name takes a line of its own.
-  if (visibleWidth(` ${lead}${release}`) <= width - TOWER - 2) heading.push([[lead, "ink3"], named]);
-  else heading.push([[lead.replace(/ · $/, ""), "ink3"]], [named]);
-  heading.push(water(frame, width - TOWER - 3));
+  // The lighthouse is as tall as the wordmark and the water with an empty row above them.
+  const heading: Run[][] = [[], ...MARK.map((line): Run[] => [[line, "ink"]]), water(frame, width - TOWER - 3)];
   const working = agents.rows.some((each) => each.kind === "agent" && each.working);
   const beacon = lighthouse(frame, working, agents.stale ? 0 : agents.unread, Math.min(BEAM.left.length, width - 4 - visibleWidth(MARK[0] ?? "") - 2));
-  const under = heading.length - beacon.length;
-  const top: Line[] = [{ text: "" }, ...heading.map((line, at) => ({ text: spread(paint, [[" ", "ink"], ...line], beacon[at - under] ?? [], width) })), { text: "" }];
+  const top: Line[] = [...heading.map((line, at) => ({ text: spread(paint, [[" ", "ink"], ...line], beacon[at] ?? [], width) })), { text: "" }];
   for (const note of notes) top.push(...wrapped(paint, noteRuns(note), width));
   if (agents.update !== undefined) {
     const [before, key, after] = updateOffer(agents.update);

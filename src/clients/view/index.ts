@@ -99,7 +99,6 @@ export {
   thinkingShown,
   toolCallsShown,
   unreadableJoin,
-  versionLine,
   windowTitle,
   writeTo,
 } from "./words.ts";
