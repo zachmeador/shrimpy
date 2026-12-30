@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
@@ -98,6 +99,48 @@ test("a roster from before 3.0.0 is refused, naming the release to update throug
     assert.equal(readFileSync(file, "utf8"), old);
     assert.equal(existsSync(join(dataDir, "state", "key.pem")), false);
   }
+});
+
+test("a roster 3.1.0 wrote is copied aside and migrated, and every member keeps its ID, its role and its way in", { timeout }, async (t) => {
+  const dataDir = tempDir(t, "gateway-data");
+  const file = join(dataDir, "state", "roster.json");
+  const [token, deviceToken, removedToken] = [newToken(), newToken(), newToken()];
+  const hashOf = (shown: string): string => `sha256:${createHash("sha256").update(shown).digest("hex")}`;
+  const where = { machine: { host: "cashmoney", system: "macOS arm64", account: "zach" }, home: "/Users/zach/shrimpy/agents/scout" };
+  const lastLinked = Date.UTC(2026, 11, 1);
+  // As 3.1.0 writes it.
+  const written = `${JSON.stringify(
+    {
+      version: 4,
+      id: "ros_from3point1",
+      members: [
+        { id: "mem_you", kind: "person", name: "zach", recognizedBy: { machines: [{ tokenHash: hashOf(deviceToken), label: "laptop" }] } },
+        { id: "mem_scout", kind: "agent", name: "scout", admin: true, recognizedBy: { tokenHash: hashOf(token) }, where, lastLinked },
+      ],
+      removed: [{ id: "mem_rex", name: "rex", tokenHash: hashOf(removedToken), removedAt: lastLinked }],
+    },
+    null,
+    2,
+  )}\n`;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, written);
+
+  const gateway = await startGatewayInProcess(t, { dataDir, account: "zach" });
+  assert.equal(readFileSync(migrationCopy(file), "utf8"), written, "the copy is the roster as 3.1.0 left it");
+  const place = { path: gateway.socket };
+  const device = await connectTestClient(t, place, deviceToken);
+  assert.equal(device.you?.id, "mem_you");
+  const roster = await device.host.get(Roster, {}, context);
+  assert.deepEqual(
+    roster.members.value.find((member) => member.id === "mem_scout"),
+    { id: "mem_scout", kind: "agent", name: "scout", admin: true, group: null, reachable: false, where, lastLinked },
+  );
+  const scout = await linkTestAgent(t, "scout", { place, token, roster: "ros_from3point1" });
+  assert.deepEqual([scout.you.id, scout.you.admin, scout.roster], ["mem_scout", true, "ros_from3point1"]);
+  await assert.rejects(
+    connectTestClient(t, place, removedToken),
+    (error) => error instanceof HelloRefusedError && error.reason === "removed",
+  );
 });
 
 test("the next release copies the roster aside and migrates it, and this one then refuses it, naming the copy, until the copy is put back", (t) => {
@@ -364,4 +407,52 @@ test("invalid and unauthorized renames are refused without modifying the roster"
   // Case-only renames of the same agent succeed and preserve the requested casing.
   const same = valueOf(await roster.rename({ member: scout.you.id, name: "Scout" }, context));
   assert.deepEqual([same.id, same.name], [scout.you.id, "Scout"], "preserves requested casing");
+});
+
+test("an agent is in one group at most, and stays in it through a rename and a restart of the gateway", { timeout }, async (t) => {
+  const dataDir = tempDir(t, "gateway-data");
+  const gateway = await startGatewayInProcess(t, { dataDir });
+  const place = { path: gateway.socket };
+  const roster = await (await connectTestClient(t, place)).host.get(Roster, {}, context);
+  const [scout, rex, mill] = await Promise.all(["scout", "rex", "mill"].map(async (name) => (await linkTestAgent(t, name, { place })).you.id));
+  assert.ok(scout !== undefined && rex !== undefined && mill !== undefined);
+  const put = async (members: string[], group: string | null) => valueOf(await roster.setGroup({ members, group }, context));
+
+  assert.deepEqual(await put([scout, rex], "Clients"), { name: "Clients", agents: 2 });
+  assert.deepEqual(await put([mill], "clients"), { name: "Clients", agents: 3 }, "names that differ only in case are one group");
+  assert.deepEqual(await put([scout], "home lab"), { name: "home lab", agents: 1 });
+  assert.deepEqual(await put([rex], "home\u2028lab"), { name: "home lab", agents: 2 }, "names that are shown the same are one group");
+  assert.deepEqual(await put([rex], null), { name: null, agents: 1 });
+  valueOf(await roster.rename({ member: scout, name: "sparrow" }, context));
+  await gateway.close();
+
+  const again = await startGatewayInProcess(t, { dataDir });
+  const reopened = await (await connectTestClient(t, { path: again.socket })).host.get(Roster, {}, context);
+  const groupOf = (id: string): string | null | undefined => reopened.members.value.find((member) => member.id === id)?.group;
+  assert.deepEqual([scout, rex, mill].map(groupOf), ["home lab", null, "Clients"]);
+});
+
+test("only the person and admins change an agent's group, and a change that is refused for one agent is made for none", { timeout }, async (t) => {
+  const gateway = await startGatewayInProcess(t);
+  const place = { path: gateway.socket };
+  const you = await connectTestClient(t, place);
+  const roster = await you.host.get(Roster, {}, context);
+  const scout = await linkTestAgent(t, "scout", { place });
+  const rex = await linkTestAgent(t, "rex", { place });
+  const groups = (): (string | null)[] => roster.members.value.filter((member) => member.kind === "agent").map((member) => member.group);
+
+  const asAdmin = await scout.host.get(Roster, {}, context);
+  valueOf(await asAdmin.setGroup({ members: [rex.you.id], group: "clients" }, context));
+  await until(() => groups().includes("clients"), "rex to be in a group");
+
+  const asRex = await rex.host.get(Roster, {}, context);
+  const setGroup = (as: { setGroup: typeof roster.setGroup }, members: string[], group: string | null) => async () => valueOf(await as.setGroup({ members, group }, context));
+  const refused = await refusalOf(setGroup(asRex, [rex.you.id], "home"));
+  assert.ok(refused.includes("scout") && refused.includes(you.you?.name ?? ""), "the refusal lists the admins");
+  await refusalOf(setGroup(roster, [scout.you.id, "mem_nobody"], "home"));
+  await refusalOf(setGroup(roster, [scout.you.id, you.you?.id ?? ""], "home"));
+  await refusalOf(setGroup(roster, [scout.you.id], "Other"));
+  await refusalOf(setGroup(roster, [scout.you.id], "other\u2069"));
+  await refusalOf(setGroup(roster, [scout.you.id], "  "));
+  assert.deepEqual(groups(), [null, "clients"]);
 });

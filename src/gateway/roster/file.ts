@@ -25,12 +25,12 @@ export interface DeviceRecord {
  * your devices' tokens. An agent is recognized by its token, until it is taken
  * back. Only a hash of a token is kept. Every person is an admin and the file
  * does not say so; an agent's record says whether it is one. An agent's record
- * keeps where its latest hello came from and when the gateway last saw it
- * linked, once it has linked.
+ * keeps the group it is in, if it is in one, and where its latest hello came
+ * from and when the gateway last saw it linked, once it has linked.
  */
 export type MemberRecord =
   | { id: string; kind: "person"; name: string; recognizedBy: { machines?: DeviceRecord[] } }
-  | { id: string; kind: "agent"; name: string; admin: boolean; recognizedBy: { tokenHash?: string }; where?: Where; lastLinked?: number };
+  | { id: string; kind: "agent"; name: string; admin: boolean; group?: string; recognizedBy: { tokenHash?: string }; where?: Where; lastLinked?: number };
 
 /**
  * An agent removed from the roster: its ID, which is never used again, the
@@ -56,8 +56,11 @@ export interface RosterStep extends Step {
   migrate(file: Record<string, unknown>): Record<string, unknown>;
 }
 
+/** An agent's record can have a group. None has one before this version, so the file has nothing to convert. */
+const GROUPS: RosterStep = { version: 5, migrate: (file) => file };
+
 /** This release's format of the file. */
-export const ROSTER_FORMAT: StoreFormat<RosterStep> = { current: 4, oldest: { version: 4, release: "3.0.0" }, steps: [] };
+export const ROSTER_FORMAT: StoreFormat<RosterStep> = { current: 5, oldest: { version: 4, release: "3.0.0" }, steps: [GROUPS] };
 
 /** Where the roster is kept inside the gateway's data directory. */
 export const rosterFile = (dataDir: string): string => join(dataDir, "state", "roster.json");
@@ -110,6 +113,7 @@ function parseMember(entry: ConfigObject): MemberRecord {
   const kind = entry.choice("kind", ["person", "agent"] as const);
   const name = entry.string("name");
   const admin = kind === "agent" ? entry.optionalBoolean("admin") : undefined;
+  const group = kind === "agent" ? entry.optionalString("group") : undefined;
   const by = entry.object("recognizedBy");
   const tokenHash = by.optionalString("tokenHash");
   const machines = by.optionalObjects("machines")?.map(parseDevice);
@@ -127,6 +131,7 @@ function parseMember(entry: ConfigObject): MemberRecord {
       kind,
       name,
       admin,
+      ...(group === undefined ? {} : { group }),
       recognizedBy: tokenHash === undefined ? {} : { tokenHash },
       ...(where === undefined ? {} : { where }),
       ...(lastLinked === undefined ? {} : { lastLinked }),

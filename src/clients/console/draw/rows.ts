@@ -163,7 +163,7 @@ export function rowLines(paint: Paint, width: number, parts: RowParts): Line[] {
 
 /** A row of the agents and rooms: its name, an agent's in its pigment while it runs, how it stands, and what is new and a lantern against the edge. */
 export function placeLines(frame: Frame, width: number, item: Row, marks: Marks, go: () => void): Line[] {
-  const ofAgent = item.kind === "agent" || item.kind === "in-all";
+  const ofAgent = item.kind === "agent" || item.kind === "in-group";
   const name: Run = ofAgent
     ? [item.label, frame.running.has(item.id) && item.look !== undefined ? { tone: item.look.pigment, bold: true } : "ink3"]
     : [item.label, item.kind === "search" ? "ink2" : { tone: "ink", bold: true }];
@@ -175,13 +175,16 @@ export function placeLines(frame: Frame, width: number, item: Row, marks: Marks,
  * A row that opens others in place: its label, where `label` has it, and a
  * dotted rule to the edge. While it is shut, `shut` is how many rows it has,
  * which it says, and what is new in them and a lantern are against the edge.
+ * A label too long for the row is cut before that number.
  */
 export function foldLine(frame: Frame, width: number, item: Row, shut: number | undefined, marks: Marks, go: () => void): Line {
   const { on, start: [bar = [" ", "ink"]] } = marking(marks);
-  const said: Run[] = [bar, [shut === undefined ? item.label : `${item.label} · ${String(shut)}`, marks.focus && marks.chosen ? "ink2" : "ink3"], [" ", "ink"]];
+  const tone: Tone = marks.focus && marks.chosen ? "ink2" : "ink3";
+  const count: Run[] = [[shut === undefined ? " " : ` · ${String(shut)} `, tone]];
   const end = shut !== undefined && (item.unread > 0 || item.working) ? rowEnd(frame, item) : [];
-  const rule = Math.max(0, width - runsWidth(said) - (end.length > 0 ? runsWidth(end) + 2 : 1));
-  return { text: spread(frame.paint, [...said, ["┈".repeat(rule), "line2"]], end, width), on, go, key: rowKey(item) };
+  const room = Math.max(0, width - runsWidth([bar, ...count]) - (end.length > 0 ? runsWidth(end) + 2 : 1));
+  const name = cutRuns([[item.label, tone]], room);
+  return { text: spread(frame.paint, [bar, ...name, ...count, ["┈".repeat(room - runsWidth(name)), "line2"]], end, width), on, go, key: rowKey(item) };
 }
 
 /** How a row is marked: the ground it is raised on, if any, and the bar it starts with, with a space after it. */

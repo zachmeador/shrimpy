@@ -35,7 +35,7 @@ export function aModel(parts: Partial<Model> = {}): Model {
     me: zach,
     open: { list: undefined, item: undefined },
     gateway: { state: "up" },
-    listing: { programs: [], members: [{ ...zach, admin: true, reachable: false, where: null, lastLinked: null }], ways: [], turnedAway: [], versions: GATEWAY, machine: MACHINE },
+    listing: { programs: [], members: [{ ...zach, admin: true, group: null, reachable: false, where: null, lastLinked: null }], ways: [], turnedAway: [], versions: GATEWAY, machine: MACHINE },
     chat: { state: "up" },
     dms: {},
     rooms: {},
@@ -80,13 +80,19 @@ export function anAgent(name: string, version = SHRIMPY_VERSION): Program {
 
 /** An agent as the roster lists it when it is running. */
 function aRosterAgent(name: string): RosterEntry {
-  return { ...agentMember(name), admin: false, reachable: true, where: { machine: MACHINE, home: `/home/shrimpy/agents/${name}` }, lastLinked: null };
+  return { ...agentMember(name), admin: false, group: null, reachable: true, where: { machine: MACHINE, home: `/home/shrimpy/agents/${name}` }, lastLinked: null };
 }
 
 /** What the gateway lists when `programs` are running: the person, and each agent among them on the roster as reachable. */
 export function aListing(programs: Program[], version = SHRIMPY_VERSION): NonNullable<Model["listing"]> {
   const running = programs.filter((program) => program.kind === "agent").map((program) => aRosterAgent(program.name));
-  return { programs, turnedAway: [], members: [{ ...zach, admin: true, reachable: false, where: null, lastLinked: null }, ...running], ways: [], versions: { ...GATEWAY, shrimpy: version }, machine: MACHINE };
+  return { programs, turnedAway: [], members: [{ ...zach, admin: true, group: null, reachable: false, where: null, lastLinked: null }, ...running], ways: [], versions: { ...GATEWAY, shrimpy: version }, machine: MACHINE };
+}
+
+/** `listing` with agents in groups: each group's name, and the names of its agents. */
+export function inGroups(listing: NonNullable<Model["listing"]>, groups: Record<string, string[]>): NonNullable<Model["listing"]> {
+  const groupOf = (name: string): string | null => Object.keys(groups).find((group) => groups[group]?.includes(name)) ?? null;
+  return { ...listing, members: listing.members.map((member) => ({ ...member, group: groupOf(member.name) })) };
 }
 
 export function aChatServer(version = SHRIMPY_VERSION): Program {
@@ -197,7 +203,7 @@ export function onThread(agent: string, thread: Thread, view: ThreadView | undef
     open: { list: place, item: { kind: "thread", place, thread: thread.id, side: undefined } },
     listing: {
       programs: [anAgent(agent), aChatServer()],
-      members: [{ ...zach, admin: true, reachable: false, where: null, lastLinked: null }, aRosterAgent(agent)],
+      members: [{ ...zach, admin: true, group: null, reachable: false, where: null, lastLinked: null }, aRosterAgent(agent)],
       ways: [],
       turnedAway: [],
       versions: GATEWAY,

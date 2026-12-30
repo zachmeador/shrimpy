@@ -5,7 +5,7 @@ import { agentOfList, placeKey } from "../../state/index.ts";
 import { OUT_OF_DATE, type Recent, type Row, type Section, sectionsOf } from "../../view/index.ts";
 import { role, type Run, type Tone } from "./paint.ts";
 import { foldLine, isChosen, label, lamp, type Line, noteRuns, placeLines, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
-import { agentRows, type Frame, opensKey, rowKey, SEARCH_ROW, sectionRow } from "./screen.ts";
+import { agentRows, type Frame, groupWith, opensKey, rowKey, SEARCH_ROW, sectionRow } from "./screen.ts";
 import { updateOffer } from "./words.ts";
 
 /** The wordmark in braille, with a row of dots above it: sixteen cells by three. */
@@ -23,11 +23,11 @@ const SWEEP = ["left", "front", "right", "away", "away", "away"] as const;
  * the tide with a lighthouse whose lamp is lit while the client is
  * connected and flickers while any agent works, and whose beam turns while
  * something is new, what is not working, the listed agents with how each
- * stands and how much is new by it, the row that opens every agent in place
- * when they aren't all listed, the rooms and the rooms only read, the newest of
- * recent where there is room, each section shut to one row as the person asks,
- * and at the foot who and where the person is. `notes` are the notes shown
- * here. A click on a row opens it.
+ * stands and how much is new by it, a row for each group of them that opens it
+ * in place when they aren't all listed, the rooms and the rooms only read, the
+ * newest of recent where there is room, each section shut to one row as the
+ * person asks, and at the foot who and where the person is. `notes` are the
+ * notes shown here. A click on a row opens it.
  */
 export function drawRail(frame: Frame, width: number, height: number, notes: readonly string[], open: (row: Row) => void): Line[] {
   const { top, listed, searchLines, foot, recentOf, recentSection } = railParts(frame, width, notes, open);
@@ -79,12 +79,13 @@ function railParts(frame: Frame, width: number, notes: readonly string[], open: 
   const focus = frame.front === "agents";
   const openKey = model.open.list === undefined ? undefined : placeKey(model.open.list);
   const openAgent = agentOfList(model.open);
-  // While it is shut, the row that opens every agent is marked for an open one that isn't listed.
-  const openInAll = openAgent !== undefined && !frame.allOpen && !agents.listed.some((each) => each.id === openAgent);
+  // The group whose row is marked while it is shut, since the open agent is in it and isn't listed.
+  const openGroup = openAgent === undefined || agents.listed.some((each) => each.id === openAgent) ? undefined : groupWith(frame, openAgent);
   const rowOf = (item: Row): Line[] => {
-    const marks = { focus, chosen: isChosen(frame.chosen.agents, item), open: item.kind === "all" ? openInAll : openKey === opensKey(item) };
-    if (item.kind === "all") return [foldLine(frame, width, item, frame.allOpen ? undefined : agents.all?.rows.length, marks, () => open(item))];
-    return placeLines(frame, width, item, marks, () => open(item));
+    const chosen = isChosen(frame.chosen.agents, item);
+    if (item.kind !== "group") return placeLines(frame, width, item, { focus, chosen, open: openKey === opensKey(item) }, () => open(item));
+    const shut = frame.opened.has(item.id) ? undefined : agents.groups.find((group) => group.name === item.id);
+    return [foldLine(frame, width, item, shut?.rows.length, { focus, chosen, open: shut !== undefined && shut === openGroup }, () => open(item))];
   };
   const recentOf = (item: Recent): Line[] => {
     const marks = { focus, chosen: isChosen(frame.chosen.agents, item), open: false };

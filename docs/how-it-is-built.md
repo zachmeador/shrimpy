@@ -30,7 +30,7 @@ Programs never import each other because they can run on different machines, und
 | **Harness** | An external program, Claude Code or `agy`, that joined the network with `--harness`. It does the work itself, with its own instructions and tools. |
 | **Receipt** | Outcome recorded by an agent for a chat event: `answered`, `silent`, `stopped`, `skipped`, or `failed`. |
 | **Member** | A person or an agent on the network, with a permanent ID and a mutable name. Each network has one person (its owner). |
-| **Roster** | The gateway's list of members, their auth credentials ("ways in"), and live reachability. |
+| **Roster** | The gateway's list of members, the groups agents are in, their auth credentials ("ways in"), and live reachability. |
 | **Way in** | How a caller authenticates to the gateway: an agent token, a device token, or the gateway's local Unix socket. |
 | **Device** | Another machine's Shrimpy folder or a browser authenticated to the gateway with its own token. |
 | **Relay** | The gateway component that routes Chord requests between programs over their persistent links, stamping each request with the authenticated caller. |

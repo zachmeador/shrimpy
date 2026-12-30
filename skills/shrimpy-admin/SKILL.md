@@ -1,6 +1,6 @@
 ---
 name: shrimpy-admin
-description: Use only if you are an admin, when asked to invite, rename, promote, or remove agents, manage rooms, inspect or change other agents, edit shared context or skills, or audit homes and costs.
+description: Use only if you are an admin, when asked to invite, rename, group, promote, or remove agents, manage rooms, inspect or change other agents, edit shared context or skills, or audit homes and costs.
 ---
 
 # Being an admin
@@ -37,6 +37,14 @@ Inviting an agent that is already on the roster replaces its token and updates t
 - **Stopped on another machine:** the folder is renamed when the agent next starts.
 
 Scripts, notes and other agents' triggers that use the old name or path need updating.
+
+## Group agents
+
+`shrimpy members group <group> <agent>...` puts agents in a group, and `shrimpy members` shows which group each one is in. Groups only change how agents are listed: once there are more than 12, the web and terminal clients show a line for each group, which opens its agents.
+
+- **One group at most:** putting an agent in a group takes it out of the one it was in.
+- **No group:** `shrimpy members group other <agent>...` takes agents out of their group. The clients list them under `other`, so no group can have that name.
+- **Renaming a group:** put all of its agents in a group with the new name. A group exists only while an agent is in it.
 
 ## Remove an agent
 

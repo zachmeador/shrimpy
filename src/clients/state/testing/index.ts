@@ -21,6 +21,7 @@ export {
   aThread,
   aThreadView,
   aWakeEntry,
+  inGroups,
   onThread,
   sessionView,
   workingView,

@@ -29,13 +29,13 @@ export interface Row {
    * thread of recent in the list of its own DM or room, a message a search
    * found in its thread at that message, the row of a list's archived threads
    * opens them in place, or shuts them, the label of a section of the agents
-   * and rooms opens it, the row under the listed agents opens every agent in
-   * place, or shuts them, and an agent's row there opens what its own does, the
-   * row at the foot of the agents and rooms opens the search, and the row of an
-   * agent's name at the top of its list opens its page, which are the client's
-   * own to do.
+   * and rooms opens it, the row of a group under the listed agents opens its
+   * agents in place, or shuts them, and an agent's row there opens what its own
+   * does, the row at the foot of the agents and rooms opens the search, and the
+   * row of an agent's name at the top of its list opens its page, which are the
+   * client's own to do.
    */
-  kind: "agent" | "room" | "read-only" | "thread" | "recent" | "hit" | "section" | "all" | "in-all" | "search" | "archived" | "page";
+  kind: "agent" | "room" | "read-only" | "thread" | "recent" | "hit" | "section" | "group" | "in-group" | "search" | "archived" | "page";
   label: string;
   /** What the label names, on its own: a room's name without the mark its label starts with, and for any other row its label. */
   name: string;

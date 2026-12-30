@@ -1,5 +1,5 @@
 import { type Channel, channelLabel, roomLabel, titleOf } from "../../contracts/chat/index.ts";
-import { NO_AGENT_YET } from "../../contracts/gateway/index.ts";
+import { NO_AGENT_YET, NO_GROUP } from "../../contracts/gateway/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import {
   type AgentEntry,
@@ -37,8 +37,14 @@ export interface AgentsLevel {
   rows: Row[];
   /** The agents that are listed, by name: every one of up to 12, and of more the 8 the person last wrote to in their DMs, or fewer when they wrote to fewer. */
   listed: Row[];
-  /** What opens every agent in place, under the listed ones. Undefined while every agent is listed. */
-  all: AllAgents | undefined;
+  /**
+   * The lines under the listed agents, each of which opens the agents of a
+   * group in place: by name, with the agents in no group last, or one line for
+   * every agent while none is in a group. None while every agent is listed.
+   */
+  groups: AgentGroup[];
+  /** What a strip of sigils says of all the agents that aren't listed. Undefined while every agent is listed. */
+  unlisted: Unlisted | undefined;
   /** What to say instead of an empty list, if there is something to say. */
   empty: string | undefined;
   /**
@@ -57,14 +63,22 @@ export interface AgentsLevel {
   recent: Recent[];
 }
 
-/** Every agent, by name, for a line that opens them in place, and what the line says of the agents that aren't listed above it. */
-export interface AllAgents {
+/** Agents that a line opens in place, and what the line says of those among them that aren't listed above it. */
+export interface AgentGroup {
+  /** The group's name, or what the line is called that has the agents in no group, or every agent. */
+  name: string;
+  /** Its agents, by name, the listed ones too. */
   rows: Row[];
-  /** How many agents aren't listed. */
-  unlisted: number;
-  /** How many messages are new to the person in their DMs with those. */
+  /** How many messages are new to the person in their DMs with those that aren't listed. */
   unread: number;
   /** Whether any of those is working. */
+  working: boolean;
+}
+
+/** How many agents aren't listed, how many messages are new to the person in their DMs with them, and whether any of them is working. */
+export interface Unlisted {
+  count: number;
+  unread: number;
   working: boolean;
 }
 
@@ -121,8 +135,12 @@ const isReachingChat = ({ chat }: Model): boolean => chat.state === "down" && ch
 /** The gateway isn't being reached, so what it last listed may be out of date. */
 const isStale = (model: Model): boolean => model.gateway.state !== "up" && model.listing !== undefined;
 
-/** Every agent's row, by name. */
-export const agentRows = (model: Model): Row[] => agentEntries(model).map((entry) => agentRow(model, entry));
+/** Every agent's row as a search shows it, by name: the group it is in comes before how it stands. */
+export const agentRows = (model: Model): Row[] =>
+  agentEntries(model).map((entry) => {
+    const row = agentRow(model, entry);
+    return entry.group === null ? row : { ...row, detail: `${oneLine(entry.group)} · ${row.detail}` };
+  });
 
 const agentRow = (model: Model, entry: AgentEntry): Row => ({
   id: entry.id,
@@ -142,6 +160,19 @@ function listedAmong(entries: readonly AgentEntry[]): Set<string> {
   if (entries.length <= MOST_LISTED) return new Set(entries.map((entry) => entry.id));
   const written = entries.flatMap(({ id, wrote }) => (wrote === undefined ? [] : [{ id, wrote }]));
   return new Set(written.sort((a, b) => b.wrote - a.wrote).slice(0, LAST_WRITTEN_TO).map((entry) => entry.id));
+}
+
+/** The lines that open the agents `rows` in place, for each group `entries` has them in, or for all of them while none is in a group. */
+function groupsOf(entries: readonly AgentEntry[], rows: readonly Row[], listed: ReadonlySet<string>): AgentGroup[] {
+  const grouped = entries.some((entry) => entry.group !== null);
+  const lineOf = new Map(entries.map(({ id, group }) => [id, grouped ? oneLine(group ?? NO_GROUP) : LABELS.all]));
+  const last = (name: string): number => Number(name === NO_GROUP);
+  return [...new Set(lineOf.values())]
+    .sort((a, b) => last(a) - last(b) || a.localeCompare(b))
+    .map((name) => {
+      const held = rows.filter((row) => lineOf.get(row.id) === name);
+      return { name, rows: held, ...marksOf(held.filter((row) => !listed.has(row.id))) };
+    });
 }
 
 /** The agents and rooms, as plain text and facts. */
@@ -184,7 +215,8 @@ export function agentsLevel(model: Model, options: AgentsOptions): AgentsLevel {
     stale,
     rows,
     listed,
-    all: others.length === 0 ? undefined : { rows: agents, unlisted: others.length, ...marksOf(others) },
+    groups: others.length === 0 ? [] : groupsOf(entries, agents, among),
+    unlisted: others.length === 0 ? undefined : { count: others.length, ...marksOf(others) },
     empty: rows.length === 0 && known.length === 0 && connected && model.listing !== undefined ? NO_AGENT_YET : undefined,
     unread: [...agents, ...rooms].reduce((sum, row) => sum + row.unread, 0),
     notes: [

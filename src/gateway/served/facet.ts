@@ -100,6 +100,7 @@ export function gatewayFacet({ view, workspace, skills, readSkill, actions }: So
           promote: async ({ member }) => actions.setAdmin(caller, member, true),
           demote: async ({ member }) => actions.setAdmin(caller, member, false),
           rename: async ({ member, name }) => actions.rename(caller, member, name),
+          setGroup: async ({ members, group }) => actions.setGroup(caller, members, group),
           remove: async ({ member }) => actions.remove(caller, member),
           takeBack: async ({ way }) => actions.takeBack(caller, way),
         };

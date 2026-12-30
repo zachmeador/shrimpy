@@ -126,6 +126,29 @@ test("admins can rename agents while keeping their IDs, and non-admins are refus
   assert.equal(still?.name, "sparrow", "agent name remains unchanged");
 });
 
+test("members group puts agents in a group, members lists it, and other takes an agent out again", { timeout }, async (t) => {
+  await startTestGateway(t);
+  const roster = await onTheRoster(t);
+  const groups = async (): Promise<(string | null)[]> => (await roster.members()).filter((member) => member.kind === "agent").map((member) => member.group);
+  const scout = await startAgentShell(t, "scout");
+  await startAgentShell(t, "rex");
+
+  const grouped = await shrimpy(["members", "group", "home lab", "SCOUT", "rex"]);
+  assert.equal(grouped.code, 0, grouped.stderr);
+  assert.deepEqual(await groups(), ["home lab", "home lab"]);
+  const listed = await shrimpy(["members"]);
+  assert.equal(listed.stdout.split("\n").filter((line) => line.includes("home lab")).length, 2, listed.stdout);
+
+  assert.equal((await shrimpy(["members", "group", "Other", "rex"])).code, 0);
+  assert.deepEqual(await groups(), ["home lab", null]);
+
+  // A name nobody has changes no agent, and an agent that is no admin changes nothing.
+  assert.equal((await shrimpy(["members", "group", "clients", "rex", "nobody"])).code, 1);
+  assert.equal((await scout.run(["members", "group", "clients", "scout"])).code, 1);
+  assert.equal((await shrimpy(["members", "group", "clients"])).code, 2);
+  assert.deepEqual(await groups(), ["home lab", null]);
+});
+
 test("an admin removes an agent that up runs: up stops it, its home leaves agents/ whole, and it doesn't come back", { timeout }, async (t) => {
   await startTestGateway(t);
   const roster = await onTheRoster(t);

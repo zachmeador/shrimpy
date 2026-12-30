@@ -1,4 +1,4 @@
-import { arr, bool, map, method, nul, num, obj, oneOf, remote, type Static, str, union } from "@earendil-works/chord";
+import { arr, bool, int, map, method, nul, num, obj, oneOf, remote, type Static, str, union } from "@earendil-works/chord";
 import { AddressSchema } from "./address.ts";
 import { answerOf } from "./answers.ts";
 import { gateway } from "./hosts.ts";
@@ -25,13 +25,27 @@ export type Member = Static<typeof MemberSchema>;
 
 /**
  * A member as the roster lists it, with whether it is reachable: an agent
- * whose program is linked and answering. An agent also has where it lives, as
- * its latest hello said, and when the gateway last saw it linked: when its
- * latest link ended, or, while one lasts, when it began. Both are null for a
- * person, and for an agent that hasn't linked since its gateway ran 2.0.
+ * whose program is linked and answering. An agent also has the group it is in,
+ * where it lives, as its latest hello said, and when the gateway last saw it
+ * linked: when its latest link ended, or, while one lasts, when it began. All
+ * three are null for a person. The group is null for an agent in none, and the
+ * other two for an agent that hasn't linked since its gateway ran 2.0.
  */
-const RosterEntrySchema = obj({ ...ON_THE_ROSTER, reachable: bool(), where: union([WhereSchema, nul()]), lastLinked: union([num(), nul()]) });
+const RosterEntrySchema = obj({
+  ...ON_THE_ROSTER,
+  group: union([str(), nul()]),
+  reachable: bool(),
+  where: union([WhereSchema, nul()]),
+  lastLinked: union([num(), nul()]),
+});
 export type RosterEntry = Static<typeof RosterEntrySchema>;
+
+/** What the agents in no group are called, so no group can have this name. */
+export const NO_GROUP = "other";
+
+/** A group of agents, by its name, or the agents in none when that is null, with how many it has. */
+const GroupSchema = obj({ name: union([str(), nul()]), agents: int() });
+export type Group = Static<typeof GroupSchema>;
 
 /** A program linked to the gateway now, with the Shrimpy version its hello gave and the machine it runs on. The chat server is no member. */
 const ProgramSchema = obj({
@@ -132,6 +146,14 @@ export const Roster = remote("shrimpy.gateway.roster", {
      * (configured in gateway settings), invalid agent names, and duplicate names.
      */
     rename: method(obj({ member: str(), name: str() }), answerOf(MemberSchema)),
+    /**
+     * Puts agents in the group `group`, or in none when it is null, answering
+     * with the group as it now is. An agent is in one group at most, so each
+     * leaves the one it was in. A group exists while an agent is in it. Two
+     * names that differ only in case are one group. When one of `members`
+     * isn't an agent on the roster, nothing changes. Only you or an admin.
+     */
+    setGroup: method(obj({ members: arr(str()), group: union([str(), nul()]) }), answerOf(GroupSchema)),
     /** Removes an agent from the roster, ending its ways in and freeing its name; its ID is never used again. Only you or an admin. */
     remove: method(obj({ member: str() }), answerOf(nul())),
     /** Ends a way in at once, and everything it holds. You take back any, and an admin an agent's. */

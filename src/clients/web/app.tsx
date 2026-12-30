@@ -290,7 +290,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   // The two lists folded into a strip of sigils, and brought back over the thread for a moment.
   const [folding, setFolding] = useState<Lists>(() => kept("fold", "open", ["open", "folded"]));
   const [shut, setShut] = useState<ReadonlySet<SectionName>>(() => keptAll("shut", SECTIONS));
-  const [allAgents, setAllAgents] = useState<"open" | "shut">(() => kept("all", "shut", ["open", "shut"]));
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(stored("groups")?.split("\n")));
   const [only, setOnly] = useState<string[]>([]);
   const [nextAt, setNextAt] = useState(retry.at());
   useEffect(() => {
@@ -932,14 +932,16 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                   ) : null
                 }
                 shut={shut}
-                allOpen={allAgents === "open"}
+                opened={opened}
                 only={only}
                 choose={choose}
                 widen={() => go({ kind: "agents" })}
-                toggleAll={() =>
-                  setAllAgents((before) => {
-                    const next = before === "open" ? "shut" : "open";
-                    keep("all", next);
+                toggleGroup={(name) =>
+                  setOpened((before) => {
+                    const next = new Set(before);
+                    if (!next.delete(name)) next.add(name);
+                    // A group's name is one line, and can have a comma in it.
+                    keep("groups", [...next].join("\n"));
                     return next;
                   })
                 }

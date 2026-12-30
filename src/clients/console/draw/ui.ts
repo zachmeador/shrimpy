@@ -43,10 +43,10 @@ import { PieceEditor } from "./pieces.ts";
 import { drawRail, recentRoomOf } from "./rail.ts";
 import { Pane } from "./rows.ts";
 import {
-  ALL_KEY,
   draftKeyOf,
   foundRows,
   type Frame,
+  groupWith,
   type Level,
   levelsAt,
   levelsOf,
@@ -60,6 +60,7 @@ import {
   pageShown,
   type PageTarget,
   pageTargets,
+  partsOfKey,
   RAIL,
   railRows,
   railWidth,
@@ -152,7 +153,7 @@ export function startDrawing(options: DrawingOptions): Drawing {
     running: new Set(),
     machine: options.machine,
     shut: new Set(),
-    allOpen: false,
+    opened: new Set(),
     recentRoom: 0,
     searchAt: 0,
   };
@@ -286,14 +287,14 @@ export function startDrawing(options: DrawingOptions): Drawing {
     if (frame.model.open.item !== undefined) go("item");
   };
 
-  /** Open what a row is: an agent's list or a room's, a thread of recent in its own, a section of the first screen or every agent in it, the search or what it found, an agent's page, or a thread in the open list. */
+  /** Open what a row is: an agent's list or a room's, a thread of recent in its own, a section of the first screen or a group of agents in it, the search or what it found, an agent's page, or a thread in the open list. */
   function open(row: Row): void {
     if (row.kind === "section") {
       toggleSection(row.id);
       return;
     }
-    if (row.kind === "all") {
-      toggleAll();
+    if (row.kind === "group") {
+      toggleGroup(row.id);
       return;
     }
     if (row.kind === "search") {
@@ -321,9 +322,9 @@ export function startDrawing(options: DrawingOptions): Drawing {
       go("item");
       return;
     }
-    if (row.kind === "agent" || row.kind === "in-all" || row.kind === "room" || row.kind === "read-only") {
+    if (row.kind === "agent" || row.kind === "in-group" || row.kind === "room" || row.kind === "read-only") {
       frame.chosen.agents = rowKey(row);
-      if (row.kind === "agent" || row.kind === "in-all") state.selectAgent(row.id);
+      if (row.kind === "agent" || row.kind === "in-group") state.selectAgent(row.id);
       else if (row.kind === "room") state.selectRoom(row.id);
       else state.selectReadOnly(row.id);
       go("list");
@@ -365,10 +366,10 @@ export function startDrawing(options: DrawingOptions): Drawing {
     go("agents");
   }
 
-  /** Open every agent in place under the listed ones, or shut them, with the keys on the row that does it. */
-  function toggleAll(): void {
-    frame.allOpen = !frame.allOpen;
-    frame.chosen.agents = ALL_KEY;
+  /** Open the group called `name` in place under the listed agents, or shut it, with the keys on its row. */
+  function toggleGroup(name: string): void {
+    if (!frame.opened.delete(name)) frame.opened.add(name);
+    frame.chosen.agents = rowKey({ kind: "group", id: name });
     go("agents");
   }
 
@@ -495,11 +496,11 @@ export function startDrawing(options: DrawingOptions): Drawing {
     if (keys !== undefined) return [CLOSE_KEYS];
     const typed = current.can.send && editor.getText() !== "";
     const first = frame.front === "agents";
-    const onAll = first && frame.chosen.agents === ALL_KEY;
-    const section = first && !onAll && sectionOf(frame.chosen.agents?.split(" ")[0] ?? "") !== undefined;
+    const { kind, id } = partsOfKey(first ? frame.chosen.agents : undefined);
+    const section = kind !== "group" && sectionOf(kind) !== undefined;
     const clear = frame.front === "list" && ((frame.levels.search?.query ?? "") !== "" || (frame.levels.files !== undefined && home.field.text !== ""));
     const latest = frame.front === "item" && frame.levels.thread?.around === true;
-    return keyHints({ send: current.can.send, choose: current.can.choose, opened: onAll && frame.allOpen, back: current.can.back, typed, first, update: first && frame.levels.agents.update !== undefined, section, clear, latest });
+    return keyHints({ send: current.can.send, choose: current.can.choose, opened: kind === "group" && frame.opened.has(id), back: current.can.back, typed, first, update: first && frame.levels.agents.update !== undefined, section, clear, latest });
   });
   const levelsShown = (count: 1 | 2 | 3) => (viewport: { width: number }) => levelsAt(viewport.width, frame.folded, frame.front) === count;
   tui.setLayoutRoot(
@@ -646,9 +647,9 @@ export function startDrawing(options: DrawingOptions): Drawing {
     frame.levels = levelsOf(model, { now: now(), inFull, tab: frame.tab, home, updates });
     const { agents, list: listLevel, thread: threadLevel, page, doc, files } = frame.levels;
     frame.recentRoom = recentRoomOf(frame, railWidth(frame.width(), frame.folded), frame.height(), notesFor(frame, "agents"));
-    // The row that opens every agent has the keys for an open one that isn't listed, until a message to that one lists it.
-    if (frame.front !== "agents" && frame.chosen.agents === ALL_KEY && listKey !== undefined) frame.chosen.agents = listKey;
-    frame.chosen.agents = keptOnRail(railRows(frame), frame.chosen.agents);
+    // A group's row has the keys for an open agent in it that isn't listed, until a message to that one lists it.
+    if (frame.front !== "agents" && partsOfKey(frame.chosen.agents).kind === "group" && listKey !== undefined) frame.chosen.agents = listKey;
+    frame.chosen.agents = keptOnRail(frame);
     if (files !== undefined && frame.levels.search === undefined) homeKeys.chooseRow();
     else if (frame.levels.search !== undefined) frame.chosen.list = kept(foundRows(frame.levels.search), resultChosen);
     else {
@@ -839,7 +840,8 @@ export function startDrawing(options: DrawingOptions): Drawing {
       const { rows, chosen } = inFront();
       const row = rows.find((each) => rowKey(each) === chosen);
       const section = row === undefined ? undefined : row.kind === "section" ? row.id : sectionOf(row.kind);
-      if (row?.kind === "all" || row?.kind === "in-all") toggleAll();
+      const group = row?.kind === "group" ? row.id : row?.kind === "in-group" ? groupWith(frame, row.id)?.name : undefined;
+      if (group !== undefined) toggleGroup(group);
       else if (section !== undefined) toggleSection(section);
     }
   }
@@ -993,15 +995,22 @@ const kept = (rows: readonly Row[], chosen: string | undefined): string | undefi
   rows.some((each) => rowKey(each) === chosen) ? chosen : rows[0] === undefined ? undefined : rowKey(rows[0]);
 
 /**
- * `chosen` as `kept` has it, or for a row that isn't there the nearest that is:
- * an agent's other row, the row that opens every agent, or the label of its
- * section while that is shut.
+ * The row chosen on the agents and rooms as `kept` has it, or for one that
+ * isn't there the nearest that is: an agent's other row, the row of its group,
+ * or the label of its section while that is shut.
  */
-function keptOnRail(rows: readonly Row[], chosen: string | undefined): string | undefined {
-  const [kind = "", id = ""] = chosen?.split(" ") ?? [];
+function keptOnRail(frame: Frame): string | undefined {
+  const rows = railRows(frame);
+  const { agents: chosen } = frame.chosen;
+  const { kind, id } = partsOfKey(chosen);
   const section = sectionOf(kind);
-  const agents = section === "agents" ? [rowKey({ kind: "agent", id }), rowKey({ kind: "in-all", id }), ALL_KEY] : [];
-  const near = [chosen, ...agents, ...(section === undefined ? [] : [rowKey({ kind: "section", id: section })])];
+  const group = groupWith(frame, id);
+  const near = [
+    chosen,
+    ...(section === "agents" ? [rowKey({ kind: "agent", id }), rowKey({ kind: "in-group", id })] : []),
+    ...(group === undefined ? [] : [rowKey({ kind: "group", id: group.name })]),
+    ...(section === undefined ? [] : [rowKey({ kind: "section", id: section })]),
+  ];
   return near.find((key) => rows.some((each) => rowKey(each) === key)) ?? kept(rows, chosen);
 }
 

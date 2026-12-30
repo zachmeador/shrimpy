@@ -1,12 +1,12 @@
 import { parseArgs } from "node:util";
 import { checkAgentName } from "../../contracts/agent/index.ts";
-import { contextOf, NO_GATEWAY, valueOf } from "../../contracts/gateway/index.ts";
+import { contextOf, nameKey, NO_GATEWAY, NO_GROUP, valueOf } from "../../contracts/gateway/index.ts";
 import { asError } from "../../lib/errors/index.ts";
 import { listed } from "../../lib/text/index.ts";
 import { agentsListed, homeRenamed, lockUnlessRunning, renameHome, setHomeAside } from "../folder/index.ts";
 import type { Io } from "../io/index.ts";
-import { askGateway, homeOfMember, memberNamed, onRoster, withGatewayAsMe } from "../talk/index.ts";
-import { checking, expectArguments, parsing } from "../usage/index.ts";
+import { askGateway, homeOfMember, memberNamed, membersNamed, onRoster, withGatewayAsMe } from "../talk/index.ts";
+import { checking, expectArguments, parsing, UsageError } from "../usage/index.ts";
 import type { Command } from "./command.ts";
 import { renderMembers } from "./render-members.ts";
 
@@ -19,7 +19,7 @@ export const ADMIN =
 const members: Command = {
   name: "members",
   usage: "",
-  summary: "List the roster: each member's kind, whether it is an admin, whether a program is running as it, and where an agent last linked from.",
+  summary: "List the roster: each member's kind, whether it is an admin, an agent's group, whether a program is running as it, and where an agent last linked from.",
   details: `${ADMIN} Members are listed oldest first, each with its ID. Exits 1 if no gateway is running.`,
   async run(args, io) {
     const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
@@ -136,6 +136,32 @@ const rename: Command = {
   },
 };
 
+const group: Command = {
+  name: "members group",
+  usage: "<group> <agent>...",
+  summary: `Put agents in a group, or in "${NO_GROUP}" to take them out of theirs.`,
+  details:
+    "Requires admin privileges; non-admin callers are refused with the list of admins. " +
+    "An agent is in one group at most, so it leaves the one it was in. All names are validated before changing " +
+    "any agent's group. With more than 12 agents, the web and terminal clients list them by group, and those in " +
+    `no group under "${NO_GROUP}". A group is removed when its last agent leaves it.`,
+  async run(args, io) {
+    const { positionals } = parsing(() => parseArgs({ args, options: {}, allowPositionals: true }));
+    const [name, ...agents] = positionals;
+    if (name === undefined) throw new UsageError("Missing <group>.");
+    if (agents.length === 0) throw new UsageError("Missing <agent>.");
+    await withGatewayAsMe((client) =>
+      onRoster(client, async (roster) => {
+        const members = membersNamed(roster.members.value, agents).map((member) => member.id);
+        const asked = { members, group: nameKey(name.trim()) === NO_GROUP ? null : name };
+        const now = valueOf(await roster.setGroup(asked, contextOf()));
+        io.out(`${now.name ?? NO_GROUP} has ${String(now.agents)} ${now.agents === 1 ? "agent" : "agents"}.`);
+      }),
+    );
+    return 0;
+  },
+};
+
 /**
  * Remove the agent `name` from the roster, as whoever runs the command, then move its home out of the Shrimpy
  * folder's `agents/` when it is there. The home is looked for first, so a folder that can't be read changes nothing.
@@ -195,4 +221,4 @@ const remove: Command = {
   },
 };
 
-export const membersCommands: Command[] = [members, promote, demote, rename, remove];
+export const membersCommands: Command[] = [members, promote, demote, rename, group, remove];

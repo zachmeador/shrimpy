@@ -381,7 +381,7 @@ test("an agent that is off says on its page where it lives, and one the gateway 
   const where = { machine: { host: "zachs-mbp", system: "macOS arm64", account: "zach" }, home: "/Users/zach/shrimpy/agents/crab" };
   const listing = aListing([aChatServer()]);
   const off = aModel({
-    listing: { ...listing, members: [...listing.members, { ...crab, admin: false, reachable: false, where, lastLinked: Date.now() }] },
+    listing: { ...listing, members: [...listing.members, { ...crab, admin: false, group: null, reachable: false, where, lastLinked: Date.now() }] },
     open: { list: { kind: "agent", id: crab.id }, item: undefined },
   });
   const page = (model: Model) => pageLevel(model, at);

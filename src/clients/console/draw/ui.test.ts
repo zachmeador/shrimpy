@@ -32,6 +32,7 @@ import {
   type FakeState,
   fakeState,
   homeEntries,
+  inGroups,
   onThread,
   sessionView,
   startRig,
@@ -1282,6 +1283,43 @@ test("the line under the agents the person last wrote to opens every agent in pl
   assert.equal(state.calls.at(-1), selected("crew-07"), "the keys were on crew-11's own row, under crew-07's");
 });
 
+test("each group opens in place under the listed agents, Tab on an agent in it shuts it again, and an open agent has the keys on the line of its group while that is shut", (t) => {
+  const crew = Array.from({ length: 14 }, (_, index) => `crew-${String(index + 1).padStart(2, "0")}`);
+  const groups = { "home lab": ["crew-03", "crew-05", "crew-08"], "everything that watches the house": ["crew-11"] };
+  const model = (opened?: string): Model =>
+    aModel({
+      listing: inGroups(aListing([...crew.map((name) => anAgent(name)), aChatServer()]), groups),
+      dms: Object.fromEntries(["crew-03", "crew-07"].map((name, index) => [agentMember(name).id, aDm(name, [], index + 1)])),
+      open: { list: opened === undefined ? undefined : { kind: "agent", id: agentMember(opened).id }, item: undefined },
+    });
+  const { terminal, state, lines } = start(t, model(), { columns: 140, rows: 60 });
+  const rows = (): string[] => lines().flatMap((line) => /^.{1,2}(crew-\d+|home lab|everything|other)\b/.exec(line)?.[1] ?? []);
+  const selected = (name: string): string => `select ${agentMember(name).id}`;
+  assert.deepEqual(rows(), ["crew-03", "crew-07", "everything", "home lab", "other"]);
+  assert.ok(lines().some((line) => /^ everything.*… · 1 /.test(line)), "a long name is cut before how many agents the group has");
+
+  for (const each of click(4, lines().findIndex((line) => /^ other/.test(line)))) terminal.type(each);
+  terminal.type(UP);
+  terminal.type(RIGHT);
+  const others = crew.filter((name) => !Object.values(groups).flat().includes(name));
+  assert.deepEqual(rows(), ["crew-03", "crew-07", "everything", "home lab", "crew-03", "crew-05", "crew-08", "other", ...others]);
+  terminal.type(DOWN);
+  terminal.type(DOWN);
+  terminal.type(RIGHT);
+  assert.equal(state.calls.at(-1), selected("crew-05"));
+
+  state.show(model("crew-05"));
+  terminal.type(LEFT);
+  terminal.type(TAB);
+  assert.deepEqual(rows(), ["crew-03", "crew-07", "everything", "home lab", "other", ...others], "Tab shuts the group the keys are in, and no other");
+
+  // An agent that isn't listed is opened from the search.
+  state.show(model("crew-11"));
+  terminal.type(LEFT);
+  terminal.type(RIGHT);
+  assert.deepEqual(rows().slice(2, 5), ["everything", "crew-11", "home lab"]);
+});
+
 test("a message opened from the search has the keys again on the way back, and typing or another /search puts them on the first result, an agent", async (t) => {
   const hits = ["msg_3", "msg_2"].map((id) => ({ message: aMessage(id, scout, "The disk is full.", { threadId: open.id, sentAt: at(14, 6) }), threadName: null }));
   const listing = aListing([anAgent("diskette"), anAgent("scout"), aChatServer()]);
@@ -2050,7 +2088,7 @@ test("waiting shows plain words with no lantern, names /drop for offline agents,
     wrote: undefined,
   };
   const listing = aListing([anAgent("scout"), anAgent("mechanic"), aChatServer()]);
-  listing.members.push({ ...crab, admin: false, reachable: false, where: null, lastLinked: null });
+  listing.members.push({ ...crab, admin: false, group: null, reachable: false, where: null, lastLinked: null });
   const watches = [
     { id: "w_1", fromThread: "th_1", onAgent: mechanic.id, onAgentName: "mechanic", toThread: "th_dm", startedAt: at(14, 58) },
     { id: "w_2", fromThread: "th_1", onAgent: crab.id, onAgentName: "crab", toThread: "th_crab", startedAt: at(14, 58) },

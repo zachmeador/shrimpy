@@ -198,10 +198,12 @@ body { background: var(--pane); color: var(--ink); font: 400 var(--t-ui)/1.45 va
 .sect > .shut > :is(.count, .fleck, .lamp) { order: 1; }
 .part[data-shut="true"] > .held { display: none; }
 .part[data-shut="true"] .shut { padding-right: 2px; }
-/* With more than twelve agents: under the ones you wrote to last, a line that opens all of them in place. On a strip of sigils, one mark for the ones it leaves out. */
+/* With more than twelve agents: under the ones you wrote to last, a line for each group of them, or one for all, which opens in place. On a strip of sigils, one mark for the ones it leaves out. */
 .group > .label.fold { margin-top: 2px; }
 .group > .label.fold > .count { order: 1; }
-.rows:not(:empty) + .group { margin-top: 6px; }
+.named { display: flex; min-width: 0; white-space: pre; }
+.named > span { overflow: hidden; text-overflow: ellipsis; }
+.rows:not(:empty) + .groups { margin-top: 6px; }
 .row.rest { display: none; }
 .row.rest > .more { width: 24px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); text-align: center; }
 .label > .lk { order: 1; }
@@ -778,6 +780,16 @@ button.srow:hover { color: var(--ink); }
   .rail .rows .who { grid-column: 2; grid-row: 1; line-height: 1.25; }
   .rail .rows .sub { grid-column: 2 / -1; grid-row: 2; line-height: 1.25; }
   .rail .rows .row-end { grid-column: 3; grid-row: 1; gap: 6px; padding-right: 0; }
+  .rail .groups { padding-right: 10px; }
+  .rail .group > .label.fold { width: calc(100% - 26px); margin-right: 8px; }
+  .rail .group > .rows { padding-right: 0; }
+}
+
+/* Where agents are in columns, so are the lines of their groups. An open group has the full width, so it is clear which rows are its own. */
+@container app (width < 1100px) {
+  .app[data-panes="rail"] .groups { display: flex; flex-wrap: wrap; }
+  .app[data-panes="rail"] .group { flex: 1 0 max(175px, 40%); min-width: 0; }
+  .app[data-panes="rail"] .group:is([data-open="true"], :only-child) { flex-basis: 100%; max-width: none; }
 }
 
 /* From a folding phone, open, up to a desk, the agents' pane has the page while nothing is open: two columns, three from 840 wide, and a line for each recent thread. */
@@ -786,6 +798,8 @@ button.srow:hover { color: var(--ink); }
   .app[data-panes="rail"] .rail { border-right: 0; }
   .app[data-panes="rail"] .rows { columns: 3 280px; column-gap: 0; }
   .app[data-panes="rail"] .rows .row { break-inside: avoid; }
+  /* In two columns, a line that is alone in its row has the full width. In three, from 840 wide, it keeps to its column: the second length is longer than the pane below that width, and negative from there. */
+  .app[data-panes="rail"] .group { flex-basis: max(280px, 33%); max-width: max(100% / 3, (840px - 100%) * 999); }
   .app[data-panes="rail"] .recent .trow { grid-template-columns: minmax(0, 1fr) auto auto; min-height: 44px; }
   .app[data-panes="rail"] .recent .t-sub { grid-column: 2; grid-row: 1; max-width: 24em; }
   .app[data-panes="rail"] .recent .t-end { grid-column: 3; grid-row: 1; min-width: 24px; justify-content: flex-end; }
@@ -811,7 +825,7 @@ button.srow:hover { color: var(--ink); }
 .app[data-strip="true"] .rail .row { position: relative; }
 .app[data-strip="true"] .rail .row-end { position: absolute; left: 44px; top: 0; bottom: 0; flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
 .app[data-strip="true"] .rail .rows { columns: auto; }
-.app[data-strip="true"] .rail .group { display: none; }
+.app[data-strip="true"] .rail .groups { display: none; }
 .app[data-strip="true"] .rail .row.rest { display: flex; }
 
 /* --- Folded: the two lists as a strip of sigils, from a tablet's width up --- */

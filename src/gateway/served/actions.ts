@@ -7,6 +7,7 @@ import {
   type DeviceInvitation,
   done,
   fitName,
+  type Group,
   type Invitation,
   type Member,
   NAME_RULE,
@@ -47,6 +48,7 @@ export interface Actions {
   inviteDevice(caller: Principal): Answer<DeviceInvitation>;
   setAdmin(caller: Principal, member: string, admin: boolean): Answer<Member>;
   rename(caller: Principal, member: string, name: string): Answer<Member>;
+  setGroup(caller: Principal, members: readonly string[], group: string | null): Answer<Group>;
   remove(caller: Principal, member: string): Answer<null>;
   takeBack(caller: Principal, way: string): Answer<null>;
   notify(caller: Principal, notification: Notification): Promise<Answer<null>>;
@@ -113,6 +115,12 @@ export function createActions(deps: ActionsDeps): Actions {
       const renamed = roster.rename(member, label);
       if (renamed.kind === "done" && renamed.value.name !== current?.name) invitations.forgetMember(member);
       return renamed;
+    },
+    setGroup(caller, members, group) {
+      const asking = memberOf(caller);
+      if (asking === undefined) return notAMember;
+      if (!asking.admin) return needsAdmin("Changing an agent's group", asking, admins());
+      return roster.setGroup(members, group);
     },
     remove(caller, member) {
       const asking = memberOf(caller);

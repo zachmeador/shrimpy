@@ -505,6 +505,8 @@ export interface AgentEntry {
   /** The agent's ID in the roster, which chat knows it by. */
   id: string;
   name: string;
+  /** The group it is in, or null when it is in none. */
+  group: string | null;
   /** Whether the agent is linked to the gateway now. An agent that is not is still on the roster. */
   running: boolean;
   /** The version of Shrimpy it runs, when it is running. */
@@ -622,6 +624,7 @@ export function agentEntries(
       return {
         id: member.id,
         name: member.name,
+        group: member.group,
         running: running.has(member.id),
         version: running.get(member.id)?.shrimpy,
         away: running.has(member.id) ? undefined : away.get(member.id),

@@ -190,7 +190,7 @@ export async function startGateway(options: GatewayOptions): Promise<RunningGate
     }
     const view = createView(() => ({
       id: roster.id,
-      members: roster.members().map((member) => ({ ...member, reachable: programs.reachable(member.id), ...roster.placeOf(member.id) })),
+      members: roster.members().map((member) => ({ ...member, reachable: programs.reachable(member.id), ...roster.detailsOf(member.id) })),
       programs: programs.list(),
       turnedAway: programs.turnedAway(),
       ways: roster.ways(),

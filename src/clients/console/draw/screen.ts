@@ -1,9 +1,9 @@
 import { agentEntries, draftKey, type Item, type Model, type Open, sidesOf } from "../../state/index.ts";
 import {
+  type AgentGroup,
   type AgentsLevel,
   agentsLevel,
   type AgentTab,
-  type AllAgents,
   CONTEXT,
   docLevel,
   type DocLevel,
@@ -189,6 +189,12 @@ export const pageShown = (model: Pick<Model, "open">): boolean => model.open.lis
  */
 export const rowKey = (row: Pick<Row, "kind" | "id">): string => `${row.kind} ${row.id}`;
 
+/** The kind and the ID in a row's key. A kind has no space in it, and a group's ID, which is its name, can have some. */
+export function partsOfKey(key: string | undefined): { kind: string; id: string } {
+  const [kind = "", ...id] = key?.split(" ") ?? [];
+  return { kind, id: id.join(" ") };
+}
+
 /** The key of the row of the open list that `item` was opened from, if it has one: a thread not started yet has none. */
 export function openedKey(item: Item | undefined): string | undefined {
   return item?.thread === undefined ? undefined : rowKey({ kind: "thread", id: item.thread });
@@ -291,8 +297,8 @@ export interface Frame {
   /** The name of this machine, for the line that says who and where the person is. */
   machine: string | undefined;
   shut: Set<SectionName>;
-  /** Every agent is open in place under the listed ones. */
-  allOpen: boolean;
+  /** The names of the groups that are open in place under the listed agents. */
+  opened: Set<string>;
   recentRoom: number;
   searchAt: number;
 }
@@ -323,33 +329,34 @@ export const sectionRow = (section: Section): Row => ({
   look: undefined,
 });
 
-/** The row under the listed agents, which opens every agent in place and shuts them again. */
-const allRow = (all: AllAgents): Row => ({
-  id: LABELS.all,
-  kind: "all",
-  label: LABELS.all,
-  name: LABELS.all,
+/** The row of a group under the listed agents, which opens its agents in place and shuts them again. */
+const groupRow = (group: AgentGroup): Row => ({
+  id: group.name,
+  kind: "group",
+  label: group.name,
+  name: group.name,
   tags: [],
   detail: "",
-  working: all.working,
-  unread: all.unread,
+  working: group.working,
+  unread: group.unread,
   yours: false,
   look: undefined,
 });
 
-export const ALL_KEY = rowKey({ kind: "all", id: LABELS.all });
-
-/** The rows of the agents' section: the listed agents, then the row that opens every agent in place, and while it is open a row there for each, of a kind of its own, since a listed agent has two. */
-export function agentRows(frame: Pick<Frame, "levels" | "allOpen">): Row[] {
-  const { listed, all } = frame.levels.agents;
-  if (all === undefined) return listed;
-  return [...listed, allRow(all), ...(frame.allOpen ? all.rows.map((row): Row => ({ ...row, kind: "in-all" })) : [])];
+/** The rows of the agents' section: the listed agents, then the row of each group, and under one that is open a row for each of its agents, of a kind of its own, since a listed agent has two. */
+export function agentRows(frame: Pick<Frame, "levels" | "opened">): Row[] {
+  const { listed, groups } = frame.levels.agents;
+  const under = (group: AgentGroup): Row[] => (frame.opened.has(group.name) ? group.rows.map((row): Row => ({ ...row, kind: "in-group" })) : []);
+  return [...listed, ...groups.flatMap((group) => [groupRow(group), ...under(group)])];
 }
 
-/** The key of the place a row of the agents and rooms opens, as the state has it. */
-export const opensKey = (row: Pick<Row, "kind" | "id">): string => rowKey(row.kind === "in-all" ? { kind: "agent", id: row.id } : row);
+/** The group the agent with member ID `id` is under, or undefined while every agent is listed. */
+export const groupWith = ({ levels }: Pick<Frame, "levels">, id: string): AgentGroup | undefined => levels.agents.groups.find((group) => group.rows.some((row) => row.id === id));
 
-export function railRows(frame: Pick<Frame, "levels" | "shut" | "allOpen" | "recentRoom">): Row[] {
+/** The key of the place a row of the agents and rooms opens, as the state has it. */
+export const opensKey = (row: Pick<Row, "kind" | "id">): string => rowKey(row.kind === "in-group" ? { kind: "agent", id: row.id } : row);
+
+export function railRows(frame: Pick<Frame, "levels" | "shut" | "opened" | "recentRoom">): Row[] {
   const sections = sectionsOf(frame.levels.agents).flatMap((section) => {
     if (section.rows.length === 0) return [];
     const rows = section.name === "agents" ? agentRows(frame) : section.name === "recent" ? section.rows.slice(0, frame.recentRoom) : section.rows;
@@ -360,7 +367,7 @@ export function railRows(frame: Pick<Frame, "levels" | "shut" | "allOpen" | "rec
 }
 
 export const sectionOf = (kind: string): SectionName | undefined =>
-  kind === "agent" || kind === "all" || kind === "in-all" ? "agents" : kind === "room" || kind === "read-only" ? "rooms" : kind === "recent" ? "recent" : undefined;
+  kind === "agent" || kind === "group" || kind === "in-group" ? "agents" : kind === "room" || kind === "read-only" ? "rooms" : kind === "recent" ? "recent" : undefined;
 
 /** What a search found, in the order it is drawn: the agents, then the messages. */
 export const foundRows = (search: SearchLevel): Row[] => [...search.agents, ...search.hits];

@@ -72,9 +72,11 @@ export {
 export { type Principal, type Revocation, revokedBy, type Way } from "./principals.ts";
 export {
   type DeviceInvitation,
+  type Group,
   type Invitation,
   type Member,
   MEMBER_FIELDS,
+  NO_GROUP,
   noMember,
   type Program,
   Roster,

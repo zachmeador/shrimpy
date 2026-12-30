@@ -4,18 +4,22 @@ import {
   type Answer,
   done,
   fitName,
+  type Group,
   isToken,
   type Member,
   NAME_RULE,
   nameKey,
+  NO_GROUP,
   noMember,
   type Refused,
   refused,
+  type RosterEntry,
   type Way,
   type WayIn,
   type Where,
 } from "../../contracts/gateway/index.ts";
 import { newId } from "../../lib/ids/index.ts";
+import { oneLine } from "../../lib/plain/index.ts";
 import { listed } from "../../lib/text/index.ts";
 import type { WebPushPlace } from "../push/index.ts";
 import { type DeviceRecord, type MemberRecord, ROSTER_FORMAT, type RemovedRecord, readRoster, rosterFile, writeRoster } from "./file.ts";
@@ -88,6 +92,12 @@ export interface Roster {
   canInvite(name: string): Answer<{ name: string; member: string | null }>;
   /** Make an agent an admin, or an ordinary agent again. Doing what is done already changes nothing. A person is always one. */
   setAdmin(id: string, admin: boolean): Answer<Member>;
+  /**
+   * Put the agents `ids` in the group called `name`, or in none when it is
+   * null, and say what the group is now. A group that has other agents keeps
+   * its spelling. When one of `ids` isn't an agent here, nothing changes.
+   */
+  setGroup(ids: readonly string[], name: string | null): Answer<Group>;
   /** Every way in a token opens, oldest member first. */
   ways(): WayIn[];
   /**
@@ -109,8 +119,8 @@ export interface Roster {
   linked(id: string, where: Where, at: number): void;
   /** The agent `id`'s link ended at `at`. */
   unlinked(id: string, at: number): void;
-  /** Where the agent `id` lives and when it was last linked, as far as the roster knows: none of either for a person. */
-  placeOf(id: string): { where: Where | null; lastLinked: number | null };
+  /** The group of the agent `id`, where it lives and when it was last linked, each null when the roster has none, as for a person. */
+  detailsOf(id: string): Pick<RosterEntry, "group" | "where" | "lastLinked">;
   /** Hear of every change, after it is written. */
   onChange(listener: () => void): () => void;
 }
@@ -126,6 +136,9 @@ const publicly = (record: MemberRecord): Member => ({
   name: record.name,
   admin: record.kind === "person" || record.admin,
 });
+
+/** The group an agent is in, or null when it is in none, and for a person. */
+const groupOf = (record: MemberRecord): string | null => (record.kind === "agent" ? (record.group ?? null) : null);
 
 /**
  * Open the roster in `dataDir`, which the gateway holds. A roster with nobody
@@ -357,6 +370,27 @@ export function openRoster(dataDir: string, firstName: string, format = ROSTER_F
       replace(changed);
       return done(publicly(changed));
     },
+    setGroup(ids, name) {
+      // A name is kept as the clients show it, so that they don't show two groups as one.
+      const label = name === null ? null : fitName(oneLine(name));
+      if (label === undefined) return refused(`A group's name ${NAME_RULE}.`);
+      if (label !== null && nameKey(label) === NO_GROUP) return refused(`"${NO_GROUP}" is reserved for agents in no group.`);
+      for (const id of ids) {
+        const current = records.find((record) => record.id === id);
+        if (current === undefined) return refused(noMember(id));
+        if (current.kind === "person") return refused(`${current.name} is a person, not an agent.`);
+      }
+      const others = records.filter((record) => !ids.includes(record.id)).map(groupOf);
+      const group = label === null ? null : (others.find((each) => each !== null && nameKey(each) === nameKey(label)) ?? label);
+      save(
+        records.map((record) => {
+          if (record.kind === "person" || !ids.includes(record.id)) return record;
+          const { group: _left, ...rest } = record;
+          return group === null ? rest : { ...rest, group };
+        }),
+      );
+      return done({ name: group, agents: records.filter((record) => record.kind === "agent" && groupOf(record) === group).length });
+    },
     ways,
     takeBack(id) {
       const way = ways().find((each) => each.id === id);
@@ -398,10 +432,10 @@ export function openRoster(dataDir: string, firstName: string, format = ROSTER_F
       const current = records.find((record) => record.id === id);
       if (current?.kind === "agent") replace({ ...current, lastLinked: at });
     },
-    placeOf(id) {
+    detailsOf(id) {
       const current = records.find((record) => record.id === id);
-      if (current?.kind !== "agent") return { where: null, lastLinked: null };
-      return { where: current.where ?? null, lastLinked: current.lastLinked ?? null };
+      if (current?.kind !== "agent") return { group: null, where: null, lastLinked: null };
+      return { group: groupOf(current), where: current.where ?? null, lastLinked: current.lastLinked ?? null };
     },
     onChange(listener) {
       listeners.add(listener);
