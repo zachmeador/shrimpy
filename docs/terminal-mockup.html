@@ -193,7 +193,7 @@ html[data-view="live"] body { overflow: hidden; }
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="112" data-rows="30" data-mode="day" data-route="agent:shrimpy/thread:sh-game-update" data-level="2"></div></div>
     </div>
-    <p class="cap">Whatever wakes an agent with no message of anyone's leaves a line: a trigger that fired, a command that ended, an agent that answered. A thread that a trigger comes to can hold little else, since an agent with nothing to report writes nothing. The agent's view shows the same turns from inside.</p>
+    <p class="cap">Whatever wakes an agent with no message of anyone's leaves a line: a trigger that fired, a command that ended, an agent that answered. A thread that a trigger comes to can hold little else, since an agent with nothing to report writes nothing. A forever thread collapses such lines into one, as sheet 12 shows. The agent's view shows the same turns from inside.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-nightly"></div></div>
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-iso"></div></div>
@@ -214,7 +214,7 @@ html[data-view="live"] body { overflow: hidden; }
     <p class="cap">An agent is working while anything of its runs, a turn or a command it left in the background, and one mark says both. An agent that only waits on another says so in words, and is idle only when it waits on no one. The commands that end, cancel, pause or start something are listed only while the thread has something for them.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="" data-quiet="1"></div></div>
-      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="agent:lighthouse/thread:lh-main" data-slash="1"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="25" data-mode="day" data-route="agent:lighthouse/thread:lh-main" data-slash="1"></div></div>
     </div>
   </section>
 
@@ -380,8 +380,63 @@ html[data-view="live"] body { overflow: hidden; }
     </div>
   </section>
 
+  <section class="sheet" id="forever">
+    <h2><span>12</span>Forever threads</h2>
+    <p class="cap">A forever thread is one meant to run for months or years: a watcher that a trigger runs every 10 minutes, a report every 6 days, an agent's main chat. The <a href="web-client-mockup.html#forever">web mockup</a> explains the design, and this sheet draws the same design in a terminal. In a list, pinned threads come first, then the forever threads under their own label, in the order they were created, then the rest. The row of any thread with a trigger shows the time of its last message, then the schedule as the commands print it. A thread with several triggers shows one schedule and a tag with how many more it has, as <code>disk health</code> does here. A row too narrow for both cuts the schedule and keeps the tag whole.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="agent:lighthouse/thread:lh-net" data-pin="lh-disk"></div></div>
+    </div>
+    <p class="cap">The watcher in its first week. In the open thread, the line under its name says <code>forever thread</code>, and the right end of that line shows the day at the top of the screen with that day's counts. Each day with messages has a heading, and the messages under it show only the time. Consecutive silent runs collapse into one line with their count and time range. In a silent run the agent woke and ended its turn without posting. A trigger whose <code>check</code> finds nothing new doesn't wake the agent and leaves nothing in the thread, so it is not a run and is not counted. A thread with new messages opens at the <code>new</code> mark. Ctrl+O, which expands tool calls, also expands each of these lines to the times of its latest runs.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse" data-pin="lh-disk"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="agent:lighthouse/thread:lh-net" data-full="1" data-ran="/jump latest"></div></div>
+    </div>
+    <p class="cap">A year later, the same thread has run 50,000 times. <code>/jump</code> prints a map of its days that only you see: one column per week with Monday at the top, a year at most. A day's block is denser the more messages it has, a dot if its only runs were silent, and red if runs failed. Under the map are the latest days with something to read. A 24-line terminal gets the map alone, which leaves four lines of the conversation in view.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="36" data-mode="dusk" data-route="agent:lighthouse/thread:lh-net" data-age="year" data-ran="/jump"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="day" data-route="agent:lighthouse/thread:lh-net" data-age="year" data-ran="/jump"></div></div>
+    </div>
+    <p class="cap"><code>/jump apr 12</code> goes to that day, and so does clicking a day under the map. Failed runs collapse into one red line with the reason under it. On the right, <code>/jump oct 10</code> lands in three weeks with no messages, which are one line. From anywhere, the <code>latest</code> button at the bottom of the conversation returns to the end.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="32" data-mode="dusk" data-route="agent:lighthouse/thread:lh-net" data-age="year" data-ran="/jump apr 12"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-net" data-age="year" data-ran="/jump oct 10"></div></div>
+    </div>
+    <p class="cap">The report every 6 days, in its first week and a year later. Every run posts, so there are no silent runs to collapse: each day heading is a report, and the map has a mark every sixth day.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:pantry/thread:pa-stock"></div></div>
+      <div class="unit"><div class="win term" data-cols="112" data-rows="36" data-mode="day" data-route="agent:pantry/thread:pa-stock" data-age="year" data-ran="/jump"></div></div>
+    </div>
+    <p class="cap">An agent's main chat a year later. Its only trigger is a one-time one, so the days on its map are the days you talked.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-main" data-age="year"></div></div>
+      <div class="unit"><div class="win term" data-cols="112" data-rows="36" data-mode="dusk" data-route="agent:lighthouse/thread:lh-main" data-age="year" data-ran="/jump"></div></div>
+    </div>
+    <p class="cap">When a trigger's last run failed, its thread's row shows that in red in place of the schedule. A paused trigger shows in the caution color. In the open thread, the failed runs are one red line.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="28" data-mode="dusk" data-route="agent:lighthouse/thread:lh-net" data-failing="network"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="28" data-mode="day" data-route="agent:lighthouse" data-paused="network"></div></div>
+    </div>
+    <p class="cap">An agent with twenty forever threads. The label is a row: → or a click collapses the section to the threads with new messages, a working agent or a failed last run, and the label shows the total.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="40" data-mode="dusk" data-route="agent:scout" data-many="1"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:scout" data-many="1" data-shut="forever"></div></div>
+    </div>
+    <p class="cap"><code>/forever</code> makes a thread a forever thread and <code>/ordinary</code> makes it ordinary again. The agent can do both too. <code>/notes</code> opens the thread's notes folder in the agent's files. A hit in a forever thread, from a search of every thread, opens it at that message under its day heading.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-nightly" data-typed="/fo"></div></div>
+      <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="dusk" data-route="agent:lighthouse/thread:lh-net" data-ran="/notes"></div></div>
+    </div>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="150" data-rows="40" data-mode="dusk" data-route="search" data-find="model server" data-age="year" data-hit="first"></div></div>
+    </div>
+    <p class="cap">The thread a room is created with is the room's <code>main</code>: a forever thread like an agent's first thread, where it is a pinned thread today.</p>
+    <div class="fit">
+      <div class="unit"><div class="win term" data-cols="112" data-rows="32" data-mode="dusk" data-route="room:ops/thread:ops-main" data-main="ops-main"></div></div>
+    </div>
+  </section>
+
   <section class="sheet">
-    <h2><span>12</span>On the terminal's own colors</h2>
+    <h2><span>13</span>On the terminal's own colors</h2>
     <p class="cap">Where a terminal has no true color, the client paints no ground: it draws on the terminal's own, in its sixteen colors. The layout and the marks are the same.</p>
     <div class="fit">
       <div class="unit"><div class="win term" data-cols="80" data-rows="24" data-mode="own" data-route="agent:lighthouse/thread:lh-backup"></div></div>
@@ -390,7 +445,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>13</span>The commands</h2>
+    <h2><span>14</span>The commands</h2>
     <p class="cap">The commands print plain lines and tables, which agents read, and those stay as they are. On a terminal that shows color, three things are added: a name or a command to run is bold, a state has a color, and what failed is red.</p>
     <div class="fit">
       <div class="unit"><div class="win shell" data-cols="84" data-rows="24" data-show="help"></div></div>
@@ -402,7 +457,7 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>14</span>What it is made of</h2>
+    <h2><span>15</span>What it is made of</h2>
     <p class="cap">The web client's stitch is two pixels. Here it is the cell, and the dot of a braille cell. A sigil is written once, as twelve lines of twelve, and each client draws it its own way. The lighthouse on the tide is braille too, and its lamp is the mark of something working.</p>
     <div class="fit">
       <div class="unit"><div class="win made" data-cols="108" data-rows="44" data-mode="dusk"></div></div>
@@ -427,178 +482,9 @@ html[data-view="live"] body { overflow: hidden; }
   </section>
 
   <section class="sheet">
-    <h2><span>15</span>What this changes, and what it leaves open</h2>
-    <p class="cap">The terminal was built to this mockup on 2026-11-22. The first card is where the mockup differed from the terminal as it was until then, written before it was built, with what you said of each.</p>
+    <h2><span>16</span>What this leaves open</h2>
+    <p class="cap">The terminal was built to this mockup on 2026-11-22. It doesn't draw the following yet, and one choice is yours.</p>
     <div class="grid2">
-      <div class="card">
-        <h3>Changed here</h3>
-        <ol>
-          <li><b>The whole screen.</b> Today the client draws into the terminal's scrollback. Here it takes the alternate screen, so lists can stay on show and the input stays at the bottom. The plan had this as later, and you took it: "all of the agent cli apps are moving to whole screen, as well as pi. so that's fine". Leaving prints the open thread back where the terminal was.</li>
-          <li><b>The arrows move you.</b> Your words: "left arrow instead of esc. right arrow for enter", and in an input, left "would only leave the session if there's no text to traverse in the box". So → goes in and ← goes out. In a thread ← moves through what is typed, and goes back a level from its start. What was typed stays with the thread. Esc still goes back, from anywhere and whatever is typed: "yep keep esc for back", 2026-11-22. With the list of keys or the list of commands open, it closes that first. Two things follow that you didn't say, and are yours to strike: the choice between an agent's two views moved from ← → to Tab, and Enter still opens a row as → does.</li>
-          <li><b>Scrolling is the client's.</b> PgUp, PgDn and the wheel scroll the pane they are in, a drag selects and copies, and Ctrl+Shift+F searches. All three are pi-tui's. The plan left scrolling keys for later because the scrollback had them.</li>
-          <li><b>The levels sit side by side</b> where there is room, and Ctrl+\ puts them back to one at a time. The web mockup folds its lists on the same key.</li>
-          <li><b>Where a key is named.</b> The plan's fourth rule has every key on the last line, and you called that line crowded. Here a key is named beside what it acts on, the last line has the keys that move, and Ctrl+G lists them all. You kept Ctrl+G, and Ctrl+\ for one level at a time: "sure, those key combos can stay".</li>
-          <li><b>Tab is the other view of where you are.</b> On an agent's list it is chat or observe, which were everything and yours until 2026-11-24. In a thread it turns the thread over to the agent's view, and in a room it goes through each agent's view and back.</li>
-          <li><b>The input stays under the agent's view,</b> so you can write a message in the thread while you watch. On 2026-10-05 you had decided that view was for watching only, with no input, and you took this over it: "yep, a big improvement. love it". A command written there works as it does from the conversation, <code>/stop</code> included.</li>
-          <li><b>Each agent has a pigment and a sigil.</b> Today every agent is one color. Of the sigil you said: "i actually really like this if the sigil is defined once and rendered for cli/web". So a sigil is one bitmap of twelve by twelve, and each client draws it: pixels on the web, dots and half blocks here. It is in the agent's <code>agent.json</code>, made at random when the agent is made: "an agent is always free to change its sigil".</li>
-          <li><b>The ground is painted</b> where the terminal has true color, and is the terminal's own where it hasn't. You liked both and said "your call". It is one choice in the client, and easy to turn the other way.</li>
-          <li><b>What is new to you is counted</b> by each agent and thread, as the web mockup has it. Seeing what arrived while the terminal was closed is on your list as later, and soon.</li>
-          <li><b>The dock is a line for each kind of thing:</b> who is working, what is queued, and what is still going between turns, as the notes on the 3.0 harness below have it. <code>/status</code> lists all of it, in a room too. The shrimp still walks while an agent works.</li>
-          <li><b>Where several agents work in a room,</b> each gets its name and its latest step, and Ctrl+O opens them all. Today each gets its whole brief block.</li>
-          <li><b>The tab's title</b> has the shrimp, which you asked for, and with it how many agents are working and how much is new.</li>
-          <li><b>The mouse works,</b> for choosing a row and for the wheel. Nothing needs it.</li>
-        </ol>
-        <h3 style="margin-top:18px">Drawn on 2026-11-23, and not built</h3>
-        <ul>
-          <li><b>Renaming and archiving are commands, and have no key:</b> <code>/rename</code> and a name, <code>/archive</code> and <code>/unarchive</code>. They are the terminal's own, as <code>/status</code> is, so nothing is posted. Each is rare, a name has to be typed anyway, and the Ctrl keys that are left are the editor's.</li>
-          <li><b>An archived thread leaves its list for a row at the foot of it,</b> lit while an agent works in one. → on that row opens the archived threads in place, and → again shuts them, the one place → does anything but go in, and yours to strike. Open, a thread has a tag by its name and nothing else differs.</li>
-          <li><b>A message brings an archived thread back,</b> which chat does since then.</li>
-          <li><b>Neither leaves a line in the thread.</b> A new name shows where the name is, and an agent reads it with its next input.</li>
-          <li><b>A thread you only read takes neither.</b> Chat lets only a channel's members rename or archive, and such a thread has no input to write a command in. A pinned thread takes both.</li>
-        </ul>
-        <h3 style="margin-top:18px">Drawn on 2026-11-24, and not built</h3>
-        <ul>
-          <li><b>Ctrl+V attaches</b> the picture or the files on the clipboard of the machine the terminal runs on. A dragged file arrives as a pasted path, and a path to a file there is attached in its place. Text still pastes as the terminal pastes it. Claude Code pastes a picture on Ctrl+V too. You kept Ctrl+V on 2026-11-24, to be checked against Pi's own key when it is built.</li>
-          <li><b>An attachment is one piece of what is typed,</b> as Pi's editor already holds a long paste, so it needs no key of its own. Sent, it leaves the words and goes with the message.</li>
-          <li><b>In a thread the words come first, then the pictures, then the files,</b> as in the web client. A picture is drawn where the terminal can, and is a line with <code>▣</code>, its name and size where it can't. A file is a line with <code>▤</code>.</li>
-          <li><b>The agent's view shows what came with a message</b> under what it was shown: the picture where the terminal draws one, and otherwise <code>[image: image/png]</code>, as today.</li>
-          <li><b>A click opens a picture or a file</b> in the machine's own viewer, and no key does, which you took on 2026-11-24.</li>
-          <li><b>A message carries up to 25 MB,</b> and a file is copied into an agent's home up to the same 25 MB, one number for both. The agent finds it in <code>attachments/</code>, with a folder for each day. You said yes to both on 2026-11-24.</li>
-        </ul>
-        <h3 style="margin-top:18px">An agent's page, drawn on 2026-11-24 and not built</h3>
-        <ul>
-          <li><b>An agent's list has two tabs, chat and observe,</b> in place of the everything and yours switch and its two groups, as you asked on 2026-11-24, and Tab switches them as it did the switch. Chat is your DM with the agent, and its threads don't say where they are. Observe is everything else it takes part in: its DMs with other agents and its threads in rooms. A thread opens the list on the tab that holds it.</li>
-          <li><b>The agent's name is the first row of its list,</b> and → or a click opens its page. Where there is room the page stands beside the list while no thread is open, in place of "Pick a thread", and at 80 columns it takes the screen as a thread does. The line of facts under the name is gone. Ctrl+N still starts a thread from either.</li>
-          <li><b>The page says how the agent stands, whether it is an admin, its machine, its model, its version and where its home is,</b> beside its sigil. The machine is drawn as if it were known: showing it takes new versions of the hello and the roster, as the web mockup's notes say.</li>
-          <li><b>Its triggers and its home are on the page,</b> as in the web mockup. On the page ↑ ↓ choose a part of the home, → opens a folder in place or a file where the page was, and ← goes back to the page, then to the list.</li>
-          <li><b>An agent that is off, or that the gateway turned away for its release, says so on its page.</b> The note that was in its list, with the commands to start it, is gone: the page says which machine it lives on.</li>
-        </ul>
-        <h3 style="margin-top:18px">The 3.0 harness, drawn on 2026-11-26 from its plan, <code>BRANCH-PLAN.md</code> in git at <code>33e5aaa9</code>, and not built</h3>
-        <ul>
-          <li><b>Every row of a list is a thread,</b> as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say what was chosen for what is drawn in both. A trigger that wakes its agent comes to a thread, so a trigger's own session is gone from observe.</li>
-          <li><b>What is still going between turns is a line for each kind above the input:</b> <code>▪</code> a command in the background, <code>○</code> the agents waited on, <code>◷</code> the soonest trigger. Each ends with the command that acts on it: <code>/kill</code>, <code>/cancel</code>, <code>/pause</code> or <code>/resume</code>, and <code>/drop</code> for an agent that isn't running. All five are listed only while the thread has something for them. Several of a kind are the first and a count, and <code>/status</code> lists them all.</li>
-          <li><b>Ctrl+O opens a command's last output,</b> under its line and on the agent's page, and what a line in the thread brought. Until now a trigger's line always showed what it brought, which a thread of little but such lines can't.</li>
-          <li><b>One mark, <code>▪</code>, for whatever runs:</b> a turn, or a command the agent left in the background, and the row says working for both. A tool call that runs has it too, where it had <code>●</code>, as the web mockup has one lantern for both. An agent that only waits on another has none, and its row says whom it waits on. A row has no clock for a trigger. The web mockup's notes say why.</li>
-          <li><b>Whatever wakes an agent leaves a line,</b> and lines that follow each other stand together, as a log does.</li>
-          <li><b>A click on "waiting on" opens the thread with that agent, and a click on the line there goes back.</b> No key does either, since the lists reach both threads. That thread says who waits on it only while the wait is open, since only open waits are listed.</li>
-          <li><b><code>/drop</code> stops waiting on an agent,</b> and nothing a click can reach does, so a wait isn't dropped by a slip. The line names it for an agent that isn't running, whose wait ends no other way. It leaves no line and tells the agent nothing, as cancelling and pausing a trigger do in the plan.</li>
-          <li><b>A thread you only read names the shell's command that stops a turn,</b> <code>shrimpy sessions stop</code>, where the web mockup has a button.</li>
-          <li><b>On an agent's page → on a command in the background or a trigger opens its thread,</b> and on a trigger that only leaves a note, the note. Nothing on the page ends a command or turns a trigger off: its thread's commands do, and for a trigger with no thread, <code>shrimpy triggers off</code> in a shell.</li>
-          <li><b><code>/stop</code> ends a turn and nothing else,</b> and a note says once what is still going.</li>
-        </ul>
-        <h3 style="margin-top:18px">Recent threads on the first screen, drawn on 2026-12-13 from your note of 2026-12-12, and built on 2026-12-14</h3>
-        <ul>
-          <li><b>Recent is a third group of the first screen, under the rooms,</b> as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say which threads it holds. A row says where its thread is, by the agent's name in its color or by the room, and → opens it in that agent's or that room's list.</li>
-          <li><b>It takes the room that is left, up to twelve rows,</b> and is not there where none is left: at 80 by 24 the agents and rooms drawn here fill the screen. The terminal keeps the chosen row in view on a first screen longer than its window, which these sheets don't draw.</li>
-          <li><b>No switch narrows it to some agents,</b> as the web's does. An agent's own list is its threads, one → away.</li>
-          <li><b>The rest of that note is the web client's on a phone:</b> lower rows, two columns, and the band a folding phone keeps.</li>
-        </ul>
-        <h3 style="margin-top:18px">The first screen with nothing open, from 96 to 127 columns, drawn and built on 2026-12-29 from your note of 2026-12-15 (issue 114)</h3>
-        <ul>
-          <li><b>From 96 to 127 columns the first screen takes the whole window while nothing is open,</b> as it does under 96. Your note was about the web client turned sideways, where the agents' pane was one column beside an empty pane, and the terminal did the same at these widths. A row is then one line, the rooms are in view, and recent has the rows that are left.</li>
-          <li><b>→ on an agent or a room shows its list beside a thread or its page,</b> as before, and ← from the list returns to the whole window.</li>
-          <li><b>From 128 columns nothing changes.</b> The three levels stand side by side, and the first screen is a column of them.</li>
-        </ul>
-        <h3 style="margin-top:18px">A thread while an agent works, drawn on 2026-12-13 from your note of 2026-12-12, and built on 2026-12-14</h3>
-        <ul>
-          <li><b>An agent's answer that waits for the next turn reads as the line it will leave,</b> "game answered", as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say what that takes. Today the line starts with the thread's IDs.</li>
-          <li><b>Nothing else of that note changes here.</b> A tool's brief output is already a line to each of its lines, the last six, and what waits is already one line. The strip of sigils is the web client's on a folding phone: the terminal has its lists side by side from 96 columns.</li>
-        </ul>
-        <h3 style="margin-top:18px">Several queued inputs as one line, drawn, decided and built on 2026-12-29 from your note of 2026-12-16 (issue 131)</h3>
-        <ul>
-          <li><b>More than one queued input is one line, a count:</b> "17 queued". Each had a line of its own, with no limit, so a long queue took the window and pushed the thread off it. The <a href="web-client-mockup.html">web mockup</a>'s notes say when a queue gets that long.</li>
-          <li><b>Ctrl+O lists the first four under the count,</b> with when each comes and what it is, and counts the rest, so the dock grows by five lines at most. The same key already shows the last four lines of a command in the background.</li>
-          <li><b>One queued input stays the line it was.</b></li>
-        </ul>
-        <h3 style="margin-top:18px">Pinning and muting a thread, drawn on 2026-12-13 from your notes of 2026-12-12, and built on 2026-12-14</h3>
-        <ul>
-          <li><b>Pinning and muting are commands, and have no key,</b> as renaming and archiving are: <code>/pin</code>, <code>/unpin</code>, <code>/mute</code> and <code>/unmute</code>. Each is listed only in a thread it applies to. The <a href="web-client-mockup.html">web mockup</a>'s notes say what a pin and a mute do, and who each is for.</li>
-          <li><b>The pinned threads of a channel stand first in its list under their own label,</b> and ↑ ↓ go through them first. That is a room's list and an agent's chat tab. The tag a pinned thread had there is gone. In observe and among the archived it keeps the tag, since its place there doesn't say so.</li>
-          <li><b>A muted thread says so by its name,</b> in the list and at its head, and still counts what is new.</li>
-          <li><b>Unpinning a room's last pinned thread leaves a note above the input,</b> in the words the web mockup has. It is the terminal's, so nothing is posted.</li>
-        </ul>
-        <h3 style="margin-top:18px">Rooms made by who is in them, drawn on 2026-12-13 from your note of 2026-12-12, and not built</h3>
-        <ul>
-          <li><b>A room goes by its agents' names until someone names it,</b> each name in its agent's color, where the <a href="web-client-mockup.html">web mockup</a> has their sigils. A named room is <code>#name</code> as before. The web mockup's notes say what a room is now, and what that leaves open.</li>
-          <li><b>Ctrl+N on the first screen starts a room,</b> as it starts a thread from a list, and the rooms' label names the key. Until now it started a thread in the open list from there too.</li>
-          <li><b>Who is in it is picked from the agents that are running.</b> → picks an agent or lets it go, and the last row says what the set is: your DM with one agent, a room you already have, or a new one. → on that row opens it, or starts it with a first thread to write in.</li>
-          <li><b><code>/room</code> and a name names a room,</b> written in any of its threads, as <code>/rename</code> names a thread. It is listed only in a room's threads, and leaves no line.</li>
-        </ul>
-        <h3 style="margin-top:18px">Searching, drawn on 2026-12-13 from your note of 2026-12-12, and built on 2026-12-14</h3>
-        <ul>
-          <li><b>Search is a place of its own, the last row of the first screen,</b> where the <a href="web-client-mockup.html">web mockup</a> has a glyph by your name. Its notes say what is searched, and how.</li>
-          <li><b><code>/search</code> and words, written in any thread, opens it with them typed.</b> A slash is always a command here, and a thread is where the keys usually are. No key opens it, as none renames a thread.</li>
-          <li><b>Its field and its hits stand where a list does.</b> What is typed goes to the field, ↑ ↓ choose a hit, and → or Enter opens it. As in a thread, ← crosses what is typed before it goes back, and so → opens only from the end of it.</li>
-          <li><b>What matched is bold and underlined,</b> in a hit and in the message it opens, which shows on a terminal's own colors too.</li>
-          <li><b>A hit opens its thread at that message,</b> a third of the way down, on the raised ground of what is open. ← goes back to the hits, and side by side they stay beside it.</li>
-          <li><b>Ctrl+Shift+F still searches the open thread,</b> which is pi-tui's. This asks chat, and searches every thread.</li>
-        </ul>
-        <h3 style="margin-top:18px">The lighthouse on the tide, drawn on 2026-12-13 as you described it on 2026-12-12, and built on 2026-12-14</h3>
-        <ul>
-          <li><b>A lighthouse on a rock stands at the end of the tide,</b> where each agent had a lantern, as in the <a href="web-client-mockup.html">web mockup</a>, whose notes say why. The row of each agent keeps its lantern.</li>
-          <li><b>Its lamp is the lantern's mark, <code>▪</code>,</b> in the column of the rows' lanterns, and flickers in ochre while any agent works.</li>
-          <li><b>Its beam is coral dots that turn while something is new to you:</b> out to the left, toward you, out to the right, and then away for as long again. A turn is a little over three seconds, eighteen of the terminal's 180 ms.</li>
-          <li><b>It has no words of its own.</b> The tab's title has them, as before: how many agents work, and how much is new.</li>
-          <li><b>With no connection, and with no gateway, it stands dark.</b></li>
-          <li><b>The tower, the rock and the beam are braille,</b> so they depend on the font as the sigils do. Without them the lamp still flickers, and turns coral once a turn.</li>
-        </ul>
-        <h3 style="margin-top:18px">An agent's home, to read, drawn on 2026-12-13 from your note of 2026-12-12, again that day after what you said of it, and built on 2026-12-14, but pictures that stand together are drawn one under another</h3>
-        <ul>
-          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s viewer, in cells.</b> A Markdown file opens as it reads, a folder opens as a page with its README first, a link opens the file it names by a path or by a name alone, the notes that link to a note are under it, and nothing edits. That mockup's notes say what it asks of the agent. Tab turns a file over to its source, as it turns a thread over to the agent's view.</li>
-          <li><b>The home is the third tab of an agent's list, files,</b> as in the web mockup, and Tab goes through the three. At 80 columns the tab is the level before a file, as a list of threads is before a thread. The agent's page no longer lists the home.</li>
-          <li><b>↑ ↓ choose among what a file or a folder's page offers:</b> its links, a part that folds, a folder's rows. → opens one where this one was. ← goes back to the file or folder it was opened from, then to the tab.</li>
-          <li><b>In the tree → opens a file, and opens a folder beside the tree</b> with the keys left in the tree, so the arrows can go on down it. → on the folder that is open goes into its page. ← shuts an open folder, and anywhere else goes back, as from any list. That is my pick, to change once it is in use.</li>
-          <li><b>Typing in the tree finds in the whole home,</b> since nothing else there takes letters: files by name, then the lines that hold the words. Esc empties the field. <code>/</code> is left out of it, as it is a command everywhere else.</li>
-          <li><b>The row at the top of the tree opens the files that changed last,</b> in place, as the row of archived threads does at the foot of a list. The web mockup has that as a second order of the tree, on a switch. Here Tab is the tabs' key, so it is a row.</li>
-          <li><b>A picture shows in place where the terminal draws pictures,</b> and is a line with its name and size where it doesn't. Pictures that stand together are a grid, each with its name under it, or a line each, and → on one opens what it links to. An SVG is never drawn here: a terminal's pictures are dots, and nothing in the client turns an SVG into dots.</li>
-          <li><b>HTML is drawn as far as cells go.</b> A <code>details</code> is a line that → opens in place, <code>kbd</code> is a key, <code>sup</code> and <code>sub</code> are <code>^</code> and <code>_</code>, any other tag leaves its words, and what GitHub shows as it is written is shown that way.</li>
-          <li><b>Ctrl+N from a file or a folder starts a thread with its agent, with its path typed.</b></li>
-          <li><b>A link to a file in a message isn't followed here.</b> The keys don't move over a thread's messages. The terminal already writes a link's address after its words, so the path is there to type into the tree.</li>
-        </ul>
-        <h3 style="margin-top:18px">The seven above, drawn together on 2026-12-13 as you asked, and built on 2026-12-14 but for what they say of rooms</h3>
-        <ul>
-          <li><b>Search is the foot of the first screen,</b> the row over your name, where the <a href="web-client-mockup.html">web mockup</a> has its glyph by your name. Recent takes the room between the rooms and it, which at 36 rows is ten threads.</li>
-          <li><b>A list's field is one line, and the same in the search and in an agent's files:</b> the word find, then what is typed, with a caret. ← and → cross what is typed, → from its end opens what is chosen, ← from its start goes back, and Esc empties it before it goes back. A slash is left out of both. Until now the search drew its field between two rules and took a slash, and ← emptied the files' field.</li>
-          <li><b>What is typed is read one way,</b> as the web mockup's notes have it: every word, with words in quotes kept together. That holds in an agent's files too.</li>
-          <li><b>What matched is bold and underlined everywhere:</b> in a hit and the message it opens, and in a row of an agent's files and the file it opens. A message that was found stands on raised ground, and a file has its words marked and no more.</li>
-          <li><b>Recent says a room with no name by its agents' names, each in its color,</b> as that room's own row does.</li>
-        </ul>
-        <h3 style="margin-top:18px"><code>context/</code> as one page, drawn and built on 2026-12-29 from your note of 2026-12-28 (issue 168)</h3>
-        <ul>
-          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s page, in cells,</b> whose notes say what it holds and why. <code>context/</code> is one row of the tree with no arrow, and → opens the page.</li>
-          <li><b>Each file is under a rule with its path,</b> its size and when it changed. The rule scrolls with its file, where the web keeps it at the top of the pane.</li>
-          <li><b>Tab turns the whole page over to its source,</b> as it turns one file over. ↑ ↓ choose among the links of every file and the rows of what is skipped, and → opens one.</li>
-          <li><b>A file the agent reads from <code>context/</code> opens this page at that file,</b> from the files that changed last, from the field and from a link.</li>
-        </ul>
-        <h3 style="margin-top:18px">Sections of the first screen that shut, drawn on 2026-12-13 from what you said that day, and built on 2026-12-14</h3>
-        <ul>
-          <li><b>Tab shuts the section the keys are in,</b> the agents, the rooms or recent, and the keys go to its label. Tab or → on that label opens it, and a click on a label does both. The <a href="web-client-mockup.html">web mockup</a> shuts one at a tap on its label, and its notes say why.</li>
-          <li><b>Tab is my pick.</b> It is already the other view of where you are. ← would match the tree of an agent's files, and one ← too many on the way back from a list would shut a section.</li>
-          <li><b>Shut, a section is one row:</b> its name, how many it holds, and at its end what is new in it and the mark of something working. The last line names Tab while the keys are in an open section.</li>
-          <li><b>Recent gets the rows a shut section gives up.</b> At 80 by 24 the agents shut leave it four.</li>
-        </ul>
-        <h3 style="margin-top:18px">Mentions in a room, asked for on 2026-12-15 and built the same day</h3>
-        <ul>
-          <li><b>In a room, <code>@</code> lists the agents in it,</b> as you asked: "in a non-dm thread, <code>@</code> in the input box should bring a navigable autocomplete for the agents in the room". It is the editor's list, the one a slash opens, and the <a href="web-client-mockup.html">web mockup</a> says what it shows and how it narrows.</li>
-          <li><b>Enter puts a mention in, where it sends a command.</b> Enter or Tab puts <code>@name</code> where it was typed, in place of the whole mention when the caret is inside one, since a mention is part of a message.</li>
-          <li><b>An <code>@</code> opens the list only after a space or at the start of a line,</b> as pi-tui's editor does, so <code>@scout,@</code> opens nothing here where the web opens it.</li>
-        </ul>
-        <h3 style="margin-top:18px">An agent on another harness, drawn on 2026-12-15 from what you decided of it, and not built</h3>
-        <ul>
-          <li><b>It is the <a href="web-client-mockup.html">web mockup</a>'s, in cells,</b> whose notes say what was chosen for both: one sigil to a harness, no other mark, two tabs, the harness, its permissions and its folder on the page in place of the home, <code>/model</code> that switches nothing, and <code>/effort</code>.</li>
-          <li><b>The first screen has no sigils, so there its name is all that says what it runs on.</b> By default that name ends in the harness's. The sigil is at the head of its list and on its page.</li>
-          <li><b>Beside a long name the key for a new thread loses its word:</b> a list 34 columns wide has room for 13 characters before "ctrl+n new", and <code>homebox-agy-neon</code> has 16. That holds for any agent.</li>
-          <li><b>The last line names no arrows on a page with nothing to choose,</b> which is every page of such an agent, and that of an agent on Pi with no triggers.</li>
-          <li><b><code>/effort</code> is the <code>/thinking</code> that was on the list of what isn't drawn.</b></li>
-        </ul>
-        <h3 style="margin-top:18px">The lighthouse's lamp always lit, drawn and built on 2026-12-29 from your note of 2026-12-15 (issue 101)</h3>
-        <ul>
-          <li><b>The lamp is lit whenever the terminal is connected,</b> as in the <a href="web-client-mockup.html">web mockup</a>. With no agent working and nothing new, it holds a steady pale light. Before, it was drawn in the dim color of a rule.</li>
-          <li><b>Working and new look as before:</b> the lamp flickers in ochre while any agent works, and the coral beam turns while something is new to you. Between turns of the beam the lamp shows the steady light.</li>
-          <li><b>The lamp is dark only without a connection:</b> while reconnecting, with no gateway, and when the gateway refuses this version.</li>
-          <li><b>On a terminal's own sixteen colors the steady lamp is the default text color,</b> since that set has no pale ochre.</li>
-        </ul>
-      </div>
       <div class="card">
         <h3>Not drawn yet</h3>
         <ul>
@@ -609,7 +495,9 @@ html[data-view="live"] body { overflow: hidden; }
           <li>Opening where you left off.</li>
           <li>A file over 25 MB, which the web mockup draws as a note.</li>
         </ul>
-        <h3 style="margin-top:18px">Yours to choose</h3>
+      </div>
+      <div class="card">
+        <h3>Yours to choose</h3>
         <ul>
           <li><b>Braille in your font.</b> The dots depend on the font, and the client can't ask a terminal which font it has. The client is whole without sigils.</li>
         </ul>
@@ -1377,14 +1265,332 @@ const ROOMS = {
 const at = (who) => `<span class="mention pg-${AGENTS[who].pig}">@${who}</span>`;
 /** A thread's ID, as the commands and an agent's tools name it. Made up, and the same each time. */
 const idOf = (key) => `th_${[...key].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 65536, 7).toString(16).padStart(4, '0')}`;
-/** When something happened, in minutes, so things from several places can be put in one order: "16:02", "Nov 20 23:50" or "Nov 19". What has no time yet is the latest. */
-const minutesOf = (when) => { const m = /^(?:Nov (\d+))? ?(?:(\d+):(\d+))?$/.exec(when); return m && (m[1] || m[2]) ? (Number(m[1] || 21) * 24 + Number(m[2] || 0)) * 60 + Number(m[3] || 0) : Infinity; };
+/* ---- time: days are numbered from the epoch, so a year-old thread uses the same date arithmetic as a new one ---- */
+const DAY_MS = 864e5;
+const dayNo = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
+const TODAY = dayNo(2026, 11, 21), NOW_MIN = 16 * 60 + 22;
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = (n) => String(n).padStart(2, '0');
+const clockOf = (min) => `${two(Math.floor(min / 60))}:${two(min % 60)}`;
+const dateOf = (n) => new Date(n * DAY_MS);
+/** A day formatted as the clients format dates: month and day within this year, a full date otherwise. */
+const dateWords = (n) => { const d = dateOf(n); return d.getUTCFullYear() === 2026 ? `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}` : `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())}`; };
+const dayWords = (n) => `${WEEKDAYS[dateOf(n).getUTCDay()]} ${dateWords(n)}`;
+/** A time formatted as the clients format it: the clock time for today, the date and clock time otherwise. */
+const whenWords = (n, min) => (n === TODAY ? clockOf(min) : `${dateWords(n)} ${clockOf(min)}`);
+/** Parses a formatted time into [day, minute]: "16:02", "Nov 20 23:50", "Nov 19" or "2025-11-17 09:12". Returns null for anything else. */
+const stampOf = (when) => {
+  const iso = /^(\d{4})-(\d\d)-(\d\d)(?: (\d+):(\d+))?$/.exec(when);
+  if (iso) return [dayNo(Number(iso[1]), Number(iso[2]), Number(iso[3])), Number(iso[4] || 0) * 60 + Number(iso[5] || 0)];
+  const m = /^(?:([A-Z][a-z]{2}) (\d+))? ?(?:(\d+):(\d+))?$/.exec(when);
+  return m && (m[1] || m[3]) ? [m[1] ? dayNo(2026, MONTHS.indexOf(m[1]) + 1, Number(m[2])) : TODAY, Number(m[3] || 0) * 60 + Number(m[4] || 0)] : null;
+};
+/** A formatted time as minutes, for sorting items from different threads. Anything without a time sorts last. */
+const minutesOf = (when) => { const at = stampOf(when); return at ? (at[0] - dayNo(2026, 10, 31)) * 1440 + at[1] : Infinity; };
+
+/* ==========================================================================
+   FOREVER THREADS. Three threads have a generated history, called a life in this code: every past day is generated
+   from the thread's id and the date, so a frame can open any day and always gets the same content. `week` is the
+   thread in its first week, and `year` is the same thread a year later.
+   ========================================================================== */
+const seeded = (key) => {
+  let h = 2166136261;
+  for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+};
+const anded = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const upTo = (r, a, b) => a + Math.floor(r() * (b - a + 1));
+/** Returns the items of `list` in an order drawn from `r` alone, so every browser generates the same history. */
+const shuffled = (r, list) => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i -= 1) { const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+};
+
+/* The prompt of the trigger `network`, which runs every 10 minutes, and of the trigger `stock`, which runs every 6 days. */
+const NET = `List what is on the house network and compare it with hosts.md in this thread's notes. Say what dropped off, came back or joined. Say nothing if nothing changed.`;
+const STOCK = 'Go through lists/stock.md. Say what is low and what is past its date.';
+/* The prompts of the triggers `disk-smart`, which runs every 4 hours, and `disk-scrub`, which runs on Sundays. Both come to the thread `disk health`. */
+const DISK_SMART = `Read SMART and the temperature of each disk in the NAS and compare them with disks.md in this thread's notes. Say what changed. Say nothing if nothing changed.`;
+const DISK_SCRUB = 'Say how the weekly scrub of the pool went: how long it took, and any errors.';
+/** Wake lines for runs that posted nothing, one every 10 minutes between two times today. */
+const quietRuns = (name, brought, from, to, more = {}) => Array.from({ length: (to - from) / 10 + 1 }, (_, i) => ({ wake: 'trigger', name, at: clockOf(from + i * 10), brought, quiet: true, ...more }));
+
+const HOSTS = ['The printer', 'The TV', 'The doorbell', 'The Mac', 'The thermostat', 'The Pi-hole', 'The living room speaker'];
+const STRANGERS = ['android-7f2c', 'ESP_4A91C0', 'iPhone', 'kindle-3e1', 'Galaxy-Tab-A9', 'wlan0-guest'];
+/* Events the network watcher reports. Each takes the minute of the run that detected it and returns the messages to post, with their minutes. */
+const NET_EVENTS = [
+  (r, t) => { const h = pick(r, HOSTS), gap = 10 * upTo(r, 1, 9); return [[t, `${h} has been offline since ${clockOf(t - upTo(r, 2, 8))}.`], [t + gap, `${h} is back. It answered at ${clockOf(t + gap - upTo(r, 2, 8))}.`]]; },
+  (r, t) => { const h = pick(r, HOSTS), gap = 10 * upTo(r, 2, 14); return [[t, `${h} has been offline since ${clockOf(t - upTo(r, 2, 8))}.`], [t + gap, `${h} is back. It answered at ${clockOf(t + gap - upTo(r, 2, 8))}.`]]; },
+  (r, t) => [[t, `The uplink dropped for ${upTo(r, 2, 8)} minutes at ${clockOf(t - 9)}.`]],
+  (r, t) => [[t, `The uplink is slow: ${upTo(r, 4, 40)} Mbps down, against the usual 300.`], [t + 10 * upTo(r, 2, 6), `The uplink is back to ${upTo(r, 280, 310)} Mbps down.`]],
+  (r, t) => [[t, `The router restarted at ${clockOf(t - 7)}. Everything came back within ${upTo(r, 3, 6)} minutes.`]],
+  (r, t) => [[t, `A device I don't know joined the Wi-Fi at ${clockOf(t - 4)}: \`${pick(r, STRANGERS)}\`, at 192.168.1.${upTo(r, 60, 180)}. It is not in \`hosts.md\`.`]],
+  (r, t) => [[t, `The NAS did not answer two checks in a row, at ${clockOf(t - 10)} and ${clockOf(t)}. The router still sees it.`], [t + 10, `The NAS is back. It answered at ${clockOf(t + 4)}.`]],
+  (r, t) => [[t, `${pick(r, HOSTS)} has a new address, 192.168.1.${upTo(r, 81, 119)}. I updated \`hosts.md\`.`]],
+];
+/* Special periods in the year-old thread: one night of failed runs, two weeks paused, and three weeks of silent runs. */
+const APR12 = dayNo(2026, 4, 12), GONE = [dayNo(2026, 7, 31), dayNo(2026, 8, 15)], HUSH = [dayNo(2026, 10, 2), dayNo(2026, 10, 22)];
+const NET_FAILED = 'connect ECONNREFUSED 192.168.1.20:8080';
+const NET_DAYS = {
+  week: {
+    [dayNo(2026, 11, 18)]: [
+      { min: 640, who: 'you', text: `watch the house network for me. every 10 minutes, see what's on it. tell me when a machine drops off or comes back, and when something i don't know joins` },
+      { min: 642, who: 'lighthouse', text: `I will. I made the trigger \`network\`, which runs every 10 minutes, and this thread for what it finds. The 11 machines I know are in \`hosts.md\`, in this thread's notes. A run that finds nothing new posts nothing.` },
+      { min: 1170, who: 'lighthouse', run: true, text: 'The Steam Deck came on at 19:24.' },
+      { min: 1171, who: 'you', text: `ignore the deck, it's only on when someone plays` },
+      { min: 1172, who: 'lighthouse', text: `Noted in \`hosts.md\`. I won't report the Steam Deck going on or off.` },
+    ],
+  },
+  both: {
+    [dayNo(2026, 11, 19)]: [
+      { min: 560, who: 'lighthouse', run: true, text: 'The printer has been offline since 09:12.' },
+      { min: 590, who: 'lighthouse', run: true, text: 'The printer is back. It answered at 09:41.' },
+      { min: 1270, who: 'lighthouse', run: true, text: 'The uplink dropped for 3 minutes at 21:02.' },
+    ],
+    [dayNo(2026, 11, 20)]: [
+      { min: 800, who: 'lighthouse', run: true, text: 'The uplink is slow: 8 Mbps down, against the usual 300.' },
+      { min: 830, who: 'lighthouse', run: true, text: 'The uplink is back to 290 Mbps down.' },
+      { min: 832, who: 'you', text: 'was that the ISP or us?' },
+      { min: 833, who: 'lighthouse', text: `The ISP. The modem's log shows its signal dropping at 13:14, and nothing changed on our side.` },
+      { min: 1380, who: 'lighthouse', run: true, text: 'The printer has been offline since 22:52.' },
+    ],
+  },
+  year: {
+    [dayNo(2025, 11, 17)]: [
+      { min: 850, who: 'you', text: `watch the house network for me. every 10 minutes, see what's on it. tell me when a machine drops off or comes back, and when something i don't know joins` },
+      { min: 852, who: 'lighthouse', text: `I will. I made the trigger \`network\`, which runs every 10 minutes, and this thread for what it finds. The 11 machines I know are in \`hosts.md\`, in this thread's notes. A run that finds nothing new posts nothing.` },
+    ],
+    [APR12]: [{ min: 700, who: 'lighthouse', run: true, text: 'The uplink dropped for 4 minutes at 11:31.' }],
+    [APR12 + 1]: [{ min: 500, who: 'lighthouse', run: true, text: 'My runs failed from Apr 12 22:00 to 08:10 today: the model server was not answering. Everything in `hosts.md` answers now.' }],
+    [GONE[0]]: [
+      { min: 1300, who: 'you', text: `we're away for two weeks and most things will be off. pausing you until we're back` },
+      { min: 1301, who: 'lighthouse', text: 'Understood. When the trigger `network` resumes I will compare the network with `hosts.md` again.' },
+    ],
+    [GONE[1]]: [
+      { min: 602, who: 'you', text: 'back. resumed you' },
+      { min: 610, who: 'lighthouse', run: true, text: 'Everything in `hosts.md` answers except the printer, which has been off since Jul 31.' },
+    ],
+  },
+};
+function netDay(n, age, r) {
+  const [born, first] = LIVES['lh-net'].born[age];
+  const old = age === 'year';
+  const gone = old && n > GONE[0] && n < GONE[1];
+  const from = n === born ? first : old && n === GONE[1] ? 610 : 0;
+  const to = n === TODAY ? NOW_MIN : old && n === GONE[0] ? 1300 : 1439;
+  const fail = !old ? null : n === APR12 ? [1320, 1439] : n === APR12 + 1 ? [0, 490] : null;
+  let said = NET_DAYS[age][n] || NET_DAYS.both[n];
+  if (!said) {
+    said = [];
+    const taken = new Set();
+    const hush = old && n >= HUSH[0] && n <= HUSH[1];
+    for (let k = gone || hush ? 0 : [0, 0, 0, 0, 1, 1, 1, 2, 2, 3][Math.floor(r() * 10)]; k > 0; k -= 1) {
+      for (const [at, text] of pick(r, NET_EVENTS)(r, 10 * upTo(r, Math.ceil(from / 10) + 2, 130))) if (at <= to && !taken.has(at)) { taken.add(at); said.push({ min: at, who: 'lighthouse', run: true, text }); }
+    }
+  }
+  return { said, runs: gone ? null : { from: Math.ceil(from / 10) * 10, to, step: 10 }, fail };
+}
+
+const SHELF = [['olive oil', 'a quarter of a bottle'], ['oats', 'one serving'], ['dish soap', 'nearly empty'], ['rice', 'under a cup'], ['coffee', 'two days of beans'], ['flour', 'half a cup'], ['eggs', 'two'], ['butter', 'half a stick'], ['toilet paper', 'two rolls'], ['laundry detergent', 'about three loads'], ['black beans', 'one tin'], ['soy sauce', 'a splash'], ['salt', 'the end of the box'], ['tea', 'four bags']];
+const PERISH = ['The yogurt', 'The cream', 'The feta', 'The pesto', 'A tin of coconut milk', 'The tofu'];
+const reportOf = (low, past) => ({ text: `Low: ${anded(low.map(([name]) => name))}. ${past ? `${past} is past its date.` : 'Nothing is past its date.'}`, list: low.map(([name, left]) => `${name}: ${left}`) });
+const STOCK_ASK = `every 6 days, go through lists/stock.md and tell me what we're low on and what's past its date`;
+const STOCK_TODAY = reportOf([SHELF[0], SHELF[1], SHELF[2]], 'The yogurt');
+const STOCK_DAYS = {
+  week: {
+    [dayNo(2026, 11, 17)]: [
+      { min: 1150, who: 'you', text: STOCK_ASK },
+      { min: 1151, who: 'pantry', text: 'I will. I made the trigger `stock`, which runs every 6 days, and this thread for its reports. The first one follows.' },
+      { min: 1152, who: 'pantry', ...reportOf([SHELF[3], SHELF[4], SHELF[1]], null) },
+    ],
+    [dayNo(2026, 11, 18)]: [
+      { min: 510, who: 'you', text: `we do have oats, they're in the tall cupboard` },
+      { min: 511, who: 'pantry', text: `Noted in this thread's notes: oats are kept in the tall cupboard. I will look there from now on.` },
+    ],
+  },
+  year: {
+    [dayNo(2025, 11, 20)]: [
+      { min: 535, who: 'you', text: STOCK_ASK },
+      { min: 536, who: 'pantry', text: 'I will. I made the trigger `stock`, which runs every 6 days, and this thread for its reports. The first one is at 09:00.' },
+      { min: 540, who: 'pantry', run: true, ...reportOf([SHELF[3], SHELF[4], SHELF[1]], null) },
+    ],
+    [dayNo(2026, 11, 15)]: [
+      { min: 540, who: 'pantry', run: true, ...reportOf([SHELF[3], SHELF[4]], null) },
+      { min: 612, who: 'you', text: 'ordered both' },
+      { min: 612, who: 'pantry', text: 'Noted. I will count them as stocked from Tuesday.' },
+    ],
+  },
+};
+function stockDay(n, age, r) {
+  const [born, first] = LIVES['pa-stock'].born[age];
+  const due = age === 'year' ? (n - born) % 6 === 0 : n > born && (n - born) % 6 === 0;
+  let said = STOCK_DAYS[age][n];
+  if (!said) {
+    said = [];
+    if (due) {
+      const low = shuffled(r, SHELF).slice(0, upTo(r, 2, 4));
+      said.push({ min: first, who: 'pantry', run: true, ...reportOf(low, r() < 0.35 ? pick(r, PERISH) : null) });
+      if (r() < 0.3) {
+        const at = first + upTo(r, 20, 600), [name] = low[0];
+        const [ask, answer] = pick(r, [[`ordered the ${name}`, `Noted. I will count the ${name} as stocked once the order arrives.`], [`skip the ${name}, we're not buying more`, `Noted in this thread's notes. I won't report ${name} again.`], [`there's more ${name} in the garage`, `Noted in this thread's notes: the garage has spare ${name}.`]]);
+        said.push({ min: at, who: 'you', text: ask }, { min: at + 1, who: 'pantry', text: answer });
+      }
+    }
+  }
+  return { said, runs: due ? { from: first, to: first, step: 1440 } : null, fail: null };
+}
+
+/* Recurring questions in lighthouse's main chat. Each returns the question and an answer generated for that day. */
+const ASKS = [
+  (r) => ['how full is the NAS', `It is at ${upTo(r, 74, 83)}%. Photos take ${(upTo(r, 28, 31) / 10).toFixed(1)} TB and media most of the rest.`],
+  (r) => [`did last night's snapshot run`, `Yes, at 03:00. It took ${upTo(r, 4, 9)} minutes and both checks passed.`],
+  (r) => ['is the offsite copy current', `Yes. It synced at 03:${two(upTo(r, 12, 48))} and matches the NAS.`],
+  (r) => ['how long did the snapshot take last night', `${upTo(r, 4, 9)} minutes. It added ${(upTo(r, 3, 24) / 10).toFixed(1)} GiB.`],
+  (r) => ['which disk is the warmest', `Bay ${upTo(r, 1, 4)}, at ${upTo(r, 38, 43)} °C. The others are between 35 and 38.`],
+  (r) => ['is anything using the gpu right now', pick(r, ['No. The model server is idle and the last request ended four minutes ago.', 'Yes. scout has had a request running for two minutes.', 'No. Nothing has used it since this morning.'])],
+  (r) => ['how much did the photos grow this month', `By ${upTo(r, 9, 38)} GiB, in ${upTo(r, 4, 26) * 100} new photos.`],
+  (r) => ['what did last night add', `${upTo(r, 40, 400)} photos, ${(upTo(r, 3, 24) / 10).toFixed(1)} GiB.`],
+  (r) => ['is the NAS awake', pick(r, ['No. It has been asleep since the offsite copy finished.', 'Yes. A media scan is running.', 'Yes. Something on the Mac has a share open.'])],
+  (r) => ['how is the ups battery', `At 100%, with about ${upTo(r, 38, 46)} minutes of runtime at this load.`],
+  (r) => ['how much is free on the fast disk', `${upTo(r, 180, 260)} GB of 500.`],
+];
+/* The opening exchange for a day whose first message is before 10:00. */
+const MORNING = (r) => ['morning. anything odd overnight?', pick(r, ['A quiet night. The snapshot ran at 03:00 and both checks passed.', 'Nothing odd. The snapshot ran at 03:00 and the offsite copy followed at 03:20.', 'One thing: the NAS took two tries to wake for the snapshot. It ran at 03:04 and both checks passed.'])];
+/* One-off conversations, as alternating turns that start with zach. One is used every 16 days. */
+const TALKS = [
+  ['why is the fan on the homebox so loud', 'The media scan started on the hour and is using all four cores. It should finish in about 20 minutes.'],
+  ['remind me what the retention rule is', 'Keep 14 daily and 12 monthly snapshots, and prune only under that rule. It is in `context/backups.md`.'],
+  ['can you move the old ISOs off the fast disk', 'Moved 11 ISOs, 38 GB, to `/mnt/nas/media/iso`. The fast disk is at 52%.'],
+  ['the ups beeped. is it ok', 'It ran on battery for 40 seconds and is back on mains. The battery is at 100%.'],
+  ['restore the folder of scans i deleted yesterday', `Restored \`Documents/scans\`, 214 files, from last night's snapshot. The checksums match.`],
+  ['how do you know the backups are good', 'Each night I run `restic check` after the snapshot, and each week I read back 5% of the data. Both have passed every time so far.', 'do a test restore now', 'Restored one photo into a temp folder and compared it with the original. They match, and I deleted the copy.'],
+  ['a drive is clicking. which one', 'Bay 2. Its count of reallocated sectors went from 0 to 8 this week. The pool is healthy. I would replace the drive soon.'],
+  ['the new drive is in bay 2', 'I see it. The pool is rebuilding onto it and should finish in about nine hours.'],
+  ['how do i get one photo back from last month', 'Tell me the file or the day. I can mount that snapshot and copy it out.', 'everything from the 14th, the beach', 'Copied 63 photos from the 14th into `Pictures/restored`.'],
+  ['what would it cost to keep 24 monthly snapshots', 'About 310 GiB more on the NAS at the rate the photos grow, and the same offsite.', 'too much. leave it at 12', 'Left as it is.'],
+  ['the power was out this morning', 'For 11 minutes, from 06:42. The UPS carried the NAS and homebox the whole time, and nothing shut down.'],
+  ['did the offsite bucket get more expensive', 'By about a dollar a month since last year. It holds 3.4 TB now.'],
+  ['check that the photos from the wedding are all backed up', `All 1,812 files in \`Pictures/wedding\` are in last night's snapshot and in the offsite copy.`],
+  ['is there a newer restic', 'Yes, 0.18.1. We run 0.17.3. Nothing our commands use changed.', 'upgrade it', 'Upgraded. I ran a check and a test restore afterwards, and both passed.'],
+  ['why was the snapshot late last night', 'The NAS took four minutes to wake. The snapshot started at 03:04 and finished at 03:11.'],
+  ['how much space do the old tv recordings take', '412 GiB in `/mnt/nas/media/tv`, most of it from 2024.', 'delete the ones from 2024', 'That is 371 GiB in 240 files. The snapshots keep them for up to twelve months. Say yes and I will delete them.', 'yes', 'Deleted.'],
+  ['the NAS wants to install an update. ok to let it?', 'Yes. Start it after 04:00, when the snapshot and the offsite copy are done. It restarts once.'],
+  ['the nas feels slow today', 'A scrub of the pool started at 01:00 and is at 62%. It should finish this evening.'],
+  ['are there duplicate photos on the NAS', `About 2,100 files, 14 GiB, have the same content as another file. Most are in \`Pictures/phone-import\`. I haven't removed any.`],
+  ['where is the restic password kept', `In the keyring on homebox. I can use it, and I can't print it.`],
+  ['when will the NAS be full', 'In about 14 months at this rate. The photos grow by about 25 GiB a month.'],
+];
+const MAIN_DAYS = {
+  week: { [dayNo(2026, 11, 18)]: [
+    { min: 561, who: 'you', text: 'what do you know about my backups so far?' },
+    { min: 562, who: 'lighthouse', text: 'What shrimpy wrote in `context/backups.md`: photos go to the NAS with restic each night at 03:00, and the offsite copy follows. I have not seen a run yet. The first is tonight.' },
+  ] },
+  year: {
+    [dayNo(2025, 11, 17)]: [
+      { min: 561, who: 'you', text: 'what do you know about my backups so far?' },
+      { min: 562, who: 'lighthouse', text: 'What shrimpy wrote in `context/backups.md`: photos go to the NAS with restic each night at 03:00, and the offsite copy follows. I have not seen a run yet. The first is tonight.' },
+    ],
+    [GONE[0] - 2]: [
+      { min: 1210, who: 'you', text: 'we are away for two weeks from friday. anything i should do first' },
+      { min: 1211, who: 'lighthouse', text: 'No. The NAS and homebox can stay on, and the offsite copy runs without you. I will write here only if it fails twice.' },
+    ],
+    [GONE[1]]: [
+      { min: 640, who: 'you', text: 'back. did anything fail while we were away' },
+      { min: 641, who: 'lighthouse', text: 'No. The NAS and homebox stayed on, and the offsite copy is current.' },
+    ],
+  },
+};
+function mainDay(n, age, r) {
+  let said = MAIN_DAYS[age][n];
+  if (!said) {
+    said = [];
+    const [born] = LIVES['lh-main'].born[age], old = age === 'year', day = dateOf(n).getUTCDay();
+    const away = old && n > GONE[0] - 2 && n < GONE[1];
+    let t = upTo(r, 450, 1200);
+    const put = (turns) => { turns.forEach((text, i) => { said.push({ min: t, who: i % 2 ? 'lighthouse' : 'you', text }); t += i % 2 ? upTo(r, 1, 6) : upTo(r, 0, 1); }); t += upTo(r, 20, 240); };
+    const slot = n - born - 6, talk = old && !away && slot >= 0 && slot % 16 === 0 ? TALKS[slot / 16] : null;
+    if (talk) put(talk);
+    /* A day uses two consecutive questions from the list, so a question repeats after five days at the earliest. */
+    if (!away && r() < (day === 0 || day === 6 ? 0.15 : 0.4)) {
+      if (!talk && t < 600 && r() < 0.6) put(MORNING(r));
+      for (let k = upTo(r, 1, 2), at = n * 2; k > 0 && t < 1400; k -= 1, at += 1) put(ASKS[at % ASKS.length](r));
+    }
+  }
+  return { said, runs: null, fail: null };
+}
+
+/* Each generated history: its agent, its trigger, the day and minute it started at each age, and the function that generates one day. */
+const LIVES = {
+  'lh-main': { agent: 'lighthouse', born: { week: [dayNo(2026, 11, 18), 561], year: [dayNo(2025, 11, 17), 561] }, day: mainDay },
+  'lh-net': { agent: 'lighthouse', trigger: 'network', brought: NET, why: NET_FAILED, born: { week: [dayNo(2026, 11, 18), 650], year: [dayNo(2025, 11, 17), 860] }, day: netDay },
+  'pa-stock': { agent: 'pantry', trigger: 'stock', brought: STOCK, born: { week: [dayNo(2026, 11, 17), 1150], year: [dayNo(2025, 11, 20), 540] }, day: stockDay },
+};
+const saidHTML = (m) => `<p>${esc(m.text).replace(/`([^`]+)`/g, '<code>$1</code>')}</p>${m.list ? `<ul>${m.list.map((line) => `<li>${esc(line)}</li>`).join('')}</ul>` : ''}`;
+/* Chat returns at most 50 search hits, and a client can't tell whether a search that returns 50 has more. */
+const SEARCH_LIMIT = 50;
+/** Adds a run that posted nothing to a day's items, extending the previous fold or starting a new one. A fold keeps the times of its latest KEPT_TIMES runs. */
+const KEPT_TIMES = 24;
+function foldInto(items, state, n, min, name, why) {
+  const last = items.at(-1);
+  if (last && last.fold === state) { last.n += 1; last.b = [n, min]; last.times.push([n, min]); if (last.times.length > KEPT_TIMES) last.times.shift(); }
+  else items.push({ fold: state, n: 1, a: [n, min], b: [n, min], times: [[n, min]], name, why: state === 'failed' ? why : null });
+}
+/** Generates one past day of a history: its messages and runs in order, and the counts the map needs. Today's items are in the thread's own messages. */
+const lifeDays = new Map();
+function lifeDay(id, age, n) {
+  const key = `${id}|${age}|${n}`;
+  if (lifeDays.has(key)) return lifeDays.get(key);
+  const L = LIVES[id], day = { items: [], said: 0, silent: 0, failed: 0, first: '' };
+  lifeDays.set(key, day);
+  if (n < L.born[age][0] || n >= TODAY) return day;
+  const raw = L.day(n, age, seeded(`${id}|${n}`));
+  const posted = raw.said.map((m, at) => ({ ...m, at })).sort((x, y) => x.min - y.min || x.at - y.at);
+  const byRun = new Map(posted.filter((m) => m.run).map((m) => [m.min, m]));
+  const events = posted.filter((m) => !m.run).map((m) => ({ min: m.min, m }));
+  if (raw.runs) for (let t = raw.runs.from; t <= raw.runs.to; t += raw.runs.step) events.push({ min: t, run: true });
+  events.sort((x, y) => x.min - y.min || Number(Boolean(y.run)) - Number(Boolean(x.run)));
+  const put = (m) => { day.items.push({ m: { who: m.who, at: clockOf(m.min), html: saidHTML(m) }, min: m.min }); day.said += 1; day.first ||= m.text; };
+  for (const e of events) {
+    if (!e.run) put(e.m);
+    else if (raw.fail && e.min >= raw.fail[0] && e.min <= raw.fail[1]) { foldInto(day.items, 'failed', n, e.min, L.trigger, L.why); day.failed += 1; }
+    else if (byRun.has(e.min)) { day.items.push({ m: { wake: 'trigger', name: L.trigger, at: clockOf(e.min), brought: L.brought }, min: e.min }); put(byRun.get(e.min)); }
+    else { foldInto(day.items, 'silent', n, e.min, L.trigger, null); day.silent += 1; }
+  }
+  return day;
+}
+
+/* Twenty forever threads for one agent, for the frames that show a long list: title, schedule, time of last message, unread count and trigger state. */
+const WATCHES = [
+  ['main', '', '12:40', 0],
+  ['forgejo: egregores/shrimpy', 'every 10m', '16:02', 1],
+  ['arxiv: speech synthesis', 'every 6h', '12:01', 3],
+  ['hacker news: front page', 'every 1h', '14:00', 0],
+  ['e-ink panel prices', 'cron 0 8 * * *', '08:00', 0, 'two'],
+  ['pi releases', 'every 1h', 'Nov 12 10:00', 0],
+  ['firmware: router', 'cron 0 6 * * *', 'Oct 30 06:01', 0],
+  ['firmware: NAS', 'cron 0 6 * * *', 'Nov 14 06:01', 0, 'failed'],
+  ['library holds', 'cron 0 9 * * 1', 'Nov 16 09:00', 0],
+  ['rss: low-tech magazine', 'every 12h', 'Nov 9 18:00', 0, 'paused'],
+  ['rss: the weather station', 'every 3h', '15:00', 0],
+  ['the workshop channel', 'every 6h', 'Nov 20 18:02', 0],
+  ['parcel tracking', 'every 30m', '13:30', 2],
+  ['concert listings', 'cron 0 10 * * 5', 'Nov 20 10:00', 0],
+  ['second-hand lenses', 'every 2h', 'Nov 18 14:00', 0],
+  ['domain renewals', 'cron 0 9 1 * *', 'Nov 1 09:00', 0],
+  ['the door screen: uptime', 'every 5m', 'Nov 3 02:15', 0],
+  ['papers citing the dither survey', 'every 1d', 'Nov 17 07:00', 0],
+  ['train strikes', 'every 6h', 'Nov 11 12:00', 0],
+  ['weekly reading list', 'cron 0 17 * * 0', 'Nov 15 17:00', 0],
+];
 /* What the trigger nightly tells lighthouse to do, each night. */
 const NIGHTLY = 'Run the nightly photo snapshot and both checks. Say nothing unless something is wrong.';
 
 const THREADS = {
   'lh-backup': {
-    place: { kind: 'dm', agent: 'lighthouse' }, title: 'photo library backup', when: '16:21',
+    place: { kind: 'dm', agent: 'lighthouse' }, title: 'photo library backup', when: '16:21', earlier: 38,
     model: 'anthropic/claude-opus-5-5', usage: '48,210 tokens in, 2,114 out · $0.3120',
     messages: [
       { who: 'you', at: '16:02', html: `<p>did last night's photo backup actually run? the NAS was asleep when i checked this morning</p>` },
@@ -1412,12 +1618,58 @@ const THREADS = {
     },
   },
   'lh-main': {
-    place: { kind: 'dm', agent: 'lighthouse' }, when: '08:02', earlier: 38,
+    place: { kind: 'dm', agent: 'lighthouse' }, title: 'main', when: '08:02', forever: true, lived: true, notes: 'threads/main/',
     messages: [
       { who: 'you', at: '08:02', html: `<p>morning. anything odd overnight?</p>` },
       { who: 'lighthouse', at: '08:02', html: `<p>A quiet night. The nightly snapshot ran at 03:00 and both checks passed. The NAS is at 81%.</p><p>One thing to know: the offsite copy has not synced since Thursday. I am watching it, and I will say this afternoon if it is still behind.</p>` },
     ],
     once: [{ agent: 'lighthouse', due: 1700, when: '17:00', note: 'see whether the offsite sync has caught up' }],
+  },
+  'lh-net': {
+    place: { kind: 'dm', agent: 'lighthouse' }, title: 'house network', when: '15:20', unread: 2, forever: true, lived: true, notes: 'threads/house-network/',
+    messages: [
+      ...quietRuns('network', NET, 0, 460),
+      { wake: 'trigger', name: 'network', at: '07:50', brought: NET },
+      { who: 'lighthouse', at: '07:50', html: `<p>The printer is back. It answered at 07:44, after 8 hours 52 minutes.</p>` },
+      ...quietRuns('network', NET, 480, 690),
+      { wake: 'trigger', name: 'network', at: '11:40', brought: NET },
+      { who: 'lighthouse', at: '11:40', html: `<p>A device I don't know joined the Wi-Fi at 11:36: <code>esp32-c3</code>, at 192.168.1.87. It is not in <code>hosts.md</code>.</p>` },
+      ...quietRuns('network', NET, 710, 900),
+      { wake: 'trigger', name: 'network', at: '15:10', newmark: true, brought: NET },
+      { who: 'lighthouse', at: '15:10', html: `<p>The NAS did not answer two checks in a row, at 15:00 and 15:10. The router still sees it.</p>` },
+      { wake: 'trigger', name: 'network', at: '15:20', brought: NET },
+      { who: 'lighthouse', at: '15:20', html: `<p>The NAS is back. It answered at 15:14: it was restarting after an update.</p>` },
+      ...quietRuns('network', NET, 930, 980),
+    ],
+    session: {
+      lighthouse: [
+        { kind: 'marker', text: 'session compacted' },
+        { kind: 'shown', at: '16:20', text: `You are in the thread "house network" of your DM with zach, a person. Thread ${idOf('lh-net')} in channel ch_2f9a.\n\nTrigger network fired at 2026-11-21T16:20:00-05:00 (schedule: every 10m).\n\n${NET}` },
+        { kind: 'tool', name: 'bash', call: 'nmap -sn 192.168.1.0/24 -oG - | grep -c Up', status: 'done', out: ['12'] },
+        { kind: 'tool', name: 'read', call: 'threads/house-network/hosts.md', status: 'done', out: ['12 lines'] },
+        { kind: 'text', html: `<p>END</p>` },
+      ],
+    },
+  },
+  'lh-smart': {
+    place: { kind: 'dm', agent: 'lighthouse' }, title: 'disk health', when: 'Nov 20 20:01', forever: true, notes: 'threads/disk-health/',
+    messages: [
+      { who: 'you', at: 'Nov 20 09:12', html: `<p>keep an eye on the NAS disks. check SMART and the temperatures every 4 hours, and tell me on sundays how the scrub went. only write when something changed</p>` },
+      { who: 'lighthouse', at: 'Nov 20 09:13', html: `<p>Two triggers are set in this thread: <code>disk-smart</code> every 4 hours, and <code>disk-scrub</code> on Sundays at 09:00.</p><p>All four disks pass SMART now. Bay 2 is the warmest, at 41 °C.</p>` },
+      { wake: 'trigger', name: 'disk-smart', at: 'Nov 20 12:00', brought: DISK_SMART, quiet: true },
+      { wake: 'trigger', name: 'disk-smart', at: 'Nov 20 16:00', brought: DISK_SMART, quiet: true },
+      { wake: 'trigger', name: 'disk-smart', at: 'Nov 20 20:00', brought: DISK_SMART },
+      { who: 'lighthouse', at: 'Nov 20 20:01', html: `<p>Bay 3 has 8 reallocated sectors, up from 0 at 16:00. SMART still passes for all four disks. I will say if the count grows.</p>` },
+      { wake: 'trigger', name: 'disk-smart', at: '00:00', brought: DISK_SMART, quiet: true },
+      { wake: 'trigger', name: 'disk-smart', at: '04:00', brought: DISK_SMART, quiet: true },
+      { wake: 'trigger', name: 'disk-smart', at: '08:00', brought: DISK_SMART, quiet: true },
+      { wake: 'trigger', name: 'disk-smart', at: '12:00', brought: DISK_SMART, quiet: true },
+      { wake: 'trigger', name: 'disk-smart', at: '16:00', brought: DISK_SMART, quiet: true },
+    ],
+  },
+  'pa-stock': {
+    place: { kind: 'dm', agent: 'pantry' }, title: 'stock check', when: 'Nov 18 08:31', forever: true, lived: true, notes: 'threads/stock-check/',
+    messages: [],
   },
   'lh-iso': {
     place: { kind: 'dm', agent: 'lighthouse' }, title: 'the installer image for the new box', when: '13:09', unread: 1,
@@ -1461,7 +1713,7 @@ const THREADS = {
     ],
   },
   'lh-nightly': {
-    place: { kind: 'dm', agent: 'lighthouse' }, title: 'nightly snapshot', when: '03:00',
+    place: { kind: 'dm', agent: 'lighthouse' }, title: 'nightly snapshot', when: 'Nov 19 03:02',
     messages: [
       { wake: 'trigger', name: 'nightly', at: 'Nov 19 03:00', brought: NIGHTLY },
       { who: 'lighthouse', at: 'Nov 19 03:02', html: `<p>Skipped tonight's snapshot: <code>/mnt/nas</code> was 96% full. I cleared old snapshots under the retention rule in <code>context/backups.md</code>, and it is at 81% now. Tomorrow's run has room.</p>` },
@@ -1520,7 +1772,7 @@ const THREADS = {
     work: {
       lighthouse: { activity: 'running bash', steps: [
         { kind: 'thinking', text: 'The nightly run at 03:00 falls inside the window. Pause it before, and start it again after.' },
-        { kind: 'tool', name: 'trigger', call: 'list', status: 'done', out: ['nightly     cron 0 3 * * *  next 03:00', 'disk-space  every 1h        next 17:00'] },
+        { kind: 'tool', name: 'trigger', call: 'list', status: 'done', out: ['disk-scrub  cron 0 9 * * 0  next Nov 22 09:00', 'disk-smart  every 4h        next 20:00', 'disk-space  every 1h        next 17:00', 'network     every 10m       next 16:30', 'nightly     cron 0 3 * * *  next 03:00'] },
         { kind: 'tool', name: 'trigger', call: 'add  at Nov 29 01:45  Pause the nightly trigger for the window.', status: 'done', out: ['Set for Nov 29 01:45, in this thread.'] },
         { kind: 'tool', name: 'trigger', call: 'add  at Nov 29 04:15  Start the nightly trigger again, and run the snapshot the window skipped.', status: 'done', out: ['Set for Nov 29 04:15, in this thread.'] },
         { kind: 'tool', name: 'bash', call: 'restic -r /mnt/nas/photos snapshots --latest 3', status: 'running' },
@@ -1546,7 +1798,7 @@ const THREADS = {
     ],
   },
   'sh-main': {
-    place: { kind: 'dm', agent: 'shrimpy' }, when: 'Nov 18 09:20',
+    place: { kind: 'dm', agent: 'shrimpy' }, title: 'main', when: 'Nov 18 09:20', forever: true, notes: 'threads/main/',
     messages: [
       { who: 'you', at: 'Nov 18 09:12', html: `<p>make me an agent that keeps an eye on backups and the NAS. call it lighthouse</p>` },
       { who: 'shrimpy', at: 'Nov 18 09:14', html: `<p>Made <code>lighthouse</code>. Its home is <code>agents/lighthouse/</code>, and it is running.</p><ul><li><code>SOUL.md</code> says it is calm and brief, and speaks up when something is off.</li><li><code>context/backups.md</code> has what I know about your backups. Read it over, since some of it comes from old notes.</li><li>Two triggers: <code>nightly</code> at 03:00, and <code>disk-space</code> every hour, which only leaves a note.</li></ul><p>Say hello to it when you like. 🦐</p>` },
@@ -1638,7 +1890,7 @@ const THREADS = {
     ],
   },
   'pa-main': {
-    place: { kind: 'dm', agent: 'pantry' }, when: 'Nov 17 19:02',
+    place: { kind: 'dm', agent: 'pantry' }, title: 'main', when: 'Nov 17 19:02', forever: true, notes: 'threads/main/',
     messages: [
       { who: 'you', at: 'Nov 17 19:01', html: `<p>you're pantry. you plan our meals and keep the shopping list. two adults, and we don't eat shellfish</p>` },
       { who: 'pantry', at: 'Nov 17 19:02', html: `<p>Understood: two adults, no shellfish. I keep the list in <code>lists/</code> and the plan in <code>vault/weeks/</code>. Tell me what is in the fridge and I will start from that.</p>` },
@@ -1745,9 +1997,9 @@ const THREADS = {
 
 const LISTS = {
   shrimpy: { yours: ['sh-update', 'sh-night', 'sh-roms', 'sh-main'], elsewhere: ['sh-game-update', 'sh-crab-update', 'ops-window', 'ops-deploy', 'sh-game-roms', 'deck-saves', 'ops-router', 'ops-main'] },
-  lighthouse: { yours: ['lh-backup', 'lh-iso', 'lh-main', 'lh-nightly', 'lh-ups', 'lh-disk', 'lh-hello'], elsewhere: ['ops-window', 'ops-deploy', 'lh-scout-q'] },
+  lighthouse: { yours: ['lh-main', 'lh-net', 'lh-smart', 'lh-backup', 'lh-iso', 'lh-ups', 'lh-disk', 'lh-nightly', 'lh-hello'], elsewhere: ['ops-window', 'ops-deploy', 'lh-scout-q'] },
   scout: { yours: ['sc-door', 'sc-onebit', 'sc-life', 'sc-module', 'sc-screens', 'sc-papers'], elsewhere: ['ops-window', 'ops-deploy', 'reef-main', 'lh-scout-q', 'ops-router'] },
-  pantry: { yours: ['pa-week', 'pa-main'], elsewhere: ['house-main'] },
+  pantry: { yours: ['pa-main', 'pa-stock', 'pa-week'], elsewhere: ['house-main'] },
   game: { yours: ['ga-saves'], elsewhere: ['sh-game-update', 'sh-game-roms', 'deck-saves'] },
   crab: { yours: [], elsewhere: [] },
 };
@@ -1757,12 +2009,16 @@ const TRIGGERS = {
   lighthouse: [
     { name: 'nightly', on: true, sched: 'cron 0 3 * * *', next: '03:00', front: 'cron: "0 3 * * *"', body: NIGHTLY, last: 'silent 03:00', thread: 'lh-nightly' },
     { name: 'disk-space', on: true, sched: 'every 1h', next: '17:00', front: 'every: 1h\ncheck: df -h /mnt/nas | tail -1\nthen: note', body: '', last: 'noted 03:20', note: 'breadcrumbs/disk-space.md' },
+    { name: 'network', on: true, sched: 'every 10m', next: '16:30', front: 'every: 10m', body: NET, last: 'silent 16:20', thread: 'lh-net' },
+    { name: 'disk-smart', on: true, sched: 'every 4h', next: '20:00', front: 'every: 4h', body: DISK_SMART, last: 'silent 16:00', thread: 'lh-smart' },
+    { name: 'disk-scrub', on: true, sched: 'cron 0 9 * * 0', next: 'Nov 22 09:00', front: 'cron: "0 9 * * 0"', body: DISK_SCRUB, last: '', thread: 'lh-smart' },
   ],
   scout: [
     { name: 'papers', on: true, sched: 'every 6h', next: '18:00', front: 'every: 6h\ncheck: ls vault/inbox | wc -l', body: 'Something new is in vault/inbox. Read it, file it, and say what it was in one line.', last: 'answered Nov 20 18:00', thread: 'sc-papers' },
   ],
   pantry: [
     { name: 'groceries', on: true, sched: 'cron 30 14 * * 6', next: 'Nov 28 14:30', front: 'cron: "30 14 * * 6"\ncheck: grep -c . lists/saturday.md', body: 'Say what is on the list for Saturday, and what on it is new.', last: 'answered 14:30', thread: 'pa-week' },
+    { name: 'stock', on: true, sched: 'every 6d', next: 'Nov 23 19:10', front: 'every: 6d', body: STOCK, last: '', thread: 'pa-stock' },
   ],
 };
 
@@ -1920,6 +2176,14 @@ const HOMES = {
     'skills/': { 'restic/': { 'SKILL.md': `---\nname: restic\ndescription: Use when checking, restoring or pruning the photo backups.\n---\n\n# Restic\n\nList snapshots with restic -r /mnt/nas/photos snapshots, and check the repository with restic check.\n\nTo prove a restore, restore one file into a temp folder and compare checksums. Delete the copy after.\n` } },
     'vault/': { 'backups/': { '2026-11.md': `# November 2026\n\n- Nov 19: the nightly run was skipped, the drive was 96% full. Pruned under the retention rule, back to 81%.\n- Nov 21: 212 photos added. Restoring 2019/08/IMG_4417.heic matched the original.\n- Nov 21: the offsite copy is two days behind.\n` } },
     'breadcrumbs/': { 'disk-space.md': `/mnt/nas is at 81%.\n` },
+    'threads/': {
+      'main/': { 'notes.md': `# main\n\n- zach asks about the NAS most mornings. Lead with anything that failed overnight.\n- The offsite copy fell behind on Nov 19. Say when it has caught up.\n` },
+      'house-network/': {
+        'hosts.md': `# Hosts\n\nWhat belongs on the house network. Anything else that joins is reported.\n\n| Host | Address | Notes |\n| --- | --- | --- |\n| router | 192.168.1.1 | |\n| homebox | 192.168.1.10 | always on |\n| NAS | 192.168.1.20 | sleeps when idle, so one missed check is normal |\n| Mac | 192.168.1.31 | |\n| printer | 192.168.1.40 | drops off the Wi-Fi most nights |\n| TV | 192.168.1.52 | |\n| doorbell | 192.168.1.60 | |\n| thermostat | 192.168.1.61 | |\n| Pi-hole | 192.168.1.2 | |\n| living room speaker | 192.168.1.70 | |\n| Steam Deck | 192.168.1.33 | on only while someone plays: don't report it |\n`,
+        'notes.md': `# house network\n\n- Report a host only after two missed checks in a row, except the router and the uplink.\n- zach wants one line for each event, with the time it began.\n`,
+      },
+      'disk-health/': { 'disks.md': `# Disks\n\nThe pool is four 8 TB drives in one parity group. Two bays are free.\n\n| Bay | Reallocated sectors | Usual temperature |\n| --- | --- | --- |\n| 1 | 0 | 36 °C |\n| 2 | 0 | 41 °C |\n| 3 | 8, first seen on Nov 20 at 20:00 | 38 °C |\n| 4 | 0 | 35 °C |\n\n- Report a change in any SMART attribute, and a temperature 5 °C over the usual.\n` },
+    },
   },
   scout: {
     'SOUL.md': `Find things out and say where you read them. Keep what is worth keeping in your vault.\n\nPrefer a short answer with its source to a long one without.\n`,
@@ -2027,6 +2291,10 @@ const RENAME = 'Rename thread: /rename <name>';
 const UNARCHIVE = 'Unarchive thread';
 const PIN = 'Pin thread';
 const UNPIN = 'Unpin thread';
+const FOREVER = 'Make forever thread';
+const ORDINARY = 'Make thread ordinary';
+const JUMP = 'Go to a date: /jump <date>';
+const NOTES = 'Open thread notes';
 const MUTE = 'Mute thread';
 const UNMUTE = 'Unmute thread';
 const ROOM = 'Rename room: /room <name>';
@@ -2043,9 +2311,13 @@ const COMMANDS = {
   devices: { dm: 'List or revoke devices', room: 'List or revoke devices' },
   drop: { dm: DROP, room: DROP },
   effort: { dm: 'Show or switch effort', room: 'Switch effort (@agent /effort)' },
+  forever: { dm: FOREVER, room: FOREVER },
+  jump: { dm: JUMP, room: JUMP },
   kill: { dm: KILL, room: KILL },
   model: { dm: 'Show or switch model', room: 'Switch model (@agent /model)' },
   mute: { dm: MUTE, room: MUTE },
+  notes: { dm: NOTES },
+  ordinary: { dm: ORDINARY, room: ORDINARY },
   pause: { dm: PAUSE, room: PAUSE },
   pin: { dm: PIN, room: PIN },
   rename: { dm: RENAME, room: RENAME },
@@ -2064,7 +2336,7 @@ const COMMANDS = {
  * `has` says which of the commands that end, cancel, pause or start something have something there to act on.
  */
 const commandsIn = (th, has = {}) => {
-  const not = [th.archived ? 'archive' : 'unarchive', th.pinned ? 'pin' : 'unpin', th.muted ? 'mute' : 'unmute'];
+  const not = [th.archived ? 'archive' : 'unarchive', th.pinned ? 'pin' : 'unpin', th.muted ? 'mute' : 'unmute', ...(th.forever ? ['forever'] : ['ordinary', 'jump']), ...(th.forever && th.notes ? [] : ['notes'])];
   return Object.keys(COMMANDS).filter((name) => !not.includes(name) && has[name] !== false);
 };
 
@@ -2225,6 +2497,31 @@ function term(win, o) {
   const rooms = structuredClone(o.harness ? { ...ROOMS, ...HARNESS_ROOMS } : ROOMS), triggers = structuredClone(TRIGGERS);
   /* A frame can show the moment after: no turn runs but an agent's that was asked something, and what is still going goes on. */
   if (o.quiet) for (const th of Object.values(db)) if (th.place.kind !== 'between') { delete th.work; th.queued = []; }
+  /* A frame shows the threads with a generated history in their first week, or a year later. In a year-old frame, the network's first threads are a year old too. */
+  const age = o.age === 'year' ? 'year' : 'week';
+  if (age === 'year') {
+    const old = (when) => when.replace(/^Nov (\d+)/, (all, d) => `2025-11-${two(Number(d) - 1)}`);
+    for (const id of ['sh-main', 'pa-main']) { db[id].when = old(db[id].when); for (const m of db[id].messages) m.at = old(m.at); }
+    Object.assign(db['pa-stock'], { when: '09:00', unread: 1, messages: [{ wake: 'trigger', name: 'stock', at: '09:00', newmark: true, brought: STOCK }, { who: 'pantry', at: '09:00', html: saidHTML(STOCK_TODAY) }] });
+    Object.assign(triggers.pantry.find((t) => t.name === 'stock'), { next: 'Nov 27 09:00', last: 'answered 09:00' });
+  }
+  /* A frame can draw a room's first thread as the room's `main`: a forever thread with that title, like an agent's first thread, where it is a pinned thread without a title today. */
+  for (const id of (o.main || '').split(',').filter(Boolean)) Object.assign(db[id], { forever: true, pinned: false, title: 'main' });
+  /* A frame can show a trigger as paused, or with failed latest runs. */
+  for (const list of Object.values(triggers)) for (const t of list) {
+    if (t.name === o.paused) t.on = false;
+    if (t.name === o.failing) { t.last = 'failed 16:20'; for (const m of db[t.thread].messages) if (m.quiet && minutesOf(m.at) >= minutesOf('15:30')) m.failed = LIVES[t.thread].why; }
+  }
+  /* A frame can give scout twenty forever threads. */
+  if (o.many) {
+    lists.scout.yours = [...WATCHES.map((w, i) => `sc-w${i}`), ...lists.scout.yours];
+    WATCHES.forEach(([title, sched, when, unread, state], i) => {
+      db[`sc-w${i}`] = { place: { kind: 'dm', agent: 'scout' }, title, when, unread, forever: true, messages: [{ who: 'scout', at: when, html: '<p>One new item since the last run.</p>' }] };
+      const t = { on: state !== 'paused', next: '17:00', front: '', body: '', last: state === 'failed' ? 'failed 06:00' : 'silent 16:00', thread: `sc-w${i}` };
+      if (sched) triggers.scout.push({ ...t, name: `watch-${i}`, sched });
+      if (state === 'two') triggers.scout.push({ ...t, name: `watch-${i}-weekly`, sched: 'cron 0 9 * * 1' });
+    });
+  }
   const mid = o.mid ? db[(o.route || '').split('thread:')[1]] : null;
   if (mid) {
     mid.messages.push({ who: 'you', at: '16:23', html: `<p>which release was each of them on?</p>` });
@@ -2259,7 +2556,9 @@ function term(win, o) {
   if (o.find) Object.assign(s.place && s.place.kind === 'search' ? s.search : s.find, { text: o.find, at: [...o.find].length });
   /* A thread opens its agent's list on the tab that holds it, and a frame can open an agent's page or a file in its home. */
   if (s.thread && s.place && s.place.kind === 'agent' && !lists[s.place.id].yours.includes(s.thread)) s.tab = 'observe';
-  if (o.hit && s.thread) { s.hit = { thread: s.thread, at: Number(o.hit) }; s.seek = 'found'; }
+  /* A forever thread opens at its first new message. */
+  if (s.thread && db[s.thread].forever) s.seek = 'aim';
+  if (o.hit && o.hit !== 'first' && s.thread) { s.hit = { thread: s.thread, at: Number(o.hit) }; s.seek = 'found'; }
   if ((o.page || o.file || o.dir) && s.place) { s.level = 3; s.onPage = true; }
   if (o.file || o.dir) {
     s.file = o.file || null;
@@ -2338,9 +2637,116 @@ function term(win, o) {
     return roomName(p.room);
   };
 
-  const hitsOf = (terms) => (!terms.length ? [] : Object.entries(db).flatMap(([id, th]) => (th.messages || []).map((m, at) => ({ id, at, m })))
-    .filter(({ m }) => m.html && !m.deleted && !m.wake && terms.every((t) => plain(m.html).toLowerCase().includes(t)))
-    .sort((a, b) => minutesOf(b.m.at) - minutesOf(a.m.at)));
+  /* ---- forever threads: long-running threads, shown one day at a time ---- */
+
+  /** Groups a thread's own messages by day. A thread with a generated history holds only today's messages here. Consecutive runs that posted nothing are merged into one fold item. */
+  let ownOf = null, ownAre = null;
+  function ownDays(th) {
+    if (ownOf === th.messages && ownAre.size === th.messages.length) return ownAre.days;
+    const days = new Map();
+    const dayAt = (n) => days.get(n) || days.set(n, { items: [], said: 0, silent: 0, failed: 0, first: '' }).get(n);
+    th.messages.forEach((m, at) => {
+      const [n, min] = stampOf(m.at) || [TODAY, NOW_MIN];
+      const day = dayAt(n);
+      if (m.wake && m.quiet) { const state = m.failed ? 'failed' : 'silent'; day[state] += 1; foldInto(day.items, state, n, min, m.name, m.failed || null); }
+      else { day.items.push({ m, min, at }); if (!m.wake) { day.said += 1; if (!m.deleted) day.first ||= plain(m.html); } }
+    });
+    ownOf = th.messages; ownAre = { size: th.messages.length, days };
+    return days;
+  }
+  const NO_DAY = { items: [], said: 0, silent: 0, failed: 0, first: '' };
+  const lifeOf = (id) => (LIVES[id] && db[id].lived ? LIVES[id] : null);
+  const dayOf = (id, n) => (lifeOf(id) && n < TODAY ? lifeDay(id, age, n) : ownDays(db[id]).get(n) || NO_DAY);
+  const bornOf = (id) => (lifeOf(id) ? LIVES[id].born[age][0] : Math.min(TODAY, ...ownDays(db[id]).keys()));
+  const saidIn = (id, from, to) => { let sum = 0; for (let n = from; n <= to; n += 1) sum += dayOf(id, n).said; return sum; };
+  /** Returns the first day of a window that ends at `to`: a week earlier, or further back until the window holds `want` messages. */
+  function reach(id, to, want) {
+    const born = bornOf(id);
+    let from = Math.max(born, to - 6);
+    while (from > born && to - from < 420 && saidIn(id, from, to) < want) from = Math.max(born, from - 7);
+    return from;
+  }
+  /** Returns the window of days to render for day `n`: it starts two days before `n`, or earlier at the last day that has messages, and extends forward until it holds 12 messages. */
+  function windowOn(id, n, found = null) {
+    const born = bornOf(id);
+    let to = n, from = n;
+    for (let got = dayOf(id, n).said; got < 12 && to < TODAY && to - n < 420; to += 1) got += dayOf(id, to + 1).said;
+    /* A day without messages has no heading, so the window starts at the last earlier day that has one. */
+    while (from > born && n - from < 420 && !dayOf(id, from).said) from -= 1;
+    return { id, from: Math.max(born, Math.min(from, n - 2)), to, target: n, found };
+  }
+  /** Returns the open thread's window, creating it on first use: around a search hit if there is one, otherwise the latest days. */
+  function spanOf(id) {
+    if (s.span && s.span.id === id) return s.span;
+    const at = s.hit && s.hit.thread === id ? s.hit.at : null;
+    const hit = at === null ? null : at >= 1000 ? [Math.floor(at / 1000)] : stampOf(db[id].messages[at].at);
+    s.span = hit && hit[0] < TODAY ? { ...windowOn(id, hit[0]), target: null } : { id, from: reach(id, TODAY, 12), to: TODAY, target: null, found: null };
+    return s.span;
+  }
+  /**
+   * Returns the items to render for a window: the items of each day in it, with the day and the index within the day.
+   * A fold at either edge is extended with its runs outside the window, so its count and range don't depend on how
+   * much of the thread is loaded.
+   */
+  function itemsOf(id, span) {
+    const born = bornOf(id), before = [], out = [];
+    for (let n = span.from - 1; n >= born && span.from - n < 400; n -= 1) {
+      const its = dayOf(id, n).items;
+      let k = its.length;
+      while (k > 0 && its[k - 1].fold) k -= 1;
+      before.unshift(...its.slice(k).map((it) => ({ it, n })));
+      if (k > 0) break;
+    }
+    out.push(...before);
+    for (let n = span.from; n <= span.to; n += 1) dayOf(id, n).items.forEach((it, i) => out.push({ it, n, i }));
+    for (let n = span.to + 1; n <= TODAY && n - span.to < 400; n += 1) {
+      const its = dayOf(id, n).items;
+      let k = 0;
+      while (k < its.length && its[k].fold) k += 1;
+      out.push(...its.slice(0, k).map((it) => ({ it, n })));
+      if (k < its.length) break;
+    }
+    return out;
+  }
+  /** Parses the date argument of /jump: 2026-04-12, apr 12, or a month name for its first day. Without a year, it is the most recent such date. */
+  function dayNamed(words) {
+    const iso = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?$/.exec(words), named = /^([a-z]{3})[a-z]*(?: (\d{1,2}))?$/.exec(words);
+    const month = named ? MONTHS.findIndex((m) => m.toLowerCase() === named[1]) + 1 : 0;
+    const latest = (d) => (dayNo(2026, month, d) <= TODAY ? dayNo(2026, month, d) : dayNo(2025, month, d));
+    const n = iso ? dayNo(Number(iso[1]), Number(iso[2]), Number(iso[3] || 1)) : month ? latest(Number(named[2] || 1)) : null;
+    return n === null || Number.isNaN(n) ? null : n;
+  }
+  const runsWords = (n, state) => `${n.toLocaleString('en-US')} ${state} run${n === 1 ? '' : 's'}`;
+  const ROWS = 7;
+  const hasNews = (id, n) => { const day = dayOf(id, n); return day.said > 0 || day.failed > 0; };
+  /** Returns up to `most` days that have messages or failed runs, newest first, from `end` back. */
+  function daysBack(id, end, most = ROWS) {
+    const days = [], born = bornOf(id);
+    for (let n = end; n >= born && days.length < most; n -= 1) if (hasNews(id, n)) days.push(n);
+    return days;
+  }
+  /** Searches the generated histories of forever threads. Returns up to SEARCH_LIMIT hits, newest first. A hit's key is its day times 1000 plus its index within the day. */
+  let lifeHitsFor = null, lifeHitsAre = [];
+  const lifeHits = (terms) => {
+    const key = terms.join('\n');
+    if (lifeHitsFor === key) return lifeHitsAre;
+    const out = [];
+    for (const id of Object.keys(LIVES)) {
+      if (!lifeOf(id)) continue;
+      for (let n = TODAY - 1; n >= bornOf(id); n -= 1) dayOf(id, n).items.forEach((it, i) => {
+        if (!it.m || it.m.wake) return;
+        it.low ||= plain(it.m.html).toLowerCase();
+        if (terms.every((t) => it.low.includes(t))) out.push({ id, at: n * 1000 + i, m: { ...it.m, at: whenWords(n, it.min) } });
+      });
+    }
+    lifeHitsFor = key;
+    lifeHitsAre = out.sort((a, b) => minutesOf(b.m.at) - minutesOf(a.m.at)).slice(0, SEARCH_LIMIT);
+    return lifeHitsAre;
+  };
+
+  const hitsOf = (terms) => (!terms.length ? [] : [...Object.entries(db).flatMap(([id, th]) => (th.messages || []).map((m, at) => ({ id, at, m })))
+    .filter(({ m }) => m.html && !m.deleted && !m.wake && terms.every((t) => plain(m.html).toLowerCase().includes(t))), ...lifeHits(terms)]
+    .sort((a, b) => minutesOf(b.m.at) - minutesOf(a.m.at)).slice(0, SEARCH_LIMIT));
 
   /* ---- what is still going between turns ---- */
 
@@ -2356,7 +2762,7 @@ function term(win, o) {
   /** The triggers that come to a thread: the one-time ones set there, the soonest first, then the standing ones. */
   const triggersOn = (id) => [
     ...[...(db[id].once || [])].sort((x, y) => x.due - y.due).map((o) => ({ once: true, agent: o.agent, when: o.when, say: o.note })),
-    ...Object.entries(triggers).flatMap(([a, list]) => list.filter((t) => t.thread === id).map((t) => ({ once: false, agent: a, name: t.name, on: t.on, when: t.next, say: t.sched }))),
+    ...Object.entries(triggers).flatMap(([a, list]) => list.filter((t) => t.thread === id).map((t) => ({ once: false, agent: a, name: t.name, on: t.on, when: t.next, say: t.sched, failed: /^failed/.test(t.last) }))),
   ];
   /** An agent works in a thread while a turn of its runs there, or a command it left in the background. */
   const worksIn = (th, a) => Boolean((th.work && th.work[a]) || (th.procs || []).some((p) => p.agent === a));
@@ -2427,19 +2833,29 @@ function term(win, o) {
     return s.tab === 'chat' ? lists[p.id].yours : lists[p.id].elsewhere;
   };
   /** The rows the keys move through: an agent's name, which opens its page, the threads, then the row of the archived ones, then those while it is open. */
-  const pinsIn = (ids) => (s.place && (s.place.kind === 'room' || s.tab === 'chat') ? ids.filter((id) => db[id].pinned) : []);
+  const sorted = () => Boolean(s.place && (s.place.kind === 'room' || s.tab === 'chat'));
+  const pinsIn = (ids) => (sorted() ? ids.filter((id) => db[id].pinned) : []);
+  /** Whether the last run of one of a thread's repeating triggers failed. A client that is out of date has no triggers to show. */
+  const failedIn = (id) => !s.stale && triggersOn(id).some((t) => !t.once && t.failed);
+  /**
+   * A list's forever threads that aren't pinned, in the order they were created, and the ones shown: all of them, or,
+   * when the section is collapsed, those with new messages, a working agent or a failed last run. A thread whose runs
+   * fail posts nothing, so its row is the only place the failure shows.
+   */
+  const foreverIn = (ids) => (sorted() ? ids.filter((id) => db[id].forever && !db[id].pinned) : []);
+  const foreverShown = (ids) => (s.shut.has('forever') ? foreverIn(ids).filter((id) => db[id].unread || busyIn(db[id]) || failedIn(id) || s.thread === id) : foreverIn(ids));
   const listRows = () => {
     if (s.place && s.place.kind === 'new') return [...order.filter((a) => AGENTS[a].running).map((a) => `pick:${a}`), ...(s.picked.length ? ['start'] : [])];
     if (s.place && s.place.kind === 'search') return hitsOf(termsOf(s.search.text)).map(({ id, at }) => `hit:${id}/${at}`);
     const all = inList(), shut = shelved(all), row = (t) => `thread:${t}`;
     const head = s.place && s.place.kind === 'agent' ? ['page'] : [];
-    const pins = pinsIn(live(all));
-    return [...head, ...pins.map(row), ...live(all).filter((t) => !pins.includes(t)).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
+    const pins = pinsIn(live(all)), forever = foreverIn(live(all));
+    return [...head, ...pins.map(row), ...(forever.length ? ['forever'] : []), ...foreverShown(live(all)).map(row), ...live(all).filter((t) => !pins.includes(t) && !forever.includes(t)).map(row), ...(shut.length ? ['arch'] : []), ...(s.arch ? shut.map(row) : [])];
   };
   const seat = () => {
     if (!s.place || s.place.kind !== 'new') s.cur[1] = railAt(s.place ? `${s.place.kind}:${s.place.id}` : '');
     const rows = listRows(), at = rows.indexOf(s.hit ? `hit:${s.hit.thread}/${s.hit.at}` : `thread:${s.thread}`);
-    s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page'));
+    s.cur[2] = at >= 0 ? at : s.onPage ? 0 : Math.max(0, rows.findIndex((r) => r !== 'page' && r !== 'forever'));
   };
   const linkedAgent = (a) => AGENTS[a].running && a !== away;
   /** The commands that can be written in the open thread, with those that end, cancel, pause or start something only while it has something for them. */
@@ -2447,6 +2863,10 @@ function term(win, o) {
     const trig = triggersOn(s.thread);
     return commandsIn(th, { kill: Boolean((th.procs || []).length), drop: Boolean((th.watches || []).length), cancel: trig.some((t) => t.once), pause: trig.some((t) => !t.once && t.on), resume: trig.some((t) => !t.once && !t.on), room: th.place.kind === 'room' });
   };
+  if (o.hit === 'first') {
+    const [top] = hitsOf(termsOf(s.search.text));
+    if (top) { s.thread = top.id; s.level = 3; s.hit = { thread: top.id, at: top.at }; s.seek = 'found'; }
+  }
   seat();
   if (o.level) s.level = Number(o.level);
   if (o.at) s.cur[2] = Math.max(0, listRows().indexOf(o.at));
@@ -2562,7 +2982,8 @@ function term(win, o) {
   const tagsW = (tags) => tags.reduce((n, tag) => n + wd(tag) + 1, 0);
   const drawTags = (at, y, tags) => tags.reduce((end, tag) => g.text(end + 1, y, tag, { f: 'ink3', bg: 'well' }), at);
 
-  function threadRow(x, y, w, id, i, focus, viewer, { across = false, grouped = false } = {}) {
+  /** Draws a thread's row. `under` is the label the row is listed under in its own channel, `pinned` or `forever`, which the row doesn't repeat as a tag. */
+  function threadRow(x, y, w, id, i, focus, viewer, { across = false, under = '' } = {}) {
     const th = db[id], wide = w >= 64, hgt = wide ? 1 : 2;
     const on = s.stale ? [] : [...new Set((th.watches || []).map((watch) => watch.on))];
     /* Nothing in an archived thread counts as new. */
@@ -2570,15 +2991,29 @@ function term(win, o) {
     mark(x, y, w, hgt, focus, s.cur[across ? 1 : 2] === i, !across && s.thread === id);
     /* Across every place a row says where its thread is: the agent of your DM, or the room, with an agent's name in its color. */
     const where = !across ? null : th.place.kind === 'dm' ? [[th.place.agent, { f: pig(th.place.agent) }]] : roomSegs(th.place.room, 0);
-    const meta = [where ? where.map(([text]) => text).join('') : viewer ? placeFor(th, viewer) : null, th.when, th.place.kind === 'between' ? 'read-only' : null, on.length ? `waiting on ${listed(on)}` : null].filter(Boolean).join(' · ');
+    const clock = clockWords(id), more = clock ? clock.more : '';
+    /* The second line: what comes before the count of other triggers, which ends with the schedule, then the count, then the rest. */
+    const lead = [where ? where.map(([text]) => text).join('') : viewer ? placeFor(th, viewer) : null, th.when, clock ? clock.text : null].filter(Boolean).join(' · ');
+    const rest = [th.place.kind === 'between' ? 'read-only' : null, on.length ? `waiting on ${listed(on)}` : null].filter(Boolean).join(' · ');
+    const meta = [`${lead}${more ? ` ${more}` : ''}`, rest].filter(Boolean).join(' · ');
     const end = [...(n ? [[`${n} ▪ `, { f: 'coral' }]] : []), lampSeg(busyIn(th))];
-    const tags = [th.pinned && !grouped ? ' pinned ' : '', th.muted ? ' muted ' : ''].filter(Boolean);
+    const tags = [th.forever && under !== 'forever' ? ' forever ' : '', th.pinned && under !== 'pinned' ? ' pinned ' : '', th.muted ? ' muted ' : ''].filter(Boolean);
     const room = w - 5 - segW(end) - tagsW(tags) - (wide ? wd(meta) + 3 : 0);
     drawTags(g.text(x + 2, y, cut(titleOf(th), room), n ? BOLD : INK), y, tags);
     right(x, y, w - 1, end);
-    const mx = wide ? x + w - 2 - segW(end) - 2 - wd(meta) : x + 2;
-    g.text(mx, wide ? y : y + 1, wide ? meta : cut(meta, w - 4), DIM);
-    if (where) g.segs(mx, wide ? y : y + 1, cutSegs(where, w - 4), x + w - 1);
+    const mx = wide ? x + w - 2 - segW(end) - 2 - wd(meta) : x + 2, my = wide ? y : y + 1, fits = wide || wd(meta) <= w - 4;
+    /* A row too narrow for its second line never cuts the count: the text before the count is cut, which ends with the schedule. */
+    const short = !fits && more ? cut(lead, w - 5 - wd(more)) : null;
+    g.text(mx, my, fits ? meta : short !== null ? short : cut(meta, w - 4), DIM);
+    /* A paused trigger, or one whose last run failed, is shown in its color when the row has room for the whole text. */
+    if (clock && clock.f && fits) g.text(mx + wd(meta.slice(0, meta.indexOf(clock.text))), my, clock.text, { f: clock.f });
+    /* The count of a thread's other triggers is a tag, as the tags after a title are. In a narrow row, what follows it is cut to the room that is left. */
+    if (more) {
+      const at = mx + wd(short !== null ? short : lead) + 1, room = x + w - 2 - at - wd(more);
+      g.text(at, my, more, { f: 'ink3', bg: 'well' });
+      if (short === lead && rest && room > 4) g.text(at + wd(more), my, cut(` · ${rest}`, room), DIM);
+    }
+    if (where) g.segs(mx, my, cutSegs(where, w - 4), x + w - 1);
     hit(x, y, w, hgt, `${across ? 'recent' : 'thread'}:${id}`);
     return y + hgt;
   }
@@ -2595,14 +3030,49 @@ function term(win, o) {
     if (s.arch) ids.reduce((at, t, j) => threadRow(x, at, w, t, i + 1 + j, focus, viewer), y + 1);
   }
 
+  /**
+   * The trigger text for a thread's row: one schedule as the commands print it, then how many more triggers the thread
+   * has. The schedule is that of the first repeating trigger that isn't paused, or of the soonest one-time trigger when
+   * none repeats. The count is a tag, because "+1" straight after a cron expression or a time reads as part of it.
+   * A failed last run of any repeating trigger replaces all of it, and so does "paused" when every repeating trigger
+   * is paused.
+   */
+  const clockWords = (id) => {
+    const all = s.stale ? [] : triggersOn(id), kept = all.filter((t) => !t.once);
+    if (!all.length) return null;
+    const failed = failedIn(id), paused = kept.length > 0 && kept.every((t) => !t.on);
+    const shown = kept.find((t) => t.on) || all[0];
+    const text = `◷ ${failed ? 'last run failed' : paused ? 'paused' : shown.once ? `once ${shown.when}` : shown.say}`;
+    return { text, f: failed ? 'red' : paused ? 'sand' : null, more: failed || paused || all.length === 1 ? '' : ` +${all.length - 1} ` };
+  };
+
+  /** The label of the section of forever threads. It is a list row: → or a click collapses the section to the threads with new messages, a working agent or a failed last run, and the label then shows the total. */
+  function foreverLabel(x, y, w, i, focus, ids) {
+    const shut = s.shut.has('forever'), on = focus && s.cur[2] === i;
+    const fresh = ids.reduce((n, id) => n + (db[id].unread || 0), 0), busy = ids.some((id) => busyIn(db[id]));
+    mark(x, y, w, 1, focus, s.cur[2] === i, false);
+    const end = [...(fresh ? [[`${fresh} ▪ `, { f: 'coral' }]] : []), lampSeg(busy)];
+    const stop = g.text(x + 1, y, shut ? `forever threads · ${ids.length}` : 'forever threads', on ? INK2 : DIM, x + w - 1);
+    g.text(stop + 1, y, '┈'.repeat(Math.max(0, x + w - (shut && (fresh || busy) ? 4 + segW(end) : 2) - stop)), { f: 'line2' }, x + w - 1);
+    if (shut && (fresh || busy)) right(x, y, w - 1, end);
+    hit(x, y, w, 1, 'forever');
+    return y + 1;
+  }
+
+  /** Returns one channel's rows: pinned threads first under their label, then forever threads under theirs, then the rest. A pinned forever thread is with the pinned ones. */
   function channelRows(x, y, w, ids, i, focus, labelled) {
-    const pins = pinsIn(ids), rest = ids.filter((id) => !pins.includes(id));
+    const pins = pinsIn(ids), forever = foreverIn(ids), rest = ids.filter((id) => !pins.includes(id) && !forever.includes(id));
     if (pins.length) {
       y = label(x, y, w, 'pinned');
-      for (const t of pins) y = threadRow(x, y, w, t, i++, focus, null, { grouped: true });
+      for (const t of pins) y = threadRow(x, y, w, t, i++, focus, null, { under: 'pinned' });
+      if (forever.length || rest.length) y += 1;
+    }
+    if (forever.length) {
+      y = foreverLabel(x, y, w, i++, focus, forever);
+      for (const t of foreverShown(ids)) y = threadRow(x, y, w, t, i++, focus, null, { under: 'forever' });
       if (rest.length) y += 1;
     }
-    if (rest.length && (labelled || pins.length)) y = label(x, y, w, 'threads');
+    if (rest.length && (labelled || pins.length || forever.length)) y = label(x, y, w, 'threads');
     for (const t of rest) y = threadRow(x, y, w, t, i++, focus, null);
     return y;
   }
@@ -2641,7 +3111,7 @@ function term(win, o) {
     drawField(x, 2, w, s.search, focus, 'in every thread');
     if (!terms.length) { note(x, 4, w, [['Search what you and your agents wrote, in every thread. A message has to have every word, and words in quotes stay together.', DIM]]); return; }
     if (!hits.length) { note(x, 4, w, [[`No message has ${terms.length > 1 ? 'all of ' : ''}${listed(terms.map((t) => `"${t}"`))}.`, DIM]]); return; }
-    g.text(x + 1, 4, cut(`${count(hits.length, 'message')} · newest first`, w - 2), DIM);
+    g.text(x + 1, 4, cut(hits.length >= SEARCH_LIMIT ? `Newest ${count(hits.length, 'message')}` : `${count(hits.length, 'message')} · newest first`, w - 2), DIM);
     const blocks = hits.map(({ id, at, m }) => {
       const th = db[id], said = plain(m.html), low = said.toLowerCase();
       const first = Math.min(...terms.map((t) => low.indexOf(t)).filter((n) => n >= 0)), near = Math.max(0, first - (wide ? 24 : 8));
@@ -2691,7 +3161,7 @@ function term(win, o) {
       if (mine) right(x, y, w, hint);
       g.text(x + 1, y + 1, cut(`${mine ? '' : 'read-only · '}${membersOf(p.id)}`, w - 2), DIM);
       y = channelRows(x, y + 3, w, live(room.threads), i, focus, true);
-      shelf(x, y + 1, w, live(room.threads).length, focus, shelved(room.threads), null);
+      shelf(x, y + 1, w, listRows().indexOf('arch'), focus, shelved(room.threads), null);
       return;
     }
     const a = p.id, A = AGENTS[a], d = agentDetail(a);
@@ -2717,7 +3187,7 @@ function term(win, o) {
     }
     if (chat) y = channelRows(x, y, w, live(ids), 1, focus, false);
     else live(ids).forEach((t, j) => { y = threadRow(x, y, w, t, 1 + j, focus, viewer); });
-    shelf(x, y + 1, w, 1 + live(ids).length, focus, shelved(ids), viewer);
+    shelf(x, y + 1, w, listRows().indexOf('arch'), focus, shelved(ids), viewer);
   }
 
   /* ---- a thread: what was said, the work, and the dock ---- */
@@ -2798,10 +3268,125 @@ function term(win, o) {
     return out;
   }
 
-  function convoLines(th, mx) {
+  /** Returns a message's lines: author and time, then the text, attachments and reactions. A forever thread passes the clock time as `at`. */
+  function saidLines(m, mx, lit, terms, at = m.at) {
     const out = [];
     const L = (segs, opts) => out.push({ s: segs, ...opts });
-    if (th.earlier) for (const ln of wrap([[`${th.earlier} earlier messages hidden. Run `, DIM], [`shrimpy read ${idOf(s.thread)}`, CODE], [' to view all.', DIM]], mx)) L(ln);
+    if (!m.cont) L([[nameOf(m.who), { f: pig(m.who), b: 1 }], [`  ${at}`, DIM], ...(m.edited ? [[`  edited ${m.edited}`, DIM]] : [])]);
+    if (m.deleted) L([['Message deleted.', DIM]], { pad: 2 });
+    else for (const ln of proseLines(m.html, mx - 2, lit ? terms : [])) L(ln, { pad: 2 });
+    if (!m.deleted) for (const ln of filesLines(m.files, mx - 2)) out.push({ ...ln, pad: 2 });
+    if (m.reactions) L([[m.reactions.map((r) => `${r.emoji} ${r.by.join(', ')}`).join('  '), DIM]], { pad: 2 });
+    for (const r of m.receipts || []) for (const ln of wrap([[r.bad ? '✗ ' : '· ', { f: r.bad ? 'red' : 'ink3' }], [r.text, { f: r.bad ? 'red' : 'ink3' }]], mx - 2)) L(ln, { pad: 2 });
+    if (lit) for (const ln of out) ln.found = ln.hit = true;
+    return out;
+  }
+
+  /** A fold's time range as text: clock times alone when the fold is inside the day whose heading is above it. */
+  const rangeWords = (f, shown) => { const from = f.a[0] === shown ? clockOf(f.a[1]) : whenWords(...f.a); return f.n === 1 ? from : `${from} – ${f.a[0] === f.b[0] ? clockOf(f.b[1]) : whenWords(...f.b)}`; };
+  /**
+   * Returns a forever thread's lines: a heading for each day with messages, and a fold line for each group of runs
+   * that posted nothing. With tool calls expanded, a fold line is followed by the times of its latest runs.
+   */
+  function foreverLines(th, mx) {
+    const id = s.thread, span = spanOf(id), out = [];
+    const terms = termsOf(s.search.text);
+    const L = (segs, opts) => out.push({ s: segs, ...opts });
+    let shown = null, fold = null, before = null;
+    const closeFold = () => {
+      if (!fold) return;
+      const f = fold, n = f.a[0], bad = f.fold === 'failed', inDay = f.a[0] === shown && f.b[0] === shown;
+      fold = null;
+      if (!(before && before.wake)) L([], { day: n, upto: f.b[0] });
+      L([['◷ ', bad ? { f: 'red' } : DIM], [runsWords(f.n, f.fold), bad ? { f: 'red', b: 1 } : INK2], [`  ${rangeWords(f, inDay ? shown : null)}`, bad ? { f: 'red' } : DIM]], { one: true, day: n, upto: f.b[0], part: true });
+      if (f.why) L([['▏ ', { f: 'red' }], [`${nameOf(agentsIn(th)[0])} failed: ${f.why}`, { f: 'red' }]], { pad: 2, one: true, day: n });
+      if (s.full.tools) {
+        const rest = f.n - f.times.length;
+        const times = f.times.map(([d, min], i) => ((i && f.times[i - 1][0] === d) || (inDay && d === shown) ? clockOf(min) : whenWords(d, min))).join(' ');
+        for (const ln of para(`trigger ${f.name} · ${rest > 0 ? `${rest.toLocaleString('en-US')} earlier, then ` : ''}${times}`, DIM, mx - 4)) L([['▏ ', { f: 'line2' }], ...ln], { pad: 2, day: n });
+      }
+      before = { wake: 'fold' };
+    };
+    for (const { it, n, i } of itemsOf(id, span)) {
+      if (it.fold) {
+        if (fold && fold.fold === it.fold) { fold.n += it.n; fold.b = it.b; fold.times = [...fold.times, ...it.times].slice(-KEPT_TIMES); }
+        else { closeFold(); fold = { ...it, times: [...it.times] }; }
+        continue;
+      }
+      closeFold();
+      if (shown !== n) {
+        const head = dayWords(n);
+        L([], { day: n });
+        L([[`${head} `, INK2], ['┈'.repeat(Math.max(0, mx - wd(head) - 1)), { f: 'line2' }]], { day: n, part: true, aim: span.target === n });
+        shown = n; before = null;
+      }
+      const m = it.m, at = String(m.at).split(' ').pop();
+      if (m.newmark) { L([], { day: n }); L([['┈┈┈ new ', { f: 'coral' }], ['┈'.repeat(Math.max(0, mx - 8)), { f: 'coral' }]], { day: n, aim: span.target === null && !span.end }); }
+      if (!(m.wake && before && before.wake) || m.newmark) L([], { day: n });
+      before = m;
+      const lines = m.wake ? wakeLines({ ...m, at }, mx) : saidLines(m, mx, Boolean(s.hit) && s.hit.thread === id && s.hit.at === (it.at ?? n * 1000 + i), terms, at);
+      for (const ln of lines) out.push({ ...ln, day: n });
+    }
+    closeFold();
+    /* A target day without messages has no heading. The view goes to the fold that covers it, or to the last earlier day that has a heading. */
+    if (span.target !== null && !out.some((ln) => ln.aim)) { const to = out.findLast((ln) => ln.part && ln.day <= span.target) || out.find((ln) => ln.part); if (to) to.aim = true; }
+    if (!out.length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}.`, DIM]]); }
+    out.push(...workLines(th, mx));
+    return out;
+  }
+  /** A day's counts for the line under a forever thread's name. */
+  const tallyWords = (day) => [day.failed ? runsWords(day.failed, 'failed') : '', day.said ? `${day.said} message${day.said === 1 ? '' : 's'}` : '', day.silent && !day.failed ? runsWords(day.silent, 'silent') : ''].filter(Boolean).join(' · ');
+  /** Returns the map's lines: one column per week starting on Monday, a year at most. A day is a denser block the more messages it has, a dot if triggers ran and posted nothing, and red if runs failed. */
+  function mapLines(id, most) {
+    const born = bornOf(id), monday = (n) => n - ((dateOf(n).getUTCDay() + 6) % 7);
+    const last = monday(TODAY), first = Math.max(monday(born), last - Math.min(52, most - 1) * 7);
+    let top = 1;
+    for (let n = Math.max(born, first); n <= TODAY; n += 1) top = Math.max(top, dayOf(id, n).said);
+    const cell = (n) => {
+      if (n < born || n > TODAY) return [' ', {}];
+      const day = dayOf(id, n);
+      return day.failed ? ['█', { f: 'red' }] : day.said ? ['░▒▓█'[Math.min(4, Math.ceil((4 * day.said) / top)) - 1], INK2] : [day.silent ? '·' : ' ', DIM];
+    };
+    const weeks = [];
+    for (let w = first; w <= last; w += 7) weeks.push(w);
+    let months = '', at = -9;
+    weeks.forEach((w, i) => { const d = dateOf(w + 6); if (d.getUTCDate() <= 7 && i - at > 3) { months = months.padEnd(i) + MONTHS[d.getUTCMonth()]; at = i; } });
+    return [[[months, DIM]], ...Array.from({ length: 7 }, (_, k) => weeks.map((w) => cell(w + k)))];
+  }
+  /**
+   * Returns what /jump prints without an argument: the map, for a thread at least two weeks old, then the latest
+   * days with something to read, each of which is clickable. The block leaves four lines for the conversation, so a
+   * 24-line terminal gets the map without the day rows.
+   */
+  function jumpStatus(id, mx) {
+    const born = bornOf(id), mapped = TODAY - born >= 14;
+    const lines = (mapped ? mapLines(id, mx - 4) : []).map((ln) => ({ s: ln }));
+    const days = daysBack(id, TODAY).slice(0, Math.max(0, s.rows - (mapped ? 24 : 15)));
+    if (mapped && days.length) lines.push({ s: [] });
+    for (const n of days) {
+      const day = dayOf(id, n);
+      lines.push({ s: [[dayWords(n).padEnd(15), INK2], [String(day.said || '').padStart(2), DIM], ['  ', {}], [day.said ? day.first : runsWords(day.failed, 'failed'), day.said ? INK : { f: 'red' }]], go: `day:${n}` });
+    }
+    return { head: `${titleOf(db[id])} · since ${dateWords(born)} · only visible to you`, lines, rows: ['Go to a day with /jump apr 12, /jump 2026-04-12 or /jump start.'] };
+  }
+  /** Runs /jump: without an argument it prints the thread's days, and with a date, a month, latest, new or start it goes there. */
+  function jump(th, words, mx) {
+    const id = s.thread, born = bornOf(id), asked = words.trim().toLowerCase();
+    if (!asked) { s.status = jumpStatus(id, mx); return; }
+    if (asked === 'latest' || asked === 'new') { s.span = null; s.scroll = 0; if (asked === 'latest') spanOf(id).end = true; else s.seek = 'aim'; return; }
+    const n = asked === 'start' ? born : dayNamed(asked);
+    if (n === null) { s.notice = 'Invalid date. Use /jump 2026-04-12 or /jump apr 12.'; return; }
+    s.span = windowOn(id, Math.max(born, Math.min(TODAY, n)));
+    s.seek = 'aim';
+  }
+
+  function convoLines(th, mx) {
+    if (th.forever) return foreverLines(th, mx);
+    const out = [];
+    const L = (segs, opts) => out.push({ s: segs, ...opts });
+    /* A thread with a generated history that was made ordinary shows today's messages and a count of the earlier ones, like any long thread. */
+    const earlier = th.earlier || (lifeOf(s.thread) ? saidIn(s.thread, bornOf(s.thread), TODAY - 1) : 0);
+    if (earlier) for (const ln of wrap([[`${earlier.toLocaleString('en-US')} earlier messages hidden. Run `, DIM], [`shrimpy read ${idOf(s.thread)}`, CODE], [' to view all.', DIM]], mx)) L(ln);
     let before = null;
     const terms = termsOf(s.search.text);
     for (const [at, m] of (th.messages || []).entries()) {
@@ -2810,14 +3395,7 @@ function term(win, o) {
       if (!(m.wake && before && before.wake) || m.newmark) L([]);
       before = m;
       if (m.wake) { out.push(...wakeLines(m, mx)); continue; }
-      const from = out.length, lit = Boolean(s.hit) && s.hit.thread === s.thread && s.hit.at === at;
-      if (!m.cont) L([[nameOf(m.who), { f: pig(m.who), b: 1 }], [`  ${m.at}`, DIM], ...(m.edited ? [[`  edited ${m.edited}`, DIM]] : [])]);
-      if (m.deleted) L([['Message deleted.', DIM]], { pad: 2 });
-      else for (const ln of proseLines(m.html, mx - 2, lit ? terms : [])) L(ln, { pad: 2 });
-      if (!m.deleted) for (const ln of filesLines(m.files, mx - 2)) out.push({ ...ln, pad: 2 });
-      if (m.reactions) L([[m.reactions.map((r) => `${r.emoji} ${r.by.join(', ')}`).join('  '), DIM]], { pad: 2 });
-      for (const r of m.receipts || []) for (const ln of wrap([[r.bad ? '✗ ' : '· ', { f: r.bad ? 'red' : 'ink3' }], [r.text, { f: r.bad ? 'red' : 'ink3' }]], mx - 2)) L(ln, { pad: 2 });
-      if (lit) for (const ln of out.slice(from)) ln.found = ln.hit = true;
+      out.push(...saidLines(m, mx, Boolean(s.hit) && s.hit.thread === s.thread && s.hit.at === at, terms));
     }
     if (!(th.messages || []).length) { L([]); L([[`New thread ${th.place.kind !== 'room' ? `with ${th.place.agent}` : `${rooms[th.place.room].name ? 'in' : 'with'} ${roomName(th.place.room)}`}.`, DIM]]); }
     out.push(...workLines(th, mx));
@@ -2952,6 +3530,7 @@ function term(win, o) {
     if (s.notice) for (const ln of wrap([[s.notice, SAND]], mx)) L(ln);
     if (s.status) {
       L([[s.status.head, DIM]]);
+      for (const ln of s.status.lines || []) L(ln.s, { pad: 2, one: true, go: ln.go });
       for (const row of s.status.rows) for (const ln of wrap([[row, INK2]], mx - 2)) L(ln, { pad: 2 });
       L([]);
     }
@@ -3090,7 +3669,7 @@ function term(win, o) {
     if (!mine.length && !once.length) out.push({ s: [['No triggers.', DIM]], one: true }, { s: [] });
     for (const t of mine) {
       const bar = ['▏ ', { f: 'line2' }];
-      out.push({ s: [[`triggers/${t.name}.md`, t.on ? BOLD : { f: 'ink3', b: 1 }]], right: [[`${t.on ? `next ${t.next}` : 'off'} · last: ${t.last}`, DIM]], sel: sel++, go: t.thread ? `jump:${a}/${t.thread}` : `file:${t.note}`, path: `trigger:${t.name}` });
+      out.push({ s: [[`triggers/${t.name}.md`, t.on ? BOLD : { f: 'ink3', b: 1 }]], right: [[`${t.on ? `next ${t.next}` : 'off'}${t.last ? ` · last: ${t.last}` : ''}`, DIM]], sel: sel++, go: t.thread ? `jump:${a}/${t.thread}` : `file:${t.note}`, path: `trigger:${t.name}` });
       for (const ln of [...t.front.split('\n'), ...(t.thread ? [`thread: ${idOf(t.thread)}`] : []), ...(t.on ? [] : ['enabled: false'])]) out.push({ s: [bar, [ln, DIM]], one: true });
       if (t.body) for (const ln of wrap([[t.body, INK2]], mx - 2)) out.push({ s: [bar, ...ln] });
       out.push(leads(t.thread ? inThread(t.thread) : t.note));
@@ -3520,7 +4099,7 @@ function term(win, o) {
       : s.side < all.length ? [['tab', INK2], [` next view · ${s.side} of ${all.length}`, DIM]]
       : [['tab', INK2], [' conversation', DIM]];
     const room = w - 2 - (turn ? segW(turn) + 2 : 0);
-    let top = 2;
+    let top = 2, subW = 0;
     if (viewing) {
       const where = `${placeFor(th, viewing)} · ${titleOf(th)}`;
       g.segs(x + 1, 0, cutSegs([[nameOf(viewing), { f: pig(viewing), b: 1 }], [` · watching ${where}`, INK], ...stale], room), x + w - 1);
@@ -3528,7 +4107,8 @@ function term(win, o) {
       const who = p.kind === 'dm' ? [[p.agent, { f: pig(p.agent), b: 1 }]] : p.kind === 'room' ? roomSegs(p.room) : [[channelOf(th), BOLD]];
       const tags = [th.muted ? ' muted ' : '', th.archived ? ' archived ' : ''].filter(Boolean);
       drawTags(g.segs(x + 1, 0, cutSegs([...who, [' · ', DIM], [th.messages.length || th.title ? titleOf(th) : 'new thread', INK], ...stale], room - tagsW(tags)), x + w - 1), 0, tags);
-      const sub = p.kind === 'dm' ? ['your DM', th.model, th.effort ? `effort ${th.effort}` : ''].filter(Boolean).join(' · ') : p.kind === 'room' ? membersOf(p.room) : 'read-only';
+      const sub = p.kind === 'dm' ? ['your DM', th.forever ? 'forever thread' : '', th.model, th.effort ? `effort ${th.effort}` : ''].filter(Boolean).join(' · ') : p.kind === 'room' ? [th.forever ? 'forever thread' : '', membersOf(p.room)].filter(Boolean).join(' · ') : 'read-only';
+      subW = wd(cut(sub, w - 2));
       g.text(x + 1, 1, cut(sub, w - 2), DIM);
       top = 3;
     }
@@ -3537,18 +4117,39 @@ function term(win, o) {
 
     const dock = dockLines(th, mx);
     const bottom = Math.max(top + 1, h - dock.length);
-    const lines = viewing ? viewLines(th, viewing, mx) : convoLines(th, mx);
+    let lines = viewing ? viewLines(th, viewing, mx) : convoLines(th, mx);
     const fits = bottom - top;
+    const forever = !viewing && th.forever;
+    if (forever) {
+      /* Scrolling past either end of the window loads more days there. */
+      const id = s.thread, span = spanOf(id), born = bornOf(id);
+      while (s.scroll > lines.length - fits && span.from > born) { span.from = reach(id, span.from - 1, 8); lines = convoLines(th, mx); }
+      while (s.scroll < 0 && span.to < TODAY) {
+        const had = lines.length;
+        for (let got = 0; span.to < TODAY && got < 8;) { span.to += 1; got += dayOf(id, span.to).said; }
+        lines = convoLines(th, mx);
+        s.scroll += lines.length - had;
+      }
+    }
     if (s.seek) {
-      const found = lines.findIndex((ln) => ln.found);
-      if (found >= 0) s.scroll = lines.length - fits - Math.max(0, found - Math.floor(fits / 3));
+      /* A search hit is placed a third of the way down the pane, and a jump target at the top. */
+      const aim = s.seek === 'aim', found = lines.findIndex((ln) => (aim ? ln.aim : ln.found));
+      if (found >= 0) s.scroll = lines.length - fits - Math.max(0, found - (aim ? 1 : Math.floor(fits / 3)));
       s.seek = null;
     }
     s.scroll = Math.max(0, Math.min(s.scroll, lines.length - fits));
     const start = Math.max(0, lines.length - fits - s.scroll);
+    if (forever) {
+      /* The line under a forever thread's name ends with the day at the top of the pane and that day's counts. */
+      const first = lines.slice(start).find((ln) => ln.day !== undefined), aim = spanOf(s.thread).target;
+      /* A fold that spans several days counts as the day it starts on, or as the jump target when the target is inside it. */
+      const n = !first ? TODAY : aim !== null && first.upto !== undefined && aim > first.day && aim <= first.upto ? aim : first.day, tally = tallyWords(dayOf(s.thread, n));
+      const said = [[dayWords(n), INK2], ...(tally ? [[` · ${tally}`, DIM]] : [])];
+      if (subW + 3 + segW(said) <= w - 1) right(x, 1, w, said); else if (subW + 3 + wd(dayWords(n)) <= w - 1) right(x, 1, w, said.slice(0, 1));
+    }
     lines.slice(start, start + fits).forEach((ln, i) => blit(x, top + i, mx + 2, ln));
     if (s.stale) for (let yy = top; yy < bottom; yy++) for (let xx = x; xx < x + w; xx++) { const c = g.at(xx, yy); if (c && c.ch !== ' ') c.f = c.f === 'line' || c.f === 'line2' ? c.f : 'ink3'; }
-    if (s.scroll > 0) {
+    if (s.scroll > 0 || (forever && s.span && s.span.to < TODAY)) {
       const say = ' ↓ latest ';
       g.text(x + Math.floor((w - wd(say)) / 2), bottom - 1, say, { f: 'ink', bg: 'raise' });
       hit(x, bottom - 1, w, 1, 'end');
@@ -3727,6 +4328,14 @@ function term(win, o) {
       const hide = name === 'archive';
       if (Boolean(th.archived) === hide) s.notice = hide ? 'Thread is already archived. Use /unarchive to restore it.' : "Thread isn't archived.";
       else th.archived = hide;
+    } else if (name === 'forever' || name === 'ordinary') {
+      const on = name === 'forever';
+      if (Boolean(th.forever) === on) s.notice = on ? 'Already a forever thread. Use /ordinary to make it ordinary.' : 'Not a forever thread.';
+      else { th.forever = on; s.span = null; seat(); }
+    } else if (name === 'jump') {
+      if (th.forever) jump(th, rest.join(' '), Math.min(s.cols - 2, MEASURE)); else s.notice = 'Not a forever thread.';
+    } else if (name === 'notes') {
+      if (th.forever && th.notes && a) { s.place = { kind: 'agent', id: a }; enter(th.notes); } else s.notice = 'Thread has no notes.';
     } else if (name === 'pin' || name === 'unpin') {
       const on = name === 'pin', room = th.place.kind === 'room' ? th.place.room : null, named = room && rooms[room].name ? roomName(room) : null;
       if (Boolean(th.pinned) === on) s.notice = on ? 'Thread is already pinned. Use /unpin to unpin it.' : "Thread isn't pinned.";
@@ -3860,6 +4469,7 @@ function term(win, o) {
     } else if (k === 'thread') {
       if (s.thread !== v) { keep(); s.input = drafts[v] || ''; s.caret = [...s.input].length; }
       s.thread = v; leaveHome(); s.onPage = false; s.level = 3; s.scroll = 0; s.notice = s.status = null; s.slash = null;
+      s.span = null; if (db[v].forever) s.seek = 'aim';
       if (db[v].unread) db[v].unread = 0;
       if (s.place && s.place.kind === 'agent') s.tab = lists[s.place.id].yours.includes(v) ? 'chat' : 'observe';
       seat();
@@ -3892,6 +4502,7 @@ function term(win, o) {
       s.tab = lists[a].yours.includes(id) ? 'chat' : 'observe';
       s.arch = s.arch || Boolean(db[id].archived);
       s.thread = id; leaveHome(); s.onPage = false; s.level = 3; s.scroll = 0; s.side = 0; s.notice = s.status = null; s.slash = null; s.hit = null;
+      s.span = null; if (db[id].forever) s.seek = 'aim';
       s.input = drafts[id] || ''; s.caret = [...s.input].length;
       if (db[id].unread) db[id].unread = 0;
       seat();
@@ -3913,7 +4524,9 @@ function term(win, o) {
       else if (!s.find.text) seatHome();
     }
     else if (k === 'side') { const th = thread(); if (th) { s.side = (s.side + 1) % (viewers(th).length + 1); s.scroll = 0; } }
-    else if (k === 'end') s.scroll = 0;
+    else if (k === 'end') { s.scroll = 0; s.span = null; }
+    else if (k === 'forever') { if (!s.shut.delete('forever')) s.shut.add('forever'); s.level = 2; s.cur[2] = Math.max(0, listRows().indexOf('forever')); }
+    else if (k === 'day') { s.span = windowOn(s.thread, Number(v)); s.seek = 'aim'; s.status = null; }
     else if (k === 'cmd') { s.input = `/${v}`; s.slash = { names: [v], at: 0 }; send(); }
     else if (k === 'mention') { if (s.slash && s.slash.mention) putMention(v); }
     else if (k === 'arch') { s.arch = !s.arch; s.level = 2; s.cur[2] = Math.max(0, listRows().indexOf('arch')); }
