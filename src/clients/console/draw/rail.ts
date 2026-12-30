@@ -1,11 +1,11 @@
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { oneLine } from "../../../lib/plain/index.ts";
 import { dots, WORDMARK } from "../../look/index.ts";
-import { placeKey } from "../../state/index.ts";
+import { agentOfList, placeKey } from "../../state/index.ts";
 import { OUT_OF_DATE, type Recent, type Row, type Section, sectionsOf } from "../../view/index.ts";
-import { role, type Run, runsWidth, type Tone } from "./paint.ts";
-import { isChosen, label, lamp, type Line, marking, type Marks, noteRuns, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
-import { type Frame, rowKey, SEARCH_ROW, sectionRow } from "./screen.ts";
+import { role, type Run, type Tone } from "./paint.ts";
+import { foldLine, isChosen, label, lamp, type Line, noteRuns, placeLines, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
+import { agentRows, type Frame, opensKey, rowKey, SEARCH_ROW, sectionRow } from "./screen.ts";
 import { updateOffer } from "./words.ts";
 
 /** The wordmark in braille, with a row of dots above it: sixteen cells by three. */
@@ -22,8 +22,9 @@ const SWEEP = ["left", "front", "right", "away", "away", "away"] as const;
  * The agents and rooms: the wordmark,
  * the tide with a lighthouse whose lamp is lit while the client is
  * connected and flickers while any agent works, and whose beam turns while
- * something is new, what is not working, every agent with how it stands and
- * how much is new by it, the rooms and the rooms only read, the newest of
+ * something is new, what is not working, the listed agents with how each
+ * stands and how much is new by it, the row that opens every agent in place
+ * when they aren't all listed, the rooms and the rooms only read, the newest of
  * recent where there is room, each section shut to one row as the person asks,
  * and at the foot who and where the person is. `notes` are the notes shown
  * here. A click on a row opens it.
@@ -77,15 +78,13 @@ function railParts(frame: Frame, width: number, notes: readonly string[], open: 
 
   const focus = frame.front === "agents";
   const openKey = model.open.list === undefined ? undefined : placeKey(model.open.list);
+  const openAgent = agentOfList(model.open);
+  // While it is shut, the row that opens every agent is marked for an open one that isn't listed.
+  const openInAll = openAgent !== undefined && !frame.allOpen && !agents.listed.some((each) => each.id === openAgent);
   const rowOf = (item: Row): Line[] => {
-    const running = item.kind !== "agent" || frame.running.has(item.id);
-    const name: Run =
-      item.kind === "agent"
-        ? [item.label, running && item.look !== undefined ? { tone: item.look.pigment, bold: true } : "ink3"]
-        : [item.label, item.kind === "search" ? "ink2" : { tone: "ink", bold: true }];
-    const marks = { focus, chosen: isChosen(frame.chosen.agents, item), open: openKey === rowKey(item) };
-    const detail: Run = [item.detail, item.working ? role("busy") : "ink3"];
-    return rowLines(paint, width, { name: [name], detail: [detail], detailAt: "column", end: rowEnd(frame, item), marks, key: rowKey(item), go: () => open(item) });
+    const marks = { focus, chosen: isChosen(frame.chosen.agents, item), open: item.kind === "all" ? openInAll : openKey === opensKey(item) };
+    if (item.kind === "all") return [foldLine(frame, width, item, frame.allOpen ? undefined : agents.all?.rows.length, marks, () => open(item))];
+    return placeLines(frame, width, item, marks, () => open(item));
   };
   const recentOf = (item: Recent): Line[] => {
     const marks = { focus, chosen: isChosen(frame.chosen.agents, item), open: false };
@@ -98,14 +97,14 @@ function railParts(frame: Frame, width: number, notes: readonly string[], open: 
   const sectionOf = <T extends Row>(section: Section, rows: readonly T[], draw: (item: T) => Line[]): Line[] => {
     const row = sectionRow(section);
     if (!frame.shut.has(section.name)) return [{ ...label(paint, section.name, width), go: () => open(row) }, ...rows.flatMap(draw)];
-    return [shutLine(frame, width, section, { focus, chosen: isChosen(frame.chosen.agents, row), open: false }, () => open(row))];
+    return [foldLine(frame, width, row, section.rows.length, { focus, chosen: isChosen(frame.chosen.agents, row), open: false }, () => open(row))];
   };
   const [agentSection, roomSection, recentSection] = sectionsOf(agents);
   const listed: Line[] = [];
   for (const section of [agentSection, roomSection]) {
     if (section === undefined || section.rows.length === 0) continue;
     if (listed.length > 0) listed.push({ text: "" });
-    listed.push(...sectionOf(section, section.rows, rowOf));
+    listed.push(...sectionOf(section, section === agentSection ? agentRows(frame) : section.rows, rowOf));
   }
 
   const me = model.me === undefined ? undefined : oneLine(model.me.name);
@@ -114,14 +113,6 @@ function railParts(frame: Frame, width: number, notes: readonly string[], open: 
   if (agents.stale) foot.push([` · ${OUT_OF_DATE}`, "ink3"]);
   const searchLines = agents.rows.length > 0 ? rowOf(SEARCH_ROW) : [];
   return { top, listed, searchLines, foot, recentSection, recentOf: (section: Section, rows: readonly Recent[]) => sectionOf(section, rows, recentOf) };
-}
-
-function shutLine(frame: Frame, width: number, section: Section, marks: Marks, go: () => void): Line {
-  const { on, start } = marking(marks);
-  const said: Run[] = [...start, [`${section.name} · ${String(section.rows.length)}`, marks.focus && marks.chosen ? "ink2" : "ink3"], [" ", "ink"]];
-  const end = section.unread > 0 || section.working ? rowEnd(frame, section) : [];
-  const rule = Math.max(0, width - runsWidth(said) - (end.length > 0 ? runsWidth(end) + 3 : 2));
-  return { text: spread(frame.paint, [...said, ["┈".repeat(rule), "line2"]], end, width), on, go, key: rowKey(sectionRow(section)) };
 }
 
 function water(frame: Frame, cells: number): Run[] {

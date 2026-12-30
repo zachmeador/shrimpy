@@ -109,15 +109,16 @@ export function aThread(id: string, parts: Partial<Thread> = {}): Thread {
   };
 }
 
-export function aDm(agent: string, threads: Thread[]): ChannelThreads {
+/** The person's DM with an agent, and the threads in it. `wrote` is where in it they last wrote. */
+export function aDm(agent: string, threads: Thread[], wrote?: number): ChannelThreads {
   const channel: Channel = { id: "ch_1", kind: "dm", name: agent, members: [zach, agentMember(agent)] };
-  return { channel, threads, unread: {}, muted: [] };
+  return { channel, threads, unread: {}, muted: [], wrote };
 }
 
 /** A room the person is in with these agents, and the threads in it. */
 export function aRoom(name: string, agents: string[], threads: Thread[], id = "ch_2"): ChannelThreads {
   const channel: Channel = { id, kind: "room", name, members: [zach, ...agents.map(agentMember)] };
-  return { channel, threads, unread: {}, muted: [] };
+  return { channel, threads, unread: {}, muted: [], wrote: undefined };
 }
 
 export function aMessage(id: string, author: Member, text: string, parts: Partial<Message> = {}): Message {

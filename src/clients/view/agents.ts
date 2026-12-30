@@ -21,13 +21,24 @@ import { notesOf } from "./notes.ts";
 import { whenOf } from "./time.ts";
 import { agentDetail, behindNote, LABELS, membersLine, NOT_RUNNING, readOnlyDetail, TURNED_AWAY, waitingOnLine } from "./words.ts";
 
+/** With more agents than this, the list doesn't have all of them: it has the ones the person wrote to last. */
+const MOST_LISTED = 12;
+
+/** How many of the agents the person wrote to last are listed then. */
+const LAST_WRITTEN_TO = 8;
+
 /** The first level: the agents on the roster, running or not, the rooms the person is in, and the rooms they only read. */
 export interface AgentsLevel {
   /** Whether the client is connected to the gateway. */
   connected: boolean;
   /** The list may be out of date: the gateway is not being reached. No one is said to work while it is. */
   stale: boolean;
+  /** Every agent, by name, then every room. With more than 12 agents there are none until chat has been reached or is known to be away, since chat says which of them are listed. */
   rows: Row[];
+  /** The agents that are listed, by name: every one of up to 12, and of more the 8 the person last wrote to in their DMs, or fewer when they wrote to fewer. */
+  listed: Row[];
+  /** What opens every agent in place, under the listed ones. Undefined while every agent is listed. */
+  all: AllAgents | undefined;
   /** What to say instead of an empty list, if there is something to say. */
   empty: string | undefined;
   /**
@@ -44,6 +55,17 @@ export interface AgentsLevel {
    */
   update: string | undefined;
   recent: Recent[];
+}
+
+/** Every agent, by name, for a line that opens them in place, and what the line says of the agents that aren't listed above it. */
+export interface AllAgents {
+  rows: Row[];
+  /** How many agents aren't listed. */
+  unlisted: number;
+  /** How many messages are new to the person in their DMs with those. */
+  unread: number;
+  /** Whether any of those is working. */
+  working: boolean;
 }
 
 export interface Recent extends Row {
@@ -66,13 +88,14 @@ export interface Section {
   working: boolean;
 }
 
+/** What is new to the person in `rows` together, and whether anyone works in any of them. */
+const marksOf = (rows: readonly Row[]): Pick<Row, "unread" | "working"> => ({
+  unread: rows.reduce((sum, row) => sum + row.unread, 0),
+  working: rows.some((row) => row.working),
+});
+
 export function sectionsOf(level: Pick<AgentsLevel, "rows" | "recent">): Section[] {
-  const section = (name: SectionName, rows: Row[]): Section => ({
-    name,
-    rows,
-    unread: rows.reduce((sum, row) => sum + row.unread, 0),
-    working: rows.some((row) => row.working),
-  });
+  const section = (name: SectionName, rows: Row[]): Section => ({ name, rows, ...marksOf(rows) });
   return [
     section("agents", level.rows.filter((row) => row.kind === "agent")),
     section("rooms", level.rows.filter((row) => row.kind !== "agent")),
@@ -92,22 +115,45 @@ export function agentAbout(entry: AgentEntry, me: string | undefined): string {
   return "idle";
 }
 
+/** The chat server has not been reached yet, and may be at any moment. */
+const isReachingChat = ({ chat }: Model): boolean => chat.state === "down" && chat.why.kind === "connecting";
+
+/** The gateway isn't being reached, so what it last listed may be out of date. */
+const isStale = (model: Model): boolean => model.gateway.state !== "up" && model.listing !== undefined;
+
+/** Every agent's row, by name. */
+export const agentRows = (model: Model): Row[] => agentEntries(model).map((entry) => agentRow(model, entry));
+
+const agentRow = (model: Model, entry: AgentEntry): Row => ({
+  id: entry.id,
+  kind: "agent",
+  label: oneLine(entry.name),
+  name: oneLine(entry.name),
+  tags: [],
+  detail: agentAbout(entry, model.me?.name),
+  working: entry.working && !isStale(model),
+  unread: entry.unread,
+  yours: false,
+  look: lookOf(model, entry.id),
+});
+
+/** The IDs of the agents that are listed. */
+function listedAmong(entries: readonly AgentEntry[]): Set<string> {
+  if (entries.length <= MOST_LISTED) return new Set(entries.map((entry) => entry.id));
+  const written = entries.flatMap(({ id, wrote }) => (wrote === undefined ? [] : [{ id, wrote }]));
+  return new Set(written.sort((a, b) => b.wrote - a.wrote).slice(0, LAST_WRITTEN_TO).map((entry) => entry.id));
+}
+
 /** The agents and rooms, as plain text and facts. */
 export function agentsLevel(model: Model, options: AgentsOptions): AgentsLevel {
   const connected = model.gateway.state === "up";
-  const stale = !connected && model.listing !== undefined;
-  const agents: Row[] = agentEntries(model).map((entry) => ({
-    id: entry.id,
-    kind: "agent",
-    label: oneLine(entry.name),
-    name: oneLine(entry.name),
-    tags: [],
-    detail: agentAbout(entry, model.me?.name),
-    working: entry.working && !stale,
-    unread: entry.unread,
-    yours: false,
-    look: lookOf(model, entry.id),
-  }));
+  const stale = isStale(model);
+  const known = agentEntries(model);
+  const entries = known.length > MOST_LISTED && isReachingChat(model) ? [] : known;
+  const agents = entries.map((entry) => agentRow(model, entry));
+  const among = listedAmong(entries);
+  const listed = agents.filter((row) => among.has(row.id));
+  const others = agents.filter((row) => !among.has(row.id));
   const rooms: Row[] = roomEntries(model).map((entry) => ({
     id: entry.id,
     kind: "room",
@@ -137,7 +183,9 @@ export function agentsLevel(model: Model, options: AgentsOptions): AgentsLevel {
     connected,
     stale,
     rows,
-    empty: rows.length === 0 && connected && model.listing !== undefined ? NO_AGENT_YET : undefined,
+    listed,
+    all: others.length === 0 ? undefined : { rows: agents, unlisted: others.length, ...marksOf(others) },
+    empty: rows.length === 0 && known.length === 0 && connected && model.listing !== undefined ? NO_AGENT_YET : undefined,
     unread: [...agents, ...rooms].reduce((sum, row) => sum + row.unread, 0),
     notes: [
       ...notesOf(model, { agent: undefined, watching: false, looking: undefined, refused: undefined, notice: false }, options.self),

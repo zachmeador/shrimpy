@@ -1,7 +1,7 @@
 import type { Step, StoreFormat } from "../../lib/migration/node.ts";
 
 /** The tables' version, kept in the store's `user_version`. */
-const SCHEMA_VERSION = 16;
+const SCHEMA_VERSION = 17;
 
 /**
  * A change to the tables: the SQL that brings a store from the version before
@@ -165,6 +165,7 @@ CREATE TABLE messages (
   mentions TEXT NOT NULL
 ) STRICT;
 CREATE INDEX messages_by_thread ON messages (thread_id, seq);
+CREATE INDEX messages_by_author ON messages (channel_id, author_id, seq);
 
 CREATE TABLE wake_lines (
   seq INTEGER PRIMARY KEY REFERENCES events (seq),
@@ -363,10 +364,15 @@ const ROOMS_LEFT_AND_DELETED: ChatStep = {
   ],
 };
 
+const LAST_WRITTEN: ChatStep = {
+  version: 17,
+  statements: ["CREATE INDEX messages_by_author ON messages (channel_id, author_id, seq)"],
+};
+
 /** This release's format, which a change to `SCHEMA` changes. */
 export const CHAT_FORMAT: ChatFormat = {
   schema: SCHEMA,
   current: SCHEMA_VERSION,
   oldest: { version: 13, release: "3.0.0" },
-  steps: [MUTES, WAKE_LINES, ROOMS_LEFT_AND_DELETED],
+  steps: [MUTES, WAKE_LINES, ROOMS_LEFT_AND_DELETED, LAST_WRITTEN],
 };

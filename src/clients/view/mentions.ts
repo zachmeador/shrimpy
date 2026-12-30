@@ -3,6 +3,7 @@ import { nameKey } from "../../contracts/gateway/index.ts";
 import { oneLine } from "../../lib/plain/index.ts";
 import { agentRuns, type Model } from "../state/index.ts";
 import { type Look, lookOf } from "./look.ts";
+import { nameFits } from "./names.ts";
 import { NOT_RUNNING } from "./words.ts";
 
 /** Autocomplete entry for a mentionable agent (`@name`, avatar look, online state, and status subtitle). */
@@ -28,11 +29,7 @@ export function mentionLines(model: Pick<Model, "listing" | "agents">, members: 
 const keyOf = (written: string): string => nameKey(written.slice(1));
 
 /** True if `name` starts with `typed` or contains a word starting with `typed`. */
-export function mentionFits(name: string, typed: string): boolean {
-  const key = keyOf(name);
-  const start = keyOf(typed);
-  return key.startsWith(start) || key.split(/[^\p{L}\p{N}]+/u).some((word) => word.startsWith(start));
-}
+export const mentionFits = (name: string, typed: string): boolean => nameFits(keyOf(name), keyOf(typed));
 
 /**
  * Filter and rank mention candidates for `typed` (prefix matches first, then

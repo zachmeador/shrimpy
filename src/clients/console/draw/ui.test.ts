@@ -40,7 +40,7 @@ import {
 } from "../../state/testing/index.ts";
 import { agentsLevel, LATEST_MESSAGES, READ_ONLY_TAG, sessionLevel, threadLevel } from "../../view/index.ts";
 import { type Drawing, type Screen, startDrawing } from "./index.ts";
-import { ALL_KEYS, CLOSE_KEYS, KEYS_TITLE, QUIT_AGAIN, SELF, turnHint } from "./words.ts";
+import { ALL_KEYS, CLOSE_KEYS, KEYS_TITLE, QUIT_AGAIN, SEARCH_DETAIL, SELF, turnHint } from "./words.ts";
 
 /** Lines of the screen as a person reads them: without styles, and without the spaces that pad them. */
 const visible = (lines: string[]): string[] => lines.map((line) => stripTerminalSequences(line).trimEnd());
@@ -798,8 +798,8 @@ test("text from other members and from tools can't reach the terminal, wherever 
       listing: aListing([anAgent("scout", `1.0${hostile}`), aChatServer(`3.0${hostile}`)], `2.0${hostile}`),
       rooms: { ch_2: aRoom(`ops${hostile}`, ["scout"], [thread]) },
       readOnly: {
-        ch_3: { channel: { id: "ch_3", kind: "dm" as const, name: "x", members: others }, threads: [thread], unread: {}, muted: [] },
-        ch_4: { channel: { id: "ch_4", kind: "room" as const, name: `lab${hostile}`, members: others }, threads: [thread], unread: {}, muted: [] },
+        ch_3: { channel: { id: "ch_3", kind: "dm" as const, name: "x", members: others }, threads: [thread], unread: {}, muted: [], wrote: undefined },
+        ch_4: { channel: { id: "ch_4", kind: "room" as const, name: `lab${hostile}`, members: others }, threads: [thread], unread: {}, muted: [], wrote: undefined },
       },
       notice: { kind: "not-sent", problem: { said: `said${hostile}` } },
     },
@@ -1221,7 +1221,8 @@ test("Tab or a click on its label shuts a section of the first screen, and eithe
 
   for (const each of click(3, label())) terminal.type(each);
   assert.ok(shut() > 0 && !lines().some((line) => line.trim().startsWith("scout")), lines().join("\n"));
-  for (const each of click(3, shut())) terminal.type(each);
+  // On the rule after the label, since a second click on the same word this soon selects the word.
+  for (const each of click(30, shut())) terminal.type(each);
   assert.ok(label() > 0 && lines().some((line) => line.trim().startsWith("scout")));
 
   terminal.type(TAB);
@@ -1237,6 +1238,90 @@ test("recent lists the newest threads under the agents, and → opens one in its
   terminal.type(DOWN);
   terminal.type(RIGHT);
   assert.equal(state.calls.at(-1), `open from ${scout.id} ${second.id}`);
+});
+
+test("the line under the agents the person last wrote to opens every agent in place, and going back finds the keys on the row that opened one", (t) => {
+  const crew = Array.from({ length: 14 }, (_, index) => `crew-${String(index + 1).padStart(2, "0")}`);
+  const model = (opened?: string, written = ["crew-03", "crew-07"]): Model =>
+    aModel({
+      listing: aListing([...crew.map((name) => anAgent(name)), aChatServer()]),
+      dms: Object.fromEntries(written.map((name, index) => [agentMember(name).id, aDm(name, [], index + 1)])),
+      open: { list: opened === undefined ? undefined : { kind: "agent", id: agentMember(opened).id }, item: undefined },
+    });
+  const { terminal, state, lines } = start(t, model(), { rows: 40 });
+  const rowOf = (line: string): string | undefined => /^.{1,2}(crew-\d+|all)\b/.exec(line)?.[1];
+  const rows = (): string[] => lines().flatMap((line) => rowOf(line) ?? []);
+  const selected = (name: string): string => `select ${agentMember(name).id}`;
+  assert.deepEqual(rows(), ["crew-03", "crew-07", "all"]);
+
+  for (const each of click(4, lines().findIndex((line) => rowOf(line) === "all"))) terminal.type(each);
+  assert.deepEqual(rows(), ["crew-03", "crew-07", "all", ...crew], "a click opens it");
+  for (let at = 0; at < 7; at += 1) terminal.type(DOWN);
+  terminal.type(RIGHT);
+  assert.equal(state.calls.at(-1), selected("crew-07"));
+  state.show(model("crew-07"));
+  terminal.type(LEFT);
+  terminal.type(DOWN);
+  terminal.type(RIGHT);
+  assert.equal(state.calls.at(-1), selected("crew-08"), "the keys were on crew-07 among all of them, not on its listed row");
+
+  state.show(model("crew-08"));
+  terminal.type(LEFT);
+  terminal.type(TAB);
+  assert.deepEqual(rows(), ["crew-03", "crew-07", "all"], "Tab shuts it");
+  terminal.type(UP);
+  terminal.type(RIGHT);
+  assert.equal(state.calls.at(-1), selected("crew-07"), "with the keys on the line itself");
+
+  // An agent that isn't listed is opened from the search, and a message to it lists it.
+  state.show(model("crew-11"));
+  state.show(model("crew-11", ["crew-03", "crew-07", "crew-11"]));
+  terminal.type(LEFT);
+  terminal.type(UP);
+  terminal.type(RIGHT);
+  assert.equal(state.calls.at(-1), selected("crew-07"), "the keys were on crew-11's own row, under crew-07's");
+});
+
+test("a message opened from the search has the keys again on the way back, and typing or another /search puts them on the first result, an agent", async (t) => {
+  const hits = ["msg_3", "msg_2"].map((id) => ({ message: aMessage(id, scout, "The disk is full.", { threadId: open.id, sentAt: at(14, 6) }), threadName: null }));
+  const listing = aListing([anAgent("diskette"), anAgent("scout"), aChatServer()]);
+  const { terminal, state, screen, lines } = start(t, aModel({ listing }), { columns: 140, rows: 30 });
+  searchable(state, hits);
+  for (const each of click(4, rowAt(lines(), "search"))) terminal.type(each);
+  terminal.type("disk");
+  terminal.type(DOWN);
+  terminal.type(DOWN);
+  terminal.type(ENTER);
+  assert.equal(state.calls.at(-1), "open hit msg_2", "under the agent and the newer message");
+
+  const there = conversation();
+  const item = there.open.item === undefined ? undefined : { ...there.open.item, at: { message: "msg_2", seq: 2 } };
+  state.show({ ...there, listing, search: state.model().search, open: { ...there.open, item } });
+  assert.equal(screen()?.kind, "thread");
+  terminal.type(ESC);
+  assert.equal(screen()?.kind, "search");
+  terminal.type(ENTER);
+  assert.equal(state.calls.at(-1), "open hit msg_2", "not the first result");
+  for (const each of click(4, railRowAt(lines(), SEARCH_DETAIL))) terminal.type(each);
+  assert.equal(screen()?.kind, "search");
+  terminal.type(ENTER);
+  assert.equal(state.calls.at(-1), "open hit msg_2", "nor when a click goes back to the search");
+  terminal.type(ESC);
+  for (const each of click(30, rowAt(lines(), "The disk is full."))) terminal.type(each);
+  terminal.type(ESC);
+  terminal.type(ENTER);
+  assert.equal(state.calls.at(-1), "open hit msg_3", "and the one a click opened");
+
+  terminal.type(ESC);
+  terminal.type("e");
+  terminal.type(DOWN);
+  terminal.type(ENTER);
+  assert.equal(state.calls.at(-1), "open hit msg_3", "one down from the agent");
+  terminal.type("/search disk");
+  terminal.type(ENTER);
+  await until(() => screen()?.kind === "search", "another search");
+  terminal.type(ENTER);
+  assert.equal(state.calls.at(-1), `select ${agentMember("diskette").id}`);
 });
 
 test("a hit opens its thread at the message it found, and one opened around an old message offers its newest", (t) => {
@@ -1583,6 +1668,7 @@ test("an agent's DM thread with another agent is in what its list observes", (t)
         threads: [peer],
         unread: {},
         muted: [],
+        wrote: undefined,
       },
     },
   });
@@ -1961,6 +2047,7 @@ test("waiting shows plain words with no lantern, names /drop for offline agents,
     threads: [dmBetween],
     unread: {},
     muted: [],
+    wrote: undefined,
   };
   const listing = aListing([anAgent("scout"), anAgent("mechanic"), aChatServer()]);
   listing.members.push({ ...crab, admin: false, reachable: false, where: null, lastLinked: null });

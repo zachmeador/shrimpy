@@ -161,6 +161,29 @@ export function rowLines(paint: Paint, width: number, parts: RowParts): Line[] {
   ];
 }
 
+/** A row of the agents and rooms: its name, an agent's in its pigment while it runs, how it stands, and what is new and a lantern against the edge. */
+export function placeLines(frame: Frame, width: number, item: Row, marks: Marks, go: () => void): Line[] {
+  const ofAgent = item.kind === "agent" || item.kind === "in-all";
+  const name: Run = ofAgent
+    ? [item.label, frame.running.has(item.id) && item.look !== undefined ? { tone: item.look.pigment, bold: true } : "ink3"]
+    : [item.label, item.kind === "search" ? "ink2" : { tone: "ink", bold: true }];
+  const detail: Run = [item.detail, item.working ? role("busy") : "ink3"];
+  return rowLines(frame.paint, width, { name: [name], detail: [detail], detailAt: "column", end: rowEnd(frame, item), marks, key: rowKey(item), go });
+}
+
+/**
+ * A row that opens others in place: its label, where `label` has it, and a
+ * dotted rule to the edge. While it is shut, `shut` is how many rows it has,
+ * which it says, and what is new in them and a lantern are against the edge.
+ */
+export function foldLine(frame: Frame, width: number, item: Row, shut: number | undefined, marks: Marks, go: () => void): Line {
+  const { on, start: [bar = [" ", "ink"]] } = marking(marks);
+  const said: Run[] = [bar, [shut === undefined ? item.label : `${item.label} · ${String(shut)}`, marks.focus && marks.chosen ? "ink2" : "ink3"], [" ", "ink"]];
+  const end = shut !== undefined && (item.unread > 0 || item.working) ? rowEnd(frame, item) : [];
+  const rule = Math.max(0, width - runsWidth(said) - (end.length > 0 ? runsWidth(end) + 2 : 1));
+  return { text: spread(frame.paint, [...said, ["┈".repeat(rule), "line2"]], end, width), on, go, key: rowKey(item) };
+}
+
 /** How a row is marked: the ground it is raised on, if any, and the bar it starts with, with a space after it. */
 export function marking(marks: Marks): { on: Ground | undefined; start: Run[] } {
   const on: Ground | undefined = (marks.focus ? marks.chosen : marks.open) ? "raise" : undefined;

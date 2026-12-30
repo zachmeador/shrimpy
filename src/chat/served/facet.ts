@@ -181,6 +181,7 @@ export function chatFacet(deps: ServedDeps): Facet<Principal> {
           you: self.derive([state], ([view]) => view.you),
           channels: self.derive([state], ([view]) => view.channels),
           readOnlyChannels: self.derive([state], ([view]) => view.readOnlyChannels),
+          wrote: self.derive([state], ([view]) => view.wrote),
           head: self.derive([state], ([view]) => view.head),
           store: constant(deps.store.id),
           events: async ({ after, limit }) => answer(() => events(deps.store, caller(), after, limit)),

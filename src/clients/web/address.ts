@@ -11,7 +11,7 @@
  *   …/threads/<id>, …/threads/<id>/view     a thread, and the agent's view of it
  *   …/new                                   a thread not started yet
  *   /threads/<id>                           a thread by its ID alone, as a notification opens it
- *   /search                                 the search of every thread
+ *   /search                                 the search of agents and messages
  *   /search/threads/<id>, …/view            a thread it opened, and the agent's view of it
  */
 import type { Place } from "../state/index.ts";

@@ -30,6 +30,7 @@ export function worked(model: Model, held: Holdings, link: GatewayLink): Model {
   const { dms, rooms, readOnly } = channelsOf(
     shownChat?.channels ?? [],
     shownChat?.readOnlyChannels ?? [],
+    shownChat?.wrote ?? {},
     (id) => held.channel(id)?.shown(),
     agentEntries({ ...model, listing }),
   );

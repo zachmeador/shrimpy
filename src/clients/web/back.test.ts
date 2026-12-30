@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addressOf, routeOf, upFrom, type Route } from "./address.ts";
-import { backLabel, entryState, targetOf } from "./back.ts";
+import { backLabel, entryState, queryOf, targetOf, withQuery } from "./back.ts";
 
 const crab = { kind: "agent", id: "mem_1" } as const;
 const shrimp = { kind: "agent", id: "mem_2" } as const;
@@ -60,6 +60,13 @@ test("a file's back survives A → B → A, Back, Forward, a jump, and a reload"
   assert.deepEqual(targetOf(a2), { out: crabFiles, steps: 3 }, "forward again, the entry is what it was, as after a reload");
   // A jump back three steps lands on the files tab itself, which keeps no target.
   assert.equal(targetOf({ up: crabFiles }), undefined, "the files tab keeps no target");
+});
+
+test("a search's entry keeps what was typed in it, for Back from what was opened there, and still what is behind it", () => {
+  const entry = push({ kind: "search", thread: undefined }, agents, null);
+  assert.equal(queryOf(entry), "");
+  assert.deepEqual(withQuery(entry, "disk"), { up: agents, query: "disk" });
+  assert.equal(queryOf(withQuery(entry, "disk")), "disk");
 });
 
 test("a file with no target goes to its files tab, and says so", () => {

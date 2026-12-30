@@ -5,8 +5,8 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { Mode } from "../look/index.ts";
-import type { AgentsLevel, Recent, Row, Section, SectionName } from "../view/index.ts";
-import { OUT_OF_DATE, sectionsOf } from "../view/index.ts";
+import type { AgentsLevel, AllAgents, Recent, Row, Section, SectionName } from "../view/index.ts";
+import { LABELS, OUT_OF_DATE, sectionsOf } from "../view/index.ts";
 import { ThreadRow } from "./list.tsx";
 import { Fleck, Glyph, Lamp, Sigil, Wordmark } from "./marks.tsx";
 import { Tide } from "./tide.tsx";
@@ -28,6 +28,8 @@ interface RailProps {
   device: string;
   mode: Mode;
   shut: ReadonlySet<SectionName>;
+  /** The line that opens every agent in place is open. */
+  allOpen: boolean;
   only: readonly string[];
   /** Buttons over the tide's right-hand corner. */
   corner: ComponentChildren;
@@ -35,12 +37,27 @@ interface RailProps {
   footer: ComponentChildren;
   choose: (row: Row) => void;
   toggleShut: (name: SectionName) => void;
+  toggleAll: () => void;
+  /** Give the agents and rooms the page, from their strip of sigils beside a list or a thread. */
+  widen: () => void;
   setOnly: (only: string[]) => void;
   search: () => void;
   toggleMode: () => void;
 }
 
-function RailRow({ row, current, running, choose }: { row: Row; current: boolean; running: boolean; choose: () => void }) {
+/** How many messages are new, a fleck beside that, and a lantern while someone works. */
+function Marks({ of }: { of: Pick<Row, "unread" | "working"> }) {
+  return (
+    <>
+      {of.unread > 0 && <span class="count">{of.unread}</span>}
+      {of.unread > 0 && <Fleck />}
+      {of.working && <Lamp />}
+    </>
+  );
+}
+
+/** An agent or a room, in its section or in what a search found. */
+export function RailRow({ row, current, running, choose }: { row: Row; current: boolean; running: boolean; choose: () => void }) {
   return (
     <button class={`row${row.look === undefined ? "" : ` pg-${row.look.pigment}`}`} type="button" aria-current={current} onClick={choose}>
       {row.kind === "agent" ? <Sigil look={row.look} off={!running} /> : <span class="hash">#</span>}
@@ -49,9 +66,7 @@ function RailRow({ row, current, running, choose }: { row: Row; current: boolean
         <span class={`sub${row.working && row.kind === "agent" ? " busy" : ""}`}>{row.detail}</span>
       </span>
       <span class="row-end">
-        {row.unread > 0 && <span class="count">{row.unread}</span>}
-        {row.unread > 0 && <Fleck />}
-        {row.working && <Lamp />}
+        <Marks of={row} />
       </span>
     </button>
   );
@@ -64,9 +79,7 @@ function Part({ section, shut, toggle, end, children }: { section: Section; shut
         <button class="shut" type="button" aria-expanded={!shut} title={sectionTitle(section.name, shut)} onClick={toggle}>
           <Glyph name="fold" />
           <span>{shut ? `${section.name} · ${String(section.rows.length)}` : section.name}</span>
-          {shut && section.unread > 0 && <span class="count">{section.unread}</span>}
-          {shut && section.unread > 0 && <Fleck />}
-          {shut && section.working && <Lamp />}
+          {shut && <Marks of={section} />}
         </button>
         {!shut && end}
       </h2>
@@ -75,10 +88,33 @@ function Part({ section, shut, toggle, end, children }: { section: Section; shut
   );
 }
 
+/** The line under the listed agents that opens every agent in place, and the mark a strip of sigils has instead, for all the agents it leaves out. */
+function All({ all, open, toggle, widen, row }: { all: AllAgents; open: boolean; toggle: () => void; widen: () => void; row: (each: Row) => ComponentChildren }) {
+  return (
+    <>
+      <section class="group" aria-label={LABELS.all}>
+        <button class="label fold" type="button" aria-expanded={open} title={sectionTitle(LABELS.all, !open)} onClick={toggle}>
+          <span>{open ? LABELS.all : `${LABELS.all} · ${String(all.rows.length)}`}</span>
+          {!open && <Marks of={all} />}
+          <Glyph name="fold" />
+        </button>
+        {open && <div class="rows">{all.rows.map(row)}</div>}
+      </section>
+      <button class="row rest" type="button" title={CONTROLS.allAgents} aria-label={CONTROLS.allAgents} onClick={widen}>
+        <span class="more">+{all.unlisted}</span>
+        <span class="row-end">
+          <Marks of={all} />
+        </span>
+      </button>
+    </>
+  );
+}
+
 function RecentPart({ section, props }: { section: Section; props: RailProps }) {
   const [picking, setPicking] = useState(false);
   const [older, setOlder] = useState(false);
   const agentRows = props.agents.rows.filter((row) => row.kind === "agent");
+  const offered = agentRows.filter((row) => props.only.includes(row.id) || props.agents.listed.some((each) => each.id === row.id));
   const picked = agentRows.filter((row) => props.only.includes(row.id)).map((row) => row.name);
   const rows = props.agents.recent;
   const row = (each: Recent) => <ThreadRow key={each.id} row={each} current={each.id === props.thread} open={() => props.choose(each)} />;
@@ -96,7 +132,7 @@ function RecentPart({ section, props }: { section: Section; props: RailProps }) 
           <button class="all" type="button" aria-pressed={picked.length === 0} onClick={() => props.setOnly([])}>
             {CONTROLS.all}
           </button>
-          {agentRows.map((each) => (
+          {offered.map((each) => (
             <button key={each.id} type="button" aria-pressed={props.only.includes(each.id)} title={each.name} aria-label={each.name} onClick={() => pick(each.id)}>
               <Sigil look={each.look} off={!props.running.has(each.id)} />
             </button>
@@ -122,11 +158,12 @@ export function Rail(props: RailProps) {
   const row = (each: Row) => (
     <RailRow key={each.id} row={each} current={each.id === props.current} running={props.running.has(each.id)} choose={() => props.choose(each)} />
   );
-  const part = (section: Section | undefined) =>
+  const part = (section: Section | undefined, listed: readonly Row[], all?: AllAgents) =>
     section !== undefined &&
     section.rows.length > 0 && (
       <Part section={section} shut={props.shut.has(section.name)} toggle={() => props.toggleShut(section.name)}>
-        <div class="rows">{section.rows.map(row)}</div>
+        <div class="rows">{listed.map(row)}</div>
+        {all !== undefined && <All all={all} open={props.allOpen} toggle={props.toggleAll} widen={props.widen} row={row} />}
       </Part>
     );
   return (
@@ -140,8 +177,8 @@ export function Rail(props: RailProps) {
       <Notes notes={props.notes} retry={props.retry} />
       <div class="body" data-under={String(scrolled)}>
         <div class="scroll" onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}>
-          {part(agentSection)}
-          {part(roomSection)}
+          {part(agentSection, agents.listed, agents.all)}
+          {part(roomSection, roomSection?.rows ?? [])}
           {recentSection !== undefined && (agentSection?.rows.length ?? 0) > 0 && <RecentPart section={recentSection} props={props} />}
           {agents.empty !== undefined && <p class="hint">{agents.empty}</p>}
         </div>

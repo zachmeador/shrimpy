@@ -97,3 +97,28 @@ test("a person renamed in settings.json is the same member, named so in the chan
   await until(() => watching.messages.value[0]?.author.name === "zachary", "the message to name its author zachary");
   assert.equal(yours.channels.value[0]?.id, dm.id, "with your channels");
 });
+
+test("Chat says where a member last wrote in each of its channels, from its own messages alone, and still after they are deleted", { timeout }, async (t) => {
+  const chat = await startChatInProcess(t);
+  const you = await chat.person();
+  const scout = await chat.agent("scout");
+  const maya = await chat.agent("maya");
+  const yours = await you.host.get(Chat, {}, context);
+  const scouts = await scout.host.get(Chat, {}, context);
+  const threadWith = async (member: string) => {
+    const dm = valueOf(await yours.openDm({ member }, context));
+    return { dm: dm.id, thread: valueOf(await yours.createThread({ channel: dm.id, name: null }, context)).id };
+  };
+  const withScout = await threadWith(scout.you.id);
+  const withMaya = await threadWith(maya.you.id);
+  assert.deepEqual(yours.wrote.value, {}, "a DM with nothing written in it is left out");
+
+  const first = valueOf(await yours.post({ thread: withScout.thread, text: "How full is the disk?", request: "you-1" }, context));
+  const second = valueOf(await yours.post({ thread: withMaya.thread, text: "Any news?", request: "you-2" }, context));
+  const answer = valueOf(await scouts.post({ thread: withScout.thread, text: "43%.", request: "scout-1" }, context));
+  valueOf(await yours.delete({ message: second.id, request: "you-3" }, context));
+
+  await until(() => scouts.wrote.value[withScout.dm] === answer.seq, "scout's message to count for scout");
+  await until(() => yours.head.value > answer.seq, "the deletion to reach you");
+  assert.deepEqual(yours.wrote.value, { [withScout.dm]: first.seq, [withMaya.dm]: second.seq });
+});

@@ -49,7 +49,7 @@ import {
   writeTo,
 } from "../view/index.ts";
 import { addressOf, homeFileOf, type Route, routeOf, upFrom } from "./address.ts";
-import { backLabel, entryState, targetOf, type BackTarget } from "./back.ts";
+import { backLabel, entryState, queryOf, targetOf, type BackTarget, withQuery } from "./back.ts";
 import { Files, fileSource, Viewer } from "./attached.tsx";
 import { setCount } from "./badge.ts";
 import { type Home, homeAt, NO_HOME, type Seek, useHome } from "./browse.tsx";
@@ -247,6 +247,9 @@ const OUTPUT_LINES = 2;
 /** How long a route to a thread waits to learn which channel the thread is in, before it is opened all the same. */
 const WAIT_MS = 8000;
 
+/** How long the typing in the search pauses before the browser's history keeps the words. Safari refuses more than 100 changes to the history in 10 seconds. */
+const KEEP_MS = 500;
+
 /** What the address names, waiting to be opened, and whether it may still wait to learn where its thread is. */
 interface Pending {
   route: Route;
@@ -287,6 +290,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   // The two lists folded into a strip of sigils, and brought back over the thread for a moment.
   const [folding, setFolding] = useState<Lists>(() => kept("fold", "open", ["open", "folded"]));
   const [shut, setShut] = useState<ReadonlySet<SectionName>>(() => keptAll("shut", SECTIONS));
+  const [allAgents, setAllAgents] = useState<"open" | "shut">(() => kept("all", "shut", ["open", "shut"]));
   const [only, setOnly] = useState<string[]>([]);
   const [nextAt, setNextAt] = useState(retry.at());
   useEffect(() => {
@@ -310,6 +314,8 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   const [pending, setPending] = useState<Pending | undefined>(() => ({ route: routeOf(location.pathname), patient: true }));
   // The next change of address is one the person made, which Back undoes.
   const pushing = useRef(false);
+  // The next Back is the app's own, up a level, which keeps what is typed in an open search.
+  const goingUp = useRef(false);
   // Back target for the current file-viewer entry, read from history.state.
   const [backTarget, setBackTarget] = useState<BackTarget | undefined>(() => targetOf(history.state));
 
@@ -361,12 +367,14 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     return () => clearTimeout(timer);
   }, [pending]);
 
-  // What the address names is opened each time the model changes, once the state knows enough to open it.
-  useEffect(() => {
+  // What the address names is opened each time the model changes, once the state knows enough to open it. This and the
+  // address below are layout effects, so that a move is finished before the next key or click. An effect that waits for
+  // the paint could run once the next move has started, and undo it or keep it out of the browser's history.
+  useLayoutEffect(() => {
     if (pending === undefined) return;
     const { route, patient } = pending;
     if (route.kind === "search") {
-      if (state.model().search === undefined) state.search("");
+      if (state.model().search === undefined) state.search(queryOf(history.state));
     } else if (state.model().search !== undefined) state.closeSearch();
     const thread = route.kind === "thread" ? { id: route.thread, view: false } : route.kind === "search" ? route.thread : undefined;
     if (thread !== undefined) {
@@ -381,38 +389,59 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     setPending(undefined);
   });
 
-  // Back and Forward go where the address says.
+  // Back and Forward go where the address says, and put back what was typed in a search there.
   useEffect(() => {
     const popped = (): void => {
       const route = routeOf(location.pathname);
+      const kept = queryOf(history.state);
+      if (route.kind === "search" && !goingUp.current && state.model().search?.query !== kept) state.search(kept);
+      goingUp.current = false;
       setBackTarget(targetOf(history.state));
       setPending({ route, patient: true });
       setPage((before) => ({ ...before, ...frontOf(route, before), stillOpen: CLOSED_STILL }));
     };
     addEventListener("popstate", popped);
     return () => removeEventListener("popstate", popped);
-  }, []);
+  }, [state]);
 
+  const here = routeNow(model, page);
   // The level in front follows what the state opens and closes by itself while nothing waits to be opened: it opens the only agent's list, and closes a room deleted while open.
   const listOpen = useRef(model.open.list !== undefined);
   useEffect(() => {
     const open = model.open.list !== undefined;
     if (open && !listOpen.current && pending === undefined && page.level === 1) setPage((before) => ({ ...before, level: 2 }));
     listOpen.current = open;
-    const level = levelOf(routeNow(model, page));
+    const level = levelOf(here);
     if (pending === undefined && level < page.level) setPage((before) => ({ ...before, level }));
   });
 
   // The address follows what is open: a change the person made is one Back undoes, and any other takes the address's place.
-  useEffect(() => {
+  const address = addressOf(here);
+  const query = model.search?.query;
+  useLayoutEffect(() => {
     if (pending !== undefined) return;
-    const address = addressOf(routeNow(state.model(), page));
     const pushNow = pushing.current;
     pushing.current = false;
     if (address === location.pathname) return;
     if (!pushNow) return history.replaceState(history.state, "", address);
-    history.pushState(entryState(routeNow(state.model(), page), location.pathname, history.state), "", address);
+    const entry = entryState(here, location.pathname, history.state);
+    history.pushState(query === undefined ? entry : withQuery(entry, query), "", address);
   });
+
+  /** Keep what is typed in the search in its entry in the browser's history, for Back and a reload to find. */
+  const keepQuery = (): void => {
+    const { search } = state.model();
+    if (search !== undefined) history.replaceState(withQuery(history.state, search.query), "");
+  };
+  // The entry loses the words it kept as soon as they change, and keeps the new ones once the typing pauses.
+  useLayoutEffect(() => {
+    if (query === undefined || pending !== undefined) return;
+    const before = queryOf(history.state);
+    if (query === before) return;
+    if (before !== "") history.replaceState(withQuery(history.state, ""), "");
+    const timer = setTimeout(keepQuery, KEEP_MS);
+    return () => clearTimeout(timer);
+  }, [query, address, pending]);
 
   // A notification tapped while the page is open opens its thread here.
   const tapped = useRef<(thread: string) => void>(() => undefined);
@@ -432,6 +461,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
   /** Navigate to `route` by pushing a history entry and updating the file-viewer back target. */
   const go = (route: Route, seek?: Seek): void => {
     pushing.current = true;
+    keepQuery();
     if (addressOf(route) !== location.pathname) setBackTarget(targetOf(entryState(route, location.pathname, history.state)));
     setPending({ route, patient: false });
     setPage((before) => ({
@@ -446,14 +476,16 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
 
   /** Navigate up one level (skipping earlier files in the same home when viewing a file). */
   const back = (): void => {
-    const here = routeNow(state.model(), page);
     if (homeFileOf(here) !== undefined && backTarget !== undefined) {
       history.go(-backTarget.steps);
       return;
     }
     const up = upFrom(here);
     if (addressOf(up) === addressOf(here)) return;
-    if (addressBefore() === addressOf(up)) return history.back();
+    if (addressBefore() === addressOf(up)) {
+      goingUp.current = true;
+      return history.back();
+    }
     setPending({ route: up, patient: false });
     setPage((before) => ({ ...before, ...frontOf(up, before), stillOpen: CLOSED_STILL, menu: false, naming: false }));
   };
@@ -687,10 +719,11 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
     return () => root?.removeEventListener("scroll", seen, true);
   }, []);
 
-  /** Put the search in front, as the person opened it with `/search` or from the rail, over the thread while the lists are folded. */
-  const searchInFront = (): void => {
+  /** Search for `query` with the search in front, as the person opened it with `/search` or from the rail, over the thread while the lists are folded. */
+  const searchFor = (query: string): void => {
     if (lists !== "open") setFolding("peeking");
     go({ kind: "search", thread: undefined });
+    state.search(query);
   };
 
   const openHit = (hit: Hit): void => {
@@ -792,13 +825,13 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
           models,
           // `/rename` alone turns the name into an input, where the thread can be renamed, and `/search` puts the search in front.
           submit: (text, files) => {
-            const written = files.length > 0 ? undefined : writtenInOpen(state.model(), text).do;
-            if (written === "name" && thread.nameable) {
+            const written = files.length > 0 ? undefined : writtenInOpen(state.model(), text);
+            if (written?.do === "name" && thread.nameable) {
               setPage((before) => ({ ...before, menu: false, naming: true }));
               return Promise.resolve(true);
             }
             const sent = state.write(text, files);
-            if (written === "search") void sent.then((taken) => taken && searchInFront());
+            if (written?.do === "search") void sent.then((taken) => taken && searchFor(written.query));
             return sent;
           },
           note: (notice) => state.note(notice),
@@ -880,10 +913,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                 current={page.level >= 2 && !searching ? list?.id : undefined}
                 thread={front ? item?.thread : undefined}
                 searching={searching}
-                search={() => {
-                  state.search(model.search?.query ?? "");
-                  searchInFront();
-                }}
+                search={() => searchFor(model.search?.query ?? "")}
                 notes={railNotes}
                 retry={retryLine}
                 me={model.me?.name}
@@ -902,8 +932,17 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                   ) : null
                 }
                 shut={shut}
+                allOpen={allAgents === "open"}
                 only={only}
                 choose={choose}
+                widen={() => go({ kind: "agents" })}
+                toggleAll={() =>
+                  setAllAgents((before) => {
+                    const next = before === "open" ? "shut" : "open";
+                    keep("all", next);
+                    return next;
+                  })
+                }
                 toggleShut={(name) =>
                   setShut((before) => {
                     const next = new Set(before);
@@ -927,9 +966,11 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                 <SearchView
                   search={{ ...searchView, notes: said("list") }}
                   current={front ? item?.at?.message : undefined}
+                  running={running}
                   retry={retryLine}
                   back={back}
                   type={(query) => state.search(query)}
+                  choose={choose}
                   open={openHit}
                 />
               )}

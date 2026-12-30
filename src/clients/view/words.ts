@@ -328,6 +328,7 @@ export const archivedRow = (count: number): string => `${ARCHIVED} · ${String(c
 
 export const LABELS = {
   agents: "agents",
+  all: "all",
   rooms: "rooms",
   recent: "recent",
   search: "search",
@@ -502,7 +503,7 @@ export const CLIENT_COMMAND_LINES = {
   pin: { dm: "Pin thread", room: "Pin thread" },
   rename: { dm: `Rename thread: /${RENAME} <name>`, room: `Rename thread: /${RENAME} <name>` },
   resume: { dm: "Resume a trigger", room: "Resume a trigger" },
-  search: { dm: "Search every thread: /search <words>", room: "Search every thread: /search <words>" },
+  search: { dm: "Search agents and messages: /search <words>", room: "Search agents and messages: /search <words>" },
   status: {
     dm: "Show status, model, and usage",
     room: "Show agent status and activity",
@@ -655,17 +656,19 @@ export const SOURCE = "source";
 export const HOME_ORDERS = ["tree", "changed"] as const;
 export const FOLDER_ORDERS = ["name", "changed"] as const;
 
-export const SEARCH_HINT = "Search messages in every thread. Every word must match; quotes keep a phrase together.";
+export const SEARCH_HINT = "Search agents by name, and messages in every thread. Every word must match; quotes keep a phrase together.";
 export const SEARCHING = "Searching…";
 export const AROUND_HIT = "Showing messages around the result.";
 export const LATEST_MESSAGES = "Show latest";
-export const SEARCH_PLACEHOLDER = "Search every thread";
+export const SEARCH_PLACEHOLDER = "Search agents and messages";
 export const notSearched = (problem: Problem): string => `Couldn't search: ${because({ kind: "chat" }, problem)}.`;
-/** The line above search results. A search with as many hits as chat returns can have more matches, so its count isn't given as the total. */
-export function searchTally(count: number, terms: readonly string[]): string {
+/** The line above the agents a search found. */
+export const agentsTally = (count: number): string => countOf(count, "agent");
+/** The line above the messages a search found, or what it says when it found none, with how many agents it found. A search with as many hits as chat returns can have more matches, so its count isn't given as the total. */
+export function searchTally(count: number, agents: number, terms: readonly string[]): string {
   if (count >= MAX_SEARCH_LIMIT) return `Newest ${countOf(count, "message")}`;
   if (count > 0) return `${countOf(count, "message")} · newest first`;
-  return `No messages match ${listed(terms.map((term) => `"${oneLine(term)}"`))}.`;
+  return `No ${agents > 0 ? "messages" : "agents or messages"} match ${listed(terms.map((term) => `"${oneLine(term)}"`))}.`;
 }
 
 export const FACTS = {

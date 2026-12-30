@@ -1,4 +1,4 @@
-import { arr, bool, bytes, int, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
+import { arr, bool, bytes, int, map, method, nul, obj, opt, remote, str, union } from "@earendil-works/chord";
 import { answerOf, chat } from "../gateway/index.ts";
 import { ChannelSchema } from "./channel.ts";
 import {
@@ -47,6 +47,12 @@ export const Chat = remote("shrimpy.chat", {
     channels: arr(ChannelSchema),
     /** The channels the caller reads and isn't in, oldest first: every other one for you and any admin, none for a non-admin agent. */
     readOnlyChannels: arr(ChannelSchema),
+    /**
+     * The position of the last message the caller wrote in each of its
+     * channels, deleted or not, by the channel's ID. A channel it never wrote
+     * in is left out.
+     */
+    wrote: map(int()),
     /**
      * The position of the newest event in the caller's channels, or 0. In
      * each channel only the events after the caller joined it count.

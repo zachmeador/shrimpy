@@ -14,6 +14,8 @@ export type Hint = readonly [key: string, does: string];
 export interface KeysHere {
   send: boolean;
   choose: boolean;
+  /** The chosen row is open in place, so → shuts it. */
+  opened: boolean;
   back: boolean;
   typed: boolean;
   first: boolean;
@@ -27,7 +29,7 @@ export function keyHints(here: KeysHere): Hint[] {
   const hints: Hint[] = [];
   if (here.update) hints.push(UPDATE_KEY);
   if (here.send) hints.push(["enter", "send"], ["/", "commands"]);
-  if (here.choose) hints.push(["↑↓", "select"], ["→", "open"]);
+  if (here.choose) hints.push(["↑↓", "select"], ["→", here.opened ? "collapse" : "open"]);
   if (here.latest) hints.push(LATEST_KEY);
   if (here.section) hints.push(["tab", "collapse"]);
   if (here.clear) hints.push(["esc", "clear"]);
@@ -109,7 +111,7 @@ export const LATEST_KEY: Hint = ["ctrl+l", "latest"];
 
 export const NEW_THREAD_KEY = "Ctrl+N";
 
-export const SEARCH_DETAIL = "in every thread";
+export const SEARCH_DETAIL = "agents and messages";
 export const FIND = "find";
 export const homeDetail = (agent: string): string => `in ${agent}'s home`;
 export const RECENT = "recently changed";

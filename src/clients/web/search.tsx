@@ -1,17 +1,22 @@
 import { useEffect, useRef } from "preact/hooks";
-import type { Hit, SearchLevel } from "../view/index.ts";
-import { SEARCH_PLACEHOLDER } from "../view/index.ts";
+import type { Hit, Row, SearchLevel } from "../view/index.ts";
+import { agentsTally, SEARCH_PLACEHOLDER } from "../view/index.ts";
 import { Glyph, Sigil } from "./marks.tsx";
 import { Found } from "./prose.tsx";
+import { RailRow } from "./rail.tsx";
 import { Notes } from "./thread.tsx";
 import { CONTROLS } from "./words.ts";
 
 interface SearchProps {
   search: SearchLevel;
   current: string | undefined;
+  /** The member IDs of the agents that are running. */
+  running: ReadonlySet<string>;
   retry: string | undefined;
   back: () => void;
   type: (query: string) => void;
+  /** Open an agent's list. */
+  choose: (row: Row) => void;
   open: (hit: Hit) => void;
 }
 
@@ -38,10 +43,12 @@ function HitRow({ hit, found, current, open }: { hit: Hit; found: readonly strin
   );
 }
 
-export function SearchView({ search, current, retry, back, type, open }: SearchProps) {
+export function SearchView({ search, current, running, retry, back, type, choose, open }: SearchProps) {
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => field.current?.focus(), []);
-  const [first] = search.hits;
+  const [agent] = search.agents;
+  const [hit] = search.hits;
+  const openFirst = agent !== undefined ? () => choose(agent) : hit !== undefined ? () => open(hit) : undefined;
   return (
     <>
       <div class="list-top">
@@ -63,9 +70,9 @@ export function SearchView({ search, current, retry, back, type, open }: SearchP
               aria-label={SEARCH_PLACEHOLDER}
               onInput={(event) => type(event.currentTarget.value)}
               onKeyDown={(event) => {
-                if (event.key === "Enter" && first !== undefined) {
+                if (event.key === "Enter" && openFirst !== undefined) {
                   event.preventDefault();
-                  open(first);
+                  openFirst();
                 } else if (event.key === "Escape" && search.query !== "") {
                   event.preventDefault();
                   event.stopPropagation();
@@ -79,6 +86,10 @@ export function SearchView({ search, current, retry, back, type, open }: SearchP
       <div class="body">
         <div class="scroll hits">
           <Notes notes={search.notes} retry={retry} />
+          {search.agents.length > 0 && <p class="tally">{agentsTally(search.agents.length)}</p>}
+          {search.agents.map((row) => (
+            <RailRow key={row.id} row={row} current={false} running={running.has(row.id)} choose={() => choose(row)} />
+          ))}
           {search.said !== undefined && <p class={search.hits.length > 0 ? "tally" : "hint"}>{search.said}</p>}
           {search.hits.map((hit) => (
             <HitRow key={hit.id} hit={hit} found={search.terms} current={hit.id === current} open={() => open(hit)} />

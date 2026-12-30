@@ -123,7 +123,7 @@ export function holdRoster(link: GatewayLink, changed: () => void): Holding<Rost
 }
 
 /** A client as a member of chat. */
-export type ChatShown = { you: Member | null; channels: Channel[]; readOnlyChannels: Channel[] };
+export type ChatShown = { you: Member | null; channels: Channel[]; readOnlyChannels: Channel[]; wrote: Record<string, number> };
 
 export interface ChatCalls {
   /** The DM with a member, made on first use. */
@@ -156,8 +156,8 @@ export function holdChat(link: GatewayLink, changed: () => void): Holding<ChatSh
   const held = link.host.hold(Chat, {}, BACKGROUND_CONTEXT);
   return followHeld(
     held,
-    (chat) => [chat.you, chat.channels, chat.readOnlyChannels],
-    (chat) => ({ you: chat.you.value, channels: chat.channels.value, readOnlyChannels: chat.readOnlyChannels.value }),
+    (chat) => [chat.you, chat.channels, chat.readOnlyChannels, chat.wrote],
+    (chat) => ({ you: chat.you.value, channels: chat.channels.value, readOnlyChannels: chat.readOnlyChannels.value, wrote: chat.wrote.value }),
     {
       openDm: (member, signal) => held.openDm({ member }, contextOf(signal)),
       createThread: (channel, name, signal) => held.createThread({ channel, name }, contextOf(signal)),

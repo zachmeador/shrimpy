@@ -61,6 +61,7 @@ export const CONTROLS = {
   next: "Next picture",
   filterRecent: "Filter by agent",
   all: "all",
+  allAgents: "All agents",
   search: "Search",
 } as const;
 

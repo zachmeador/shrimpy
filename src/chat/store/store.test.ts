@@ -322,6 +322,7 @@ test("a store as 3.1.0 wrote it is copied aside and migrated, and a member that 
       ["mem_crab", "mem_scout", "mem_zach"],
     );
     assert.equal(tx.headOf("mem_zach", 0), 10, "zach last heard from the room");
+    assert.deepEqual(tx.lastWrittenBy("mem_zach"), { ch_ft2b8fj92m76: 7 }, "and last wrote in the DM with scout, before the store was migrated");
     tx.removeFromChannel(ops.id, ["mem_zach"]);
     assert.deepEqual(
       tx.channelsOf("mem_zach").map((channel) => channel.kind),

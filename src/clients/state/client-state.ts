@@ -93,7 +93,7 @@ export interface ClientState {
   /** Join the room the open thread is in, which the person only reads. */
   joinRoom(): Promise<void>;
 
-  /** Act on what the person wrote in the open thread, with the files that wait to be sent with it. A command takes none. */
+  /** Act on what the person wrote in the open thread, with the files that wait to be sent with it. A command takes none, and `/search` is left to the client, which searches as it puts the search in front. */
   write(text: string, files?: readonly FileToSend[]): Promise<boolean>;
   /** Say something in the open thread, or in a new one, with `files`, and say whether it was sent. */
   send(text: string, files?: readonly FileToSend[]): Promise<boolean>;
@@ -426,7 +426,6 @@ export async function createClientState(options: ClientStateOptions): Promise<Cl
           void renaming.mute(written.muted);
           return true;
         case "search":
-          searching.search(written.query);
           return true;
         case "kill": {
           const procs = threadId === undefined ? [] : processesIn(model, threadId);

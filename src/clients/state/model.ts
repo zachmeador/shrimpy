@@ -224,13 +224,15 @@ export function sessionsOpen(model: Pick<Model, "open" | "rooms" | "readOnly">):
 /**
  * A channel as chat lists it to the person, its threads, newest first, and how
  * many messages in each are new to the person, by the thread's ID. A thread it
- * leaves out has none.
+ * leaves out has none. `wrote` is the position of the last message the person
+ * wrote in the channel, or undefined when they never wrote there.
  */
 export interface ChannelThreads {
   channel: Channel;
   threads: Thread[];
   unread: Record<string, number>;
   muted: readonly string[];
+  wrote: number | undefined;
 }
 
 /** How many messages in `thread` are new to the person, with `unread` as its channel counts them. Nothing in an archived thread counts as new. */
@@ -519,6 +521,8 @@ export interface AgentEntry {
   waiting: string[];
   /** How many messages are new to the person in their DM with it. */
   unread: number;
+  /** The position of the last message the person wrote in their DM with it, or undefined when they never wrote there. */
+  wrote: number | undefined;
 }
 
 /** Whether the member `agentId` is working in `thread`, going by the marks chat keeps. */
@@ -626,6 +630,7 @@ export function agentEntries(
         elsewhere: workingElsewhere(model, member.id, said, procs, dm),
         waiting,
         unread: unreadIn(dm),
+        wrote: dm?.wrote,
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name));

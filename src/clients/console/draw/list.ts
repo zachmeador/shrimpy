@@ -1,5 +1,6 @@
 import { dots } from "../../look/index.ts";
 import {
+  agentsTally,
   type AgentTab,
   EMPTY,
   type FilesLevel,
@@ -13,7 +14,7 @@ import {
 } from "../../view/index.ts";
 import { fieldLine } from "./field.ts";
 import { role, type Run, runsWidth } from "./paint.ts";
-import { foundRuns, hint, isChosen, label, lamp, type Line, marking, noteRuns, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
+import { foundRuns, hint, isChosen, label, lamp, type Line, marking, noteRuns, placeLines, rowEnd, rowLines, spread, wide, windowed, wrapped } from "./rows.ts";
 import { type FilesRow, type Frame, listLabel, onShow, openedBy, openedKey, openPaths, pageRow, pageShown, RECENT_SHOWN, rowKey } from "./screen.ts";
 import { homeDetail, NEW, NEW_THREAD, NEW_THREAD_KEY, RECENT, SEARCH_DETAIL, TABS_KEY } from "./words.ts";
 
@@ -131,8 +132,18 @@ function drawSearch(frame: Frame, search: SearchLevel, width: number, height: nu
     { text: "" },
   ];
   for (const note of notes) lines.push(...wrapped(paint, noteRuns(note), width));
-  if (search.said !== undefined) lines.push(...wrapped(paint, search.said, width, "ink3"), { text: "" });
-  const listed = search.hits.flatMap((hit, at) => [...(at === 0 ? [] : [{ text: "" }]), ...hitLines(frame, width, hit, search.terms, () => actions.open(hit))]);
+  const listed: Line[] = [];
+  if (search.agents.length > 0) {
+    listed.push(...wrapped(paint, agentsTally(search.agents.length), width, "ink3"), { text: "" });
+    for (const each of search.agents) {
+      const marks = { focus, chosen: isChosen(frame.chosen.list, each), open: false };
+      listed.push(...placeLines(frame, width, each, marks, () => actions.open(each)));
+    }
+    listed.push({ text: "" });
+  }
+  // Without agents over it, the line that says how many messages there are stays in place while they scroll.
+  if (search.said !== undefined) (search.agents.length > 0 ? listed : lines).push(...wrapped(paint, search.said, width, "ink3"), { text: "" });
+  listed.push(...search.hits.flatMap((hit, at) => [...(at === 0 ? [] : [{ text: "" }]), ...hitLines(frame, width, hit, search.terms, () => actions.open(hit))]));
   return [...lines, ...windowed(listed, Math.max(0, height - lines.length), (line) => line.key === frame.chosen.list)];
 }
 

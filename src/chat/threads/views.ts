@@ -20,6 +20,7 @@ export type ChatView = {
   you: Member | null;
   channels: Channel[];
   readOnlyChannels: Channel[];
+  wrote: Record<string, number>;
   head: number;
 };
 
@@ -29,11 +30,12 @@ export type ChatView = {
  * so only what came after it is looked through.
  */
 export function chatView(deps: ChatDeps, caller: Member | undefined, since: number): ChatView {
-  if (caller === undefined) return { you: null, channels: [], readOnlyChannels: [], head: 0 };
+  if (caller === undefined) return { you: null, channels: [], readOnlyChannels: [], wrote: {}, head: 0 };
   return deps.store.transaction((tx) => ({
     you: caller,
     channels: tx.channelsOf(caller.id).map((record) => toChannel(record, caller)),
     readOnlyChannels: readsOthers(deps, caller) ? tx.channelsWithout(caller.id).map((record) => toChannel(record, caller)) : [],
+    wrote: tx.lastWrittenBy(caller.id),
     head: tx.headOf(caller.id, since),
   }));
 }

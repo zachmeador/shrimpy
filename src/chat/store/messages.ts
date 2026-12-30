@@ -130,6 +130,8 @@ export interface MessageOperations {
   message(id: string): Message | undefined;
   messageAt(seq: number): Message;
   latestMessageBefore(threadId: string, seq: number): Message | undefined;
+  /** The position of the last message a member wrote in each channel it belongs to, deleted or not, by channel ID. A channel it never wrote in is left out. */
+  lastWrittenBy(memberId: string): Record<string, number>;
   /** Up to `limit` items (messages and wake lines) of a thread older than `before`, or the newest when it is null; oldest first. */
   messagesIn(threadId: string, before: number | null, limit: number): ThreadItem[];
   /** Up to `limit` items (messages and wake lines) of a thread centered around `seq`, oldest first. */
@@ -224,6 +226,15 @@ export function messageOperations(sql: Sql, report: ReportChange): MessageOperat
     message: (id) => select("WHERE m.id = ?", id)[0],
     messageAt: (seq) => loadMessage(sql, seq),
     latestMessageBefore: (threadId, seq) => select("WHERE m.thread_id = ? AND m.seq < ? ORDER BY m.seq DESC LIMIT 1", threadId, seq)[0],
+    lastWrittenBy(memberId) {
+      const rows = sql.all(
+        `SELECT s.channel_id, (SELECT max(m.seq) FROM messages m WHERE m.channel_id = s.channel_id AND m.author_id = s.member_id) AS seq
+           FROM memberships s
+          WHERE s.member_id = ?`,
+        memberId,
+      ) as { channel_id: string; seq: number | null }[];
+      return Object.fromEntries(rows.flatMap((row) => (row.seq === null ? [] : [[row.channel_id, row.seq]])));
+    },
     messagesIn(threadId, before, limit) {
       return hydrateItems(sql, refsBefore(threadId, before, limit));
     },

@@ -2,7 +2,9 @@
  * Back-button navigation for the web client. From a file in an agent's home,
  * Back jumps past other files viewed in the same home to the last non-file
  * page, moving through existing history entries via `history.go` so browser
- * Back/Forward stays consistent without loops.
+ * Back/Forward stays consistent without loops. The search closes when something
+ * else is opened from it, so its entry keeps what is typed for Back to find
+ * again.
  */
 import { LABELS } from "../view/index.ts";
 import { homeFileOf, type Route, routeOf } from "./address.ts";
@@ -33,6 +35,12 @@ export function targetOf(state: unknown): BackTarget | undefined {
   const entry = state as { out?: string; steps?: number } | null;
   return entry?.out !== undefined && entry.steps !== undefined ? { out: entry.out, steps: entry.steps } : undefined;
 }
+
+/** The `history.state` of a search entry, with what is typed in it. */
+export const withQuery = (state: unknown, query: string): object => ({ ...(state as object | null), query });
+
+/** Extract the query kept in a search entry's `history.state`, empty when there is none. */
+export const queryOf = (state: unknown): string => (state as { query?: string } | null)?.query ?? "";
 
 /** Display basename for a home path, preserving a trailing slash on folders. */
 const leafOf = (path: string): string =>
