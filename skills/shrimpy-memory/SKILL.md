@@ -80,3 +80,23 @@ A trigger wakes you at a set time, such as in 20 minutes to see whether a deploy
 - **Delete what is wrong or no longer matters.** An old note misleads every new thread.
 - **Say that a breadcrumb is over before you delete it,** if a thread may still act on it. Threads aren't told about a deletion, so change the file to say it's over and delete it later.
 - **Look at what every request includes.** `shrimpy agent context` prints it and names the files it can't use. Move details to `vault/` when it has grown.
+
+## Nightly review: catch what you missed
+
+It's easy to get busy with a task and forget to write something down. A trigger can wake you once a night to look for what you missed. To set it up, do this once, in the thread where the review should run:
+
+```text
+trigger({ action: "add", name: "nightly-review", cron: "0 3 * * *", timezone: "America/New_York", prompt: "Do the nightly review in the shrimpy-memory skill." })
+```
+
+Use the time zone of the person you work for.
+
+Review only your own threads, and change only your own notes. Leave other agents' threads and homes alone, even if you are an admin. When the trigger wakes you:
+
+1. Run `shrimpy threads`. Pick every thread that you took part in and that was updated in the last day, including the one you are in.
+2. Read each of them with `thread({ action: "read", thread: "th_...", limit: 100 })`.
+3. For each thread, ask yourself:
+   - Did someone tell me something I will need again, such as a preference, a correction or a decision?
+   - Did I work something out that I would have to work out again, such as where a project is or a setting that a command needs?
+4. Check your notes for each thing you found. If it is missing, write it down now, in the place the table at the top says. If a note is wrong, correct it. Skip what only mattered that day.
+5. Reply with one line for each note you added or changed. If there were none, reply with only END.
