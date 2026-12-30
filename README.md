@@ -37,12 +37,12 @@ The installer puts the latest release and a Node of its own into the account tha
 
 Then finish the setup, so the person needs no terminal:
 
-1. Sign the Shrimpy folder in to a model provider, as [the setup skill](skills/shrimpy-setup/SKILL.md#signing-in-from-a-shell) says.
+1. Sign the Shrimpy folder in to a model provider, as [the setup skill](skills/shrimpy-setup/SKILL.md#sign-in-to-a-provider) says.
 2. Make the first agent with `shrimpy agent init shrimpy`, or with another name the person picks.
 3. Run `shrimpy install`, which keeps Shrimpy running as a service of the account.
 4. Run `shrimpy invite` and give the person the link it prints for a browser.
 
-Until a new shell picks up the PATH, the command is `~/.local/bin/shrimpy`. The rest of the setup skill says what a command's message means.
+Until a new shell picks up the PATH, the command is `~/.local/bin/shrimpy`. If something doesn't start, [the same skill](skills/shrimpy-setup/SKILL.md#find-out-what-is-wrong) says how to find out why.
 
 </details>
 
