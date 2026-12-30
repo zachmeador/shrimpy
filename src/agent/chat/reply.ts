@@ -76,6 +76,9 @@ export function wakeLineOf(outstanding: Outstanding): WakeLineInput | undefined 
 /** Names a wake line idempotently by the agent's records ID and the input's ID. */
 export const lineRequestId = (recordsId: string, outstanding: Outstanding): string => `line-${recordsId}-${idOf(outstanding)}`;
 
+/** Receipt detail left with a reply whose end is missing. */
+export const TRUNCATED = "Reply truncated at max output tokens.";
+
 /** Receipt detail left when the agent restarted after a crash mid-turn. */
 export const PICKED_UP_AGAIN = "Resumed after crash.";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { fauxAssistantMessage, fauxToolCall, type Message } from "@earendil-works/pi-ai";
+import { type AssistantMessage, fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall, type Message } from "@earendil-works/pi-ai";
 import { MAX_MESSAGE_LENGTH } from "../contracts/chat/index.ts";
 import { Roster } from "../contracts/gateway/index.ts";
 import { eventually, tempDir, until, waitForView } from "../lib/testing/index.ts";
@@ -202,6 +202,45 @@ test("a final text of END is silent in its wrapped forms, with nothing, and a la
   ];
 
   for (const [text, outcome] of cases) await assertFinalText(rig, text, outcome);
+});
+
+test("an answer truncated at max output tokens fails when it has no reply, and is marked when it has part of one; END stays silent", { timeout }, async (t) => {
+  const truncated: Record<string, AssistantMessage["content"]> = {
+    reasoning: [fauxThinking("Nine sheep are left, so")],
+    calling: [fauxText("Let me write that down."), fauxToolCall("write", { path: "sheep.md" }, { id: "call-1" })],
+    replying: [fauxText("Nine, because all but")],
+    ending: [fauxText("END")],
+    leaking: [fauxText("</think>\n</think>\nEND")],
+  };
+  const rig = await startAgentRig(t, {
+    script: (messages) => {
+      const content = truncated[/truncated while (\w+)$/.exec(writtenLast(messages))?.[1] ?? ""];
+      return content === undefined ? fauxAssistantMessage("Nine.") : fauxAssistantMessage(content, { stopReason: "length" });
+    },
+  });
+  const ask = async (how: string) => {
+    const { status, detail } = await rig.receiptOn(await rig.say(`truncated while ${how}`));
+    return { status, detail };
+  };
+  const failed = { status: "failed", detail: "Model error: Reached max output tokens before replying." };
+
+  assert.deepEqual(await ask("reasoning"), failed);
+  assert.deepEqual(await ask("calling"), failed, "what comes before a tool call is no reply");
+  assert.deepEqual(await rig.replies(), []);
+  assert.deepEqual(await ask("ending"), { status: "silent", detail: null });
+  assert.deepEqual(await ask("replying"), { status: "answered", detail: "Reply truncated at max output tokens." });
+  assert.deepEqual((await rig.replies()).map((reply) => reply.text), ["Nine, because all but"]);
+
+  const steer = async (threadId: string, how: string) => {
+    const { session } = await rig.attach(threadId);
+    return session.wait((await session.steer(`truncated while ${how}`)).submission);
+  };
+  assert.deepEqual(await steer(rig.thread.id, "calling"), { status: "unanswered", reason: "model_failed", detail: "Reached max output tokens before replying." });
+  assert.equal((await rig.receiptOn(await rig.say("How many sheep?"))).status, "answered");
+
+  const { person, pinned } = await roomWith(t, rig.chat, "Ops", [rig.partner]);
+  assert.equal((await rig.receiptOn(await person.post(pinned.id, "truncated while leaking", "person-1"))).status, "silent");
+  assert.deepEqual(await steer(pinned.id, "leaking"), { status: "answered", text: "END" }, "a steer's answer is read for a room too");
 });
 
 test("a reply leaves out reasoning a model's server left in its text, and keeps every reply it can't cut without losing words", { timeout }, async (t) => {

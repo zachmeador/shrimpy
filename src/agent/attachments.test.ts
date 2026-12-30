@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fauxAssistantMessage, fauxText, type Message } from "@earendil-works/pi-ai";
+import { fauxAssistantMessage, fauxText, fauxThinking, fauxToolCall, type Message } from "@earendil-works/pi-ai";
 import { localTime } from "../lib/time/index.ts";
-import { aPng, callingTools, pngs, roomWith, type Script, startAgentRig } from "./testing/index.ts";
+import { aPng, callingTools, pngs, releaseGate, roomWith, type Script, startAgentRig, untilReleased } from "./testing/index.ts";
 
 const timeout = 60_000;
 
@@ -54,6 +54,31 @@ test("a picture you send is saved in the agent's home and shown to the model aft
   const kept = await session.image(named.entry, named.index);
   assert.equal(kept.mediaType, "image/png");
   assert.deepEqual(kept.data, picture);
+});
+
+test("a turn whose answer was truncated after it attached a file is answered, in the thread and to a steer that joined it", { timeout }, async (t) => {
+  let asked = 0;
+  const script: Script = async (_messages, home) => {
+    asked += 1;
+    if (asked > 1) return fauxAssistantMessage([fauxThinking("The file is attached, so")], { stopReason: "length" });
+    await untilReleased(home);
+    return fauxAssistantMessage([fauxToolCall("attach", { paths: ["quote.txt"] }, { id: "call-1" })], { stopReason: "toolUse" });
+  };
+  const rig = await startAgentRig(t, { script });
+  writeFileSync(join(rig.home, "quote.txt"), "Keep it shrimple.\n");
+
+  const said = await rig.say("Send me the quote.");
+  await rig.untilWorking();
+  const { session } = await rig.attach();
+  const { submission } = await session.steer("As a file.");
+  releaseGate(rig.home);
+
+  const receipt = await rig.receiptOn(said);
+  assert.deepEqual([receipt.status, receipt.detail], ["answered", "Reply truncated at max output tokens."]);
+  const [reply] = await rig.replies();
+  assert.deepEqual(reply?.attachments.map(({ name }) => name), ["quote.txt"]);
+  assert.deepEqual(await session.wait(submission), { status: "answered", text: "" });
+  assert.equal(asked, 2, "the steer joined the turn");
 });
 
 test("a picture in what was said since the agent last looked is shown to the model after its message", { timeout }, async (t) => {

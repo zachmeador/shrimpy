@@ -1,20 +1,19 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { ToolResultMessage } from "@earendil-works/pi-ai";
 import {
+  type Conversation,
   type Cursor,
   type EntryId,
-  type EntryQuery,
   type EntryRecord,
   GenerationTask,
   hook,
-  type Page,
   type RunFailure,
   type SettledSubmissionRecord,
 } from "@earendil-works/pi-durable";
-import { failureWords } from "../../contracts/agent/index.ts";
+import { failureWords, type TurnFailure } from "../../contracts/agent/index.ts";
 import type { TurnOutcome } from "../inputs/index.ts";
 import { threadOfSession } from "../records/durable.ts";
-import { answerEnding, contentWithoutLeakedReasoning, readEntry } from "../transcript/durable.ts";
+import { answerEnding, answerText, contentWithoutLeakedReasoning, readEntry } from "../transcript/durable.ts";
 import { type FailedRequest, failureOf } from "./failure.durable.ts";
 
 /**
@@ -69,8 +68,8 @@ export const leakedReasoningHook = hook(GenerationTask, {
 /** What a tool leaves in its result's details to send files with the reply its turn ends with: chat's attachments, in order. */
 export type ForReply = { forReply: string[] };
 
-/** Entries of a session, as a task's runtime reads them. */
-type ReadEntries = (query: Omit<EntryQuery, "conversationId">, limit: number, cursor: Cursor | undefined, context: Context) => Promise<Page<EntryRecord, Cursor>>;
+/** A session's entries, as its conversation or a task's runtime reads them. */
+type Entries = Pick<Conversation, "entries">;
 
 /**
  * The files the tools of the turn that `answer` ends left for the reply: those
@@ -78,11 +77,11 @@ type ReadEntries = (query: Omit<EntryQuery, "conversationId">, limit: number, cu
  * tools ran. A tool that failed left none. So the files are the answer's
  * alone, whichever of the inputs it answers asks.
  */
-export async function forReply(answer: EntryId, entries: ReadEntries, context: Context): Promise<string[]> {
+export async function forReply(answer: EntryId, session: Entries, context: Context): Promise<string[]> {
   const found: string[][] = [];
   let cursor: Cursor | undefined;
   for (;;) {
-    const page = await entries({ maxEntryId: (answer - 1) as EntryId, order: "descending" }, 100, cursor, context);
+    const page = await session.entries({ maxEntryId: (answer - 1) as EntryId, order: "descending" }, 100, cursor, context);
     for (const entry of page.items) {
       const read = readEntry(entry);
       const answered = read?.kind === "assistant" && answerEnding(read.message.stopReason) !== "called_tools";
@@ -92,6 +91,30 @@ export async function forReply(answer: EntryId, entries: ReadEntries, context: C
     if (page.next === undefined) return found.flat();
     cursor = page.next;
   }
+}
+
+/** Whether the model reached its max output tokens before it ended `answer`. */
+export function isTruncated(answer: EntryRecord | undefined): boolean {
+  const read = answer === undefined ? undefined : readEntry(answer);
+  return read?.kind === "assistant" && answerEnding(read.message.stopReason) === "too_long";
+}
+
+/**
+ * Why the turn that `answer` ends failed, if the model reached its max output
+ * tokens with nothing to post. The engine counts such a turn as answered.
+ * What the model wrote before a tool call is never posted, so it is no reply
+ * when the call was truncated either. Files that the turn's tools left are.
+ */
+export async function truncationFailure(answer: EntryRecord | undefined, session: Entries, inRoom: boolean, context: Context): Promise<TurnFailure | undefined> {
+  if (answer === undefined || !isTruncated(answer)) return undefined;
+  if (!callsTools(answer) && answerText(answer, inRoom).trim() !== "") return undefined;
+  if ((await forReply(answer.id, session, context)).length > 0) return undefined;
+  return { reason: "model_failed", detail: "Reached max output tokens before replying." };
+}
+
+function callsTools(answer: EntryRecord): boolean {
+  const read = readEntry(answer);
+  return read?.kind === "assistant" && read.message.content.some((block) => block.type === "toolCall");
 }
 
 function filesIn(result: ToolResultMessage): string[] {

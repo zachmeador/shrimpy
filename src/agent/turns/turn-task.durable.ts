@@ -45,7 +45,7 @@ import { chatPause, type Delivery } from "./delivery.ts";
 import { failedRequestIn, failureOf } from "./failure.durable.ts";
 import { modelChangeOf } from "./model-change.durable.ts";
 import { restartNotes } from "./restart.durable.ts";
-import { CUT_OFF, forReply, leakedReasoningHook, toOutcome } from "./turn.durable.ts";
+import { CUT_OFF, forReply, isTruncated, leakedReasoningHook, toOutcome, truncationFailure } from "./turn.durable.ts";
 
 /** The name of the task that follows one input, from the moment it is taken up until its source is told how it ended. */
 export const TURN_TASK = "shrimpy.turn";
@@ -387,8 +387,8 @@ export async function withdrawUnhanded(harness: Harness, conversationId: Convers
 /**
  * How a settled input ended, as the outcome of its input's turn. Its answer is
  * read for the room or DM `input` came from. The engine takes back the inputs
- * behind a turn that fails, and the session says why that turn failed until its
- * next turn starts, which is read at once.
+ * behind a turn that it fails itself, and the session says why that turn failed
+ * until its next turn starts, which is read at once.
  */
 async function outcomeOf(
   settled: SettledSubmissionRecord,
@@ -398,9 +398,12 @@ async function outcomeOf(
   signInOf: SignInOf | undefined,
 ): Promise<TurnOutcome> {
   if (settled.type === "input" && settled.status === "done") {
-    const files = await forReply(settled.answer, (query, limit, cursor, at) => runtime.entries(query, limit, cursor, at), context);
-    const words = answerText(await runtime.entry(settled.answer, context), input.place?.kind === "room");
-    return toOutcome(settled, words, undefined, files);
+    const answer = await runtime.entry(settled.answer, context);
+    const inRoom = input.place?.kind === "room";
+    const failure = await truncationFailure(answer, runtime, inRoom, context);
+    if (failure !== undefined) return { kind: "failed", reason: failureWords(failure.reason, failure.detail) };
+    const outcome = toOutcome(settled, answerText(answer, inRoom), undefined, await forReply(settled.answer, runtime, context));
+    return outcome.kind === "answered" && isTruncated(answer) ? { ...outcome, truncated: true } : outcome;
   }
   const failed = signInOf === undefined ? undefined : await failedRequestIn(runtime, signInOf, context);
   if (settled.status === "unanswered" && settled.reason === "run_failed") {

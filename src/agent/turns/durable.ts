@@ -17,6 +17,6 @@ export { failedAnswer, type FailedRequest, failedRequestIn, failureOf } from "./
 export { runOf } from "./restart.durable.ts";
 export { takeUp } from "./take-up.durable.ts";
 export { TURN_TASK, type TurnTask, turnTask, withdrawUnhanded } from "./turn-task.durable.ts";
-export type { ForReply } from "./turn.durable.ts";
+export { type ForReply, truncationFailure } from "./turn.durable.ts";
 export { waitingIn } from "./waiting.durable.ts";
 export { createWorking } from "./working.durable.ts";

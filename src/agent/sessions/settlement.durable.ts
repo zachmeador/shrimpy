@@ -5,7 +5,7 @@ import { refuse } from "../../lib/refusal/index.ts";
 import type { SignInOf } from "../host/durable.ts";
 import { threadOfSession } from "../records/durable.ts";
 import { answerText, entryById } from "../transcript/durable.ts";
-import { type FailedRequest, failedRequestIn, failureOf } from "../turns/durable.ts";
+import { type FailedRequest, failedRequestIn, failureOf, truncationFailure } from "../turns/durable.ts";
 
 /** Wait for a submission of `conversation` to end, and say how it ended. */
 export async function waitForSettlement(
@@ -23,7 +23,9 @@ export async function waitForSettlement(
   const settled = await submission.wait(context);
   if (settled.status === "done" && settled.answer !== undefined) {
     const inRoom = (await threadOfSession(harness, conversation.id, context))?.place?.kind === "room";
-    return toSettlement(settled, answerText(await entryById(conversation, settled.answer, context), inRoom));
+    const answer = await entryById(conversation, settled.answer, context);
+    const failure = await truncationFailure(answer, conversation, inRoom, context);
+    return failure === undefined ? toSettlement(settled, answerText(answer, inRoom)) : { status: "unanswered", ...failure };
   }
   return toSettlement(settled, undefined, signInOf === undefined ? undefined : await failedRequestIn(conversation, signInOf, context));
 }

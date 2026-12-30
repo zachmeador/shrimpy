@@ -3,7 +3,7 @@ import { type LeftReceipt, MAX_PAGE_SIZE, type Message, type WakeEntry } from ".
 import { isRefusal } from "../../lib/refusal/index.ts";
 import { isChat, type Outstanding, type Restart, type TurnOutcome } from "../inputs/index.ts";
 import type { ChatCalls } from "../links/index.ts";
-import { inParts, lineRequestId, PICKED_UP_AGAIN, pickedUpAfterUpdate, receiptDetail, replyRefused, replyRequestId, wakeLineOf } from "./reply.ts";
+import { inParts, lineRequestId, PICKED_UP_AGAIN, pickedUpAfterUpdate, receiptDetail, replyRefused, replyRequestId, TRUNCATED, wakeLineOf } from "./reply.ts";
 
 /** What the agent's replies are posted with. */
 interface Posting {
@@ -90,7 +90,8 @@ async function postReply(
         first ??= posted;
       }
       if (first === undefined) return { status: "silent", reply: null, detail: null };
-      return { status: "answered", reply: first.id, detail: pickedUp(outcome.restarted) };
+      const notes = [outcome.truncated === true ? TRUNCATED : null, pickedUp(outcome.restarted)].filter((note) => note !== null);
+      return { status: "answered", reply: first.id, detail: notes.length === 0 ? null : notes.join(" ") };
     }
     case "stopped":
       return { status: "stopped", reply: null, detail: null };

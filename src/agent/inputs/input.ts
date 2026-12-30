@@ -493,10 +493,11 @@ export type Ending = {
 
 /**
  * How the turn for an input ended. An answer carries the files its turn sent
- * for the reply, as chat's attachments, when it sent any.
+ * for the reply, as chat's attachments, when it sent any, and `truncated` when
+ * the model reached its max output tokens before it ended.
  */
 export type TurnOutcome =
-  | { kind: "answered"; answer: string; text: string; restarted?: Restart; attachments?: string[] }
+  | { kind: "answered"; answer: string; text: string; truncated?: true; restarted?: Restart; attachments?: string[] }
   | { kind: "stopped" }
   | { kind: "skipped"; reason?: string }
   | { kind: "failed"; reason: string; restarted?: Restart };
