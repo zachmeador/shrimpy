@@ -2,7 +2,7 @@
   <a href="https://github.com/shrimpy-corp/shrimpy">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/moved-dusk.svg">
-      <img alt="🦐 Shrimpy is active and has moved to github.com/shrimpy-corp/shrimpy" src="docs/assets/moved-day.svg" width="800">
+      <img alt="🦐 Shrimpy has moved to github.com/shrimpy-corp/shrimpy" src="docs/assets/moved-day.svg" width="800">
     </picture>
   </a>
 </h1>
