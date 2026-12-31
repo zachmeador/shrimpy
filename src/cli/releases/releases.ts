@@ -2,7 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 import type { Io } from "../io/index.ts";
 
-const REPOSITORY = "zachmeador/shrimpy";
+const REPOSITORY = "shrimpy-corp/shrimpy";
 
 /** The scope that every Pi package's name starts with. */
 const PI_SCOPE = "@earendil-works/";

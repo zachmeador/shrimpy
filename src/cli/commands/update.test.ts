@@ -21,7 +21,7 @@ import { updateShrimpy } from "./update.ts";
  */
 
 const INSTALL_SCRIPT = fileURLToPath(new URL("../../../scripts/install.sh", import.meta.url));
-const REPOSITORY = "zachmeador/shrimpy";
+const REPOSITORY = "shrimpy-corp/shrimpy";
 
 /** A release the stand-in for GitHub serves: the Node it names, its Pi packages, and its line in the changelog. */
 interface Served {

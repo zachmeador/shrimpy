@@ -5,7 +5,7 @@
 import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import type { Mode } from "../look/index.ts";
-import type { AgentGroup, AgentsLevel, Recent, Row, Section, SectionName, Unlisted } from "../view/index.ts";
+import type { AgentGroup, AgentsLevel, Others, Recent, Row, Section, SectionName } from "../view/index.ts";
 import { OUT_OF_DATE, sectionsOf } from "../view/index.ts";
 import { ThreadRow } from "./list.tsx";
 import { Fleck, Glyph, Lamp, Sigil, Wordmark } from "./marks.tsx";
@@ -31,6 +31,8 @@ interface RailProps {
   /** The names of the groups that are open. */
   opened: ReadonlySet<string>;
   only: readonly string[];
+  /** The pane is a strip of sigils, which has no room for a group's name. */
+  strip: boolean;
   /** Buttons over the tide's right-hand corner. */
   corner: ComponentChildren;
   /** Buttons beside the time of day. */
@@ -88,7 +90,7 @@ function Part({ section, shut, toggle, end, children }: { section: Section; shut
   );
 }
 
-/** A line under the listed agents that opens a group of them in place. */
+/** The line of a group, which opens its agents in place. */
 function Group({ group, open, toggle, row }: { group: AgentGroup; open: boolean; toggle: () => void; row: (each: Row) => ComponentChildren }) {
   return (
     <section class="group" data-open={String(open)} aria-label={group.name}>
@@ -106,12 +108,12 @@ function Group({ group, open, toggle, row }: { group: AgentGroup; open: boolean;
 }
 
 /** The mark a strip of sigils has for all the agents it leaves out. */
-function Rest({ unlisted, widen }: { unlisted: Unlisted; widen: () => void }) {
+function Rest({ others, widen }: { others: Others; widen: () => void }) {
   return (
     <button class="row rest" type="button" title={CONTROLS.allAgents} aria-label={CONTROLS.allAgents} onClick={widen}>
-      <span class="more">+{unlisted.count}</span>
+      <span class="more">+{others.count}</span>
       <span class="row-end">
-        <Marks of={unlisted} />
+        <Marks of={others} />
       </span>
     </button>
   );
@@ -121,7 +123,7 @@ function RecentPart({ section, props }: { section: Section; props: RailProps }) 
   const [picking, setPicking] = useState(false);
   const [older, setOlder] = useState(false);
   const agentRows = props.agents.rows.filter((row) => row.kind === "agent");
-  const offered = agentRows.filter((row) => props.only.includes(row.id) || props.agents.listed.some((each) => each.id === row.id));
+  const offered = agentRows.filter((row) => props.only.includes(row.id) || props.agents.sigils.some((each) => each.id === row.id));
   const picked = agentRows.filter((row) => props.only.includes(row.id)).map((row) => row.name);
   const rows = props.agents.recent;
   const row = (each: Recent) => <ThreadRow key={each.id} row={each} current={each.id === props.thread} open={() => props.choose(each)} />;
@@ -173,16 +175,14 @@ export function Rail(props: RailProps) {
         {under}
       </Part>
     );
-  const unlisted = agents.unlisted !== undefined && (
-    <>
-      <div class="groups">
-        {agents.groups.map((group) => (
-          <Group key={group.name} group={group} open={props.opened.has(group.name)} toggle={() => props.toggleGroup(group.name)} row={row} />
-        ))}
-      </div>
-      <Rest unlisted={agents.unlisted} widen={props.widen} />
-    </>
+  const groups = agents.groups.length > 0 && (
+    <div class="groups">
+      {agents.groups.map((group) => (
+        <Group key={group.name} group={group} open={props.opened.has(group.name)} toggle={() => props.toggleGroup(group.name)} row={row} />
+      ))}
+    </div>
   );
+  const rest = agents.others !== undefined && <Rest others={agents.others} widen={props.widen} />;
   return (
     <>
       <Tide connected={agents.connected} working={agentSection?.rows.filter((each) => each.working).length ?? 0} fresh={agents.stale ? 0 : agents.unread} mode={props.mode}>
@@ -194,7 +194,7 @@ export function Rail(props: RailProps) {
       <Notes notes={props.notes} retry={props.retry} />
       <div class="body" data-under={String(scrolled)}>
         <div class="scroll" onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}>
-          {part(agentSection, agents.listed, unlisted)}
+          {props.strip ? part(agentSection, agents.sigils, rest) : part(agentSection, agents.listed, groups)}
           {part(roomSection, roomSection?.rows ?? [])}
           {recentSection !== undefined && (agentSection?.rows.length ?? 0) > 0 && <RecentPart section={recentSection} props={props} />}
           {agents.empty !== undefined && <p class="hint">{agents.empty}</p>}

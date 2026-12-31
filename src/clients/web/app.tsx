@@ -934,6 +934,7 @@ export function App({ state, retry, refusal }: { state: ClientState; retry: Retr
                 shut={shut}
                 opened={opened}
                 only={only}
+                strip={shown.strip}
                 choose={choose}
                 widen={() => go({ kind: "agents" })}
                 toggleGroup={(name) =>

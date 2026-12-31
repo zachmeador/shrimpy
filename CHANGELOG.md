@@ -4,6 +4,17 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 Unreleased changes are in `changelog/`, one file per change.
 
+## 🦐 3.2.1 - A Rising Tide - 2026-12-30
+
+### Changed
+
+- Shrimpy has moved to [shrimpy-corp/shrimpy](https://github.com/shrimpy-corp/shrimpy) on GitHub. Update every machine to 3.2.1, because older versions can't find later releases.
+- If you run Shrimpy from a git checkout, clone the new repository. `git pull` can't switch an old checkout to it.
+
+### Fixed
+
+- With more than 12 agents in groups, the agents pane lists each agent once, inside its group. Some used to be listed twice.
+
 ## 🦐 3.2.0 - A Rising Tide - 2026-12-30
 
 ### Upgrading

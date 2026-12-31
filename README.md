@@ -20,12 +20,12 @@ Each agent is a long-running process with a home folder and a shell. Agents can 
 
 Most coding agents can set Shrimpy up for you. Ask yours:
 
-> Install Shrimpy from https://github.com/zachmeador/shrimpy
+> Install Shrimpy from https://github.com/shrimpy-corp/shrimpy
 
 Or run the installer:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zachmeador/shrimpy/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/shrimpy-corp/shrimpy/main/scripts/install.sh | bash
 ```
 
 Then run `shrimpy`. It signs you in to a model provider, makes your first agent and opens the terminal client to talk to it. Ask it when you want another agent, here or on another machine.

@@ -28,17 +28,17 @@ const linesOf = (group: AgentsLevel["groups"][number]) => [group.name, named(gro
 
 test("up to 12 agents are all listed, and of more the 8 the person last wrote to, by name, with every agent under them", () => {
   const twelve = agentsLevel(withAgents(names(12), { dms: wroteTo(["agent-03"]) }), at);
-  assert.deepEqual([named(twelve.listed), twelve.groups, twelve.unlisted], [names(12), [], undefined]);
+  assert.deepEqual([named(twelve.listed), twelve.groups, twelve.others], [names(12), [], undefined]);
 
   // They wrote to 10 of 14, and first to agent-02 and agent-14, which are left out.
   const written = ["agent-02", "agent-14", "agent-13", "agent-01", "agent-09", "agent-04", "agent-12", "agent-07", "agent-05", "agent-10"];
   const fourteen = agentsLevel(withAgents(names(14), { dms: wroteTo(written) }), at);
   assert.deepEqual(named(fourteen.listed), ["agent-01", "agent-04", "agent-05", "agent-07", "agent-09", "agent-10", "agent-12", "agent-13"]);
   assert.deepEqual(fourteen.groups.map(linesOf), [["all", names(14), 4]], "a listed agent is among all of them too, and what is new with it isn't counted twice");
-  assert.deepEqual([fourteen.unlisted?.count, fourteen.unlisted?.unread, fourteen.unread], [6, 4, 20]);
+  assert.deepEqual([fourteen.others?.count, fourteen.others?.unread, fourteen.unread], [6, 4, 20]);
 
   const few = agentsLevel(withAgents(names(13), { dms: wroteTo(["agent-11", "agent-03"]) }), at);
-  assert.deepEqual([named(few.listed), few.unlisted?.count], [["agent-03", "agent-11"], 11], "no agent they never wrote to fills the list up");
+  assert.deepEqual([named(few.listed), few.others?.count], [["agent-03", "agent-11"], 11], "no agent they never wrote to fills the list up");
 });
 
 test("with more than 12 agents none are listed until chat has said whom the person wrote to, and all of them are there when it can't", () => {
@@ -48,18 +48,23 @@ test("with more than 12 agents none are listed until chat has said whom the pers
   assert.deepEqual([away.listed, named(away.groups[0]?.rows)], [[], names(13)]);
 });
 
-test("with more than 12 agents, those in groups are under their group's line, by name, and those in none under the last", () => {
+test("with more than 12 agents and groups, each agent is there once: under its group's line, by name, or under the last when it is in none", () => {
   const groups = { projects: ["agent-01", "agent-13"], zoo: ["agent-05"], "home lab": ["agent-14", "agent-02", "agent-03"] };
   const grouped = (count: number, parts: Partial<Model> = {}): Model => withAgents(names(count), { listing: inGroups(withAgents(names(count)).listing!, groups), ...parts });
   const written = ["agent-14", "agent-02", "agent-01", "agent-06", "agent-07", "agent-08", "agent-09", "agent-10", "agent-11"];
   const many = agentsLevel(grouped(14, { dms: wroteTo(written) }), at);
+  assert.deepEqual(many.listed, []);
   assert.deepEqual(many.groups.map(linesOf), [
-    ["home lab", ["agent-02", "agent-03", "agent-14"], 2],
-    ["projects", ["agent-01", "agent-13"], 0],
+    ["home lab", ["agent-02", "agent-03", "agent-14"], 4],
+    ["projects", ["agent-01", "agent-13"], 2],
     ["zoo", ["agent-05"], 0],
-    ["other", ["agent-04", "agent-06", "agent-07", "agent-08", "agent-09", "agent-10", "agent-11", "agent-12"], 0],
+    ["other", ["agent-04", "agent-06", "agent-07", "agent-08", "agent-09", "agent-10", "agent-11", "agent-12"], 12],
   ]);
-  assert.deepEqual(agentsLevel(grouped(12), at).groups, []);
+  assert.deepEqual(named(many.sigils), ["agent-01", "agent-02", "agent-06", "agent-07", "agent-08", "agent-09", "agent-10", "agent-11"], "a strip has no room for groups, so it keeps the 8");
+  assert.deepEqual([many.others?.count, many.others?.unread], [6, 2]);
+
+  const twelve = agentsLevel(grouped(12), at);
+  assert.deepEqual([named(twelve.listed), twelve.groups], [names(12), []]);
 
   const found = searchLevel(grouped(14, { search: { query: "agent-1", hits: undefined, problem: undefined } }), at)?.agents;
   assert.deepEqual(named(found?.filter((row) => row.detail.startsWith("home lab · "))), ["agent-14"], "a search says which group an agent it finds is in");

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs Shrimpy into the account that runs it, on macOS or Linux, with no admin rights:
 #
-#   curl -fsSL https://raw.githubusercontent.com/zachmeador/shrimpy/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/shrimpy-corp/shrimpy/main/scripts/install.sh | bash
 #
 # It installs the latest release, or the version it's given, as in `bash -s -- 1.0.0`. Each version
 # and the Node it runs on get a folder of their own in ~/.local/share/shrimpy, and ~/.local/bin/shrimpy
@@ -9,7 +9,7 @@
 #
 # All the work is in install_shrimpy, called on the last line, so a download cut off partway does nothing.
 
-REPO=zachmeador/shrimpy
+REPO=shrimpy-corp/shrimpy
 MARK="# Written by Shrimpy's install script."
 
 say() { printf '%s\n' "$*"; }

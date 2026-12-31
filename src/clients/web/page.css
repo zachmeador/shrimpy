@@ -198,13 +198,12 @@ body { background: var(--pane); color: var(--ink); font: 400 var(--t-ui)/1.45 va
 .sect > .shut > :is(.count, .fleck, .lamp) { order: 1; }
 .part[data-shut="true"] > .held { display: none; }
 .part[data-shut="true"] .shut { padding-right: 2px; }
-/* With more than twelve agents: under the ones you wrote to last, a line for each group of them, or one for all, which opens in place. On a strip of sigils, one mark for the ones it leaves out. */
+/* With more than twelve agents: a line for each group, or one for all under the ones you wrote to last, which opens in place. On a strip of sigils, one mark for the ones it leaves out. */
 .group > .label.fold { margin-top: 2px; }
 .group > .label.fold > .count { order: 1; }
 .named { display: flex; min-width: 0; white-space: pre; }
 .named > span { overflow: hidden; text-overflow: ellipsis; }
 .rows:not(:empty) + .groups { margin-top: 6px; }
-.row.rest { display: none; }
 .row.rest > .more { width: 24px; font: 400 var(--t-meta)/1 var(--mono); color: var(--ink-3); text-align: center; }
 .label > .lk { order: 1; }
 .label > .lk:hover { color: var(--ink); }
@@ -825,8 +824,6 @@ button.srow:hover { color: var(--ink); }
 .app[data-strip="true"] .rail .row { position: relative; }
 .app[data-strip="true"] .rail .row-end { position: absolute; left: 44px; top: 0; bottom: 0; flex-direction: column; justify-content: center; gap: 8px; padding: 0; }
 .app[data-strip="true"] .rail .rows { columns: auto; }
-.app[data-strip="true"] .rail .groups { display: none; }
-.app[data-strip="true"] .rail .row.rest { display: flex; }
 
 /* --- Folded: the two lists as a strip of sigils, from a tablet's width up --- */
 

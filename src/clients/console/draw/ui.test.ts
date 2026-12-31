@@ -1283,7 +1283,7 @@ test("the line under the agents the person last wrote to opens every agent in pl
   assert.equal(state.calls.at(-1), selected("crew-07"), "the keys were on crew-11's own row, under crew-07's");
 });
 
-test("each group opens in place under the listed agents, Tab on an agent in it shuts it again, and an open agent has the keys on the line of its group while that is shut", (t) => {
+test("with groups the agents are only in them: each opens in place, Tab on an agent in it shuts it again, and an open agent has the keys on the line of its group while that is shut", (t) => {
   const crew = Array.from({ length: 14 }, (_, index) => `crew-${String(index + 1).padStart(2, "0")}`);
   const groups = { "home lab": ["crew-03", "crew-05", "crew-08"], "everything that watches the house": ["crew-11"] };
   const model = (opened?: string): Model =>
@@ -1295,14 +1295,14 @@ test("each group opens in place under the listed agents, Tab on an agent in it s
   const { terminal, state, lines } = start(t, model(), { columns: 140, rows: 60 });
   const rows = (): string[] => lines().flatMap((line) => /^.{1,2}(crew-\d+|home lab|everything|other)\b/.exec(line)?.[1] ?? []);
   const selected = (name: string): string => `select ${agentMember(name).id}`;
-  assert.deepEqual(rows(), ["crew-03", "crew-07", "everything", "home lab", "other"]);
-  assert.ok(lines().some((line) => /^ everything.*… · 1 /.test(line)), "a long name is cut before how many agents the group has");
+  assert.deepEqual(rows(), ["everything", "home lab", "other"]);
+  assert.ok(lines().some((line) => /^.everything.*… · 1 /.test(line)), "a long name is cut before how many agents the group has");
 
   for (const each of click(4, lines().findIndex((line) => /^ other/.test(line)))) terminal.type(each);
   terminal.type(UP);
   terminal.type(RIGHT);
   const others = crew.filter((name) => !Object.values(groups).flat().includes(name));
-  assert.deepEqual(rows(), ["crew-03", "crew-07", "everything", "home lab", "crew-03", "crew-05", "crew-08", "other", ...others]);
+  assert.deepEqual(rows(), ["everything", "home lab", "crew-03", "crew-05", "crew-08", "other", ...others]);
   terminal.type(DOWN);
   terminal.type(DOWN);
   terminal.type(RIGHT);
@@ -1311,13 +1311,13 @@ test("each group opens in place under the listed agents, Tab on an agent in it s
   state.show(model("crew-05"));
   terminal.type(LEFT);
   terminal.type(TAB);
-  assert.deepEqual(rows(), ["crew-03", "crew-07", "everything", "home lab", "other", ...others], "Tab shuts the group the keys are in, and no other");
+  assert.deepEqual(rows(), ["everything", "home lab", "other", ...others], "Tab shuts the group the keys are in, and no other");
 
-  // An agent that isn't listed is opened from the search.
+  // An agent in a group that is shut is opened from the search.
   state.show(model("crew-11"));
   terminal.type(LEFT);
   terminal.type(RIGHT);
-  assert.deepEqual(rows().slice(2, 5), ["everything", "crew-11", "home lab"]);
+  assert.deepEqual(rows().slice(0, 3), ["everything", "crew-11", "home lab"]);
 });
 
 test("a message opened from the search has the keys again on the way back, and typing or another /search puts them on the first result, an agent", async (t) => {

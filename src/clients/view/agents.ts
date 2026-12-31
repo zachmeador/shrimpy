@@ -21,10 +21,10 @@ import { notesOf } from "./notes.ts";
 import { whenOf } from "./time.ts";
 import { agentDetail, behindNote, LABELS, membersLine, NOT_RUNNING, readOnlyDetail, TURNED_AWAY, waitingOnLine } from "./words.ts";
 
-/** With more agents than this, the list doesn't have all of them: it has the ones the person wrote to last. */
+/** With more agents than this, the list doesn't have a row for each: it has the ones the person wrote to last, or only groups once any agent is in one. */
 const MOST_LISTED = 12;
 
-/** How many of the agents the person wrote to last are listed then. */
+/** How many of the agents the person wrote to last stand for all of them then. */
 const LAST_WRITTEN_TO = 8;
 
 /** The first level: the agents on the roster, running or not, the rooms the person is in, and the rooms they only read. */
@@ -33,9 +33,9 @@ export interface AgentsLevel {
   connected: boolean;
   /** The list may be out of date: the gateway is not being reached. No one is said to work while it is. */
   stale: boolean;
-  /** Every agent, by name, then every room. With more than 12 agents there are none until chat has been reached or is known to be away, since chat says which of them are listed. */
+  /** Every agent, by name, then every room. With more than 12 agents there are none until chat has been reached or is known to be away, since chat says whom the person wrote to. */
   rows: Row[];
-  /** The agents that are listed, by name: every one of up to 12, and of more the 8 the person last wrote to in their DMs, or fewer when they wrote to fewer. */
+  /** The agents with a row of their own in the list, by name: those in `sigils`, or none when there are more than 12 and any is in a group, since each is then under its group's line. */
   listed: Row[];
   /**
    * The lines under the listed agents, each of which opens the agents of a
@@ -43,8 +43,10 @@ export interface AgentsLevel {
    * every agent while none is in a group. None while every agent is listed.
    */
   groups: AgentGroup[];
-  /** What a strip of sigils says of all the agents that aren't listed. Undefined while every agent is listed. */
-  unlisted: Unlisted | undefined;
+  /** The agents shown where there are only sigils, on a strip of them and to narrow recent, by name: every one of up to 12, and of more the 8 the person last wrote to in their DMs, or fewer when they wrote to fewer. */
+  sigils: Row[];
+  /** What the strip says of all the agents that aren't in `sigils`. Undefined while every agent is. */
+  others: Others | undefined;
   /** What to say instead of an empty list, if there is something to say. */
   empty: string | undefined;
   /**
@@ -75,8 +77,8 @@ export interface AgentGroup {
   working: boolean;
 }
 
-/** How many agents aren't listed, how many messages are new to the person in their DMs with them, and whether any of them is working. */
-export interface Unlisted {
+/** How many other agents there are, how many messages are new to the person in their DMs with them, and whether any of them is working. */
+export interface Others {
   count: number;
   unread: number;
   working: boolean;
@@ -155,23 +157,25 @@ const agentRow = (model: Model, entry: AgentEntry): Row => ({
   look: lookOf(model, entry.id),
 });
 
-/** The IDs of the agents that are listed. */
-function listedAmong(entries: readonly AgentEntry[]): Set<string> {
+/** The IDs of the agents the person wrote to last, or of every agent while there are few. */
+function lastWrittenTo(entries: readonly AgentEntry[]): Set<string> {
   if (entries.length <= MOST_LISTED) return new Set(entries.map((entry) => entry.id));
   const written = entries.flatMap(({ id, wrote }) => (wrote === undefined ? [] : [{ id, wrote }]));
   return new Set(written.sort((a, b) => b.wrote - a.wrote).slice(0, LAST_WRITTEN_TO).map((entry) => entry.id));
 }
 
+const anyInGroup = (entries: readonly AgentEntry[]): boolean => entries.some((entry) => entry.group !== null);
+
 /** The lines that open the agents `rows` in place, for each group `entries` has them in, or for all of them while none is in a group. */
-function groupsOf(entries: readonly AgentEntry[], rows: readonly Row[], listed: ReadonlySet<string>): AgentGroup[] {
-  const grouped = entries.some((entry) => entry.group !== null);
+function groupsOf(entries: readonly AgentEntry[], rows: readonly Row[], listed: readonly Row[]): AgentGroup[] {
+  const grouped = anyInGroup(entries);
   const lineOf = new Map(entries.map(({ id, group }) => [id, grouped ? oneLine(group ?? NO_GROUP) : LABELS.all]));
   const last = (name: string): number => Number(name === NO_GROUP);
   return [...new Set(lineOf.values())]
     .sort((a, b) => last(a) - last(b) || a.localeCompare(b))
     .map((name) => {
       const held = rows.filter((row) => lineOf.get(row.id) === name);
-      return { name, rows: held, ...marksOf(held.filter((row) => !listed.has(row.id))) };
+      return { name, rows: held, ...marksOf(held.filter((row) => !listed.includes(row))) };
     });
 }
 
@@ -182,9 +186,10 @@ export function agentsLevel(model: Model, options: AgentsOptions): AgentsLevel {
   const known = agentEntries(model);
   const entries = known.length > MOST_LISTED && isReachingChat(model) ? [] : known;
   const agents = entries.map((entry) => agentRow(model, entry));
-  const among = listedAmong(entries);
-  const listed = agents.filter((row) => among.has(row.id));
-  const others = agents.filter((row) => !among.has(row.id));
+  const written = lastWrittenTo(entries);
+  const sigils = agents.filter((row) => written.has(row.id));
+  const others = agents.filter((row) => !written.has(row.id));
+  const listed = others.length > 0 && anyInGroup(entries) ? [] : sigils;
   const rooms: Row[] = roomEntries(model).map((entry) => ({
     id: entry.id,
     kind: "room",
@@ -215,8 +220,9 @@ export function agentsLevel(model: Model, options: AgentsOptions): AgentsLevel {
     stale,
     rows,
     listed,
-    groups: others.length === 0 ? [] : groupsOf(entries, agents, among),
-    unlisted: others.length === 0 ? undefined : { count: others.length, ...marksOf(others) },
+    groups: others.length === 0 ? [] : groupsOf(entries, agents, listed),
+    sigils,
+    others: others.length === 0 ? undefined : { count: others.length, ...marksOf(others) },
     empty: rows.length === 0 && known.length === 0 && connected && model.listing !== undefined ? NO_AGENT_YET : undefined,
     unread: [...agents, ...rooms].reduce((sum, row) => sum + row.unread, 0),
     notes: [

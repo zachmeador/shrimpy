@@ -42,7 +42,7 @@ Scripts, notes and other agents' triggers that use the old name or path need upd
 
 ## Group agents
 
-`shrimpy members group <group> <agent>...` puts agents in a group, and `shrimpy members` shows which group each one is in. Groups only change how agents are listed: once there are more than 12, the web and terminal clients show a line for each group, which opens its agents.
+`shrimpy members group <group> <agent>...` puts agents in a group, and `shrimpy members` shows which group each one is in. Groups only change how agents are listed: once there are more than 12, the web and terminal clients show only a line for each group, which opens its agents.
 
 - **One group at most:** putting an agent in a group takes it out of the one it was in.
 - **No group:** `shrimpy members group other <agent>...` takes agents out of their group. The clients list them under `other`, so no group can have that name.
