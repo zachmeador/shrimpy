@@ -35,6 +35,8 @@ exclude-agents: SCREAMO, nervous-bob
 
 `include-agents` limits the skill to the listed agents; `exclude-agents` delivers it to every agent except those listed. If a skill specifies both keys, the gateway skips it. When the gateway skips a skill or finds an agent name not on the roster, it logs a warning (see shrimpy-setup for where gateway logs appear).
 
+**To replace copies of a skill in several homes, or links to it,** compare them first, and ask the person which to keep if they differ. Copy that one into the shared `skills/` folder, with the agents that had it in `include-agents`. Once `shrimpy agent context --agent <agent>` lists the shared skill as overridden by the agent home, delete that agent's own copy or link. Until then it keeps using its own. This only works for homes on this machine, so message the other agents: ask each for its copy, and later to run the check and delete the copy itself.
+
 The entire skill folder is synced regardless of file type or size, and executable permissions are preserved. Each agent caches its shared skills in `state/shared-skills/`, and `<skills>` points there. Always edit shared skills in the gateway's Shrimpy folder rather than in `state/shared-skills/`, because the agent overwrites its cache on every sync.
 
 ## The description decides

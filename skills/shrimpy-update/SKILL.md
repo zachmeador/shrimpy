@@ -22,7 +22,7 @@ When the person says yes, use the version the preview named, written below as `<
 
 **A release that changes the Pi packages or the major** goes to every machine together. Once the gateway runs it, the gateway turns away every agent still on the old release until it updates, and `shrimpy status` lists turned-away agents after the programs. Don't message them, since nothing reaches them until they update. If any is still turned away after a few minutes, name it and its machine to the person, and ask them to stop `shrimpy up` there and start it again, or to run `shrimpy update <version>` there if that machine has a service.
 
-**Upgrading lines** in the changelog say what to do by hand, such as giving every waking trigger file a `thread:`. Follow those of every release the update crosses, oldest first: once a machine runs a release, do its lines for each agent there, or ask that agent to.
+**Upgrading lines** in the changelog say what to do by hand, such as moving a skill that several agents have copies of into the shared `skills/` folder. Follow those of every release the update crosses, oldest first: once a machine runs a release, do its lines for each agent there, or ask that agent to. Skipping some of them, such as that one, causes no error, so check every line and say in your report which ones you did.
 
 **A release to update through.** Programs migrate their stores only from the release before theirs. When an Upgrading line, or a program refusing its store, names a release to update through, do the whole update to that release first, and once every program has started on it, update to `<version>`.
 

@@ -388,7 +388,7 @@ test("caps captured request records per session, retires evicted details, keeps 
 
 test("upgrading a v1 store with more than 100 captured requests retires all excess details on the next capture", { timeout }, async (t) => {
   const home = tempDir(t, "requests-v1-over-cap");
-  const database = writeStorageOf(home, "3.0.0");
+  const database = writeStorageOf(home, "3.1.0-from-3.0.0");
   const { models, model } = fauxModels({ home, script: () => fauxAssistantMessage("ok"), tokensPerSecond: 1_000_000 });
 
   type JsonRecord = { [key: string]: JsonValue };

@@ -35,6 +35,7 @@ export const RequestsIndexDoc = defineDoc<{ items: StoredRequestSummary[] }>({
   history: "latest",
   fork: "current",
   initial: () => ({ items: [] }),
+  // Storage that 3.0.0 made still has these at version 1 after 3.1.0 ran on it, since a document is migrated only when it is read and saved only when it changes.
   migrate(value, fromVersion) {
     if (fromVersion === 1) {
       const raw = (value as { items?: Record<string, unknown>[] }).items ?? [];
@@ -90,6 +91,7 @@ export const RequestDetailDoc = defineDocFamily<StoredRequestDetail, StoredReque
   fork: "initial",
   family: true,
   initial: (seed) => seed,
+  // Version 1 is still in storage that 3.0.0 made, as in RequestsIndexDoc.
   migrate(value, fromVersion) {
     if (fromVersion === 1) {
       const raw = value as Record<string, unknown>;

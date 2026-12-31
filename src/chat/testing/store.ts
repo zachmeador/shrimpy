@@ -16,7 +16,7 @@ export function openTestStore(t: TestContext): { store: Store; dataDir: string }
   return { store, dataDir };
 }
 
-export function writeStoreOf(dataDir: string, release: "3.0.0" | "3.1.0"): string {
+export function writeStoreOf(dataDir: string, release: "3.1.0"): string {
   const file = join(dataDir, "state", "chat.sqlite");
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(file, { enableForeignKeyConstraints: false });

@@ -252,105 +252,6 @@ CREATE TABLE attachment_pieces (
 ) STRICT;
 `;
 
-const MUTES: ChatStep = {
-  version: 14,
-  statements: [
-    `CREATE TABLE mutes (
-      member_id TEXT NOT NULL REFERENCES members (id),
-      thread_id TEXT NOT NULL REFERENCES threads (id),
-      PRIMARY KEY (member_id, thread_id)
-    ) STRICT, WITHOUT ROWID`,
-  ],
-};
-
-const WAKE_LINES: ChatStep = {
-  version: 15,
-  statements: [
-    `CREATE TABLE wake_lines_new (
-      seq INTEGER PRIMARY KEY REFERENCES events (seq),
-      id TEXT NOT NULL UNIQUE,
-      channel_id TEXT NOT NULL REFERENCES channels (id),
-      thread_id TEXT NOT NULL REFERENCES threads (id),
-      author_id TEXT NOT NULL REFERENCES members (id),
-      sent_at INTEGER NOT NULL,
-      kind TEXT NOT NULL CHECK (kind IN ('trigger', 'process', 'answer')),
-      data TEXT NOT NULL
-    ) STRICT`,
-    `INSERT INTO wake_lines_new (seq, id, channel_id, thread_id, author_id, sent_at, kind, data)
-     SELECT w.message_seq,
-            CASE WHEN m.id LIKE 'msg_%' THEN 'wake_' || substr(m.id, 5) ELSE m.id END,
-            m.channel_id, m.thread_id, m.author_id, m.sent_at, w.kind, w.data
-       FROM wake_lines w
-       JOIN messages m ON m.seq = w.message_seq`,
-    "DROP TABLE wake_lines",
-    "ALTER TABLE wake_lines_new RENAME TO wake_lines",
-    "CREATE INDEX wake_lines_by_thread ON wake_lines (thread_id, seq)",
-    `CREATE TABLE events_new (
-      seq INTEGER PRIMARY KEY AUTOINCREMENT,
-      id TEXT NOT NULL UNIQUE,
-      kind TEXT NOT NULL CHECK (kind IN ('posted', 'edited', 'deleted', 'reacted', 'unreacted', 'receipted', 'fired')),
-      channel_id TEXT NOT NULL REFERENCES channels (id),
-      target_seq INTEGER REFERENCES events (seq),
-      message_seq INTEGER GENERATED ALWAYS AS (coalesce(target_seq, seq)) VIRTUAL,
-      actor_id TEXT NOT NULL REFERENCES members (id),
-      at INTEGER NOT NULL,
-      text TEXT,
-      mentions TEXT,
-      emoji TEXT,
-      answers_seq INTEGER REFERENCES events (seq),
-      status TEXT CHECK (status IN ('answered', 'silent', 'stopped', 'skipped', 'failed')),
-      reply_seq INTEGER REFERENCES messages (seq),
-      detail TEXT,
-      CHECK ((kind IN ('posted', 'fired')) = (target_seq IS NULL)),
-      CHECK ((kind IN ('posted', 'edited')) = (text IS NOT NULL)),
-      CHECK ((kind IN ('posted', 'edited')) = (mentions IS NOT NULL)),
-      CHECK ((kind IN ('reacted', 'unreacted')) = (emoji IS NOT NULL)),
-      CHECK ((kind = 'receipted') = (answers_seq IS NOT NULL)),
-      CHECK ((kind = 'receipted') = (status IS NOT NULL)),
-      CHECK ((kind = 'receipted' AND status = 'answered') = (reply_seq IS NOT NULL)),
-      CHECK (kind <> 'receipted' OR status <> 'failed' OR detail IS NOT NULL),
-      CHECK (detail IS NULL OR (kind = 'receipted' AND status IN ('failed', 'skipped', 'answered')))
-    ) STRICT`,
-    `INSERT INTO events_new (seq, id, kind, channel_id, target_seq, actor_id, at, text, mentions, emoji, answers_seq, status, reply_seq, detail)
-     SELECT seq, id, kind, channel_id, target_seq, actor_id, at, text, mentions, emoji, answers_seq, status, reply_seq, detail
-       FROM events`,
-    "DROP TABLE events",
-    "ALTER TABLE events_new RENAME TO events",
-    "CREATE INDEX events_by_message ON events (message_seq, seq)",
-    `CREATE TABLE requests_new (
-      member_id TEXT NOT NULL REFERENCES members (id),
-      request_id TEXT NOT NULL,
-      message_seq INTEGER NOT NULL REFERENCES events (seq),
-      digest TEXT NOT NULL,
-      PRIMARY KEY (member_id, request_id)
-    ) STRICT, WITHOUT ROWID`,
-    `INSERT INTO requests_new (member_id, request_id, message_seq, digest)
-     SELECT member_id, request_id, message_seq, digest FROM requests`,
-    "DROP TABLE requests",
-    "ALTER TABLE requests_new RENAME TO requests",
-    `UPDATE read_marks
-        SET message_seq = (
-              SELECT max(m.seq)
-                FROM messages m
-               WHERE m.thread_id = read_marks.thread_id
-                 AND m.seq < read_marks.message_seq
-                 AND m.seq NOT IN (SELECT seq FROM wake_lines)
-            )
-      WHERE message_seq IN (SELECT seq FROM wake_lines)
-        AND EXISTS (
-              SELECT 1
-                FROM messages m
-               WHERE m.thread_id = read_marks.thread_id
-                 AND m.seq < read_marks.message_seq
-                 AND m.seq NOT IN (SELECT seq FROM wake_lines)
-            )`,
-    "DELETE FROM read_marks WHERE message_seq IN (SELECT seq FROM wake_lines)",
-    "UPDATE receipts SET status = 'silent', reply_seq = NULL, detail = NULL WHERE reply_seq IN (SELECT seq FROM wake_lines)",
-    "UPDATE events SET status = 'silent', reply_seq = NULL, detail = NULL WHERE reply_seq IN (SELECT seq FROM wake_lines)",
-    "DELETE FROM messages WHERE seq IN (SELECT seq FROM wake_lines)",
-  ],
-};
-
 const ROOMS_LEFT_AND_DELETED: ChatStep = {
   version: 16,
   statements: [
@@ -373,6 +274,6 @@ const LAST_WRITTEN: ChatStep = {
 export const CHAT_FORMAT: ChatFormat = {
   schema: SCHEMA,
   current: SCHEMA_VERSION,
-  oldest: { version: 13, release: "3.0.0" },
-  steps: [MUTES, WAKE_LINES, ROOMS_LEFT_AND_DELETED, LAST_WRITTEN],
+  oldest: { version: 15, release: "3.1.0" },
+  steps: [ROOMS_LEFT_AND_DELETED, LAST_WRITTEN],
 };

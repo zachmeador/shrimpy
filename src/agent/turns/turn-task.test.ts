@@ -10,7 +10,7 @@ import { openHost } from "../host/durable.ts";
 import { type ChatInput, idOf, isChat, type Snapshot, type TurnOutcome } from "../inputs/index.ts";
 import { FeedDoc, SessionsDoc } from "../records/durable.ts";
 import { createSessions, requireModel, stopWork } from "../sessions/durable.ts";
-import { type FauxScenario, fauxModels, releaseGate } from "../testing/index.ts";
+import { type FauxScenario, fauxModels, releaseGate, writeStorageOf } from "../testing/index.ts";
 import { turnTask } from "./durable.ts";
 import type { Delivery } from "./index.ts";
 import { TURN_TASK } from "./turn-task.durable.ts";
@@ -160,6 +160,17 @@ test("events taken up before a restart and after it reach their session in the o
     what: "every event to reach the session",
   });
   assert.deepEqual(reached, [1, 2, 3, 4, 5, 6, 7].map((n) => `chat:evt_${String(n)}`));
+});
+
+test("turns that 3.0.0 left waiting are answered, after 3.1.0 converted the storage and ended before it ran them", { timeout }, async (t) => {
+  const home = tempDir(t, "turns");
+  writeStorageOf(home, "3.1.0-from-3.0.0-waiting");
+  const { delivery, told } = recordingDelivery();
+  const { host } = await open(t, home, "mixed", { delivery });
+
+  const ended = await eventually(() => endedTasks(host), (found) => found.length === 2, { what: "both turns' tasks to end" });
+  assert.deepEqual(ended, ["completed", "completed"]);
+  assert.deepEqual(told.map(({ outcome }) => outcome.kind), ["answered", "answered"]);
 });
 
 test("a failure while handing an event over is told and reported, and ends the task by its own hand", { timeout }, async (t) => {

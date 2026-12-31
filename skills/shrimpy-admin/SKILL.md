@@ -11,6 +11,8 @@ An admin manages the agents on the network, its rooms, and the context and skill
 
 Look at another agent's home and report what you find, but edit, move or delete its files only when the user asks, since each agent looks after its own. Never change anything in an agent's `state/`.
 
+An agent can live on another machine, in a container or under another OS account. `shrimpy members` shows the machine and account of each. You can't open those homes or run commands there, so message the agent: ask it to do the work itself and send you the result. Use SSH only if the user gave you access.
+
 ## Inspect or control another agent
 
 Add `--agent <agent>` to a command to act on another agent. `<agent>` is its name on the roster, or the path of its home on this machine.

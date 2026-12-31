@@ -80,7 +80,7 @@ test("taking a device's token back ends what it holds as revoked, closes its lin
   );
 });
 
-test("a roster from before 3.0.0 is refused, naming the release to update through, and left as it is", { timeout }, async (t) => {
+test("a roster older than the one 3.1.0 wrote is refused, naming the release to update through, and left as it is", { timeout }, async (t) => {
   for (const old of [
     JSON.stringify({ version: 1, members: [{ id: "mem_you", kind: "person", name: "zach", recognizedBy: { osUser: "zach" } }] }),
     JSON.stringify({ version: 2, members: [{ id: "mem_you", kind: "person", name: "zach" }], ways: [] }),

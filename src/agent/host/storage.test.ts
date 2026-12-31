@@ -24,7 +24,7 @@ async function leaveStorageOfPi1(database: string): Promise<void> {
   }
 }
 
-test("storage from before 3.0.0 is refused untouched, naming the release to update through, and the agent starts fresh without it", { timeout }, async (t) => {
+test("storage from before 3.1.0 is refused untouched, naming the release to update through, and the agent starts fresh without it", { timeout }, async (t) => {
   useRuntimeDir(t);
   const home = tempDir(t, "home");
   const { database } = homePaths(home);
@@ -43,10 +43,10 @@ test("storage from before 3.0.0 is refused untouched, naming the release to upda
   closeAfter(t, await start());
 });
 
-test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what was said and done in it, and takes a new turn", { timeout }, async (t) => {
+test("storage 3.0.0 made and 3.1.0 left is copied aside and migrated, its session keeps what was said and done in it, and takes a new turn", { timeout }, async (t) => {
   useRuntimeDir(t);
   const home = tempDir(t, "home");
-  const database = writeStorageOf(home, "3.0.0");
+  const database = writeStorageOf(home, "3.1.0-from-3.0.0");
   const shown: Message[][] = [];
   const script: Script = (messages) => {
     shown.push([...messages]);
@@ -56,7 +56,7 @@ test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what w
 
   const copy = new DatabaseSync(migrationCopy(database), { readOnly: true });
   const kept = copy.prepare("SELECT version FROM shrimpy_storage").get() as { version: number };
-  assert.equal(kept.version, 2, "the copy is the storage as 3.0.0 left it");
+  assert.equal(kept.version, 6, "the copy is the storage as 3.1.0 left it");
   copy.close();
 
   const connection = await connectAgent(t, home);
@@ -75,7 +75,7 @@ test("storage 3.0.0 wrote is copied aside and migrated, its session keeps what w
   assert.ok(thanks?.type === "user" && thanks.text.endsWith("\nThanks, that is all."));
 
   const beforeRequests = await session.requests({ limit: 10 });
-  assert.equal(beforeRequests.items.length, 3, "all three captured 3.0.0 requests survived migration");
+  assert.equal(beforeRequests.items.length, 3, "all three requests 3.0.0 captured survived migration");
   assert.ok(beforeRequests.items.every((item) => item.captured));
   const migratedDetail = await session.request({ id: beforeRequests.items[0]!.id });
   assert.ok(migratedDetail !== null && migratedDetail.summary.captured);

@@ -54,26 +54,6 @@ export const SessionsDoc = defineDoc<{ sessions: Record<string, SessionRecord> }
   initial: () => ({ sessions: {} }),
   migrate(value, fromVersion) {
     if (fromVersion === 4) return value as { sessions: Record<string, SessionRecord> };
-    if (fromVersion === 3) {
-      const raw = (value as { sessions?: Record<string, Record<string, unknown>> }).sessions ?? {};
-      const sessions: Record<string, SessionRecord> = {};
-      for (const [address, record] of Object.entries(raw)) {
-        if (typeof record.channelId !== "string" || typeof record.conversationId !== "number") continue;
-        sessions[address] = {
-          conversationId: record.conversationId as ConversationId,
-          channelId: record.channelId,
-          unacted: Array.isArray(record.unacted) ? (record.unacted as Snapshot[]) : [],
-          missed: [],
-          ...(typeof record.looked === "number" ? { looked: record.looked } : {}),
-          shown:
-            typeof record.shown === "object" && record.shown !== null && !Array.isArray(record.shown)
-              ? (record.shown as Record<string, string>)
-              : {},
-          ...(record.place !== undefined ? { place: record.place as Place } : {}),
-        };
-      }
-      return { sessions };
-    }
     throw new Error(`Unsupported shrimpy.sessions migration from version ${String(fromVersion)}`);
   },
   checkpointWhen: () => false,

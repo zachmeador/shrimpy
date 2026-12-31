@@ -195,10 +195,10 @@ export function turnTask(options: TurnTaskOptions) {
       },
     },
     abort: (_waiting, runtime, context) => runtime.commit(() => ABORTED, context),
-    migrate: (input, checkpoint, fromVersion) => {
+    // 3.1.0 saves a wait that 3.0.0 made at version 2 when it runs it, so version 1 is left if 3.1.0 converted the storage and ended before that.
+    migrate: (input, _checkpoint, fromVersion) => {
       if (fromVersion !== 1) throw new Error(`Unsupported ${WAIT_TASK} migration from version ${String(fromVersion)}`);
-      const { version: was } = checkpoint as { version?: string };
-      return { input: input as Outstanding, checkpoint: was === undefined ? { phase: "wait" } : { phase: "wait", version: was } };
+      return { input: input as Outstanding, checkpoint: { phase: "wait" } };
     },
   });
 
@@ -307,6 +307,7 @@ export function turnTask(options: TurnTaskOptions) {
       }
     },
 
+    // A turn that started on 3.0.0 is still at version 2 when it goes on through an update to 3.1.0 and then to this release, since a task that waits isn't saved again.
     migrate: (input, checkpoint, fromVersion) => {
       if (fromVersion !== 2) throw new Error(`Unsupported ${TURN_TASK} migration from version ${String(fromVersion)}`);
       const state = checkpoint as TurnState;

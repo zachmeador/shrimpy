@@ -60,7 +60,7 @@ export interface RosterStep extends Step {
 const GROUPS: RosterStep = { version: 5, migrate: (file) => file };
 
 /** This release's format of the file. */
-export const ROSTER_FORMAT: StoreFormat<RosterStep> = { current: 5, oldest: { version: 4, release: "3.0.0" }, steps: [GROUPS] };
+export const ROSTER_FORMAT: StoreFormat<RosterStep> = { current: 5, oldest: { version: 4, release: "3.1.0" }, steps: [GROUPS] };
 
 /** Where the roster is kept inside the gateway's data directory. */
 export const rosterFile = (dataDir: string): string => join(dataDir, "state", "roster.json");

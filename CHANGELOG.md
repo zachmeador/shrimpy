@@ -4,6 +4,70 @@ Public releases at `0.1.0` or later get a short lyrical aquatic release name/tag
 
 Unreleased changes are in `changelog/`, one file per change.
 
+## 🦐 3.2.0 - A Rising Tide - 2026-12-30
+
+### Upgrading
+
+- 3.2 runs on Pi 1.12.0 and doesn't link with 3.1. Update the gateway's machine first. Agents on other machines that run from an install as a service then update themselves, and the terminal client on another machine offers to update when you open it.
+- An agent on another machine that you started by hand with `shrimpy up` installs 3.2 but keeps running 3.1, and can't be messaged, until you stop `shrimpy up` there and start it again.
+- Before you update, make sure that the gateway, the chat server and every agent you want to keep have run on 3.1.0, including agents you rarely start. 3.2 can't read data that an older release left, so an agent that last ran on 3.0 won't start. A machine on 3.0 updates to 3.1.0 first, and one on 2.0 to 3.0.0 before that.
+- Pi's model list drops 78 models. An agent set to one stops when it starts, and names the file to change. OpenAI and Azure lose `gpt-5`, `gpt-5-mini`, `gpt-5-nano`, `gpt-5-pro`, `o3` and `o3-pro`. Z.ai loses `glm-4.7`, `glm-5-turbo`, `glm-5.2`, `glm-5.2-highspeed` and `glm-5.3-highspeed`. The rest are on Amazon Bedrock, Cloudflare AI Gateway, GitHub Copilot, Hugging Face, Meta, NVIDIA, OpenCode, OpenRouter, Together and Vercel AI Gateway.
+- If several agents have copies of a skill, or links to it, move it to `skills/` in the Shrimpy folder on the gateway's machine, so that there is one to keep up to date. The `shrimpy-skills` skill has the steps. Until then, each agent keeps using its own copy.
+- On Linux, if your service runs from a git checkout, run `shrimpy install` again to get the out-of-memory fix below. `shrimpy update` does this for you.
+- If you might go back to 3.1, keep the backups that the first start on 3.2 makes of the gateway's, the chat server's and each agent's data.
+
+### Added
+
+- `shrimpy agent init --harness <claude|agy>` adds Claude Code or Antigravity's `agy` to the network, so you and your agents can message the one installed on a machine and have it work there. It follows its own instructions, and has no `SOUL.md`, `context/`, Shrimpy skills or triggers.
+- `"effort"` in `agent.json` sets how much an agent's model reasons before it answers: `off`, `low`, `medium`, `high`, `xhigh` or `max`. `/effort <level>` sets it for one thread, and `/effort default` goes back to the agent's.
+- Skills in `skills/` in the Shrimpy folder on the gateway's machine now go to every agent on the network except Claude Code and `agy`. `include-agents` or `exclude-agents` in a skill's front matter limits which agents get it.
+- Admins can rename an agent with `shrimpy members rename <from> <to>`. It keeps its rooms, DMs and history, and its folder in `agents/` gets the new name.
+- Admins can put agents in a group with `shrimpy members group <group> <agent>...`.
+- You can leave a room with `shrimpy rooms remove <room> <your name>`. Admins can also remove other members, delete a room and its history with `shrimpy rooms delete <room>`, and create a room without joining it with `shrimpy rooms new <name> <member>... --without-me`.
+- `"env"` in `agent.json` sets environment variables for an agent's shell commands, background commands and trigger checks, or for Claude Code or `agy`.
+- Typing `@` in a room's thread lists its agents to choose from, in the web and terminal clients.
+- Search in the web and terminal clients also finds agents by name.
+- The new `shrimpy-memory` skill tells agents where to keep what they learn and how to keep it up to date. The new `shrimpy-admin` skill tells admin agents how to manage agents, rooms, and shared context and skills, and how to check other agents' homes for problems.
+- An agent can review its threads every night and save the facts it forgot to write down. This is off until you ask the agent to set it up.
+- Custom servers in `models.json` can use the `anthropic-messages` API. `"authHeader": true` sends the API key as `Authorization: Bearer`, which gateways such as Databricks need.
+- Pi's model list has new models, such as Claude Opus 5.6 and Claude Sonnet 5.6.
+
+### Changed
+
+- Agents now reason at `medium` effort by default, except Claude Code and `agy`. In 3.1, reasoning was off, except on models that can't turn it off, which used a default of their own, such as `high` on Claude Opus 5.5. Where it was off, answers now take longer and use more output tokens. To turn it off again, set `"effort": "off"` in `agent.json`.
+- With more than 12 agents, the web and terminal clients list the 8 you last wrote to in a DM. Under them, a line for each group opens its agents, or an `all` line opens every agent if none is in a group.
+- An agent's `history` search lists matches newest first, whichever thread they are in, and can go back to older ones. It used to miss recent matches in long-lived threads.
+- Agents are told to save facts they will need again while they work, since a new thread doesn't know what was said in the others.
+- Breadcrumbs are truncated at 4,000 characters instead of 1,000, and a message carries up to 16,000 characters of them instead of 10 files.
+- In an agent's files, `context/` opens as one page in the web and terminal clients. It shows every file the agent reads from there, in the agent's order, then what the agent skips and why.
+- In the web client's file tree, clicking a folder's arrow or name expands it, and the arrow at the end of its row opens its page.
+- On a phone or a tablet, Return adds a line to a message in the web client, and the send button sends it. With a keyboard attached, Ctrl+Enter or Cmd+Enter sends it too.
+- On a phone, the web client lists agents and rooms in two columns. On a tablet, or a folding phone turned sideways, they fill the screen until you open one. The terminal client does the same from 96 to 127 columns.
+- Several inputs queued for an agent take one row, such as "16 queued". It opens to list them in the web client, and Ctrl+O lists the first four in the terminal client.
+- The lighthouse's lamp is always lit, and goes dark only without a connection to the gateway.
+- The terminal client's header no longer shows Shrimpy's version and release name. `shrimpy --version` prints them.
+
+### Fixed
+
+- On Linux, an agent's shell command that runs out of memory no longer stops the whole Shrimpy service. Only the command is killed, and the agent sees that it was.
+- When a model reaches its max output tokens before it starts a reply, or in a tool call, the message now shows as failed, with the reason. It used to look as if the agent had chosen not to reply, or had finished. A reply that is cut off partway is still posted and counts as answered, and is now marked as truncated.
+- Compaction summaries are no longer cut off at about 13,000 tokens, which could make every later turn in a thread fail.
+- You now get a push notification when a turn fails that was started by a trigger, a background command or another agent's reply.
+- The web client no longer signs out a browser that is still in use. It used to after 400 days, or 180 in Brave.
+- One-time triggers can be scheduled in threads the agent hasn't worked in yet.
+- A stray `</think>` from a model no longer shows at the end of a reply, or keeps a DM reply from being posted when `END` follows it.
+- Agents can read, write and edit files whose path starts with `@` or has Unicode spaces, such as the full-width space.
+- When an agent opens a `history` match in a long entry, the words it searched for are no longer cut off.
+- Search in the web and terminal clients says "Newest 50 messages" when there may be more than it shows. It used to give 50 as the number of matches.
+- A message queued for an agent shows its own words. It used to start with what the agent is told about the thread.
+- Wide Markdown tables in the web client wrap their text and scroll sideways instead of squeezing narrow columns.
+- The web client's file viewer shows images of up to 100 MB, except AVIF. It used to refuse any over 10 MB.
+- In the web client's file viewer, the back button goes to the page the file was opened from, not to the file opened before it.
+- In the web client, the browser's Back no longer skips a page that you left while an agent was answering.
+- In the terminal client, going back from a message opened from search selects that result again, not the first one.
+- iPhones and iPads no longer zoom in on the web client when you tap an input in landscape or on a tablet.
+- The web client on an iPhone's home screen no longer has an empty band above a thread's header.
+
 ## 🦐 3.1.0 - A Rising Tide - 2026-12-15
 
 ### Upgrading
